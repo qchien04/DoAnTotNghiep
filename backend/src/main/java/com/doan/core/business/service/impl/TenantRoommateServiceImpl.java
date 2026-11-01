@@ -4,8 +4,6 @@ import com.doan.core.business.dto.tenant.*;
 import com.doan.core.business.entity.*;
 import com.doan.core.business.enums.*;
 import com.doan.core.business.repository.*;
-import com.doan.core.business.service.LifestyleConstants;
-import com.doan.core.business.service.LifestyleVectorHelper;
 import com.doan.core.business.service.TenantRoommateService;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
@@ -33,68 +31,6 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
     private final RoommateApplicationRepository applicationRepository;
     private final UserRepository userRepository;
     private final RoomRepository roomRepository;
-    private final LifestyleVectorHelper vectorHelper;
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<LifestyleQuestionResponse> getLifestyleQuestions() {
-        return com.doan.core.business.service.LifestyleConstants.QUESTIONS;
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public UserLifestyleProfileResponse getUserLifestyleProfile(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
-
-        List<UserLifestyleAnswerDto> answerDtos = vectorHelper.decodeVectorToAnswers(user.getLifestyleVector());
-
-        return UserLifestyleProfileResponse.builder()
-                .userId(user.getId())
-                .fullName(user.getFullName())
-                .lifestyleVector(user.getLifestyleVector())
-                .answers(answerDtos)
-                .build();
-    }
-
-    @Override
-    @Transactional
-    public UserLifestyleProfileResponse saveUserLifestyleProfile(Long userId, SaveLifestyleAnswersRequest request) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
-
-        Map<Long, List<LifestyleOptionResponse>> selectedOptionsMap = new HashMap<>();
-
-        if (request.getAnswers() != null && !request.getAnswers().isEmpty()) {
-            for (SaveLifestyleAnswersRequest.AnswerItem item : request.getAnswers()) {
-                if (item.getQuestionId() == null)
-                    continue;
-                if (item.getOptionIds() != null && !item.getOptionIds().isEmpty()) {
-                    for (Long optId : item.getOptionIds()) {
-                        LifestyleOptionResponse opt = LifestyleConstants.OPTIONS_BY_ID.get(optId);
-                        if (opt != null) {
-                            selectedOptionsMap.computeIfAbsent(item.getQuestionId(), k -> new ArrayList<>()).add(opt);
-                        }
-                    }
-                } else if (item.getOptionId() != null) {
-                    LifestyleOptionResponse option = LifestyleConstants.OPTIONS_BY_ID
-                            .get(item.getOptionId());
-                    if (option != null) {
-                        selectedOptionsMap.computeIfAbsent(item.getQuestionId(), k -> new ArrayList<>()).add(option);
-                    }
-                }
-            }
-        }
-
-        // Sinh vector sinh hoạt của người dùng và lưu trực tiếp vào
-        // users.lifestyle_vector
-        String vector = vectorHelper.buildVectorFromOptionMap(selectedOptionsMap);
-        user.setLifestyleVector(vector);
-        userRepository.save(user);
-        log.info("Cập nhật hồ sơ sinh hoạt User id={}, vector={}", user.getId(), vector);
-
-        return getUserLifestyleProfile(userId);
-    }
 
     @Override
     @Transactional(readOnly = true)
@@ -135,8 +71,6 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 maxPrice,
                 pageable);
 
-        final String finalUserVector = userVector;
-        final User currentUser = currentUserId != null ? userRepository.findById(currentUserId).orElse(null) : null;
         final GenderPreference targetPref = gender;
         List<RoommatePostResponse> filtered = page.getContent().stream()
                 .filter(p -> {
@@ -152,16 +86,7 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .filter(p -> noSmoking == null || !noSmoking || Boolean.TRUE.equals(p.getIsNoSmoking()))
                 .map(p -> {
                     RoommatePostResponse res = mapToPostResponse(p);
-                    if (finalUserVector != null && p.getLifestyleVector() != null) {
-                        int matchScore = vectorHelper.calculateCompatibilityScore(finalUserVector,
-                                p.getLifestyleVector());
-                        if (currentUser != null && isDealbreakerViolated(currentUser, p)) {
-                            matchScore = Math.min(matchScore, 50);
-                        }
-                        res.setMatchPercentage(matchScore > 0 ? matchScore : null);
-                    } else {
-                        res.setMatchPercentage(null);
-                    }
+                    res.setMatchPercentage(null);
                     return res;
                 })
                 .collect(Collectors.toList());
@@ -181,18 +106,7 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
         RoommatePost post = postRepository.findById(id)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy bài đăng ở ghép"));
         RoommatePostResponse res = mapToPostResponse(post);
-        if (currentUserId != null && post.getLifestyleVector() != null) {
-            User currentUser = userRepository.findById(currentUserId).orElse(null);
-            if (currentUser != null && currentUser.getLifestyleVector() != null
-                    && !currentUser.getLifestyleVector().isBlank()) {
-                int score = vectorHelper.calculateCompatibilityScore(currentUser.getLifestyleVector(),
-                        post.getLifestyleVector());
-                if (isDealbreakerViolated(currentUser, post)) {
-                    score = Math.min(score, 50);
-                }
-                res.setMatchPercentage(score > 0 ? score : null);
-            }
-        }
+        res.setMatchPercentage(null);
         return res;
     }
 
@@ -269,16 +183,12 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .genderPreference(genderPref)
                 .isNoSmoking(request.getIsNoSmoking() != null ? request.getIsNoSmoking() : true)
                 .isPetFriendly(request.getIsPetFriendly() != null ? request.getIsPetFriendly() : false)
+                .expiresAt(java.time.LocalDateTime.now().plusDays(30))
                 .status(RoommatePostStatus.OPEN)
                 .build();
 
         RoommatePost saved = postRepository.save(post);
-
-        // Lưu câu trả lời sinh hoạt riêng cho bài đăng và tính post.lifestyleVector
-        savePostLifestyleAnswersAndVector(saved, author, request.getLifestyleAnswers());
-
-        log.info("Tạo bài đăng ở ghép có phòng thành công: id={}, vector={}", saved.getId(),
-                saved.getLifestyleVector());
+        log.info("Tạo bài đăng ở ghép có phòng thành công: id={}", saved.getId());
         return mapToPostResponse(saved);
     }
 
@@ -309,57 +219,13 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .genderPreference(genderPref)
                 .isNoSmoking(request.getIsNoSmoking() != null ? request.getIsNoSmoking() : true)
                 .isPetFriendly(request.getIsPetFriendly() != null ? request.getIsPetFriendly() : true)
+                .expiresAt(java.time.LocalDateTime.now().plusDays(30))
                 .status(RoommatePostStatus.OPEN)
                 .build();
 
         RoommatePost saved = postRepository.save(post);
-
-        // Lưu câu trả lời sinh hoạt riêng cho bài đăng và tính post.lifestyleVector
-        savePostLifestyleAnswersAndVector(saved, author, request.getLifestyleAnswers());
-
-        log.info("Tạo bài đăng ở ghép chưa có phòng thành công: id={}, vector={}", saved.getId(),
-                saved.getLifestyleVector());
+        log.info("Tạo bài đăng ở ghép chưa có phòng thành công: id={}", saved.getId());
         return mapToPostResponse(saved);
-    }
-
-    private void savePostLifestyleAnswersAndVector(RoommatePost post, User author,
-            List<SaveLifestyleAnswersRequest.AnswerItem> customAnswers) {
-        String vector;
-
-        if (customAnswers != null && !customAnswers.isEmpty()) {
-            Map<Long, List<LifestyleOptionResponse>> selectedOptionsMap = new HashMap<>();
-            for (SaveLifestyleAnswersRequest.AnswerItem item : customAnswers) {
-                if (item.getQuestionId() == null)
-                    continue;
-                if (item.getOptionIds() != null && !item.getOptionIds().isEmpty()) {
-                    for (Long optId : item.getOptionIds()) {
-                        LifestyleOptionResponse opt = com.doan.core.business.service.LifestyleConstants.OPTIONS_BY_ID
-                                .get(optId);
-                        if (opt != null) {
-                            selectedOptionsMap.computeIfAbsent(item.getQuestionId(), k -> new ArrayList<>()).add(opt);
-                        }
-                    }
-                } else if (item.getOptionId() != null) {
-                    LifestyleOptionResponse option = com.doan.core.business.service.LifestyleConstants.OPTIONS_BY_ID
-                            .get(item.getOptionId());
-                    if (option != null) {
-                        selectedOptionsMap.computeIfAbsent(item.getQuestionId(), k -> new ArrayList<>()).add(option);
-                    }
-                }
-            }
-            vector = vectorHelper.buildVectorFromOptionMap(selectedOptionsMap);
-        } else {
-            // Kế thừa vector trực tiếp từ hồ sơ tác giả (Fail-close: Bắt buộc đã hoàn thành
-            // khảo sát)
-            if (author.getLifestyleVector() == null || author.getLifestyleVector().isBlank()) {
-                throw new BaseException(ErrorCode.BAD_REQUEST,
-                        "Bạn chưa hoàn thành khảo sát sinh hoạt trong hồ sơ cá nhân. Vui lòng hoàn thành khảo sát trước khi đăng bài ở ghép");
-            }
-            vector = author.getLifestyleVector();
-        }
-
-        post.setLifestyleVector(vector);
-        postRepository.save(post);
     }
 
     @Override
@@ -407,69 +273,9 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                     "Bạn đã gửi đơn xin gia nhập trước đó, vui lòng chờ chủ phòng phản hồi");
         }
 
-        boolean isCustomized = Boolean.TRUE.equals(request.getIsCustomized());
-        String appVector;
-
-        // Kiểm tra xem ứng viên gửi câu trả lời tinh chỉnh hay kế thừa từ hồ sơ
-        if (request.getLifestyleAnswers() != null && !request.getLifestyleAnswers().isEmpty()) {
-            isCustomized = true;
-            Map<Long, List<LifestyleOptionResponse>> selectedOptionsMap = new HashMap<>();
-            for (SaveLifestyleAnswersRequest.AnswerItem item : request.getLifestyleAnswers()) {
-                if (item.getQuestionId() == null)
-                    continue;
-                if (item.getOptionIds() != null && !item.getOptionIds().isEmpty()) {
-                    for (Long optId : item.getOptionIds()) {
-                        LifestyleOptionResponse opt = com.doan.core.business.service.LifestyleConstants.OPTIONS_BY_ID
-                                .get(optId);
-                        if (opt != null) {
-                            selectedOptionsMap.computeIfAbsent(item.getQuestionId(), k -> new ArrayList<>()).add(opt);
-                        }
-                    }
-                } else if (item.getOptionId() != null) {
-                    LifestyleOptionResponse opt = com.doan.core.business.service.LifestyleConstants.OPTIONS_BY_ID
-                            .get(item.getOptionId());
-                    if (opt != null) {
-                        selectedOptionsMap.computeIfAbsent(item.getQuestionId(), k -> new ArrayList<>()).add(opt);
-                    }
-                }
-            }
-            appVector = vectorHelper.buildVectorFromOptionMap(selectedOptionsMap);
-        } else {
-            // Kế thừa vector từ hồ sơ ứng viên (Fail-close: Bắt buộc đã hoàn thành khảo
-            // sát)
-            if (applicant.getLifestyleVector() == null || applicant.getLifestyleVector().isBlank()) {
-                throw new BaseException(ErrorCode.BAD_REQUEST,
-                        "Bạn chưa hoàn thành khảo sát sinh hoạt trong hồ sơ cá nhân. Vui lòng hoàn thành khảo sát hoặc trả lời câu hỏi khi nộp đơn");
-            }
-            appVector = applicant.getLifestyleVector();
-        }
-
-        // Tính điểm tương thích Compatibility Score trực tiếp giữa 2 vector
-        int score = 0;
-        if (post.getLifestyleVector() != null && !post.getLifestyleVector().isBlank()) {
-            score = vectorHelper.calculateCompatibilityScore(appVector, post.getLifestyleVector());
-        }
-
-        // Kiểm tra lọc cứng Dealbreakers hai chiều nghiêm ngặt (Fail-close)
         Gender appGender = request.getGender() != null ? request.getGender() : applicant.getGender();
-        GenderPreference appGpref = applicant.getGenderPreference() != null ? applicant.getGenderPreference()
-                : GenderPreference.ANY;
-
         boolean appSmokes = Boolean.TRUE.equals(request.getIsSmoking()) || Boolean.TRUE.equals(applicant.getSmokes());
         boolean appHasPet = Boolean.TRUE.equals(request.getIsPet()) || Boolean.TRUE.equals(applicant.getHasPet());
-
-        boolean violated = isDealbreakerViolated(
-                appGender,
-                appGpref,
-                appSmokes,
-                Boolean.TRUE.equals(applicant.getRejectsSmokers()),
-                appHasPet,
-                Boolean.TRUE.equals(applicant.getRejectsPets()),
-                post);
-
-        if (violated) {
-            score = Math.min(score, 50);
-        }
 
         RoommateApplication app = RoommateApplication.builder()
                 .post(post)
@@ -478,16 +284,15 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .gender(appGender)
                 .isSmoking(appSmokes)
                 .isPet(appHasPet)
-                .lifestyleVector(appVector)
-                .compatibilityScore(score)
-                .isCustomized(isCustomized)
+                .lifestyleVector(null)
+                .compatibilityScore(null)
+                .isCustomized(false)
                 .status(RoommateApplicationStatus.PENDING)
                 .build();
 
         RoommateApplication saved = applicationRepository.save(app);
 
-        log.info("Nộp đơn xin vào nhóm thành công: appId={}, score={}% (customized={}), vector={}",
-                saved.getId(), score, isCustomized, appVector);
+        log.info("Nộp đơn xin vào nhóm thành công: appId={}, postId={}", saved.getId(), post.getId());
 
         return mapToApplicationResponse(saved);
     }
@@ -561,8 +366,6 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
             }
         }
 
-        List<UserLifestyleAnswerDto> answerDtos = vectorHelper.decodeVectorToAnswers(p.getLifestyleVector());
-
         return RoommatePostResponse.builder()
                 .id(p.getId())
                 .title(p.getTitle())
@@ -586,18 +389,17 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .genderPreference(p.getGenderPreference())
                 .isNoSmoking(p.getIsNoSmoking())
                 .isPetFriendly(p.getIsPetFriendly())
-                .lifestyleVector(p.getLifestyleVector())
-                .lifestyleAnswers(answerDtos)
+                .lifestyleVector(null)
+                .lifestyleAnswers(Collections.emptyList())
                 .matchPercentage(null)
                 .status(p.getStatus())
                 .roomImages(images)
+                .expiresAt(p.getExpiresAt())
                 .createdAt(p.getCreatedAt())
                 .build();
     }
 
     private RoommateApplicationResponse mapToApplicationResponse(RoommateApplication a) {
-        List<UserLifestyleAnswerDto> answerDtos = vectorHelper.decodeVectorToAnswers(a.getLifestyleVector());
-
         return RoommateApplicationResponse.builder()
                 .id(a.getId())
                 .postId(a.getPost().getId())
@@ -610,68 +412,14 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .gender(a.getGender())
                 .isSmoking(a.getIsSmoking())
                 .isPet(a.getIsPet())
-                .lifestyleVector(a.getLifestyleVector())
-                .isCustomized(a.getIsCustomized())
-                .lifestyleAnswers(answerDtos)
-                .compatibilityScore(a.getCompatibilityScore())
+                .lifestyleVector(null)
+                .isCustomized(false)
+                .lifestyleAnswers(Collections.emptyList())
+                .compatibilityScore(null)
                 .status(a.getStatus())
                 .rejectReason(a.getRejectReason())
                 .createdAt(a.getCreatedAt())
                 .build();
     }
-
-    private boolean isDealbreakerViolated(User user, RoommatePost post) {
-        if (user == null || post == null)
-            return false;
-        return isDealbreakerViolated(
-                user.getGender(),
-                user.getGenderPreference(),
-                Boolean.TRUE.equals(user.getSmokes()),
-                Boolean.TRUE.equals(user.getRejectsSmokers()),
-                Boolean.TRUE.equals(user.getHasPet()),
-                Boolean.TRUE.equals(user.getRejectsPets()),
-                post);
-    }
-
-    private boolean isDealbreakerViolated(
-            Gender genderA, GenderPreference gprefA, boolean smokesA, boolean rejectsSmokersA, boolean hasPetA,
-            boolean rejectsPetsA,
-            RoommatePost post) {
-        if (post == null)
-            return false;
-        User author = post.getAuthor();
-        Gender genderB = author != null ? author.getGender() : null;
-        GenderPreference gprefB = post.getGenderPreference();
-        boolean smokesB = author != null ? Boolean.TRUE.equals(author.getSmokes())
-                : !Boolean.TRUE.equals(post.getIsNoSmoking());
-        boolean rejectsSmokersB = Boolean.TRUE.equals(post.getIsNoSmoking())
-                || (author != null && Boolean.TRUE.equals(author.getRejectsSmokers()));
-        boolean hasPetB = Boolean.TRUE.equals(post.getIsPetFriendly())
-                || (author != null && Boolean.TRUE.equals(author.getHasPet()));
-        boolean rejectsPetsB = !Boolean.TRUE.equals(post.getIsPetFriendly())
-                || (author != null && Boolean.TRUE.equals(author.getRejectsPets()));
-
-        // 1. Giới tính hai chiều (Fail-close)
-        boolean aRejectsB = (gprefA == GenderPreference.FEMALE_ONLY && genderB != Gender.FEMALE)
-                || (gprefA == GenderPreference.MALE_ONLY && genderB != Gender.MALE);
-        boolean bRejectsA = (gprefB == GenderPreference.FEMALE_ONLY && genderA != Gender.FEMALE)
-                || (gprefB == GenderPreference.MALE_ONLY && genderA != Gender.MALE);
-        if (aRejectsB || bRejectsA) {
-            return true;
-        }
-
-        // 2. Thuốc lá hai chiều (Fail-close)
-        boolean smokeViolated = (smokesB && rejectsSmokersA) || (smokesA && rejectsSmokersB);
-        if (smokeViolated) {
-            return true;
-        }
-
-        // 3. Thú cưng hai chiều (Fail-close)
-        boolean petViolated = (hasPetB && rejectsPetsA) || (hasPetA && rejectsPetsB);
-        if (petViolated) {
-            return true;
-        }
-
-        return false;
-    }
 }
+

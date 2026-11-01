@@ -50,5 +50,6 @@ public class RoommatePostResponse {
     private Integer matchPercentage;
     private RoommatePostStatus status;
     private List<String> roomImages;
+    private LocalDateTime expiresAt;
     private LocalDateTime createdAt;
 }
