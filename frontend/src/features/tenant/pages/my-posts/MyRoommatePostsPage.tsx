@@ -25,9 +25,12 @@ import {
   CheckCircle,
   XCircle,
   RotateCcw,
+  MessageSquare,
 } from 'lucide-react';
 import { RoommatePost, RoommatePostStatus, RoommateApplication } from '@/shared/types/tenant';
 import { formatCurrency } from '@/shared/utils';
+import { PostExpiryBadge } from '@/features/tenant/components/PostExpiryBadge';
+import { RoommateGroupChatDrawer } from '@/features/tenant/components/RoommateGroupChatDrawer';
 import { ApplicantDrawer } from './components/ApplicantDrawer';
 import { ReviewApplicantModal } from './components/ReviewApplicantModal';
 import { RejectApplicantModal } from './components/RejectApplicantModal';
@@ -85,6 +88,15 @@ export const MyRoommatePostsPage: React.FC = () => {
   // Reject reason modal state
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('Thói quen sinh hoạt chưa phù hợp với nhóm');
+
+  // Realtime group chat drawer state
+  const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
+  const [chatPost, setChatPost] = useState<RoommatePost | null>(null);
+
+  const handleOpenChat = (post: RoommatePost) => {
+    setChatPost(post);
+    setChatDrawerOpen(true);
+  };
 
   const handleOpenApplications = (post: RoommatePost) => {
     setSelectedPost(post);
@@ -257,10 +269,18 @@ export const MyRoommatePostsPage: React.FC = () => {
       },
     },
     {
+      title: 'Thời hạn',
+      key: 'expiry',
+      width: 170,
+      render: (_: any, r: RoommatePost) => (
+        <PostExpiryBadge expiresAt={r.expiresAt} postId={r.id} isAuthor={true} />
+      ),
+    },
+    {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      width: 130,
+      width: 120,
       align: 'center' as const,
       render: (st: RoommatePostStatus) => (
         <StatusBadge
@@ -278,6 +298,16 @@ export const MyRoommatePostsPage: React.FC = () => {
         const isOpen = r.status === 'OPEN';
         return (
           <div className="flex items-center justify-start gap-1.5">
+            <Tooltip title="Trò chuyện nhóm ở ghép">
+              <button
+                type="button"
+                className="stay-action-btn text-stay-primary hover:bg-stay-primary-subtle"
+                onClick={() => handleOpenChat(r)}
+              >
+                <MessageSquare className="w-4 h-4" />
+              </button>
+            </Tooltip>
+
             <Tooltip title="Xem đơn ứng tuyển">
               <button
                 type="button"
@@ -442,6 +472,14 @@ export const MyRoommatePostsPage: React.FC = () => {
         reason={rejectReason}
         onReasonChange={setRejectReason}
         onConfirm={handleReject}
+      />
+
+      {/* Drawer Trò chuyện nhóm */}
+      <RoommateGroupChatDrawer
+        isOpen={chatDrawerOpen}
+        onClose={() => setChatDrawerOpen(false)}
+        postId={chatPost?.id}
+        postTitle={chatPost?.title}
       />
     </div>
   );

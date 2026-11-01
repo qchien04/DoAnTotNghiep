@@ -7,12 +7,15 @@ import {
   Share2,
   Flag,
   Users,
-  Sparkles,
   CheckCircle2,
   ShieldAlert,
   Home,
+  MessageSquare,
 } from 'lucide-react';
 import { message } from 'antd';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { PostExpiryBadge } from '@/features/tenant/components/PostExpiryBadge';
+import { RoommateGroupChatDrawer } from '@/features/tenant/components/RoommateGroupChatDrawer';
 import { PostHero } from './components/PostHero';
 import { HostInfoCard } from './components/HostInfoCard';
 import { LifestyleInfoTable } from './components/LifestyleInfoTable';
@@ -30,14 +33,16 @@ export const RoommatePostDetailPage: React.FC = () => {
   const [applyModalOpen, setApplyModalOpen] = useState(false);
   const [hasApplied, setHasApplied] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
+
+  const { user } = useAuthStore();
+  const isAuthor = Boolean(user?.id && post?.authorId && String(post.authorId) === String(user.id));
 
   const handleApplySubmit = async (data: any) => {
     try {
       await applyToGroup({
         postId: id || '',
         introMessage: data.introMessage,
-        lifestyleAnswers: data.lifestyleAnswers,
-        isCustomized: data.isCustomized,
         gender: data.gender,
       });
 
@@ -77,6 +82,12 @@ export const RoommatePostDetailPage: React.FC = () => {
           </Link>
 
           <div className="flex items-center gap-2">
+            <PostExpiryBadge
+              expiresAt={post.expiresAt}
+              postId={post.id}
+              isAuthor={isAuthor}
+            />
+
             <button
               type="button"
               onClick={() => {
@@ -194,23 +205,9 @@ export const RoommatePostDetailPage: React.FC = () => {
                 </p>
               </div>
 
-              {/* Điểm tương thích sinh hoạt */}
-              {post.matchPercentage !== undefined && (
-                <div className="p-3 rounded-lg bg-stay-primary-subtle border border-stay-primary/20 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-stay-primary shrink-0" />
-                    <div>
-                      <p className=" font-bold text-stay-primary">Độ hòa hợp sinh hoạt</p>
-                    </div>
-                  </div>
-                  <span className="text-base font-bold text-stay-primary">
-                    {post.matchPercentage}%
-                  </span>
-                </div>
-              )}
 
               {/* Nút hành động chính */}
-              <div>
+              <div className="space-y-2">
                 {hasApplied ? (
                   <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400  font-semibold flex items-center justify-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -225,6 +222,16 @@ export const RoommatePostDetailPage: React.FC = () => {
                     <span>Ứng tuyển vào nhóm ở ghép</span>
                   </button>
                 )}
+
+                {/* Nút mở Trò chuyện nhóm */}
+                <button
+                  type="button"
+                  onClick={() => setChatDrawerOpen(true)}
+                  className="w-full h-10 rounded-xl text-sm font-semibold border border-stay-primary/30 bg-stay-primary-subtle text-stay-primary hover:bg-stay-primary hover:text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span>Trò chuyện nhóm ở ghép</span>
+                </button>
               </div>
             </div>
 
@@ -257,6 +264,14 @@ export const RoommatePostDetailPage: React.FC = () => {
           open={reportModalOpen}
           onCancel={() => setReportModalOpen(false)}
           onSubmit={handleReportSubmit}
+        />
+
+        {/* Drawer Trò chuyện nhóm thời gian thực */}
+        <RoommateGroupChatDrawer
+          isOpen={chatDrawerOpen}
+          onClose={() => setChatDrawerOpen(false)}
+          postId={post.id}
+          postTitle={post.title}
         />
       </div>
     </div>

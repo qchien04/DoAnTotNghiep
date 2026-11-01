@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/components';
 import { RoommatePost } from '@/shared/types/tenant';
+import { PostExpiryBadge } from '@/features/tenant/components/PostExpiryBadge';
 
 interface PostGridProps {
   posts: RoommatePost[];
@@ -28,22 +29,12 @@ export const PostGrid: React.FC<PostGridProps> = ({ posts }) => {
               <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-white/90 text-stay-text">
                 {post.code} • Có sẵn phòng
               </span>
-              {post.matchPercentage && (
-                <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-black/70 text-white">
-                  Khớp {post.matchPercentage}%
-                </span>
-              )}
             </div>
           ) : (
-            <div className="h-28 w-full bg-stay-bg-app border-b border-stay-border p-3 flex flex-col justify-between">
+            <div className="h-20 w-full bg-stay-bg-app border-b border-stay-border p-3 flex flex-col justify-center">
               <span className=" font-semibold text-stay-primary">
                 {post.code} • Chưa có phòng (Tìm bạn cùng thuê)
               </span>
-              {post.matchPercentage && (
-                <span className=" text-stay-text-secondary">
-                  Độ tương thích sinh hoạt: <strong>{post.matchPercentage}%</strong>
-                </span>
-              )}
             </div>
           )}
 
@@ -75,6 +66,12 @@ export const PostGrid: React.FC<PostGridProps> = ({ posts }) => {
                 </span>
               </div>
             </div>
+
+            {post.expiresAt && (
+              <div className="pt-1 flex justify-start">
+                <PostExpiryBadge expiresAt={post.expiresAt} postId={post.id} showRenewButton={false} />
+              </div>
+            )}
 
             <Button
               variant="outline"
