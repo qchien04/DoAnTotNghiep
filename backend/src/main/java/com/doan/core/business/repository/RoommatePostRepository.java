@@ -18,6 +18,8 @@ public interface RoommatePostRepository extends JpaRepository<RoommatePost, Long
 
        List<RoommatePost> findByAuthorIdOrderByCreatedAtDesc(Long authorId);
 
+       List<RoommatePost> findByStatusAndExpiresAtBefore(RoommatePostStatus status, java.time.LocalDateTime expiresAt);
+
        @Query(value = "SELECT p FROM RoommatePost p WHERE p.author.id = :authorId " +
                      "AND (:status IS NULL OR p.status = :status) " +
                      "AND (:postType IS NULL OR p.postType = :postType) " +

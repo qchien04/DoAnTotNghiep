@@ -30,37 +30,10 @@ import java.util.List;
 public class TenantRoommateController {
 
     private final TenantRoommateService roommateService;
-
-    @GetMapping("/lifestyle/questions")
-    @Operation(summary = "Lấy danh mục câu hỏi và lựa chọn khảo sát sinh hoạt", description = "Dùng để render bảng khảo sát sinh hoạt ở Frontend")
-    public ResponseEntity<ResponseData<List<LifestyleQuestionResponse>>> getLifestyleQuestions() {
-        List<LifestyleQuestionResponse> list = roommateService.getLifestyleQuestions();
-        return ResponseEntity.ok(ResponseData.success(list));
-    }
-
-    @GetMapping("/lifestyle/profile")
-    @SecurityRequirement(name = "BearerAuth")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Lấy hồ sơ sinh hoạt gốc của người dùng", description = "Lấy các câu trả lời gốc và vector sinh hoạt của tài khoản hiện tại")
-    public ResponseEntity<ResponseData<UserLifestyleProfileResponse>> getUserLifestyleProfile(
-            @AuthenticationPrincipal UserPrincipal principal) {
-        UserLifestyleProfileResponse response = roommateService.getUserLifestyleProfile(principal.getId());
-        return ResponseEntity.ok(ResponseData.success(response));
-    }
-
-    @PutMapping("/lifestyle/profile")
-    @SecurityRequirement(name = "BearerAuth")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Lưu / Cập nhật hồ sơ sinh hoạt gốc", description = "Cập nhật câu trả lời gốc và tự động tái tính toán users.lifestyle_vector")
-    public ResponseEntity<ResponseData<UserLifestyleProfileResponse>> saveUserLifestyleProfile(
-            @AuthenticationPrincipal UserPrincipal principal,
-            @RequestBody SaveLifestyleAnswersRequest request) {
-        UserLifestyleProfileResponse response = roommateService.saveUserLifestyleProfile(principal.getId(), request);
-        return ResponseEntity.ok(ResponseData.success("Cập nhật hồ sơ sinh hoạt thành công!", response));
-    }
+    private final com.doan.core.business.service.RoommateGroupChatService chatService;
 
     @GetMapping("/posts/search")
-    @Operation(summary = "UC 11: Tìm kiếm phòng trọ & bài đăng ở ghép", description = "Tìm kiếm theo từ khóa khu vực, khoảng giá và các tiêu chí sinh hoạt sinh hoạt (tính độ khớp dựa trên vector)")
+    @Operation(summary = "UC 11: Tìm kiếm bài đăng ở ghép", description = "Tìm kiếm theo từ khóa khu vực, khoảng giá và các tiêu chí sinh hoạt")
     public ResponseEntity<ResponseData<PageResponse<RoommatePostResponse>>> searchPosts(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) String keyword,
@@ -201,5 +174,39 @@ public class TenantRoommateController {
             @RequestParam(required = false, defaultValue = "Tiêu chí sinh hoạt chưa phù hợp") String reason) {
         roommateService.rejectApplication(principal.getId(), id, reason);
         return ResponseEntity.ok(ResponseData.success("Đã từ chối đơn ứng tuyển!", null));
+    }
+
+    @GetMapping("/posts/{id}/messages")
+    @SecurityRequirement(name = "BearerAuth")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy lịch sử tin nhắn nhóm ở ghép", description = "Chủ phòng và thành viên đã duyệt được xem tin nhắn")
+    public ResponseEntity<ResponseData<List<ChatMessageResponse>>> getGroupMessages(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id) {
+        List<ChatMessageResponse> messages = chatService.getGroupMessages(principal.getId(), id);
+        return ResponseEntity.ok(ResponseData.success(messages));
+    }
+
+    @PostMapping("/posts/{id}/messages")
+    @SecurityRequirement(name = "BearerAuth")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Gửi tin nhắn vào nhóm ở ghép", description = "Lưu và phát broadcast tin nhắn vào nhóm")
+    public ResponseEntity<ResponseData<ChatMessageResponse>> sendGroupMessage(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id,
+            @Valid @RequestBody SendChatMessageRequest request) {
+        ChatMessageResponse response = chatService.saveAndBroadcastMessage(principal.getId(), id, request.getContent());
+        return ResponseEntity.ok(ResponseData.success("Đã gửi tin nhắn thành công!", response));
+    }
+
+    @PostMapping("/posts/{id}/renew")
+    @SecurityRequirement(name = "BearerAuth")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Gia hạn tin đăng tìm bạn ở ghép", description = "Chủ bài đăng gia hạn thêm 30 ngày và mở lại tin nếu đã đóng")
+    public ResponseEntity<ResponseData<Void>> renewPost(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id) {
+        chatService.renewPost(principal.getId(), id);
+        return ResponseEntity.ok(ResponseData.success("Đã gia hạn bài đăng thêm 30 ngày thành công!", null));
     }
 }
