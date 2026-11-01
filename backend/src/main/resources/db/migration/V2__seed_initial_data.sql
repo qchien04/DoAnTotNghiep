@@ -7,6 +7,7 @@
 -- =============================================================================
 -- 0. DỌN DẸP DỮ LIỆU CŨ (TRÁNH XUNG ĐỘT UNIQUE CONSTRAINT KHI CHẠY LẠI)
 -- =============================================================================
+DELETE FROM roommate_chat_messages;
 DELETE FROM roommate_applications;
 DELETE FROM roommate_posts;
 DELETE FROM complaints;
@@ -177,11 +178,11 @@ VALUES
 -- 13. TIN ĐĂNG TÌM BẠN Ở GHÉP (ROOMMATE_POSTS - UC 11 - UC 13)
 -- (Câu hỏi & Lựa chọn sinh hoạt 15 chiều được chuẩn hóa cố định trong code BE: LifestyleConstants)
 -- =============================================================================
-INSERT INTO roommate_posts (id, author_id, room_id, title, description, post_type, area_name, district, city, share_price, total_room_price, needed_roommates, current_roommates, latitude, longitude, radius_km, gender_preference, is_no_smoking, is_pet_friendly, lifestyle_vector, status, created_at, updated_at)
+INSERT INTO roommate_posts (id, author_id, room_id, title, description, post_type, area_name, district, city, share_price, total_room_price, needed_roommates, current_roommates, latitude, longitude, radius_km, gender_preference, is_no_smoking, is_pet_friendly, lifestyle_vector, status, expires_at, created_at, updated_at)
 VALUES
-    (1, 3, 2, 'Tìm 1 bạn nam ở ghép phòng 32m2 khép kín Triều Khúc, full đồ', 'Phòng rộng rãi sạch sẽ, có gác xép, điều hòa, máy giặt, tủ lạnh riêng. Tiêu chuẩn ở gọn gàng văn minh, giữ yên tĩnh sau 23h.', 'HAS_ROOM', 'Số 15 ngõ 68 Triều Khúc, Thanh Xuân Nam', 'Thanh Xuân', 'Hà Nội', 1900000.00, 3800000.00, 1, 1, 20.98525000, 105.79820000, 3.0, 'MALE_ONLY', TRUE, FALSE, '0.667,0.333,0.333,0.500,0.250,0.250,0.333,0.500,0.500,0.500,0.400,0.850,0.500,0.500,0.500', 'OPEN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (2, 4, NULL, 'Tìm bạn nữ ở ghép CCMN Cầu Giấy gần ĐH Quốc Gia, ban công thoáng mát', 'Chung cư mini mới xây, thang máy quẹt thẻ, bảo vệ 24/7. Tìm 1 bạn nữ ngoan ngoãn chia sẻ tiền phòng.', 'HAS_ROOM', 'Ngõ 175 Xuân Thủy, Dịch Vọng Hậu', 'Cầu Giấy', 'Hà Nội', 2200000.00, 4400000.00, 1, 1, 21.03710000, 105.78320000, 2.5, 'FEMALE_ONLY', TRUE, FALSE, '1.000,0.000,0.000,1.000,0.000,0.667,0.333,0.500,0.500,0.000,0.200,1.000,0.500,0.500,0.500', 'OPEN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (3, 3, NULL, 'Nhóm 2 bạn nam tìm thêm 1 bạn cùng tìm thuê nhà nguyên căn Hai Bà Trưng', 'Đang tìm nhà nguyên căn 3 phòng ngủ quanh khu vực ĐH Bách Khoa - Xây Dựng để chia tiền cho rẻ.', 'SEARCHING_ROOM', 'Khu vực Đại Cồ Việt - Tạ Quang Bửu', 'Hai Bà Trưng', 'Hà Nội', 1600000.00, 4800000.00, 2, 2, 21.00680000, 105.84520000, 4.0, 'MALE_ONLY', TRUE, TRUE, '0.667,0.667,0.333,0.500,0.500,0.250,0.333,0.500,1.000,0.500,0.600,0.850,0.500,0.500,0.500', 'OPEN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (1, 3, 2, 'Tìm 1 bạn nam ở ghép phòng 32m2 khép kín Triều Khúc, full đồ', 'Phòng rộng rãi sạch sẽ, có gác xép, điều hòa, máy giặt, tủ lạnh riêng. Tiêu chuẩn ở gọn gàng văn minh, giữ yên tĩnh sau 23h.', 'HAS_ROOM', 'Số 15 ngõ 68 Triều Khúc, Thanh Xuân Nam', 'Thanh Xuân', 'Hà Nội', 1900000.00, 3800000.00, 1, 1, 20.98525000, 105.79820000, 3.0, 'MALE_ONLY', TRUE, FALSE, '0.667,0.333,0.333,0.500,0.250,0.250,0.333,0.500,0.500,0.500,0.400,0.850,0.500,0.500,0.500', 'OPEN', CURRENT_TIMESTAMP + INTERVAL '30 days', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (2, 4, NULL, 'Tìm bạn nữ ở ghép CCMN Cầu Giấy gần ĐH Quốc Gia, ban công thoáng mát', 'Chung cư mini mới xây, thang máy quẹt thẻ, bảo vệ 24/7. Tìm 1 bạn nữ ngoan ngoãn chia sẻ tiền phòng.', 'HAS_ROOM', 'Ngõ 175 Xuân Thủy, Dịch Vọng Hậu', 'Cầu Giấy', 'Hà Nội', 2200000.00, 4400000.00, 1, 1, 21.03710000, 105.78320000, 2.5, 'FEMALE_ONLY', TRUE, FALSE, '1.000,0.000,0.000,1.000,0.000,0.667,0.333,0.500,0.500,0.000,0.200,1.000,0.500,0.500,0.500', 'OPEN', CURRENT_TIMESTAMP + INTERVAL '30 days', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (3, 3, NULL, 'Nhóm 2 bạn nam tìm thêm 1 bạn cùng tìm thuê nhà nguyên căn Hai Bà Trưng', 'Đang tìm nhà nguyên căn 3 phòng ngủ quanh khu vực ĐH Bách Khoa - Xây Dựng để chia tiền cho rẻ.', 'SEARCHING_ROOM', 'Khu vực Đại Cồ Việt - Tạ Quang Bửu', 'Hai Bà Trưng', 'Hà Nội', 1600000.00, 4800000.00, 2, 2, 21.00680000, 105.84520000, 4.0, 'MALE_ONLY', TRUE, TRUE, '0.667,0.667,0.333,0.500,0.500,0.250,0.333,0.500,1.000,0.500,0.600,0.850,0.500,0.500,0.500', 'OPEN', CURRENT_TIMESTAMP + INTERVAL '30 days', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- =============================================================================
 -- 15. ĐƠN ỨNG TUYỂN XIN GIA NHẬP NHÓM Ở GHÉP (ROOMMATE_APPLICATIONS - UC 14, UC 15)
@@ -190,6 +191,13 @@ INSERT INTO roommate_applications (id, post_id, applicant_id, intro_message, gen
 VALUES
     (1, 1, 5, 'Chào bạn Chiến, mình là Đức Anh học ĐHBK Hà Nội, tính tình gọn gàng, ít khi ở phòng ban ngày, muốn xin vào ở ghép phòng P102 Triều Khúc!', 'MALE', FALSE, FALSE, '0.667,0.333,0.333,0.500,0.250,0.250,0.333,0.500,0.500,0.500,0.400,0.850,0.500,0.500,0.500', 94, FALSE, 'PENDING', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
+
+-- =============================================================================
+-- 16. TIN NHẮN TRÒ CHUYỆN NHÓM Ở GHÉP (ROOMMATE_CHAT_MESSAGES)
+-- =============================================================================
+INSERT INTO roommate_chat_messages (id, post_id, sender_id, content, created_at, updated_at)
+VALUES
+    (1, 1, 3, 'Chào các bạn! Ai có nhu cầu ở ghép cùng mình cứ trao đổi tự nhiên tại đây nhé.', CURRENT_TIMESTAMP - INTERVAL '2 days', CURRENT_TIMESTAMP - INTERVAL '2 days');
 
 -- =============================================================================
 -- 17. ĐỒNG BỘ AUTO-INCREMENT SEQUENCES CHO POSTGRESQL
@@ -208,4 +216,5 @@ SELECT setval('invoice_items_id_seq', COALESCE((SELECT MAX(id) FROM invoice_item
 SELECT setval('complaints_id_seq', COALESCE((SELECT MAX(id) FROM complaints), 1));
 SELECT setval('roommate_posts_id_seq', COALESCE((SELECT MAX(id) FROM roommate_posts), 1));
 SELECT setval('roommate_applications_id_seq', COALESCE((SELECT MAX(id) FROM roommate_applications), 1));
+SELECT setval('roommate_chat_messages_id_seq', COALESCE((SELECT MAX(id) FROM roommate_chat_messages), 1));
 

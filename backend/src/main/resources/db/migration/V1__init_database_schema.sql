@@ -1,4 +1,5 @@
 DROP TABLE IF EXISTS notifications CASCADE;
+DROP TABLE IF EXISTS roommate_chat_messages CASCADE;
 DROP TABLE IF EXISTS roommate_application_lifestyle_answers CASCADE;
 DROP TABLE IF EXISTS roommate_applications CASCADE;
 DROP TABLE IF EXISTS roommate_post_lifestyle_answers CASCADE;
@@ -357,6 +358,7 @@ CREATE TABLE IF NOT EXISTS roommate_posts (
     is_pet_friendly BOOLEAN DEFAULT FALSE,
     lifestyle_vector VARCHAR(255),
     status VARCHAR(30) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'COMPLETED', 'CLOSED')),
+    expires_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP + INTERVAL '30 days'),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                              CONSTRAINT fk_roommate_posts_author FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE CASCADE,
@@ -383,6 +385,18 @@ CREATE TABLE IF NOT EXISTS roommate_applications (
     CONSTRAINT fk_rma_applicant FOREIGN KEY (applicant_id) REFERENCES users (id) ON DELETE CASCADE,
     CONSTRAINT uq_rma_post_applicant UNIQUE (post_id, applicant_id)
     );
+
+-- 5. Bảng tin nhắn trò chuyện nhóm ở ghép
+CREATE TABLE IF NOT EXISTS roommate_chat_messages (
+    id BIGSERIAL PRIMARY KEY,
+    post_id BIGINT NOT NULL,
+    sender_id BIGINT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_rcm_post FOREIGN KEY (post_id) REFERENCES roommate_posts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_rcm_sender FOREIGN KEY (sender_id) REFERENCES users (id) ON DELETE CASCADE
+);
 
 -- 5. Hệ thống chỉ mục (Performance Indexes cho khóa ngoại và lọc tìm kiếm)
 CREATE INDEX IF NOT EXISTS idx_buildings_landlord_id ON buildings (landlord_id);
@@ -419,7 +433,10 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications (user_
 
 CREATE INDEX IF NOT EXISTS idx_roommate_posts_author ON roommate_posts (author_id);
 CREATE INDEX IF NOT EXISTS idx_roommate_posts_status ON roommate_posts (status);
+CREATE INDEX IF NOT EXISTS idx_roommate_posts_expires_at ON roommate_posts (expires_at);
 CREATE INDEX IF NOT EXISTS idx_rma_post_id ON roommate_applications (post_id);
 CREATE INDEX IF NOT EXISTS idx_rma_applicant_id ON roommate_applications (applicant_id);
 CREATE INDEX IF NOT EXISTS idx_rma_status ON roommate_applications (status);
+CREATE INDEX IF NOT EXISTS idx_rcm_post_id ON roommate_chat_messages (post_id);
+CREATE INDEX IF NOT EXISTS idx_rcm_sender_id ON roommate_chat_messages (sender_id);
 
