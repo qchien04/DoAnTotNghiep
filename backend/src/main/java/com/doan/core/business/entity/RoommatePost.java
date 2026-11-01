@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * Entity Bài đăng tìm người ở ghép (UC 11 - UC 13)
@@ -93,4 +94,7 @@ public class RoommatePost extends BaseEntity {
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
     private RoommatePostStatus status = RoommatePostStatus.OPEN; // OPEN, COMPLETED, CLOSED
+
+    @Column(name = "expires_at")
+    private LocalDateTime expiresAt;
 }
