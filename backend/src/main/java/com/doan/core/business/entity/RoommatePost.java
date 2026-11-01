@@ -95,6 +95,10 @@ public class RoommatePost extends BaseEntity {
     @Builder.Default
     private RoommatePostStatus status = RoommatePostStatus.OPEN; // OPEN, COMPLETED, CLOSED
 
+    @Column(name = "is_auto_approve")
+    @Builder.Default
+    private Boolean isAutoApprove = false;
+
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
 }

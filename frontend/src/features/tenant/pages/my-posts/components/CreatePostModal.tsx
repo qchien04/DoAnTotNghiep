@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Modal, Form, Input, InputNumber, Select, Segmented } from 'antd';
+import { Modal, Form, Input, InputNumber, Select, Segmented, Switch } from 'antd';
 import { useCreatePostWithRoom, useCreatePostWithoutRoom } from '@/shared/hooks';
-import { Home, Search, Users } from 'lucide-react';
+import { Home, Search, Users, ShieldCheck, Zap } from 'lucide-react';
 
 interface CreatePostModalProps {
   open: boolean;
@@ -71,6 +71,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         sleepTime: values.sleepTime || 'BEFORE_24H',
         isNoSmoking: values.smoking === 'NO',
         isPetFriendly: values.pet === 'YES',
+        isAutoApprove: Boolean(values.isAutoApprove),
       };
 
       if (postType === 'HAS_ROOM') {
@@ -155,6 +156,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
             sleepTime: 'BEFORE_24H',
             smoking: 'NO',
             pet: 'NO',
+            isAutoApprove: false,
             description: 'Phòng sạch sẽ, thoáng mát, đầy đủ tiện nghi điều hòa, nóng lạnh. Tìm bạn sinh viên hoặc người đi làm sinh hoạt điều độ, giữ vệ sinh chung.',
           }}
           className="space-y-3"
@@ -337,6 +339,27 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                     { value: 'NO', label: 'Không nuôi pet' },
                     { value: 'YES', label: 'Thoải mái với pet' },
                   ]}
+                />
+              </Form.Item>
+            </div>
+          </div>
+
+          {/* Chế độ duyệt thành viên (Auto-approve vs Manual) */}
+          <div className="p-3.5 rounded-xl bg-stay-bg-app border border-stay-border space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <span className="font-semibold text-stay-text text-sm flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-stay-primary" />
+                  <span>Chế độ duyệt thành viên</span>
+                </span>
+                <span className="text-xs text-stay-text-secondary">
+                  Bật để tự động chấp thuận ứng viên ngay khi nộp đơn, hoặc tắt để duyệt thủ công.
+                </span>
+              </div>
+              <Form.Item name="isAutoApprove" valuePropName="checked" className="mb-0 shrink-0">
+                <Switch
+                  checkedChildren={<span className="flex items-center gap-1"><Zap className="w-3 h-3" /> Tự động</span>}
+                  unCheckedChildren="Thủ công"
                 />
               </Form.Item>
             </div>

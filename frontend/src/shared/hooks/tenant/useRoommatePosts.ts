@@ -192,3 +192,24 @@ export const useRenewRoommatePost = () => {
     isRenewing: mutation.isPending,
   };
 };
+
+export const useLeaveRoommatePost = () => {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: (id: string | number) => tenantService.leavePost(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tenantKeys.posts() });
+      queryClient.invalidateQueries({ queryKey: tenantKeys.myPosts() });
+      message.success('Đã rời khỏi nhóm ở ghép thành công!');
+    },
+    onError: (err: any) => {
+      message.error(err?.response?.data?.message || err?.message || 'Không thể rời khỏi nhóm');
+    },
+  });
+
+  return {
+    leavePost: mutation.mutateAsync,
+    isLeaving: mutation.isPending,
+  };
+};

@@ -64,4 +64,7 @@ public interface TenantRoommateService {
 
         // UC 15: Từ chối ứng viên
         void rejectApplication(Long userId, Long applicationId, String reason);
+
+        // Rời khỏi bài đăng / nhóm ở ghép
+        void leavePost(Long userId, Long postId);
 }

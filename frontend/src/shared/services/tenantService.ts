@@ -98,6 +98,11 @@ export const tenantService = {
     return res.data;
   },
 
+  leavePost: async (postId: string | number): Promise<ResponseData<void>> => {
+    const res = await apiClient.post<ResponseData<void>>(`/api/v1/tenant/posts/${postId}/leave`);
+    return res.data;
+  },
+
   // 3. Phòng của tôi (UC 41 - 42)
   acceptRoomLink: async (invitationId: string | number): Promise<ResponseData<void>> => {
     const res = await apiClient.post<ResponseData<void>>(`/api/v1/tenant/room-links/${invitationId}/accept`);

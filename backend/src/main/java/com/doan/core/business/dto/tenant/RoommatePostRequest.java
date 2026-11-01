@@ -44,4 +44,7 @@ public class RoommatePostRequest {
     private GenderPreference genderPreference;
     private Boolean isNoSmoking;
     private Boolean isPetFriendly;
+
+    // Chế độ duyệt tự động (Auto-approve)
+    private Boolean isAutoApprove;
 }

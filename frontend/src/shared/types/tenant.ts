@@ -52,6 +52,7 @@ export interface RoommatePost {
   matchPercentage?: number; // % tương thích được tính động
   status: RoommatePostStatus;
   pendingApplicantsCount?: number;
+  isAutoApprove?: boolean;
   expiresAt?: string;
   createdAt: string;
   updatedAt: string;
@@ -81,6 +82,7 @@ export interface CreatePostWithRoomDto {
   amenities: string[];
   images: string[];
   lifestyle: LifestyleSurvey;
+  isAutoApprove?: boolean;
   description: string;
 }
 
@@ -93,6 +95,7 @@ export interface CreatePostWithoutRoomDto {
   budgetMax: number;
   neededRoommates: number;
   lifestyle: LifestyleSurvey;
+  isAutoApprove?: boolean;
   description: string;
 }
 

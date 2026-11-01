@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Drawer, Input, Button, Avatar, Spin, Tooltip } from 'antd';
-import { Send, Users, Wifi, WifiOff, MessageSquare } from 'lucide-react';
+import { Drawer, Input, Button, Avatar, Spin, Tooltip, Popconfirm } from 'antd';
+import { Send, Users, Wifi, WifiOff, MessageSquare, LogOut } from 'lucide-react';
 import { useRoommateChat } from '@/shared/hooks/tenant/useRoommateChat';
+import { useLeaveRoommatePost } from '@/shared/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
 
 interface RoommateGroupChatDrawerProps {
@@ -20,6 +21,18 @@ export const RoommateGroupChatDrawer: React.FC<RoommateGroupChatDrawerProps> = (
   const { user } = useAuthStore();
   const [inputText, setInputText] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const { leavePost, isLeaving } = useLeaveRoommatePost();
+
+  const handleLeave = async () => {
+    if (!postId) return;
+    try {
+      await leavePost(postId);
+      onClose();
+    } catch {
+      // Handled in mutation hook
+    }
+  };
 
   const {
     messages,
@@ -89,11 +102,33 @@ export const RoommateGroupChatDrawer: React.FC<RoommateGroupChatDrawerProps> = (
               </div>
             </div>
           </div>
-          <Tooltip title={isConnected ? 'Đang kết nối WebSocket trực tiếp' : 'Đang thử kết nối lại'}>
-            <div className="text-stay-text-muted">
-              {isConnected ? <Wifi size={16} className="text-emerald-500" /> : <WifiOff size={16} className="text-amber-500" />}
-            </div>
-          </Tooltip>
+          <div className="flex items-center gap-2">
+            <Tooltip title={isConnected ? 'Đang kết nối WebSocket trực tiếp' : 'Đang thử kết nối lại'}>
+              <div className="text-stay-text-muted">
+                {isConnected ? <Wifi size={16} className="text-emerald-500" /> : <WifiOff size={16} className="text-amber-500" />}
+              </div>
+            </Tooltip>
+
+            {postId && (
+              <Popconfirm
+                title="Rời khỏi nhóm ở ghép?"
+                description="Bạn sẽ không còn là thành viên và mất quyền truy cập vào kênh chat này."
+                okText="Rời nhóm"
+                cancelText="Hủy"
+                okButtonProps={{ danger: true, loading: isLeaving }}
+                onConfirm={handleLeave}
+              >
+                <Tooltip title="Rời khỏi nhóm ở ghép">
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={<LogOut size={15} className="text-rose-500" />}
+                    className="hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg h-7 w-7 flex items-center justify-center p-0 cursor-pointer"
+                  />
+                </Tooltip>
+              </Popconfirm>
+            )}
+          </div>
         </div>
       }
       styles={{

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { useRoommatePostDetail, useApplyToGroup } from '@/shared/hooks';
+import { useRoommatePostDetail, useApplyToGroup, useLeaveRoommatePost } from '@/shared/hooks';
 import { Skeleton } from '@/shared/components';
 import {
   ArrowLeft,
@@ -11,8 +11,11 @@ import {
   ShieldAlert,
   Home,
   MessageSquare,
+  LogOut,
+  Zap,
+  ShieldCheck,
 } from 'lucide-react';
-import { message } from 'antd';
+import { message, Popconfirm } from 'antd';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { PostExpiryBadge } from '@/features/tenant/components/PostExpiryBadge';
 import { RoommateGroupChatDrawer } from '@/features/tenant/components/RoommateGroupChatDrawer';
@@ -28,6 +31,7 @@ export const RoommatePostDetailPage: React.FC = () => {
 
   // Hook nộp đơn tham gia nhóm
   const { applyToGroup, isApplying } = useApplyToGroup();
+  const { leavePost, isLeaving } = useLeaveRoommatePost();
 
   // Trạng thái modal
   const [applyModalOpen, setApplyModalOpen] = useState(false);
@@ -223,6 +227,21 @@ export const RoommatePostDetailPage: React.FC = () => {
                   </button>
                 )}
 
+                {/* Chế độ duyệt */}
+                <div className="pt-1">
+                  {post.isAutoApprove ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/60">
+                      <Zap className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>Tự động duyệt ngay khi nộp đơn</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-stay-bg-app text-stay-text-secondary border border-stay-border">
+                      <ShieldCheck className="w-3.5 h-3.5 text-stay-text-muted" />
+                      <span>Duyệt hồ sơ thủ công bởi chủ bài</span>
+                    </span>
+                  )}
+                </div>
+
                 {/* Nút mở Trò chuyện nhóm */}
                 <button
                   type="button"
@@ -232,6 +251,34 @@ export const RoommatePostDetailPage: React.FC = () => {
                   <MessageSquare className="w-4 h-4" />
                   <span>Trò chuyện nhóm ở ghép</span>
                 </button>
+
+                {/* Nút Rời khỏi nhóm */}
+                {(isAuthor || hasApplied) && (
+                  <Popconfirm
+                    title="Xác nhận rời khỏi bài đăng ở ghép?"
+                    description={
+                      isAuthor
+                        ? 'Bạn là chủ bài đăng. Rời đi đồng nghĩa với việc đóng bài đăng và ngừng nhận thành viên mới.'
+                        : 'Bạn sẽ rút khỏi nhóm và mất quyền truy cập vào kênh trò chuyện nhóm.'
+                    }
+                    okText="Xác nhận rời"
+                    cancelText="Hủy"
+                    okButtonProps={{ danger: true, loading: isLeaving }}
+                    onConfirm={async () => {
+                      await leavePost(post.id);
+                      setHasApplied(false);
+                    }}
+                  >
+                    <button
+                      type="button"
+                      disabled={isLeaving}
+                      className="w-full h-9 rounded-xl text-xs font-semibold border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100/60 transition-all flex items-center justify-center gap-1.5 cursor-pointer mt-1"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>{isAuthor ? 'Rời & đóng bài đăng' : 'Rời khỏi nhóm ở ghép'}</span>
+                    </button>
+                  </Popconfirm>
+                )}
               </div>
             </div>
 

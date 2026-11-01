@@ -209,4 +209,15 @@ public class TenantRoommateController {
         chatService.renewPost(principal.getId(), id);
         return ResponseEntity.ok(ResponseData.success("Đã gia hạn bài đăng thêm 30 ngày thành công!", null));
     }
+
+    @PostMapping("/posts/{id}/leave")
+    @SecurityRequirement(name = "BearerAuth")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Rời khỏi bài đăng / nhóm ở ghép", description = "Chủ phòng đóng tin hoặc thành viên rút khỏi nhóm")
+    public ResponseEntity<ResponseData<Void>> leavePost(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id) {
+        roommateService.leavePost(principal.getId(), id);
+        return ResponseEntity.ok(ResponseData.success("Đã rời khỏi nhóm ở ghép thành công!", null));
+    }
 }

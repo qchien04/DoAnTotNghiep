@@ -183,6 +183,7 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .genderPreference(genderPref)
                 .isNoSmoking(request.getIsNoSmoking() != null ? request.getIsNoSmoking() : true)
                 .isPetFriendly(request.getIsPetFriendly() != null ? request.getIsPetFriendly() : false)
+                .isAutoApprove(Boolean.TRUE.equals(request.getIsAutoApprove()))
                 .expiresAt(java.time.LocalDateTime.now().plusDays(30))
                 .status(RoommatePostStatus.OPEN)
                 .build();
@@ -219,6 +220,7 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .genderPreference(genderPref)
                 .isNoSmoking(request.getIsNoSmoking() != null ? request.getIsNoSmoking() : true)
                 .isPetFriendly(request.getIsPetFriendly() != null ? request.getIsPetFriendly() : true)
+                .isAutoApprove(Boolean.TRUE.equals(request.getIsAutoApprove()))
                 .expiresAt(java.time.LocalDateTime.now().plusDays(30))
                 .status(RoommatePostStatus.OPEN)
                 .build();
@@ -277,6 +279,20 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
         boolean appSmokes = Boolean.TRUE.equals(request.getIsSmoking()) || Boolean.TRUE.equals(applicant.getSmokes());
         boolean appHasPet = Boolean.TRUE.equals(request.getIsPet()) || Boolean.TRUE.equals(applicant.getHasPet());
 
+        RoommateApplicationStatus initialStatus = RoommateApplicationStatus.PENDING;
+        if (Boolean.TRUE.equals(post.getIsAutoApprove())) {
+            if (post.getCurrentRoommates() >= post.getNeededRoommates() + 1) {
+                throw new BaseException(ErrorCode.BAD_REQUEST, "Nhóm ở ghép đã đủ số lượng thành viên");
+            }
+            initialStatus = RoommateApplicationStatus.APPROVED;
+            post.setCurrentRoommates(post.getCurrentRoommates() + 1);
+            if (post.getCurrentRoommates() >= post.getNeededRoommates() + 1) {
+                post.setStatus(RoommatePostStatus.COMPLETED);
+            }
+            postRepository.save(post);
+            log.info("Tự động duyệt ứng viên userId={} vào bài đăng postId={}", userId, post.getId());
+        }
+
         RoommateApplication app = RoommateApplication.builder()
                 .post(post)
                 .applicant(applicant)
@@ -287,7 +303,7 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .lifestyleVector(null)
                 .compatibilityScore(null)
                 .isCustomized(false)
-                .status(RoommateApplicationStatus.PENDING)
+                .status(initialStatus)
                 .build();
 
         RoommateApplication saved = applicationRepository.save(app);
@@ -352,6 +368,34 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 reason);
     }
 
+    @Override
+    @Transactional
+    public void leavePost(Long userId, Long postId) {
+        RoommatePost post = postRepository.findById(postId)
+                .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy bài đăng ở ghép"));
+
+        if (post.getAuthor().getId().equals(userId)) {
+            post.setStatus(RoommatePostStatus.CLOSED);
+            postRepository.save(post);
+            log.info("Chủ bài đăng userId={} đã đóng/rời khỏi bài đăng postId={}", userId, postId);
+            return;
+        }
+
+        RoommateApplication app = applicationRepository.findByPostIdAndApplicantId(postId, userId)
+                .orElseThrow(() -> new BaseException(ErrorCode.BAD_REQUEST, "Bạn chưa từng gửi đơn hoặc tham gia bài đăng ở ghép này"));
+
+        if (app.getStatus() == RoommateApplicationStatus.APPROVED) {
+            post.setCurrentRoommates(Math.max(1, post.getCurrentRoommates() - 1));
+            if (post.getStatus() == RoommatePostStatus.COMPLETED) {
+                post.setStatus(RoommatePostStatus.OPEN);
+            }
+            postRepository.save(post);
+        }
+
+        applicationRepository.delete(app);
+        log.info("Người dùng userId={} đã hủy đơn/rời khỏi nhóm ở ghép postId={}", userId, postId);
+    }
+
     private RoommatePostResponse mapToPostResponse(RoommatePost p) {
         List<String> images = new ArrayList<>();
         if (p.getRoom() != null) {
@@ -393,6 +437,7 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .lifestyleAnswers(Collections.emptyList())
                 .matchPercentage(null)
                 .status(p.getStatus())
+                .isAutoApprove(p.getIsAutoApprove())
                 .roomImages(images)
                 .expiresAt(p.getExpiresAt())
                 .createdAt(p.getCreatedAt())

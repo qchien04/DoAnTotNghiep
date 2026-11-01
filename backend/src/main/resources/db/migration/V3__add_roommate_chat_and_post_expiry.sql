@@ -2,9 +2,12 @@
 -- Migration V3: Bổ sung thời hạn hiển thị tin đăng ở ghép và bảng tin nhắn nhóm
 -- =============================================================================
 
--- 1. Bổ sung cột expires_at cho bảng roommate_posts
+-- 1. Bổ sung cột expires_at và is_auto_approve cho bảng roommate_posts
 ALTER TABLE roommate_posts 
 ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP + INTERVAL '30 days');
+
+ALTER TABLE roommate_posts 
+ADD COLUMN IF NOT EXISTS is_auto_approve BOOLEAN DEFAULT FALSE;
 
 -- Cập nhật các bản ghi cũ nếu chưa có expires_at
 UPDATE roommate_posts 

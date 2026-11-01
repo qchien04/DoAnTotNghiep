@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/components';
 import { RoommatePost } from '@/shared/types/tenant';
 import { PostExpiryBadge } from '@/features/tenant/components/PostExpiryBadge';
+import { Zap } from 'lucide-react';
 
 interface PostGridProps {
   posts: RoommatePost[];
@@ -29,12 +30,22 @@ export const PostGrid: React.FC<PostGridProps> = ({ posts }) => {
               <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-white/90 text-stay-text">
                 {post.code} • Có sẵn phòng
               </span>
+              {post.isAutoApprove && (
+                <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-600/90 text-white shadow-2xs flex items-center gap-1">
+                  <Zap className="w-3 h-3" /> Auto duyệt
+                </span>
+              )}
             </div>
           ) : (
-            <div className="h-20 w-full bg-stay-bg-app border-b border-stay-border p-3 flex flex-col justify-center">
+            <div className="h-20 w-full bg-stay-bg-app border-b border-stay-border p-3 flex flex-col justify-center relative">
               <span className=" font-semibold text-stay-primary">
                 {post.code} • Chưa có phòng (Tìm bạn cùng thuê)
               </span>
+              {post.isAutoApprove && (
+                <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-600/90 text-white shadow-2xs flex items-center gap-1">
+                  <Zap className="w-3 h-3" /> Auto duyệt
+                </span>
+              )}
             </div>
           )}
 
