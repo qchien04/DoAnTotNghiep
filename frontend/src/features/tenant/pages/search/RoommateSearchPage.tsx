@@ -5,7 +5,6 @@ import {
   MapPin,
   PlusCircle,
   RotateCcw,
-  Sparkles,
   ArrowRight,
   Clock,
   CigaretteOff,
@@ -587,13 +586,6 @@ export const RoommateSearchPage: React.FC = () => {
                           <span className="text-[11px] text-stay-text-secondary">/người/tháng</span>
                         </div>
                       </div>
-
-                      {post.matchPercentage !== undefined && (
-                        <div className="px-2 py-1 rounded-md bg-stay-primary-subtle border border-stay-primary/20 text-stay-primary flex items-center gap-1 text-[11px] font-semibold">
-                          <Sparkles className="w-3 h-3" />
-                          <span>{post.matchPercentage}% Hợp</span>
-                        </div>
-                      )}
                     </div>
 
                     <button

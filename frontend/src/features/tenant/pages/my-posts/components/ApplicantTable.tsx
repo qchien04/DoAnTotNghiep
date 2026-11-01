@@ -56,23 +56,15 @@ export const ApplicantTable: React.FC<ApplicantTableProps> = ({
       render: (val: string) => <span className="text-[14px] text-stay-text">{val || 'Sinh viên'}</span>,
     },
     {
-      title: 'Điểm tương thích',
-      dataIndex: 'compatibilityScore',
-      key: 'compatibilityScore',
-      width: 150,
-      render: (score: number) => {
-        let label = 'Rất hợp';
-        let color = 'text-emerald-700 font-bold';
-        if (score < 80) {
-          label = 'Có khác biệt';
-          color = 'text-amber-700 font-semibold';
-        }
-        return (
-          <span className={` ${color}`}>
-            {score}% ({label})
-          </span>
-        );
-      },
+      title: 'Số điện thoại',
+      dataIndex: 'phone',
+      key: 'phone',
+      width: 140,
+      render: (phone: string) => (
+        <span className="text-[14px] text-stay-text font-medium">
+          {phone || '—'}
+        </span>
+      ),
     },
     {
       title: 'Ngày nộp đơn',

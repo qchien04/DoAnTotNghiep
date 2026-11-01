@@ -38,8 +38,6 @@ export * from './ui/NotificationDropdown';
 export * from './ui/Message';
 export * from './ui/Popconfirm';
 export * from './ui/LeafletMap';
-// Survey & Lifestyle Matching
-export * from './survey/LifestyleQuestionnaire';
 
 // Roomi Domain Components
 export * from './RoomiLogo';

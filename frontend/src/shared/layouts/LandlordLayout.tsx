@@ -10,7 +10,6 @@ import {
   DollarSign,
   AlertTriangle,
   LogOut,
-  User,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { ThemeSwitcher, RoomiLogo, Sidebar, NotificationDropdown, type MenuItemType } from '@/shared/components';
@@ -62,11 +61,11 @@ export const LandlordLayout: React.FC = () => {
       icon: <AlertTriangle className="w-4 h-4 shrink-0" />,
       label: <Link to="/landlord/complaints">Khiếu nại & Báo hỏng</Link>,
     },
-    {
-      key: '/landlord/profile',
-      icon: <User className="w-4 h-4 shrink-0" />,
-      label: <Link to="/landlord/profile">Hồ sơ cá nhân</Link>,
-    },
+    // {
+    //   key: '/landlord/profile',
+    //   icon: <User className="w-4 h-4 shrink-0" />,
+    //   label: <Link to="/landlord/profile">Hồ sơ cá nhân</Link>,
+    // },
   ];
 
   const currentKey = landlordMenuItems.find(

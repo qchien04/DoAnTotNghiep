@@ -18,18 +18,7 @@ import java.util.List;
 
 public interface TenantRoommateService {
 
-        // Master data câu hỏi & lựa chọn sinh hoạt
-        List<com.doan.core.business.dto.tenant.LifestyleQuestionResponse> getLifestyleQuestions();
-
-        // Hồ sơ sinh hoạt gốc của người dùng
-        UserLifestyleProfileResponse getUserLifestyleProfile(Long userId);
-
-        // Lưu / Cập nhật hồ sơ sinh hoạt gốc (và tự động sinh users.lifestyle_vector)
-        UserLifestyleProfileResponse saveUserLifestyleProfile(Long userId,
-                        SaveLifestyleAnswersRequest request);
-
-        // UC 11: Tìm kiếm bài đăng ở ghép kèm bộ lọc sinh hoạt và tính độ khớp theo
-        // vector
+        // UC 11: Tìm kiếm bài đăng ở ghép
         PageResponse<RoommatePostResponse> searchPosts(
                         Long currentUserId,
                         String keyword,

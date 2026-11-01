@@ -570,7 +570,7 @@ export const HomePage: React.FC = () => {
               </h2>
             </div>
             <p className=" sm:text-sm text-stay-text-secondary mt-1">
-              Khám phá những người bạn cùng phòng có độ tương thích cao về nhịp sinh học và thói quen sinh hoạt
+              Khám phá các bài đăng tìm bạn cùng phòng mới nhất phù hợp với bạn
             </p>
           </div>
 
@@ -608,7 +608,7 @@ export const HomePage: React.FC = () => {
               Bạn đang tìm phòng hay tìm bạn ở cùng?
             </h3>
             <p className="text-white/80  sm:text-sm leading-relaxed">
-              Tạo hồ sơ sinh hoạt miễn phí ngay hôm nay để nhận thông báo khi có bạn cùng phòng hoặc căn phòng phù hợp nhất với bạn.
+              Tạo bài đăng tìm bạn ở ghép nhanh chóng ngay hôm nay để kết nối cùng người bạn thuê phòng phù hợp nhất.
             </p>
           </div>
 

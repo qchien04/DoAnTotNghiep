@@ -42,9 +42,6 @@ export const LoginPage: React.FC = () => {
     <div className="space-y-6">
       <div className="text-center space-y-1">
         <h2 className="text-xl font-bold text-stay-text">Đăng Nhập Hệ Thống</h2>
-        <p className=" text-stay-text-secondary">
-          Nhập tài khoản để cấp JWT Token và phân quyền truy cập
-        </p>
       </div>
 
       {error && (

@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { Modal, Form, Input, InputNumber, Select, Segmented, Radio } from 'antd';
-import { useCreatePostWithRoom, useCreatePostWithoutRoom, useLifestyleQuestions, useUserLifestyleProfile } from '@/shared/hooks';
-import { Home, Search, Users, Sliders } from 'lucide-react';
-import { LifestyleQuestionnaire } from '@/shared/components';
+import React, { useState } from 'react';
+import { Modal, Form, Input, InputNumber, Select, Segmented } from 'antd';
+import { useCreatePostWithRoom, useCreatePostWithoutRoom } from '@/shared/hooks';
+import { Home, Search, Users } from 'lucide-react';
 
 interface CreatePostModalProps {
   open: boolean;
@@ -31,27 +30,9 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   const [form] = Form.useForm();
   const [postType, setPostType] = useState<'HAS_ROOM' | 'SEARCHING_ROOM'>('HAS_ROOM');
   const [submitting, setSubmitting] = useState(false);
-  const [surveyMode, setSurveyMode] = useState<'PROFILE' | 'CUSTOM'>('PROFILE');
-  const [surveyAnswers, setSurveyAnswers] = useState<Record<number, number[]>>({});
 
-  const { questions } = useLifestyleQuestions();
-  const { profile } = useUserLifestyleProfile();
   const { createPostWithRoom } = useCreatePostWithRoom();
   const { createPostWithoutRoom } = useCreatePostWithoutRoom();
-
-  useEffect(() => {
-    if (profile?.answers && profile.answers.length > 0) {
-      const initial: Record<number, number[]> = {};
-      profile.answers.forEach((ans: any) => {
-        if (ans.optionIds && ans.optionIds.length > 0) {
-          initial[ans.questionId] = ans.optionIds;
-        } else if (ans.optionId) {
-          initial[ans.questionId] = [ans.optionId];
-        }
-      });
-      setSurveyAnswers(initial);
-    }
-  }, [profile]);
 
   const handlePostTypeChange = (val: 'HAS_ROOM' | 'SEARCHING_ROOM') => {
     setPostType(val);
@@ -76,15 +57,6 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
       const values = await form.validateFields();
       setSubmitting(true);
 
-      const lifestyleAnswers =
-        surveyMode === 'CUSTOM'
-          ? Object.entries(surveyAnswers).map(([qId, optIds]) => ({
-            questionId: Number(qId),
-            optionIds: optIds,
-            optionId: optIds[0] || null,
-          }))
-          : undefined;
-
       const payload = {
         title: values.title,
         description: values.description,
@@ -99,10 +71,6 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         sleepTime: values.sleepTime || 'BEFORE_24H',
         isNoSmoking: values.smoking === 'NO',
         isPetFriendly: values.pet === 'YES',
-        cookingFrequency: values.cooking || 'DAILY',
-        cleanlinessLevel: 'VERY_CLEAN',
-        guestAllowed: 'WEEKENDS_ONLY',
-        lifestyleAnswers,
       };
 
       if (postType === 'HAS_ROOM') {
@@ -187,7 +155,6 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
             sleepTime: 'BEFORE_24H',
             smoking: 'NO',
             pet: 'NO',
-            cooking: 'DAILY',
             description: 'Phòng sạch sẽ, thoáng mát, đầy đủ tiện nghi điều hòa, nóng lạnh. Tìm bạn sinh viên hoặc người đi làm sinh hoạt điều độ, giữ vệ sinh chung.',
           }}
           className="space-y-3"
@@ -303,14 +270,14 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
             </Form.Item>
           </div>
 
-          {/* Tiêu chí sinh hoạt cơ bản & AI Matching */}
+          {/* Tiêu chí cơ bản khi ở ghép */}
           <div className="space-y-3 pt-3 border-t border-stay-border-subtle">
             <div>
               <span className="font-semibold text-stay-text text-sm block">
-                Tiêu chuẩn lọc cứng & Lối sống ghép đôi (AI Matching)
+                Yêu cầu & Tiêu chí bạn cùng phòng
               </span>
               <span className="text-xs text-stay-text-secondary">
-                Thuật toán Roomi AI dùng tiêu chuẩn này để tính điểm tương thích với người nộp đơn ứng tuyển.
+                Đặt các tiêu chuẩn cơ bản về giới tính, giờ giấc, hút thuốc và thú cưng.
               </span>
             </div>
 
@@ -372,41 +339,6 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                   ]}
                 />
               </Form.Item>
-            </div>
-
-            {/* Chế độ khảo sát 15 chiều */}
-            <div className="p-3.5 bg-stay-bg-app rounded-xl border border-stay-border space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Sliders className="w-4 h-4 text-stay-primary" />
-                  <span className="font-semibold text-xs text-stay-text">
-                    Khảo sát sinh hoạt 15 chiều Roomi
-                  </span>
-                </div>
-                <Radio.Group
-                  value={surveyMode}
-                  onChange={(e) => setSurveyMode(e.target.value)}
-                  size="small"
-                  buttonStyle="solid"
-                >
-                  <Radio.Button value="PROFILE">Dùng hồ sơ của tôi</Radio.Button>
-                  <Radio.Button value="CUSTOM">Tùy chỉnh riêng cho bài này</Radio.Button>
-                </Radio.Group>
-              </div>
-
-              {surveyMode === 'PROFILE' ? (
-                <></>
-              ) : (
-                <div className="pt-2">
-                  <LifestyleQuestionnaire
-                    questions={questions}
-                    answers={surveyAnswers}
-                    onAnswerChange={(qId, optIds) =>
-                      setSurveyAnswers((prev) => ({ ...prev, [qId]: optIds }))
-                    }
-                  />
-                </div>
-              )}
             </div>
           </div>
 

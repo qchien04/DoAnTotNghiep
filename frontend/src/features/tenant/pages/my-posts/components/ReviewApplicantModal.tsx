@@ -34,85 +34,35 @@ export const ReviewApplicantModal: React.FC<ReviewApplicantModalProps> = ({
     >
       <div className="space-y-4 pt-2">
         {/* Applicant Summary */}
-        <div className="space-y-2">
+        <div className="p-4 rounded-xl bg-stay-bg-app border border-stay-border space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <span className="font-bold text-stay-text text-base block">
-                {applicant.applicantName} ({applicant.birthYear || 2004})
+                {applicant.applicantName} {applicant.birthYear ? `(${applicant.birthYear})` : ''}
               </span>
-              <span className="text-stay-text-muted text-sm">
-                Quê: {applicant.hometown || 'Hải Dương'} • {applicant.occupationOrSchool}
-              </span>
-            </div>
-            <div className="text-left sm:text-right">
-              <span className="text-[11px] text-stay-text-muted block">Độ tương thích:</span>
-              <span className="text-lg font-bold text-emerald-600">
-                {applicant.compatibilityScore}%
+              <span className="text-stay-text-secondary text-sm">
+                {applicant.hometown && `Quê quán: ${applicant.hometown} • `}
+                {applicant.occupationOrSchool || 'Sinh viên / Người đi làm'}
               </span>
             </div>
+            {applicant.phone && (
+              <div className="text-left sm:text-right">
+                <span className="text-xs text-stay-text-muted block">Số điện thoại liên hệ:</span>
+                <span className="text-sm font-semibold text-stay-primary">
+                  {applicant.phone}
+                </span>
+              </div>
+            )}
           </div>
 
           {applicant.introMessage && (
-            <div className="pt-2 text-stay-text italic text-sm">
-              "{applicant.introMessage}"
+            <div className="pt-2 border-t border-stay-border">
+              <span className="text-xs text-stay-text-muted block mb-1 font-medium">Lời giới thiệu của ứng viên:</span>
+              <div className="p-3 rounded-lg bg-stay-card-bg border border-stay-border text-stay-text text-sm leading-relaxed">
+                "{applicant.introMessage}"
+              </div>
             </div>
           )}
-        </div>
-
-        {/* Bảng đối chiếu trực quan từng tiêu chí sinh hoạt (Chuẩn UC15) */}
-        <div className="space-y-2 pt-4 border-t border-stay-border-subtle">
-          <label className="font-semibold text-stay-text text-sm block">
-            Bảng đối chiếu từng tiêu chí sinh hoạt
-          </label>
-
-          <div className="border border-stay-border rounded-xl overflow-hidden shadow-2xs">
-            <table className="w-full text-left  border-collapse">
-              <thead>
-                <tr className="bg-stay-bg-app border-b border-stay-border text-stay-text font-bold">
-                  <th className="p-3 w-1/4">Tiêu chí sinh hoạt</th>
-                  <th className="p-3 w-1/4">Chủ phòng (Phạm Minh Đức)</th>
-                  <th className="p-3 w-1/4">Ứng viên ({applicant.applicantName})</th>
-                  <th className="p-3 w-1/4">Mức độ hòa hợp</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stay-border">
-                <tr>
-                  <td className="p-3 font-semibold text-stay-text">Giờ ngủ đêm</td>
-                  <td className="p-3 text-stay-text">23h00 - 23h30</td>
-                  <td className="p-3 text-stay-text">23h30</td>
-                  <td className="p-3 text-emerald-700 font-semibold">Hoàn toàn phù hợp</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-stay-text">Hút thuốc lá</td>
-                  <td className="p-3 text-stay-text">Không hút thuốc</td>
-                  <td className="p-3 text-stay-text">
-                    {applicant.lifestyle?.smoking ? 'Có hút thuốc' : 'Không hút thuốc'}
-                  </td>
-                  <td className="p-3 text-emerald-700 font-semibold">
-                    {applicant.lifestyle?.smoking ? 'Khác biệt (Hút thuốc)' : 'Trùng khớp 100%'}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-stay-text">Thú cưng</td>
-                  <td className="p-3 text-stay-text">Không nuôi thú cưng</td>
-                  <td className="p-3 text-stay-text">Không nuôi thú cưng</td>
-                  <td className="p-3 text-emerald-700 font-semibold">Trùng khớp 100%</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-stay-text">Nấu ăn</td>
-                  <td className="p-3 text-stay-text">Thường xuyên nấu bữa tối</td>
-                  <td className="p-3 text-stay-text">Chỉ nấu bữa tối</td>
-                  <td className="p-3 text-emerald-700 font-semibold">Dễ dàng chia sẻ bếp</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-stay-text">Lời nhắn gửi</td>
-                  <td className="p-3 text-stay-text-muted">Muốn tìm bạn ngủ sớm, giữ vệ sinh</td>
-                  <td className="p-3 text-stay-text-muted">Ít ở phòng ban ngày, gọn gàng</td>
-                  <td className="p-3 text-emerald-700 font-semibold">Đáp ứng tốt mong muốn</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
         </div>
 
         {/* Actions */}

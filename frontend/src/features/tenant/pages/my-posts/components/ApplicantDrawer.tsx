@@ -70,15 +70,13 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
       render: (val: string) => <span className=" text-stay-text">{val || 'Sinh viên'}</span>,
     },
     {
-      title: 'Độ phù hợp',
-      dataIndex: 'compatibilityScore',
-      key: 'compatibilityScore',
-      width: 110,
-      render: (score: number) => {
-        const val = score ?? 85;
-        const color = val >= 80 ? 'text-emerald-600 font-semibold' : 'text-amber-600 font-medium';
-        return <span className={` ${color}`}>{val}%</span>;
-      },
+      title: 'Số điện thoại',
+      dataIndex: 'phone',
+      key: 'phone',
+      width: 130,
+      render: (phone: string) => (
+        <span className=" text-stay-text font-medium">{phone || '—'}</span>
+      ),
     },
     {
       title: 'Ngày nộp',

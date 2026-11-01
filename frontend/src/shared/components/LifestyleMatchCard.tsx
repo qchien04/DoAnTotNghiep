@@ -3,7 +3,6 @@ import { Card, Avatar, Tag, Button, Space } from 'antd';
 import {
   MessageOutlined,
   EnvironmentOutlined,
-  ThunderboltFilled,
 } from '@ant-design/icons';
 
 export interface RoommateProfile {
@@ -57,13 +56,11 @@ export const LifestyleMatchCard: React.FC<LifestyleMatchCardProps> = ({
             ))}
           </Avatar.Group>
 
-          {/* 94% Match Tag */}
           <Tag
-            color="var(--stay-match, #10B981)"
-            icon={<ThunderboltFilled />}
-            className="rounded-full px-3 py-1  font-bold border-none m-0 shadow-2xs"
+            color="var(--stay-primary, #4F46E5)"
+            className="rounded-full px-3 py-1 font-semibold border-none m-0 shadow-2xs"
           >
-            {profile.matchPercentage}% Match
+            Đang tìm bạn
           </Tag>
         </div>
 

@@ -75,26 +75,15 @@ export const PostTable: React.FC<PostTableProps> = ({
       ),
     },
     {
-      title: 'Độ khớp sinh hoạt',
-      dataIndex: 'matchPercentage',
-      key: 'matchPercentage',
-      width: 160,
-      render: (pct: number = 85) => {
-        let label = 'Phù hợp';
-        let colorClass = 'text-slate-600';
-        if (pct >= 90) {
-          label = 'Rất hợp';
-          colorClass = 'text-emerald-700 font-semibold';
-        } else if (pct >= 80) {
-          label = 'Khá hợp';
-          colorClass = 'text-blue-700 font-semibold';
-        }
-        return (
-          <span className={` ${colorClass}`}>
-            {pct}% ({label})
-          </span>
-        );
-      },
+      title: 'Người đăng',
+      dataIndex: 'authorName',
+      key: 'authorName',
+      width: 150,
+      render: (author: string) => (
+        <span className=" text-stay-text font-medium">
+          {author || 'Người dùng Roomi'}
+        </span>
+      ),
     },
     {
       title: 'Loại phòng',

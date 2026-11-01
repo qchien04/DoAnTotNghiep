@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Sliders,
   Lock,
   Edit3,
   Camera,
@@ -8,13 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { fileService } from '@/shared/services/fileService';
-import {
-  useLifestyleQuestions,
-  useUserLifestyleProfile,
-  useSaveLifestyleProfile,
-} from '@/shared/hooks';
-import { message, Modal, Input, Select, Button, Spin, Progress } from 'antd';
-import { LifestyleQuestionnaire } from '@/shared/components';
+import { message, Modal, Input, Select, Button, Spin } from 'antd';
 
 export const ProfilePage: React.FC = () => {
   const {
@@ -25,17 +18,8 @@ export const ProfilePage: React.FC = () => {
     isLoading: isUpdatingUser,
   } = useAuthStore();
 
-  const { questions, isLoading: isLoadingQuestions } = useLifestyleQuestions();
-  const {
-    profile: lifestyleProfile,
-    isLoading: isLoadingProfile,
-    refetch: refetchProfile,
-  } = useUserLifestyleProfile();
-  const { saveProfile, isSavingProfile } = useSaveLifestyleProfile();
-
   // Modals visibility state
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isSurveyModalOpen, setIsSurveyModalOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
   // Edit Profile Form State
@@ -51,8 +35,6 @@ export const ProfilePage: React.FC = () => {
   const [bio, setBio] = useState(user?.bio || '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || '');
 
-  // Lifestyle survey answers state (questionId -> optionId[])
-  const [answers, setAnswers] = useState<Record<number, number[]>>({});
 
   // Password Change state
   const [oldPassword, setOldPassword] = useState('');
@@ -81,37 +63,6 @@ export const ProfilePage: React.FC = () => {
       setAvatarUrl(user.avatarUrl || '');
     }
   }, [user]);
-
-  // Sync lifestyle answers when profile loaded
-  useEffect(() => {
-    if (lifestyleProfile?.answers) {
-      const map: Record<number, number[]> = {};
-      lifestyleProfile.answers.forEach((ans) => {
-        if (ans.questionId) {
-          if (!map[ans.questionId]) {
-            map[ans.questionId] = [];
-          }
-          if (ans.optionIds && ans.optionIds.length > 0) {
-            ans.optionIds.forEach((id) => {
-              if (!map[ans.questionId].includes(id)) {
-                map[ans.questionId].push(id);
-              }
-            });
-          } else if (ans.optionId && !map[ans.questionId].includes(ans.optionId)) {
-            map[ans.questionId].push(ans.optionId);
-          }
-        }
-      });
-      setAnswers(map);
-    }
-  }, [lifestyleProfile]);
-
-  // Survey completion progress
-  const totalQuestions = questions.length || 15;
-  const answeredCount = questions.filter(
-    (q) => answers[q.id] && answers[q.id].length > 0
-  ).length;
-  const completionPercentage = Math.round((answeredCount / totalQuestions) * 100);
 
   // Handle avatar upload via file input
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -173,32 +124,6 @@ export const ProfilePage: React.FC = () => {
       setIsEditModalOpen(false);
     } else {
       message.error('Không thể cập nhật thông tin cá nhân');
-    }
-  };
-
-  // Handler for Lifestyle Survey Save
-  const handleSaveLifestyle = async () => {
-    if (questions.length === 0) return;
-
-    const missingQuestions = questions.filter(
-      (q) => !answers[q.id] || answers[q.id].length === 0
-    );
-    if (missingQuestions.length > 0) {
-      message.warning(`Bạn còn ${missingQuestions.length} câu hỏi chưa hoàn thành!`);
-    }
-
-    try {
-      const payloadAnswers = Object.entries(answers).map(([qId, oIds]) => ({
-        questionId: Number(qId),
-        optionId: oIds[0],
-        optionIds: oIds,
-      }));
-
-      await saveProfile({ answers: payloadAnswers });
-      await refetchProfile();
-      setIsSurveyModalOpen(false);
-    } catch {
-      // Handled in mutation hook
     }
   };
 
@@ -404,45 +329,9 @@ export const ProfilePage: React.FC = () => {
           </div>
         </div>
 
-        {/* SECTION 3: KHẢO SÁT LỐI SỐNG & BẢO MẬT */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4 border-t border-stay-border text-[14px]">
-          {/* Khảo sát sinh hoạt */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-stay-text-secondary uppercase tracking-wider">
-                Khảo sát sinh hoạt
-              </span>
-              <span className="text-xs text-stay-text-secondary">
-                {answeredCount}/{totalQuestions} câu ({completionPercentage}%)
-              </span>
-            </div>
-
-            <Progress
-              percent={completionPercentage}
-              showInfo={false}
-              strokeColor="currentColor"
-              trailColor="var(--stay-border-subtle, #e4e4e7)"
-              className="m-0 text-stay-text"
-            />
-
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-xs text-stay-text-secondary">
-                {answeredCount === totalQuestions
-                  ? 'Đã hoàn thành 15/15 tiêu chí.'
-                  : `Còn ${totalQuestions - answeredCount} câu chưa hoàn thành.`}
-              </span>
-              <Button
-                onClick={() => setIsSurveyModalOpen(true)}
-                icon={<Sliders className="w-3.5 h-3.5" />}
-                className="rounded-lg h-8 px-3 text-xs font-medium border-stay-border"
-              >
-                {answeredCount === totalQuestions ? 'Cập nhật' : 'Làm khảo sát'}
-              </Button>
-            </div>
-          </div>
-
-          {/* Bảo mật & Đăng xuất */}
-          <div className="space-y-3">
+        {/* SECTION 3: BẢO MẬT & ĐĂNG XUẤT */}
+        <div className="pt-4 border-t border-stay-border text-[14px]">
+          <div className="max-w-md space-y-3">
             <span className="text-xs font-semibold text-stay-text-secondary uppercase tracking-wider block">
               Bảo mật tài khoản
             </span>
@@ -688,65 +577,7 @@ export const ProfilePage: React.FC = () => {
       </Modal>
 
       {/* ========================================================================= */}
-      {/* MODAL 2: KHẢO SÁT LỐI SỐNG 15 TIÊU CHUẨN                                   */}
-      {/* ========================================================================= */}
-      <Modal
-        title={
-          <div className="flex items-center gap-2 pb-2 border-b border-stay-border">
-            <Sliders className="w-5 h-5 text-stay-primary" />
-            <span className="font-semibold text-stay-text">
-              Khảo sát sinh hoạt & Thói quen sinh hoạt (15 Tiêu chuẩn)
-            </span>
-          </div>
-        }
-        open={isSurveyModalOpen}
-        onCancel={() => setIsSurveyModalOpen(false)}
-        footer={
-          <div className="flex items-center justify-between pt-3 border-t border-stay-border">
-            <span className="text-xs text-stay-text-secondary hidden sm:inline">
-              * Dữ liệu khảo sát được dùng để tính điểm hòa hợp khi tìm bạn ở ghép.
-            </span>
-            <div className="flex items-center gap-2">
-              <Button onClick={() => setIsSurveyModalOpen(false)}>Hủy bỏ</Button>
-              <Button
-                type="primary"
-                onClick={handleSaveLifestyle}
-                loading={isSavingProfile}
-                className="bg-stay-primary hover:bg-stay-primary-hover px-6 font-semibold"
-              >
-                Lưu kết quả khảo sát
-              </Button>
-            </div>
-          </div>
-        }
-        width={880}
-        centered
-        destroyOnClose
-      >
-        <div className="pt-3 max-h-[75vh] overflow-y-auto pr-1">
-          {isLoadingQuestions || isLoadingProfile ? (
-            <div className="py-16 text-center">
-              <Spin size="default" />
-              <p className="text-stay-text-secondary text-sm mt-3">Đang tải bộ câu hỏi khảo sát...</p>
-            </div>
-          ) : questions.length === 0 ? (
-            <div className="py-12 text-center text-stay-text-secondary text-sm">
-              Chưa có câu hỏi khảo sát nào trên hệ thống.
-            </div>
-          ) : (
-            <LifestyleQuestionnaire
-              questions={questions}
-              answers={answers}
-              onAnswerChange={(qId, optIds) =>
-                setAnswers((prev) => ({ ...prev, [qId]: optIds }))
-              }
-            />
-          )}
-        </div>
-      </Modal>
-
-      {/* ========================================================================= */}
-      {/* MODAL 3: ĐỔI MẬT KHẨU                                                     */}
+      {/* MODAL 2: ĐỔI MẬT KHẨU                                                     */}
       {/* ========================================================================= */}
       <Modal
         title={

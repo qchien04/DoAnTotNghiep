@@ -44,6 +44,4 @@ public class RoommatePostRequest {
     private GenderPreference genderPreference;
     private Boolean isNoSmoking;
     private Boolean isPetFriendly;
-
-    private java.util.List<SaveLifestyleAnswersRequest.AnswerItem> lifestyleAnswers;
 }
