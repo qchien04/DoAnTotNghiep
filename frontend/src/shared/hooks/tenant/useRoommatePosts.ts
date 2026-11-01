@@ -171,3 +171,24 @@ export const useCompleteRoommatePost = () => {
     isCompleting: mutation.isPending,
   };
 };
+
+export const useRenewRoommatePost = () => {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: (id: string | number) => tenantService.renewPost(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tenantKeys.posts() });
+      queryClient.invalidateQueries({ queryKey: tenantKeys.myPosts() });
+      message.success('Đã gia hạn tin đăng thêm 30 ngày thành công!');
+    },
+    onError: (err: any) => {
+      message.error(err?.response?.data?.message || err?.message || 'Không thể gia hạn tin đăng');
+    },
+  });
+
+  return {
+    renewPost: mutation.mutateAsync,
+    isRenewing: mutation.isPending,
+  };
+};

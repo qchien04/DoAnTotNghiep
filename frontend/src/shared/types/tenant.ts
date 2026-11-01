@@ -52,8 +52,19 @@ export interface RoommatePost {
   matchPercentage?: number; // % tương thích được tính động
   status: RoommatePostStatus;
   pendingApplicantsCount?: number;
+  expiresAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ChatMessage {
+  id: number;
+  postId: number;
+  senderId: number;
+  senderName: string;
+  senderAvatar?: string;
+  content: string;
+  createdAt: string;
 }
 
 export interface CreatePostWithRoomDto {

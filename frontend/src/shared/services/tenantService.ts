@@ -6,34 +6,16 @@ import {
   PostSearchParams,
   RoommateApplication,
   ApplyRoommateDto,
-  LifestyleQuestionResponse,
-  UserLifestyleProfileResponse,
-  SaveLifestyleAnswersRequest,
   MyRoomDetails,
   TenantContractHistory,
   VietQRPaymentData,
   CreateTenantComplaintDto,
   RateComplaintDto,
+  ChatMessage,
 } from '@/shared/types/tenant';
 import { InvoiceResponse, Complaint } from '@/shared/types/landlord';
 
 export const tenantService = {
-  // 0. Khảo sát sinh hoạt & Vector Profile
-  getLifestyleQuestions: async (): Promise<ResponseData<LifestyleQuestionResponse[]>> => {
-    const res = await apiClient.get<ResponseData<LifestyleQuestionResponse[]>>('/api/v1/tenant/lifestyle/questions');
-    return res.data;
-  },
-
-  getUserLifestyleProfile: async (): Promise<ResponseData<UserLifestyleProfileResponse>> => {
-    const res = await apiClient.get<ResponseData<UserLifestyleProfileResponse>>('/api/v1/tenant/lifestyle/profile');
-    return res.data;
-  },
-
-  saveUserLifestyleProfile: async (data: SaveLifestyleAnswersRequest): Promise<ResponseData<UserLifestyleProfileResponse>> => {
-    const res = await apiClient.put<ResponseData<UserLifestyleProfileResponse>>('/api/v1/tenant/lifestyle/profile', data);
-    return res.data;
-  },
-
   // 1. Bài đăng ở ghép (UC 30 - 35, 40)
   searchPosts: async (params?: PostSearchParams): Promise<ResponseData<PageResponse<RoommatePost>>> => {
     const res = await apiClient.get<ResponseData<PageResponse<RoommatePost>>>('/api/v1/tenant/posts/search', { params });
@@ -98,6 +80,21 @@ export const tenantService = {
       `/api/v1/tenant/applications/${applicationId}/reject`,
       { reason }
     );
+    return res.data;
+  },
+
+  getGroupMessages: async (postId: string | number): Promise<ResponseData<ChatMessage[]>> => {
+    const res = await apiClient.get<ResponseData<ChatMessage[]>>(`/api/v1/tenant/posts/${postId}/messages`);
+    return res.data;
+  },
+
+  sendGroupMessage: async (postId: string | number, content: string): Promise<ResponseData<ChatMessage>> => {
+    const res = await apiClient.post<ResponseData<ChatMessage>>(`/api/v1/tenant/posts/${postId}/messages`, { content });
+    return res.data;
+  },
+
+  renewPost: async (postId: string | number): Promise<ResponseData<void>> => {
+    const res = await apiClient.post<ResponseData<void>>(`/api/v1/tenant/posts/${postId}/renew`);
     return res.data;
   },
 

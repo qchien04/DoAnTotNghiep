@@ -37,6 +37,7 @@ export const tenantKeys = {
   postSearch: (params?: any) => [...tenantKeys.posts(), 'search', params] as const,
   myPosts: () => [...tenantKeys.posts(), 'my-posts'] as const,
   postDetail: (id: string) => [...tenantKeys.posts(), 'detail', id] as const,
+  postMessages: (postId: string | number) => [...tenantKeys.posts(), 'messages', String(postId)] as const,
 
   applications: () => [...tenantKeys.all, 'applications'] as const,
   postApplications: (postId: string) => [...tenantKeys.applications(), 'post', postId] as const,
