@@ -1,5 +1,4 @@
 import React from 'react';
-import { Users } from 'lucide-react';
 
 export interface RoommateItem {
   name: string;
@@ -18,9 +17,8 @@ export const RoommatesList: React.FC<RoommatesListProps> = ({ roommates = [] }) 
   return (
     <div className="space-y-2 pt-2 border-t border-stay-border-subtle">
       <div className="flex items-center gap-2">
-        <Users className="w-4 h-4 text-stay-primary" />
         <label className="text-stay-text font-bold block m-0">
-          Danh sách khách thuê trong phòng ({roommates.length})
+          Danh sách khách thuê trong phòng
         </label>
       </div>
 
@@ -48,11 +46,11 @@ export const RoommatesList: React.FC<RoommatesListProps> = ({ roommates = [] }) 
                 </td>
                 <td className="py-2.5 px-3 text-center">
                   {rm.role === 'Đại diện hợp đồng' ? (
-                    <span className="inline-flex px-2 py-0.5 rounded text-xs font-semibold bg-stay-primary/10 text-stay-primary border border-stay-primary/20">
+                    <span className="py-2.5 px-3 font-medium text-stay-text">
                       Đại diện hợp đồng
                     </span>
                   ) : (
-                    <span className="text-xs text-stay-text-secondary">Thành viên</span>
+                    <span className="py-2.5 px-3 font-medium text-stay-text">Thành viên</span>
                   )}
                 </td>
               </tr>

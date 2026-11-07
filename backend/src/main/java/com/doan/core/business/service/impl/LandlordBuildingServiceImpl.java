@@ -1,10 +1,13 @@
 package com.doan.core.business.service.impl;
 
+import com.doan.core.business.dto.landlord.building.BuildingFilterRequest;
 import com.doan.core.business.dto.landlord.building.BuildingRequest;
 import com.doan.core.business.dto.landlord.building.BuildingResponse;
 import com.doan.core.business.entity.Building;
+import com.doan.core.business.entity.Room;
 import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.entity.User;
+import java.util.List;
 import com.doan.core.business.repository.BuildingRepository;
 import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.repository.UserRepository;
@@ -13,6 +16,7 @@ import com.doan.core.common.constant.VietnamLocationConstants;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -20,10 +24,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @Service
@@ -34,52 +34,30 @@ public class LandlordBuildingServiceImpl implements LandlordBuildingService {
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
 
+
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<BuildingResponse> getBuildings(Long landlordId, String keyword, int page, int size,
-            String sortBy, String sortDirection) {
-        log.info("Lấy danh sách tòa nhà cho chủ trọ id: {}, từ khóa: {}", landlordId, keyword);
-        String kw = (keyword != null && !keyword.trim().isBlank()) ? keyword.trim() : null;
+    public PageResponse<BuildingResponse> getBuildings(BuildingFilterRequest filter) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
+        if (filter == null) {
+            filter = new BuildingFilterRequest();
+        }
+        String kw = filter.getResolvedKeyword();
+        log.info("Lấy danh sách tòa nhà cho chủ trọ id: {}, từ khóa: {}", landlordId, kw);
 
-        org.springframework.data.domain.Sort.Direction direction = "asc".equalsIgnoreCase(sortDirection)
-                ? org.springframework.data.domain.Sort.Direction.ASC
-                : org.springframework.data.domain.Sort.Direction.DESC;
-        String sortProperty = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
-            case "name" -> "name";
-            case "numfloors" -> "numFloors";
-            case "createdat" -> "createdAt";
-            default -> "id";
-        };
-        org.springframework.data.domain.Sort sort = org.springframework.data.domain.Sort.by(direction, sortProperty);
-
-        int pageNumber = Math.max(0, page);
-        int pageSize = size > 0 ? size : 10;
-        Pageable pageable = PageRequest.of(pageNumber, pageSize, sort);
-
+        Pageable pageable = filter.toPageable();
         Page<Building> buildingsPage = buildingRepository.filterBuildings(landlordId, kw, pageable);
 
-        // Tối ưu N+1: Lấy số liệu phòng của tất cả tòa nhà trong 1 truy vấn duy nhất
-        List<Object[]> statsList = buildingRepository.getBuildingRoomStats(landlordId);
-        Map<Long, long[]> statsMap = new HashMap<>();
-        for (Object[] row : statsList) {
-            Long bId = (Long) row[0];
-            long total = row[1] != null ? ((Number) row[1]).longValue() : 0L;
-            long occupied = row[2] != null ? ((Number) row[2]).longValue() : 0L;
-            long available = row[3] != null ? ((Number) row[3]).longValue() : 0L;
-            statsMap.put(bId, new long[] { total, occupied, available });
-        }
-
-        Page<BuildingResponse> dtoPage = buildingsPage.map(b -> {
-            long[] stats = statsMap.getOrDefault(b.getId(), new long[] { 0L, 0L, 0L });
-            return BuildingResponse.fromEntity(b, stats[0], stats[1], stats[2]);
-        });
-
+        Page<BuildingResponse> dtoPage = buildingsPage.map(this::mapToResponse);
         return PageResponse.from(dtoPage);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public BuildingResponse getBuildingById(Long landlordId, Long buildingId) {
+    public BuildingResponse getBuildingById(Long buildingId) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
+        log.info("Lấy chi tiết tòa nhà id: {} cho chủ trọ id: {}", buildingId, landlordId);
+
         Building building = buildingRepository.findByIdAndLandlordId(buildingId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.BUILDING_NOT_FOUND));
 
@@ -88,7 +66,8 @@ public class LandlordBuildingServiceImpl implements LandlordBuildingService {
 
     @Override
     @Transactional
-    public BuildingResponse createBuilding(Long landlordId, BuildingRequest request) {
+    public BuildingResponse createBuilding(BuildingRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Tạo mới tòa nhà tên: {} cho chủ trọ id: {}", request.getName(), landlordId);
 
         if (request.getName() == null || request.getName().trim().isBlank()) {
@@ -116,7 +95,6 @@ public class LandlordBuildingServiceImpl implements LandlordBuildingService {
                 .generalRules(request.getGeneralRules())
                 .latitude(request.getLatitude())
                 .longitude(request.getLongitude())
-                .isActive(true)
                 .build();
 
         Building saved = buildingRepository.save(building);
@@ -125,7 +103,8 @@ public class LandlordBuildingServiceImpl implements LandlordBuildingService {
 
     @Override
     @Transactional
-    public BuildingResponse updateBuilding(Long landlordId, Long buildingId, BuildingRequest request) {
+    public BuildingResponse updateBuilding(Long buildingId, BuildingRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Cập nhật tòa nhà id: {} cho chủ trọ id: {}", buildingId, landlordId);
 
         if (request.getName() == null || request.getName().trim().isBlank()) {
@@ -157,12 +136,32 @@ public class LandlordBuildingServiceImpl implements LandlordBuildingService {
         }
 
         Building updated = buildingRepository.save(building);
+
+        // Tự động đồng bộ địa chỉ và tọa độ mới của tòa nhà sang tất cả các phòng trọ trực thuộc
+        List<Room> rooms = roomRepository.findByBuildingId(buildingId);
+        if (!rooms.isEmpty()) {
+            for (Room room : rooms) {
+                room.setProvinceId(building.getProvinceId());
+                room.setWardId(building.getWardId());
+                room.setAddressDetail(building.getAddressDetail());
+                if (building.getLatitude() != null) {
+                    room.setLatitude(building.getLatitude());
+                }
+                if (building.getLongitude() != null) {
+                    room.setLongitude(building.getLongitude());
+                }
+            }
+            roomRepository.saveAll(rooms);
+            log.info("Đã đồng bộ địa chỉ mới của tòa nhà id: {} sang {} phòng trọ trực thuộc", buildingId, rooms.size());
+        }
+
         return mapToResponse(updated);
     }
 
     @Override
     @Transactional
-    public void deleteBuilding(Long landlordId, Long buildingId) {
+    public void deleteBuilding(Long buildingId) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Xóa tòa nhà id: {} của chủ trọ: {}", buildingId, landlordId);
 
         Building building = buildingRepository.findByIdAndLandlordId(buildingId, landlordId)

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Modal, Form, Input, Select, Button, Upload } from '@/shared/components';
 import { message } from 'antd';
 import { CreateTenantComplaintDto } from '@/shared/types/tenant';
+import { useMyContracts } from '@/shared/hooks/tenant/useMyRoom';
 
 interface CreateComplaintModalProps {
   open: boolean;
@@ -17,14 +18,36 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
   loading,
 }) => {
   const [form] = Form.useForm();
+  const { pageInfo: contractsPage, isLoading: isContractsLoading } = useMyContracts({
+    status: 'ACTIVE',
+    size: 50,
+  });
+
+  const activeContracts = contractsPage?.items ?? [];
+
+  useEffect(() => {
+    if (open) {
+      if (activeContracts.length === 1) {
+        form.setFieldsValue({ contractId: activeContracts[0].id });
+      }
+    } else {
+      form.resetFields();
+    }
+  }, [open, activeContracts, form]);
+
+  const contractOptions = activeContracts.map((c) => ({
+    value: c.id,
+    label: `${c.roomName || 'Phòng thuê'}`,
+  }));
 
   const handleFinish = async () => {
     try {
       const values = await form.validateFields();
       await onSubmit({
+        contractId: values.contractId,
         type: values.type,
-        title: values.title,
-        content: values.content,
+        title: values.title.trim(),
+        content: values.content.trim(),
         urgency: values.urgency,
         images: [
           'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800',
@@ -47,14 +70,37 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
       <Form
         form={form}
         layout="vertical"
-        className="space-y-4 pt-2 "
+        className="space-y-4 pt-2"
         initialValues={{
           type: 'AIR_CONDITIONER',
-          urgency: 'HIGH',
-          title: 'Điều hòa chảy nước và không mát',
-          content: 'Điều hòa bật 16 độ nhưng chỉ có gió thoang thoảng, nước chảy rỉ xuống sàn gỗ từ đêm qua.',
+          urgency: 'MEDIUM',
         }}
       >
+        {/* Hợp đồng / Phòng trọ phát sinh sự cố */}
+        <Form.Item
+          name="contractId"
+          label="Phòng trọ / Hợp đồng áp dụng"
+          rules={[{ required: true, message: 'Vui lòng chọn phòng trọ / hợp đồng phát sinh sự cố!' }]}
+          extra={
+            activeContracts.length > 1
+              ? 'Bạn đang có nhiều hợp đồng thuê có hiệu lực, vui lòng chọn đúng phòng cần gửi phản ánh.'
+              : undefined
+          }
+        >
+          <Select
+            placeholder={
+              isContractsLoading
+                ? 'Đang tải danh sách hợp đồng...'
+                : activeContracts.length === 0
+                  ? 'Chưa có hợp đồng thuê có hiệu lực'
+                  : 'Chọn phòng trọ / hợp đồng cần báo hỏng'
+            }
+            loading={isContractsLoading}
+            options={contractOptions}
+            disabled={activeContracts.length === 0}
+          />
+        </Form.Item>
+
         {/* Section 1 */}
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

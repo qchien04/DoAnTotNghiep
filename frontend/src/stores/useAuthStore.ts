@@ -42,8 +42,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await authService.login(payload);
-      if (response.code === '00' && response.data) {
-        const { accessToken, refreshToken, user } = response.data;
+      if (response && response.accessToken) {
+        const { accessToken, refreshToken, user } = response;
         setToken(accessToken);
         if (refreshToken) {
           setRefreshToken(refreshToken);
@@ -68,7 +68,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       } else {
         set({
           isLoading: false,
-          error: response.message || 'Đăng nhập không thành công',
+          error: 'Đăng nhập không thành công',
         });
         return false;
       }
@@ -85,17 +85,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   register: async (payload: RegisterPayload): Promise<boolean> => {
     set({ isLoading: true, error: null });
     try {
-      const response = await authService.register(payload);
-      if (response.code === '00') {
-        set({ isLoading: false, error: null });
-        return true;
-      } else {
-        set({
-          isLoading: false,
-          error: response.message || 'Đăng ký thất bại',
-        });
-        return false;
-      }
+      await authService.register(payload);
+      set({ isLoading: false, error: null });
+      return true;
     } catch (err: any) {
       const message =
         err.response?.data?.message ||
@@ -108,10 +100,10 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   fetchProfile: async (): Promise<void> => {
     try {
-      const response = await authService.getMe();
-      if (response.code === '00' && response.data) {
-        setStoredUser(response.data);
-        set({ user: response.data, isAuthenticated: true });
+      const user = await authService.getMe();
+      if (user) {
+        setStoredUser(user);
+        set({ user, isAuthenticated: true });
       }
     } catch {
       // Nếu không lấy được profile thì phiên đã hỏng
@@ -124,13 +116,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   updateProfile: async (data: Partial<User>): Promise<boolean> => {
     set({ isLoading: true, error: null });
     try {
-      const response = await authService.updateProfile(data as any);
-      if (response.code === '00' && response.data) {
-        setStoredUser(response.data);
-        set({ user: response.data, isLoading: false, error: null });
+      const user = await authService.updateProfile(data as any);
+      if (user) {
+        setStoredUser(user);
+        set({ user, isLoading: false, error: null });
         return true;
       } else {
-        set({ isLoading: false, error: response.message || 'Cập nhật thất bại' });
+        set({ isLoading: false, error: 'Cập nhật thất bại' });
         return false;
       }
     } catch (err: any) {
@@ -146,14 +138,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   changePassword: async (data: { oldPassword: string; newPassword: string; confirmPassword: string }): Promise<boolean> => {
     set({ isLoading: true, error: null });
     try {
-      const response = await authService.changePassword(data);
-      if (response.code === '00') {
-        set({ isLoading: false, error: null });
-        return true;
-      } else {
-        set({ isLoading: false, error: response.message || 'Đổi mật khẩu thất bại' });
-        return false;
-      }
+      await authService.changePassword(data);
+      set({ isLoading: false, error: null });
+      return true;
     } catch (err: any) {
       const message =
         err.response?.data?.message ||

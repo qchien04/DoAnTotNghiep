@@ -1,8 +1,9 @@
 package com.doan.core.business.dto.landlord.complaint;
 
-import com.doan.core.business.entity.Building;
+import com.doan.core.business.dto.landlord.contract.ContractResponse;
+import com.doan.core.business.dto.landlord.tenant.TenantResponse;
 import com.doan.core.business.entity.Complaint;
-import com.doan.core.business.entity.Room;
+import com.doan.core.business.entity.Contract;
 import com.doan.core.business.entity.Tenant;
 import com.doan.core.business.enums.ComplaintIncidentType;
 import com.doan.core.business.enums.ComplaintSeverity;
@@ -25,12 +26,8 @@ import java.time.LocalDateTime;
 public class ComplaintResponse {
 
     private Long id;
-    private Long roomId;
-    private String roomName;
-    private String buildingName;
-    private Long tenantId;
-    private String tenantName;
-    private String tenantPhone;
+    private ContractResponse contract;
+    private TenantResponse tenant;
     private String title;
     private String content;
     private ComplaintIncidentType incidentType;
@@ -39,29 +36,19 @@ public class ComplaintResponse {
     private ComplaintStatus status;
     private String resolutionNote;
     private Instant resolvedAt;
-    private Integer rating;
-    private String feedback;
     private LocalDateTime createdAt;
 
     public static ComplaintResponse fromEntity(Complaint complaint) {
         if (complaint == null)
             return null;
 
-        Room room = complaint.getRoom();
-        Building building = room.getBuilding();
+        Contract contract = complaint.getContract();
         Tenant tenant = complaint.getTenant();
-
-        String rName = room.getName();
-        String bName = building != null ? building.getName() : null;
 
         return ComplaintResponse.builder()
                 .id(complaint.getId())
-                .roomId(room.getId())
-                .roomName(rName)
-                .buildingName(bName)
-                .tenantId(tenant.getId())
-                .tenantName(tenant.getFullName())
-                .tenantPhone(tenant.getPhone())
+                .contract(contract != null ? ContractResponse.fromEntity(contract) : null)
+                .tenant(tenant != null ? TenantResponse.fromEntity(tenant) : null)
                 .title(complaint.getTitle())
                 .content(complaint.getContent())
                 .incidentType(complaint.getIncidentType())
@@ -70,8 +57,6 @@ public class ComplaintResponse {
                 .status(complaint.getStatus())
                 .resolutionNote(complaint.getResolutionNote())
                 .resolvedAt(complaint.getResolvedAt())
-                .rating(complaint.getRating())
-                .feedback(complaint.getFeedback())
                 .createdAt(complaint.getCreatedAt())
                 .build();
     }

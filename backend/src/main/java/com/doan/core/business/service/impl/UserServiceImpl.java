@@ -1,14 +1,15 @@
 package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.request.UpdateProfileRequest;
+import com.doan.core.business.dto.request.UserFilterRequest;
 import com.doan.core.business.dto.response.UserDto;
 import com.doan.core.business.entity.User;
 import com.doan.core.business.repository.UserRepository;
 import com.doan.core.business.service.UserService;
 import com.doan.core.common.data.PageResponse;
-import com.doan.core.common.data.PagingRequest;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -24,8 +25,15 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<UserDto> getUsers(PagingRequest pagingRequest) {
-        Page<User> userPage = userRepository.findAll(pagingRequest.toPageable());
+    public PageResponse<UserDto> getUsers(UserFilterRequest filter) {
+        if (filter == null) {
+            filter = new UserFilterRequest();
+        }
+        Page<User> userPage = userRepository.filterUsers(
+                filter.getRole(),
+                filter.getStatus(),
+                filter.getResolvedKeyword(),
+                filter.toPageable());
         Page<UserDto> dtoPage = userPage.map(UserDto::fromEntity);
         return PageResponse.from(dtoPage);
     }
@@ -40,7 +48,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public UserDto updateProfile(Long userId, UpdateProfileRequest request) {
+    public UserDto updateProfile(UpdateProfileRequest request) {
+        Long userId = SecurityUtils.getCurrentUserId();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
 
@@ -62,14 +71,8 @@ public class UserServiceImpl implements UserService {
         if (request.getSmokes() != null) {
             user.setSmokes(request.getSmokes());
         }
-        if (request.getRejectsSmokers() != null) {
-            user.setRejectsSmokers(request.getRejectsSmokers());
-        }
         if (request.getHasPet() != null) {
             user.setHasPet(request.getHasPet());
-        }
-        if (request.getRejectsPets() != null) {
-            user.setRejectsPets(request.getRejectsPets());
         }
         if (request.getBio() != null) {
             user.setBio(request.getBio());

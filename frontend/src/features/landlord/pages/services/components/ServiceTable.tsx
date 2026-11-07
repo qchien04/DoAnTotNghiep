@@ -1,7 +1,7 @@
 import React from 'react';
 import { Eye, Edit2, Trash2 } from 'lucide-react';
 import { Tooltip } from 'antd';
-import { Table, Popconfirm, StatusBadge } from '@/shared/components';
+import { Table, Popconfirm } from '@/shared/components';
 import { UtilityService } from '@/shared/types/landlord';
 import { getBillingMethodShortLabel } from '@/shared/utils';
 
@@ -92,27 +92,6 @@ export const ServiceTable: React.FC<ServiceTableProps> = ({
       render: (_: any, r: UtilityService) => {
         return <span className="text-[14px] text-stay-text-secondary">{getBillingMethodShortLabel(r.billingMethod)}</span>;
       },
-    },
-    {
-      title: 'Phạm vi',
-      key: 'scope',
-      width: 110,
-      ellipsis: { showTitle: true },
-      render: (_: any, r: UtilityService) => (
-        <span className="text-stay-text-muted">{r.scope || 'Tất cả'}</span>
-      ),
-    },
-    {
-      title: 'Trạng thái',
-      key: 'isActive',
-      width: 140,
-      ellipsis: { showTitle: true },
-      render: (_: any, r: UtilityService) => (
-        <StatusBadge
-          status={r.isActive !== false ? 'ACTIVE' : 'STOPPED'}
-          label={r.isActive !== false ? 'Đang áp dụng' : 'Tạm ngừng'}
-        />
-      ),
     },
     {
       title: 'Thao tác',

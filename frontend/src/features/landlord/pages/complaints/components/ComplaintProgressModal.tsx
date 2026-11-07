@@ -54,8 +54,8 @@ export const ComplaintProgressModal: React.FC<ComplaintProgressModalProps> = ({
         <div className="space-y-1.5 pb-1 text-stay-text text-sm">
           <p>
             Khiếu nại: <strong className="text-stay-primary">#{complaint?.id}</strong> | Phòng:{' '}
-            <strong className="text-stay-text">{complaint?.roomName}</strong> (
-            {complaint?.tenantName})
+            <strong className="text-stay-text">{complaint?.contract?.room?.name}</strong> (
+            {complaint?.tenant?.fullName})
           </p>
           <p className="text-stay-text-secondary">
             Nội dung phản ánh:{' '}

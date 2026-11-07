@@ -52,7 +52,7 @@ public class Invoice extends BaseEntity {
     private InvoiceStatus status = InvoiceStatus.UNPAID; // UNPAID, PARTIALLY_PAID, PAID, OVERDUE, CANCELLED
 
     @Column(name = "payment_method", length = 30)
-    private String paymentMethod; // CASH, BANK_TRANSFER, VIETQR
+    private String paymentMethod; // CASH, BANK_TRANSFER
 
     @Column(name = "paid_at")
     private Instant paidAt;

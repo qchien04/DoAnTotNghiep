@@ -37,16 +37,9 @@
   - Kiến trúc JWT stateless claims-based: Định danh người dùng (`userId`, `username`, `email`, `role`, `fullName`) được giải mã trực tiếp trong token nạp vào `SecurityContextHolder`, không phụ thuộc session hay Redis.
 - **Cơ sở dữ liệu**: H2 Database (In-Memory cho dev/demo) & PostgreSQL (Production).
 - **Tài liệu API**: Springdoc OpenAPI 2.8.5 (Swagger UI tại `/swagger-ui.html`).
-- **Chuẩn hóa phản hồi API**: Toàn bộ endpoint trả về cấu trúc `ResponseData<T>`:
-  ```json
-  {
-    "code": "00",
-    "message": "Thao tác thành công",
-    "data": { ... },
-    "serverTime": "2026-10-30T00:00:00Z"
-  }
-  ```
-- **Xử lý Exception tập trung**: `GlobalExceptionHandler` bắt lỗi `BaseException(ErrorCode)` thống nhất mã lỗi và thông điệp tiếng Việt.
+- **Chuẩn hóa phản hồi API**: Toàn bộ REST endpoint trả về payload dữ liệu trực tiếp (`ResponseEntity<T>` hoặc `ResponseEntity<Void>` kèm HTTP Status Code chuẩn: 200 OK, 201 Created, 204 No Content). Tuyệt đối KHÔNG bọc vỏ bọc `ResponseData<T>` dư thừa.
+- **Xử lý Exception tập trung**: `GlobalExceptionHandler` bắt lỗi `BaseException(ErrorCode)` và `@Valid` validation errors, trả về cấu trúc `ErrorResponse` thống nhất mã lỗi (`code`), thông điệp tiếng Việt (`message`), chi tiết lỗi (`errorDesc`, `errors`) và `timestamp`.
+- **Định danh người dùng tự động**: Service classes tự trích xuất `userId` (hoặc `landlordId`, `tenantId`, `adminId`) trực tiếp từ `SecurityContextHolder` qua `SecurityUtils.getCurrentUserId()`. Tuyệt đối KHÔNG truyền `UserPrincipal` hoặc `userId` thủ công từ Controller sang Service.
 
 ### Frontend (React 19 + TypeScript + Vite)
 - **Framework**: React 19 (TypeScript) + Vite 6.
@@ -64,43 +57,6 @@
 
 ---
 
-## 🧠 3. THUẬT TOÁN GHÉP ĐÔI AI VECTOR 15 CHIỀU & MULTI-SELECT BITMASK
-
-Hệ thống mã hóa và tính điểm tương thích sinh hoạt theo chuẩn mực tuyệt đối giữa Python AI Service (`stayconnect_ai_engine.py`), Java Spring Boot (`LifestyleVectorHelper.java`) và React Frontend (`LifestyleQuestionnaire.tsx`):
-
-### A. Phân Loại 15 Câu Hỏi Lối Sống
-1. **10 Câu hỏi chọn 1 (Single-select - `SINGLE`)**:
-   - `clean`: Mức độ sạch sẽ, dọn dẹp
-   - `guests`: Quy định dẫn bạn về phòng
-   - `sleep`: Giờ giấc đi ngủ ban đêm
-   - `chores`: Phân chia việc nhà & cọ rửa toilet
-   - `wake`: Giờ thức dậy buổi sáng
-   - `social`: Mức độ giao tiếp xã hội trong phòng
-   - `space`: Ranh giới không gian riêng tư & đồ cá nhân
-   - `money`: Cách chia sẻ chi phí sinh hoạt & điện nước
-   - `cook`: Thói quen nấu ăn tại phòng
-   - `aircon`: Thói quen sử dụng điều hòa & chịu lạnh
-2. **5 Câu hỏi chọn nhiều (Multi-select - `MULTI`, Sets & Noise)**:
-   - `noise_make`: Thói quen phát tiếng ồn (`["music", "game", "calls", "tv", "quiet"]`)
-   - `noise_sense`: Độ nhạy cảm với tiếng ồn & giấc ngủ (`["light", "sound", "smell", "none"]`)
-   - `work`: Hình thức làm việc & học tập (`["office", "remote", "night_shift", "student"]`)
-   - `weekend`: Thói quen ngày cuối tuần (`["home", "outdoor", "party", "travel", "study"]`)
-   - `interest`: Sở thích & đam mê (`["music", "movie", "gym", "reading", "gaming", "cooking", "travel", "tech"]`)
-3. **3 Tiêu chuẩn lọc cứng tiên quyết (Dealbreakers Zero-Tolerance)**:
-   - `GENDER`: Giới tính bản thân & yêu cầu giới tính bạn cùng phòng (`MALE_ONLY`, `FEMALE_ONLY`, `ANY`).
-   - `SMOKING`: Phân tách rành mạch giữa **Đặc điểm** (`smokes`) và **Mức chấp nhận** (`rejects_smokers`).
-   - `PET`: Phân tách rành mạch giữa **Đặc điểm** (`has_pet`) và **Mức chấp nhận** (`rejects_pets`).
-
-### B. Quy Chuẩn Mã Hóa Vector Không Thất Thoát (Lossless Bitmask Encoding)
-> [!IMPORTANT]
-> - Chuỗi `lifestyle_vector` gồm 15 số thực phân tách bằng dấu phẩy, tương ứng 15 tiêu chí theo đúng thứ tự cố định `LifestyleConstants.java`.
-> - **Đối với 10 câu `SINGLE`**: Giá trị float trong vector là số thứ tự `sortOrder` (1.0, 2.0, 3.0...).
-> - **Đối với 5 câu `MULTI`**: Toàn bộ các lựa chọn đã chọn được nén thành số nguyên **Bitmask** dưới dạng float:
->   $$\text{bitmask} = \sum_{id \in \text{selected}} (1 \ll (\text{sortOrder}_i - 1))$$
->   *Ví dụ*: Chọn option 1 và 3 $\to 1 \ll 0 + 1 \ll 2 = 1 + 4 = 5.0$.  
-> - Khi giải mã lại vector (trên BE `decodeVectorToAnswers` hoặc AI Service `_vector_to_answers`), dùng phép kiểm tra bit `(bitmask & (1 << (sortOrder - 1))) != 0` để phục hồi đầy đủ 100% các lựa chọn.
-> - Điểm tương thích giữa 2 tập bitmask được tính theo chỉ số **Jaccard similarity** giữa 2 tập bit:
->   $$J(A, B) = \frac{|A \cap B|}{|A \cup B|}$$
 
 ### C. Giao Diện Khảo Sát Hiện Đại (`LifestyleQuestionnaire.tsx`)
 - Không sử dụng bảng table thô sơ.
@@ -115,6 +71,30 @@ Hệ thống mã hóa và tính điểm tương thích sinh hoạt theo chuẩn 
 ---
 
 ## 🚨 4. QUY TẮC PHÁT TRIỂN BẮT BUỘC DÀNH CHO AGENT
+
+### 0. NGUYÊN TẮC CỐT LÕI TỐI THƯỢNG: TUYỆT ĐỐI CẤM CODE THỪA, CHẮP VÁ, GIỮ RÁC CŨ VÀ VI PHẠM HƯỚNG ĐỐI TƯỢNG (ABSOLUTE DIRECTIVE: ZERO REDUNDANCY, ZERO PATCHWORK, ZERO DEFENSIVE ADAPTERS & STRICT OOP)
+> [!CAUTION]
+> **HỆ THỐNG ĐANG PHÁT TRIỂN TRONG MÔI TRƯỜNG DEV - TUYỆT ĐỐI KHÔNG DÙNG CODE CHẮP VÁ, CODE PHÒNG NGỪA DƯ THỪA HAY GIỮ LẠI RÁC CŨ!**
+>
+> 1. **Cấm Tuyệt Đối Trường Thừa, Dữ Liệu Đồng Nghĩa & Lặp Lại**:
+>    - Tuyệt đối KHÔNG giữ lại hoặc lưu trữ đồng thời 2 trường mang cùng một ý nghĩa hoặc có thể suy diễn từ nhau (ví dụ: cấm vừa có `isActive` khi đã có enum `status`; cấm vừa có mảng `amenities` vừa phơi bày `amenitiesMask` trên API; cấm giữ lại các trường đã có trong đối tượng cha/quan hệ).
+>    - Khi đổi mô hình hoặc tối ưu lại code, **BẮT BUỘC PHẢI DỌN DẸP SẠCH 100% CÁC TRƯỜNG CŨ**, không được phép giữ lại "để phòng ngừa" hay "cho an toàn".
+>
+> 2. **Cấm Tuyệt Đối Code Chắp Vá, Adapter Tạm Bợ & Fallback Phòng Ngừa**:
+>    - Tuyệt đối KHÔNG viết adapter, KHÔNG viết code phòng ngừa kiểu fallback chắp vá:
+>      `c.roomName || 'Phòng ' + c.roomId`
+>      `r.representativeTenantName || (r as any).tenantName`
+>      `if (st === 'RENTED') st = 'OCCUPIED'`
+>      `if ("InvoiceStatus".equals(typeName)) if ("PENDING".equals(value)) value = "UNPAID"`
+>    - Hệ thống trong môi trường DEV không cần backward compatibility cho các định dạng lỗi thời. Dữ liệu và Interface giữa BE và FE phải là một thể thống nhất, chuẩn chỉnh ngay từ gốc (Single Source of Truth).
+>
+> 3. **Tuân Thủ Tuyệt Đối Lập Trình Hướng Đối Tượng (Strict OOP Composition)**:
+>    - Trong các DTO Response: Khi trả về thực thể liên kết, **BẮT BUỘC PHẢI TRẢ VỀ CẢ OBJECT LỒNG NHAU** (`RoomResponse room`, `ContractResponse contract`, `TenantResponse tenant`).
+>    - **CẤM TUYỆT ĐỐI**: Cấm bẻ phẳng thực thể thành một mớ trường nguyên thủy rời rạc và lặp lại (`roomId`, `roomName`, `buildingName`, `tenantId`, `tenantName`, `tenantPhone`...). Frontend và Backend phải truy xuất theo đúng phân cấp đối tượng (`invoice.room.name`, `contract.representativeTenant.phone`, `complaint.room.name`).
+>
+> 4. **Trách Nhiệm Quét Toàn Diện Khi Sửa Đổi (Zero-Leakage Refactoring)**:
+>    - Mỗi khi xóa hoặc sửa một trường/nghiệp vụ, Agent BẮT BUỘC phải grep toàn bộ project (cả Backend lẫn Frontend) để dọn dẹp triệt để từ Entity $\to$ Repository $\to$ DTO $\to$ Service $\to$ Controller $\to$ Frontend Types $\to$ Frontend Services $\to$ UI Components.
+>    - Tuyệt đối không để xảy ra tình trạng "sửa chỗ này để lại rác chỗ khác" hoặc "bên trong đã đổi nhưng API ngoại vi vẫn giữ trường cũ".
 
 ### 1. Quy Tắc Tạo Hợp Đồng & Quản Lý Dịch Vụ (CRITICAL CONTRACT RULE)
 > [!CAUTION]
@@ -164,16 +144,16 @@ Hệ thống mã hóa và tính điểm tương thích sinh hoạt theo chuẩn 
 
 ### 5. Quy Tắc Phân Trang Server-Side & PageResponse<T> (STRICT SERVER-SIDE PAGINATION RULE)
 > [!CAUTION]
-> **TOÀN BỘ API DANH SÁCH/TÌM KIẾM PHẢI TRẢ VỀ `ResponseData<PageResponse<T>>`, TUYỆT ĐỐI KHÔNG DÙNG `any` HOẶC TRẢ VỀ MẢNG THÔ KHÔNG PHÂN TRANG!**
+> **TOÀN BỘ API DANH SÁCH/TÌM KIẾM PHẢI TRẢ VỀ `ResponseEntity<PageResponse<T>>`, TUYỆT ĐỐI KHÔNG DÙNG `any` HOẶC TRẢ VỀ MẢNG THÔ KHÔNG PHÂN TRANG!**
 >
 > 1. **Backend (Spring Boot 3)**:
 >    - Endpoint nhận tham số phân trang & sắp xếp: `int page` (default 0), `int size` (default 10), `String sortBy`, `String sortDirection` qua `Pageable pageable = PageRequest.of(page, size, sort)`.
->    - Controller trả về: `ResponseData<PageResponse<T>>` với `PageResponse.from(pageResult)`.
+>    - Controller trả về: `ResponseEntity<PageResponse<T>>` với `PageResponse.from(pageResult)`.
 >    - Repository: Thực thi `Page<T>` với truy vấn JPQL/SQL trực tiếp dưới database. Khi có `JOIN FETCH`, **bắt buộc** phải khai báo `countQuery` riêng biệt (dùng `JOIN` và `COUNT(DISTINCT ...)`) để Hibernate 6 tính tổng số bản ghi chính xác.
 > 2. **Frontend (React + TypeScript)**:
 >    - Định dạng chuẩn trong `src/shared/types/api.ts`: `interface PageResponse<T>` gồm `items: T[]`, `page: number`, `size: number`, `totalElements: number`, `totalPages: number`, `last: boolean`.
->    - Service method: **CẤM TUYỆT ĐỐI** viết `apiClient.get<ResponseData<any>>` hoặc `Promise<ResponseData<any>>`. Phải khai báo tường minh `Promise<ResponseData<PageResponse<T>>>`.
->    - Hook TanStack Query: Trích xuất duy nhất `pageInfo: query.data` để UI component tự chủ động lấy danh sách item (`pageInfo?.items ?? []`), số trang (`pageInfo?.totalPages`), trang hiện tại (`pageInfo?.page`), và tổng số bản ghi (`pageInfo?.totalElements`).
+>    - Service method: **CẤM TUYỆT ĐỐI** viết `apiClient.get<any>` hoặc `Promise<any>`. Phải khai báo tường minh `Promise<PageResponse<T>>`.
+>    - Hook TanStack Query: Trích xuất trực tiếp `pageInfo: query.data` để UI component tự chủ động lấy danh sách item (`pageInfo?.items ?? []`), số trang (`pageInfo?.totalPages`), trang hiện tại (`pageInfo?.page`), và tổng số bản ghi (`pageInfo?.totalElements`).
 >    - Table Components: Ant Design `<Table>` phải nhận cấu hình phân trang động từ `pageInfo`:
 >      ```tsx
 >      pagination={{
@@ -228,6 +208,17 @@ Hệ thống mã hóa và tính điểm tương thích sinh hoạt theo chuẩn 
 >        },
 >      });
 >      ```
+
+### 8. Quy Tắc Tiện Ích Phòng - Cấm Phơi Bày Bitmask Ra Ngoại Vi (STRICT AMENITIES API RULE)
+> [!CAUTION]
+> **API REQUEST & RESPONSE DTOS CHỈ ĐƯỢC PHÉP DÙNG DUY NHẤT `List<String> amenities` (HOẶC `string[] amenities`), TUYỆT ĐỐI CẤM PHƠI BÀY `amenitiesMask`!**
+>
+> 1. **Client & API Contract**:
+>    - Toàn bộ Controller, Request DTO (như `RoomRequest`, `PublicRoomSearchRequest`), Response DTO (`RoomResponse`) và Frontend Service/Components **chỉ giao tiếp bằng danh sách mảng chuỗi `amenities: List<String>` / `string[]`**.
+>    - **CẤM TUYỆT ĐỐI**: Cấm phơi bày, truyền nhận hoặc giữ trường thừa `amenitiesMask` trên các Request DTO, URL Query Parameters (`@RequestParam amenitiesMask`), Response DTO hay Frontend types.
+> 2. **Phạm vi Bitmask**:
+>    - `amenities_mask` (int) CHỈ ĐƯỢC PHÉP TỒN TẠI dưới dạng cột database nội bộ trong bảng `rooms`.
+>    - Mọi thao tác chuyển đổi hai chiều (`List<String>` $\leftrightarrow$ `int mask`) phải được đóng gói khép kín hoàn toàn bên trong Service/Repository (`RoomAmenityConstants.encode(amenities)` khi lưu/tìm kiếm, và `RoomAmenityConstants.decode(mask)` khi trả dữ liệu ra DTO).
 
 ---
 

@@ -52,14 +52,8 @@ public class UserDto {
     @Schema(description = "Có hút thuốc lá không", example = "false")
     private Boolean smokes;
 
-    @Schema(description = "Có từ chối người hút thuốc không", example = "false")
-    private Boolean rejectsSmokers;
-
     @Schema(description = "Có nuôi thú cưng không", example = "false")
     private Boolean hasPet;
-
-    @Schema(description = "Có từ chối thú cưng không", example = "false")
-    private Boolean rejectsPets;
 
     @Schema(description = "Giới thiệu bản thân")
     private String bio;
@@ -72,9 +66,6 @@ public class UserDto {
 
     @Schema(description = "Trạng thái kích hoạt", example = "true")
     private Boolean enabled;
-
-    @Schema(description = "Vector sinh hoạt của người dùng", example = "0.000,0.500,0.000,0.000,1.000,1.000,0.500,0.500")
-    private String lifestyleVector;
 
     @Schema(description = "Thời điểm tạo tài khoản")
     private LocalDateTime createdAt;
@@ -93,11 +84,8 @@ public class UserDto {
                 .gender(user.getGender())
                 .genderPreference(user.getGenderPreference())
                 .smokes(user.getSmokes())
-                .rejectsSmokers(user.getRejectsSmokers())
                 .hasPet(user.getHasPet())
-                .rejectsPets(user.getRejectsPets())
                 .bio(user.getBio())
-                .lifestyleVector(user.getLifestyleVector())
                 .role(user.getRole())
                 .status(user.getStatus())
                 .enabled(user.getEnabled())

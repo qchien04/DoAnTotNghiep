@@ -31,10 +31,4 @@ public class UtilityServiceRequest {
     @NotNull(message = "Hình thức thu phí không được để trống")
     @Schema(description = "Hình thức thu phí (METER_INDEX, FIXED_PER_ROOM, FIXED_PER_PERSON, FIXED_PER_UNIT)", example = "METER_INDEX")
     private BillingMethod billingMethod;
-
-    @Schema(description = "Phạm vi áp dụng (Tất cả, Tòa nhà cụ thể)", example = "ALL")
-    private String scope;
-
-    @Schema(description = "Trạng thái hoạt động", example = "true")
-    private Boolean isActive;
 }

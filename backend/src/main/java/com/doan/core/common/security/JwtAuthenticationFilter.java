@@ -1,8 +1,8 @@
 package com.doan.core.common.security;
 
 import com.doan.core.common.constant.SecurityConstants;
-import com.doan.core.common.data.ResponseData;
 import com.doan.core.common.exception.BaseException;
+import com.doan.core.common.exception.ErrorResponse;
 import com.doan.core.common.exception.ErrorCode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
@@ -82,7 +82,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
 
-        ResponseData<?> errorResponse = ResponseData.error(
+        ErrorResponse errorResponse = ErrorResponse.of(
                 ex.getErrorCode().getCode(),
                 ex.getMessage(),
                 ex.getErrorDesc()

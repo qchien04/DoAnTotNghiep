@@ -13,7 +13,6 @@ export const useAdminUsers = (params?: AdminUserFilterParams) => {
   const listQuery = useQuery({
     queryKey: adminKeys.userList(params),
     queryFn: () => adminService.getUsers(params),
-    select: (res) => res.data,
   });
 
   return {

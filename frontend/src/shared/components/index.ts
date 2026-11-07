@@ -38,6 +38,8 @@ export * from './ui/NotificationDropdown';
 export * from './ui/Message';
 export * from './ui/Popconfirm';
 export * from './ui/LeafletMap';
+export * from './ui/SearchAreaMapPicker';
+export * from './ui/RoomLocationSection';
 
 // Roomi Domain Components
 export * from './RoomiLogo';

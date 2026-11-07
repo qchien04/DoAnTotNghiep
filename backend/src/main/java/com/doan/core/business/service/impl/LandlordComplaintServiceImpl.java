@@ -2,6 +2,7 @@ package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.landlord.complaint.ComplaintHandleRequest;
 import com.doan.core.business.dto.landlord.complaint.ComplaintResponse;
+import com.doan.core.business.dto.landlord.complaint.LandlordComplaintFilterRequest;
 import com.doan.core.business.entity.Complaint;
 import com.doan.core.business.enums.ComplaintStatus;
 import com.doan.core.business.entity.Notification;
@@ -12,6 +13,7 @@ import com.doan.core.business.service.LandlordComplaintService;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -33,29 +35,18 @@ public class LandlordComplaintServiceImpl implements LandlordComplaintService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<ComplaintResponse> getComplaints(Long landlordId, Long buildingId, ComplaintStatus status,
-            String keyword, int page, int size, String sortBy, String sortDirection) {
-        String kw = (keyword != null && !keyword.trim().isBlank()) ? keyword.trim() : null;
-
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDirection)
-                ? Sort.Direction.ASC
-                : Sort.Direction.DESC;
-        String sortProperty = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
-            case "createdat" -> "createdAt";
-            case "status" -> "status";
-            case "severity" -> "severity";
-            default -> "id";
-        };
-        org.springframework.data.domain.Sort sort = org.springframework.data.domain.Sort.by(direction, sortProperty);
-
-        int pageNumber = Math.max(0, page);
-        int pageSize = size > 0 ? size : 10;
-        Pageable pageable = PageRequest.of(pageNumber, pageSize, sort);
+    public PageResponse<ComplaintResponse> getComplaints(LandlordComplaintFilterRequest filter) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
+        if (filter == null) {
+            filter = new LandlordComplaintFilterRequest();
+        }
+        String kw = filter.getResolvedKeyword();
+        Pageable pageable = filter.toPageable();
 
         log.info(
                 "Lấy danh sách khiếu nại báo hỏng cho chủ trọ id: {}, tòa: {}, trạng thái: {}, keyword: {}, pageable: {}",
-                landlordId, buildingId, status, kw, pageable);
-        Page<Complaint> complaints = complaintRepository.filterComplaints(landlordId, buildingId, status, kw,
+                landlordId, filter.getBuildingId(), filter.getStatus(), kw, pageable);
+        Page<Complaint> complaints = complaintRepository.filterComplaints(landlordId, filter.getBuildingId(), filter.getStatus(), kw,
                 pageable);
 
         Page<ComplaintResponse> dtoPage = complaints.map(ComplaintResponse::fromEntity);
@@ -64,8 +55,9 @@ public class LandlordComplaintServiceImpl implements LandlordComplaintService {
 
     @Override
     @Transactional(readOnly = true)
-    public ComplaintResponse getComplaintById(Long landlordId, Long complaintId) {
-        Complaint complaint = complaintRepository.findByIdAndRoomBuildingLandlordId(complaintId, landlordId)
+    public ComplaintResponse getComplaintById(Long complaintId) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
+        Complaint complaint = complaintRepository.findByIdAndContractLandlordId(complaintId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.COMPLAINT_NOT_FOUND));
 
         return ComplaintResponse.fromEntity(complaint);
@@ -73,11 +65,12 @@ public class LandlordComplaintServiceImpl implements LandlordComplaintService {
 
     @Override
     @Transactional
-    public ComplaintResponse handleComplaint(Long landlordId, Long complaintId, ComplaintHandleRequest request) {
+    public ComplaintResponse handleComplaint(Long complaintId, ComplaintHandleRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Xử lý khiếu nại id: {} của chủ trọ: {}, trạng thái mới: {}", complaintId, landlordId,
                 request.getStatus());
 
-        Complaint complaint = complaintRepository.findByIdAndRoomBuildingLandlordId(complaintId, landlordId)
+        Complaint complaint = complaintRepository.findByIdAndContractLandlordId(complaintId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.COMPLAINT_NOT_FOUND));
 
         if (request.getStatus() == null) {

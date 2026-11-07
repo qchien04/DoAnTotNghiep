@@ -1,5 +1,5 @@
 import apiClient from '@/shared/services/api';
-import { ResponseData, PageResponse } from '@/shared/types/api';
+import { PageResponse } from '@/shared/types/api';
 import { Room } from '@/shared/types/landlord';
 
 export interface GeoZone {
@@ -17,7 +17,7 @@ export interface PublicRoomSearchRequest {
   maxPrice?: number;
   minArea?: number;
   maxArea?: number;
-  amenitiesMask?: number;
+  amenities?: string[];
   zones?: GeoZone[];
   page?: number;
   size?: number;
@@ -26,13 +26,13 @@ export interface PublicRoomSearchRequest {
 }
 
 export const publicRoomService = {
-  searchRooms: async (req: PublicRoomSearchRequest): Promise<ResponseData<PageResponse<Room>>> => {
-    const res = await apiClient.post<ResponseData<PageResponse<Room>>>('/api/v1/public/rooms/search', req);
+  searchRooms: async (req: PublicRoomSearchRequest): Promise<PageResponse<Room>> => {
+    const res = await apiClient.post<PageResponse<Room>>('/api/v1/public/rooms/search', req);
     return res.data;
   },
 
-  getRoomDetail: async (id: number | string): Promise<ResponseData<Room>> => {
-    const res = await apiClient.get<ResponseData<Room>>(`/api/v1/public/rooms/${id}`);
+  getRoomDetail: async (id: number | string): Promise<Room> => {
+    const res = await apiClient.get<Room>(`/api/v1/public/rooms/${id}`);
     return res.data;
   },
 };

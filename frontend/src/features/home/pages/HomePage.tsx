@@ -313,8 +313,8 @@ export const HomePage: React.FC = () => {
   useEffect(() => {
     authService.getPublicRooms()
       .then((res) => {
-        if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
-          const mapped = res.data.map((r: any) => {
+        if (res && Array.isArray(res) && res.length > 0) {
+          const mapped = res.map((r: any) => {
             const priceNum = Number(r.listedPrice || r.price || 3500000);
             const priceTxt = `${(priceNum / 1000000).toFixed(1)} tr/tháng`;
             const loc = formatFullAddress(r.addressDetail, r.wardId, r.provinceId) || r.addressDetail || 'Hà Nội';

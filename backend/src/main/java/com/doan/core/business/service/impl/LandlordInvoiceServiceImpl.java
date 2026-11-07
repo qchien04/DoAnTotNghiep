@@ -8,6 +8,7 @@ import com.doan.core.business.service.LandlordInvoiceService;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -37,30 +38,16 @@ public class LandlordInvoiceServiceImpl implements LandlordInvoiceService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<InvoiceResponse> getInvoices(Long landlordId, Long buildingId, String billingPeriod,
-            InvoiceStatus status, String keyword, int page, int size, String sortBy, String sortDirection) {
-        String kw = (keyword != null && !keyword.trim().isBlank()) ? keyword.trim() : null;
-
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDirection)
-                ? Sort.Direction.ASC
-                : Sort.Direction.DESC;
-        String sortProperty = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
-            case "billingperiod" -> "billingPeriod";
-            case "totalamount" -> "totalAmount";
-            case "duedate" -> "dueDate";
-            case "status" -> "status";
-            default -> "id";
-        };
-        Sort sort = org.springframework.data.domain.Sort.by(direction, sortProperty);
-
-        int pageNumber = Math.max(0, page);
-        int pageSize = size > 0 ? size : 10;
-        Pageable pageable = PageRequest.of(pageNumber, pageSize, sort);
+    public PageResponse<InvoiceResponse> getInvoices(InvoiceFilterRequest filter) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
+        InvoiceFilterRequest safeFilter = filter != null ? filter : new InvoiceFilterRequest();
+        String kw = (safeFilter.getKeyword() != null && !safeFilter.getKeyword().trim().isBlank()) ? safeFilter.getKeyword().trim() : null;
+        Pageable pageable = safeFilter.toPageable();
 
         log.info(
                 "Lấy danh sách hóa đơn cho chủ trọ id: {}, tòa: {}, kỳ cước: {}, trạng thái: {}, keyword: {}, pageable: {}",
-                landlordId, buildingId, billingPeriod, status, kw, pageable);
-        Page<Invoice> invoices = invoiceRepository.filterInvoices(landlordId, buildingId, billingPeriod, status, kw,
+                landlordId, safeFilter.getBuildingId(), safeFilter.getBillingPeriod(), safeFilter.getStatus(), kw, pageable);
+        Page<Invoice> invoices = invoiceRepository.filterInvoices(landlordId, safeFilter.getBuildingId(), safeFilter.getBillingPeriod(), safeFilter.getStatus(), kw,
                 pageable);
 
         Page<InvoiceResponse> dtoPage = invoices.map(InvoiceResponse::fromEntity);
@@ -69,7 +56,8 @@ public class LandlordInvoiceServiceImpl implements LandlordInvoiceService {
 
     @Override
     @Transactional(readOnly = true)
-    public InvoiceResponse getInvoiceById(Long landlordId, Long invoiceId) {
+    public InvoiceResponse getInvoiceById(Long invoiceId) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         Invoice invoice = invoiceRepository.findByIdAndContractLandlordId(invoiceId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.INVOICE_NOT_FOUND));
 
@@ -78,7 +66,8 @@ public class LandlordInvoiceServiceImpl implements LandlordInvoiceService {
 
     @Override
     @Transactional
-    public InvoiceResponse createInvoice(Long landlordId, CreateInvoiceRequest request) {
+    public InvoiceResponse createInvoice(CreateInvoiceRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Lập hóa đơn kỳ: {} cho hợp đồng: {} của chủ trọ: {}",
                 request.getBillingPeriod(), request.getContractId(), landlordId);
 
@@ -299,7 +288,8 @@ public class LandlordInvoiceServiceImpl implements LandlordInvoiceService {
 
     @Override
     @Transactional
-    public InvoiceResponse updateInvoice(Long landlordId, Long invoiceId, InvoiceUpdateRequest request) {
+    public InvoiceResponse updateInvoice(Long invoiceId, InvoiceUpdateRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Điều chỉnh hóa đơn id: {} của chủ trọ: {}", invoiceId, landlordId);
 
         Invoice invoice = invoiceRepository.findByIdAndContractLandlordId(invoiceId, landlordId)
@@ -475,7 +465,8 @@ public class LandlordInvoiceServiceImpl implements LandlordInvoiceService {
 
     @Override
     @Transactional
-    public InvoiceResponse cancelInvoice(Long landlordId, Long invoiceId, InvoiceCancelRequest request) {
+    public InvoiceResponse cancelInvoice(Long invoiceId, InvoiceCancelRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Hủy hóa đơn id: {} của chủ trọ: {}", invoiceId, landlordId);
 
         Invoice invoice = invoiceRepository.findByIdAndContractLandlordId(invoiceId, landlordId)
@@ -514,7 +505,8 @@ public class LandlordInvoiceServiceImpl implements LandlordInvoiceService {
 
     @Override
     @Transactional
-    public InvoiceResponse confirmPayment(Long landlordId, Long invoiceId, InvoicePaymentRequest request) {
+    public InvoiceResponse confirmPayment(Long invoiceId, InvoicePaymentRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Xác nhận thu tiền hóa đơn id: {} với số tiền: {}", invoiceId, request.getPaymentAmount());
 
         Invoice invoice = invoiceRepository.findByIdAndContractLandlordId(invoiceId, landlordId)
@@ -560,7 +552,8 @@ public class LandlordInvoiceServiceImpl implements LandlordInvoiceService {
 
     @Override
     @Transactional
-    public InvoiceResponse publishInvoice(Long landlordId, Long invoiceId) {
+    public InvoiceResponse publishInvoice(Long invoiceId) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Chính thức ban hành hóa đơn nháp id: {} của chủ trọ: {}", invoiceId, landlordId);
 
         Invoice invoice = invoiceRepository.findByIdAndContractLandlordId(invoiceId, landlordId)

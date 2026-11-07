@@ -1,0 +1,932 @@
+@startuml
+title Biểu đồ Lớp Chi tiết Toàn diện (Full System Architecture Class Diagram) - Hệ Thống Roomi
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam classFontSize 11
+skinparam classFontName "Segoe UI"
+skinparam defaultFontName "Segoe UI"
+skinparam arrowColor #2C3E50
+skinparam arrowThickness 1.2
+
+' ====================================================================
+' 1. PRESENTATION LAYER (REST CONTROLLERS)
+' ====================================================================
+package "1. Presentation Layer (REST Controllers)" #F0F4F8 {
+
+    class LandlordBuildingController <<RestController>> {
+        - buildingService: LandlordBuildingService
+        + getBuildings(filter: BuildingFilterRequest): ResponseEntity<PageResponse<BuildingResponse>>
+        + getBuildingById(id: Long): ResponseEntity<BuildingResponse>
+        + createBuilding(request: BuildingRequest): ResponseEntity<BuildingResponse>
+        + updateBuilding(id: Long, request: BuildingRequest): ResponseEntity<BuildingResponse>
+        + deleteBuilding(id: Long): ResponseEntity<Void>
+    }
+
+    class LandlordRoomController <<RestController>> {
+        - roomService: LandlordRoomService
+        + getRooms(filter: RoomFilterRequest): ResponseEntity<PageResponse<RoomResponse>>
+        + getRoomById(id: Long): ResponseEntity<RoomResponse>
+        + createRoom(request: RoomRequest): ResponseEntity<RoomResponse>
+        + updateRoom(id: Long, request: RoomRequest): ResponseEntity<RoomResponse>
+        + deleteRoom(id: Long): ResponseEntity<Void>
+        + updateRoomStatus(id: Long, status: RoomStatus): ResponseEntity<Void>
+    }
+
+    class LandlordUtilityServiceController <<RestController>> {
+        - utilityService: LandlordUtilityService
+        + getServices(): ResponseEntity<List<UtilityServiceResponse>>
+        + getServiceById(id: Long): ResponseEntity<UtilityServiceResponse>
+        + createService(request: UtilityServiceRequest): ResponseEntity<UtilityServiceResponse>
+        + updateService(id: Long, request: UtilityServiceRequest): ResponseEntity<UtilityServiceResponse>
+        + deleteService(id: Long): ResponseEntity<Void>
+    }
+
+    class LandlordTenantController <<RestController>> {
+        - tenantService: LandlordTenantService
+        + getTenants(filter: LandlordTenantFilterRequest): ResponseEntity<PageResponse<TenantResponse>>
+        + getTenantById(id: Long): ResponseEntity<TenantResponse>
+        + addTenant(request: TenantRequest): ResponseEntity<TenantResponse>
+        + updateTenant(id: Long, request: TenantRequest): ResponseEntity<TenantResponse>
+        + removeTenant(id: Long): ResponseEntity<Void>
+        + inviteUserLink(id: Long, request: TenantLinkInviteRequest): ResponseEntity<Void>
+        + cancelInvitation(id: Long): ResponseEntity<Void>
+    }
+
+    class LandlordContractController <<RestController>> {
+        - contractService: LandlordContractService
+        + getContracts(filter: ContractFilterRequest): ResponseEntity<PageResponse<ContractResponse>>
+        + getContractById(id: Long): ResponseEntity<ContractResponse>
+        + createContract(request: ContractCreateRequest): ResponseEntity<ContractResponse>
+        + updateContract(id: Long, request: ContractUpdateRequest): ResponseEntity<ContractResponse>
+        + terminateContract(id: Long, request: ContractTerminateRequest): ResponseEntity<CheckoutCalculationResponse>
+    }
+
+    class LandlordInvoiceController <<RestController>> {
+        - invoiceService: LandlordInvoiceService
+        + getInvoices(filter: InvoiceFilterRequest): ResponseEntity<PageResponse<InvoiceResponse>>
+        + getInvoiceById(id: Long): ResponseEntity<InvoiceResponse>
+        + createInvoice(request: CreateInvoiceRequest): ResponseEntity<InvoiceResponse>
+        + updateInvoice(id: Long, request: InvoiceUpdateRequest): ResponseEntity<InvoiceResponse>
+        + publishInvoice(id: Long): ResponseEntity<InvoiceResponse>
+        + cancelInvoice(id: Long, request: InvoiceCancelRequest): ResponseEntity<InvoiceResponse>
+        + confirmPayment(id: Long, request: InvoicePaymentRequest): ResponseEntity<InvoiceResponse>
+    }
+
+    class LandlordComplaintController <<RestController>> {
+        - complaintService: LandlordComplaintService
+        + getComplaints(filter: LandlordComplaintFilterRequest): ResponseEntity<PageResponse<ComplaintResponse>>
+        + getComplaintById(id: Long): ResponseEntity<ComplaintResponse>
+        + handleComplaint(id: Long, request: ComplaintHandleRequest): ResponseEntity<ComplaintResponse>
+    }
+
+    class LandlordDashboardController <<RestController>> {
+        - dashboardService: LandlordDashboardService
+        + getDashboard(filter: LandlordDashboardFilterRequest): ResponseEntity<LandlordDashboardResponse>
+    }
+
+    class TenantRoomController <<RestController>> {
+        - tenantRoomService: TenantRoomService
+        + getMyRoomDetails(): ResponseEntity<TenantRoomResponse>
+        + getMyContracts(filter: TenantContractFilterRequest): ResponseEntity<PageResponse<TenantContractHistoryResponse>>
+        + acceptRoomLink(id: Long): ResponseEntity<Void>
+        + rejectRoomLink(id: Long, request: TenantRejectRoomLinkRequest): ResponseEntity<Void>
+        + getMyInvoices(filter: TenantInvoiceFilterRequest): ResponseEntity<PageResponse<InvoiceResponse>>
+        + getVietQRInfo(id: Long): ResponseEntity<VietQRPaymentResponse>
+        + confirmTransferred(id: Long): ResponseEntity<Void>
+    }
+
+    class TenantRoommateController <<RestController>> {
+        - roommateService: TenantRoommateService
+        - chatService: RoommateGroupChatService
+        + searchPosts(request: RoommatePostSearchRequest): ResponseEntity<PageResponse<RoommatePostResponse>>
+        + getPostById(id: Long): ResponseEntity<RoommatePostResponse>
+        + getMyPosts(filter: TenantMyRoommatePostFilterRequest): ResponseEntity<PageResponse<RoommatePostResponse>>
+        + createPostWithRoom(request: RoommatePostRequest): ResponseEntity<RoommatePostResponse>
+        + createPostWithoutRoom(request: RoommatePostRequest): ResponseEntity<RoommatePostResponse>
+        + closePost(id: Long): ResponseEntity<Void>
+        + lockGroup(id: Long): ResponseEntity<Void>
+        + applyToGroup(request: RoommateApplicationRequest): ResponseEntity<RoommateApplicationResponse>
+        + getPostApplications(id: Long): ResponseEntity<List<RoommateApplicationResponse>>
+        + approveApplication(id: Long): ResponseEntity<Void>
+        + rejectApplication(id: Long, request: TenantRejectApplicationRequest): ResponseEntity<Void>
+        + kickMember(postId: Long, applicationId: Long): ResponseEntity<Void>
+        + getGroupMessages(id: Long): ResponseEntity<List<ChatMessageResponse>>
+        + sendGroupMessage(id: Long, request: SendChatMessageRequest): ResponseEntity<ChatMessageResponse>
+        + renewPost(id: Long): ResponseEntity<Void>
+        + leavePost(id: Long): ResponseEntity<Void>
+    }
+
+    class TenantComplaintController <<RestController>> {
+        - complaintService: TenantComplaintService
+        + getMyComplaints(filter: TenantComplaintFilterRequest): ResponseEntity<PageResponse<ComplaintResponse>>
+        + createComplaint(request: TenantComplaintRequest): ResponseEntity<ComplaintResponse>
+        + getComplaintById(id: Long): ResponseEntity<ComplaintResponse>
+        + rateComplaint(id: Long, request: RateComplaintRequest): ResponseEntity<Void>
+    }
+
+    class RoomPublicController <<RestController>> {
+        - publicRoomService: PublicRoomService
+        + searchRooms(request: PublicRoomSearchRequest): ResponseEntity<PageResponse<RoomResponse>>
+        + searchRoomsGet(request: PublicRoomSearchRequest): ResponseEntity<PageResponse<RoomResponse>>
+        + getRoomDetail(id: Long): ResponseEntity<RoomResponse>
+    }
+
+    class UserController <<RestController>> {
+        - userService: UserService
+        + getUsers(filter: UserFilterRequest): ResponseEntity<PageResponse<UserDto>>
+        + getUserById(id: Long): ResponseEntity<UserDto>
+        + updateProfile(request: UpdateProfileRequest): ResponseEntity<UserDto>
+    }
+
+    class AuthController <<RestController>> {
+        - authService: AuthService
+        - otpService: OtpService
+        + login(request: LoginRequest, response: HttpServletResponse): ResponseEntity<AuthResponse>
+        + register(request: RegisterRequest): ResponseEntity<UserDto>
+        + refreshToken(request: RefreshTokenRequest, cookie: String, response: HttpServletResponse): ResponseEntity<AuthResponse>
+        + logout(request: RefreshTokenRequest, cookie: String, response: HttpServletResponse): ResponseEntity<Void>
+        + logoutAll(): ResponseEntity<Void>
+        + changePassword(request: ChangePasswordRequest): ResponseEntity<Void>
+        + resetPassword(request: ResetPasswordRequest): ResponseEntity<Void>
+        + sendRegisterOtp(request: SendOtpRequest): ResponseEntity<Void>
+        + sendForgotPasswordOtp(request: SendOtpRequest): ResponseEntity<Void>
+        + getMe(): ResponseEntity<UserDto>
+    }
+}
+
+' ====================================================================
+' 2. BUSINESS LOGIC LAYER (SERVICES & IMPLEMENTATIONS)
+' ====================================================================
+package "2. Business Logic Layer (Services)" #E8F4F8 {
+
+    class SecurityUtils <<utility>> {
+        - SecurityUtils()
+        + {static} getCurrentUserId(): Long
+        + {static} getCurrentUserIdOptional(): Optional<Long>
+        + {static} getCurrentUser(): UserPrincipal
+    }
+
+    interface LandlordBuildingService <<Service Interface>> {
+        + getBuildings(filter: BuildingFilterRequest): PageResponse<BuildingResponse>
+        + getBuildingById(id: Long): BuildingResponse
+        + createBuilding(request: BuildingRequest): BuildingResponse
+        + updateBuilding(id: Long, request: BuildingRequest): BuildingResponse
+        + deleteBuilding(id: Long): void
+    }
+
+    class LandlordBuildingServiceImpl <<Service Implementation>> implements LandlordBuildingService {
+        - buildingRepository: BuildingRepository
+        - roomRepository: RoomRepository
+        - userRepository: UserRepository
+    }
+
+    interface LandlordRoomService <<Service Interface>> {
+        + getRooms(filter: RoomFilterRequest): PageResponse<RoomResponse>
+        + getRoomById(id: Long): RoomResponse
+        + createRoom(request: RoomRequest): RoomResponse
+        + updateRoom(id: Long, request: RoomRequest): RoomResponse
+        + deleteRoom(id: Long): void
+        + updateRoomStatus(id: Long, status: RoomStatus): void
+    }
+
+    class LandlordRoomServiceImpl <<Service Implementation>> implements LandlordRoomService {
+        - roomRepository: RoomRepository
+        - buildingRepository: BuildingRepository
+        - userRepository: UserRepository
+        - amenityRepository: AmenityRepository
+    }
+
+    interface LandlordUtilityService <<Service Interface>> {
+        + getServices(): List<UtilityServiceResponse>
+        + getServiceById(id: Long): UtilityServiceResponse
+        + createService(request: UtilityServiceRequest): UtilityServiceResponse
+        + updateService(id: Long, request: UtilityServiceRequest): UtilityServiceResponse
+        + deleteService(id: Long): void
+    }
+
+    class LandlordUtilityServiceImpl <<Service Implementation>> implements LandlordUtilityService {
+        - utilityServiceRepository: UtilityServiceRepository
+        - contractServiceRepository: ContractServiceRepository
+        - userRepository: UserRepository
+    }
+
+    interface LandlordTenantService <<Service Interface>> {
+        + searchTenants(filter: LandlordTenantFilterRequest): PageResponse<TenantResponse>
+        + getTenantById(id: Long): TenantResponse
+        + addTenant(request: TenantRequest): TenantResponse
+        + updateTenant(id: Long, request: TenantRequest): TenantResponse
+        + removeTenant(id: Long): void
+        + inviteUserLink(id: Long, request: TenantLinkInviteRequest): void
+        + cancelInvitation(id: Long): void
+    }
+
+    class LandlordTenantServiceImpl <<Service Implementation>> implements LandlordTenantService {
+        - tenantRepository: TenantRepository
+        - roomRepository: RoomRepository
+        - userRepository: UserRepository
+        - invitationRepository: TenantLinkInvitationRepository
+    }
+
+    interface LandlordContractService <<Service Interface>> {
+        + getContracts(filter: ContractFilterRequest): PageResponse<ContractResponse>
+        + getContractById(contractId: Long): ContractResponse
+        + createContract(request: ContractCreateRequest): ContractResponse
+        + updateContract(contractId: Long, request: ContractUpdateRequest): ContractResponse
+        + terminateContract(contractId: Long, request: ContractTerminateRequest): CheckoutCalculationResponse
+    }
+
+    class LandlordContractServiceImpl <<Service Implementation>> implements LandlordContractService {
+        - contractRepository: ContractRepository
+        - contractServiceRepository: ContractServiceRepository
+        - roomRepository: RoomRepository
+        - tenantRepository: TenantRepository
+        - userRepository: UserRepository
+        - utilityServiceRepository: UtilityServiceRepository
+        - contractTenantRepository: ContractTenantRepository
+    }
+
+    interface LandlordInvoiceService <<Service Interface>> {
+        + getInvoices(filter: InvoiceFilterRequest): PageResponse<InvoiceResponse>
+        + getInvoiceById(invoiceId: Long): InvoiceResponse
+        + createInvoice(request: CreateInvoiceRequest): InvoiceResponse
+        + updateInvoice(invoiceId: Long, request: InvoiceUpdateRequest): InvoiceResponse
+        + publishInvoice(invoiceId: Long): InvoiceResponse
+        + cancelInvoice(invoiceId: Long, request: InvoiceCancelRequest): InvoiceResponse
+        + confirmPayment(invoiceId: Long, request: InvoicePaymentRequest): InvoiceResponse
+    }
+
+    class LandlordInvoiceServiceImpl <<Service Implementation>> implements LandlordInvoiceService {
+        - invoiceRepository: InvoiceRepository
+        - invoiceItemRepository: InvoiceItemRepository
+        - contractRepository: ContractRepository
+        - contractServiceRepository: ContractServiceRepository
+        - roomRepository: RoomRepository
+    }
+
+    interface LandlordComplaintService <<Service Interface>> {
+        + getComplaints(filter: LandlordComplaintFilterRequest): PageResponse<ComplaintResponse>
+        + getComplaintById(id: Long): ComplaintResponse
+        + handleComplaint(id: Long, request: ComplaintHandleRequest): ComplaintResponse
+    }
+
+    class LandlordComplaintServiceImpl <<Service Implementation>> implements LandlordComplaintService {
+        - complaintRepository: ComplaintRepository
+    }
+
+    interface LandlordDashboardService <<Service Interface>> {
+        + getDashboardStats(filter: LandlordDashboardFilterRequest): LandlordDashboardResponse
+    }
+
+    class LandlordDashboardServiceImpl <<Service Implementation>> implements LandlordDashboardService {
+        - buildingRepository: BuildingRepository
+        - roomRepository: RoomRepository
+        - tenantRepository: TenantRepository
+        - invoiceRepository: InvoiceRepository
+        - complaintRepository: ComplaintRepository
+    }
+
+    interface TenantRoomService <<Service Interface>> {
+        + getMyRoomDetails(): TenantRoomResponse
+        + acceptRoomLink(invitationId: Long): void
+        + rejectRoomLink(invitationId: Long, request: TenantRejectRoomLinkRequest): void
+        + getMyInvoices(filter: TenantInvoiceFilterRequest): PageResponse<InvoiceResponse>
+        + getVietQRInfo(invoiceId: Long): VietQRPaymentResponse
+        + confirmTransferred(invoiceId: Long): void
+        + getMyContracts(filter: TenantContractFilterRequest): PageResponse<TenantContractHistoryResponse>
+    }
+
+    class TenantRoomServiceImpl <<Service Implementation>> implements TenantRoomService {
+        - tenantRepository: TenantRepository
+        - roomRepository: RoomRepository
+        - contractRepository: ContractRepository
+        - invoiceRepository: InvoiceRepository
+        - invitationRepository: TenantLinkInvitationRepository
+        - vietQrService: VietQrService
+    }
+
+    interface TenantRoommateService <<Service Interface>> {
+        + searchPosts(request: RoommatePostSearchRequest): PageResponse<RoommatePostResponse>
+        + getPostById(id: Long): RoommatePostResponse
+        + getMyPosts(filter: TenantMyRoommatePostFilterRequest): PageResponse<RoommatePostResponse>
+        + createPostWithRoom(request: RoommatePostRequest): RoommatePostResponse
+        + createPostWithoutRoom(request: RoommatePostRequest): RoommatePostResponse
+        + closePost(postId: Long): void
+        + lockGroup(postId: Long): void
+        + applyToGroup(request: RoommateApplicationRequest): RoommateApplicationResponse
+        + getPostApplications(postId: Long): List<RoommateApplicationResponse>
+        + approveApplication(applicationId: Long): void
+        + rejectApplication(applicationId: Long, request: TenantRejectApplicationRequest): void
+        + leavePost(postId: Long): void
+        + kickMember(postId: Long, applicationId: Long): void
+    }
+
+    class TenantRoommateServiceImpl <<Service Implementation>> implements TenantRoommateService {
+        - postRepository: RoommatePostRepository
+        - applicationRepository: RoommateApplicationRepository
+        - userRepository: UserRepository
+        - roomRepository: RoomRepository
+    }
+
+    interface TenantComplaintService <<Service Interface>> {
+        + getMyComplaints(filter: TenantComplaintFilterRequest): PageResponse<ComplaintResponse>
+        + createComplaint(request: TenantComplaintRequest): ComplaintResponse
+        + getComplaintById(complaintId: Long): ComplaintResponse
+        + rateComplaint(complaintId: Long, request: RateComplaintRequest): void
+    }
+
+    class TenantComplaintServiceImpl <<Service Implementation>> implements TenantComplaintService {
+        - complaintRepository: ComplaintRepository
+        - tenantRepository: TenantRepository
+    }
+
+    interface PublicRoomService <<Service Interface>> {
+        + searchRooms(request: PublicRoomSearchRequest): PageResponse<RoomResponse>
+        + getRoomDetail(roomId: Long): RoomResponse
+    }
+
+    class PublicRoomServiceImpl <<Service Implementation>> implements PublicRoomService {
+        - roomRepository: RoomRepository
+    }
+
+    interface UserService <<Service Interface>> {
+        + getUsers(filter: UserFilterRequest): PageResponse<UserDto>
+        + getUserById(id: Long): UserDto
+        + updateProfile(request: UpdateProfileRequest): UserDto
+        + countUsers(): long
+    }
+
+    class UserServiceImpl <<Service Implementation>> implements UserService {
+        - userRepository: UserRepository
+    }
+
+    interface AuthService <<Service Interface>> {
+        + login(request: LoginRequest): AuthResponse
+        + register(request: RegisterRequest): UserDto
+        + refreshToken(request: RefreshTokenRequest): AuthResponse
+        + logout(refreshToken: String): void
+        + logoutAll(): void
+        + changePassword(request: ChangePasswordRequest): void
+        + resetPassword(request: ResetPasswordRequest): void
+        + getMe(): UserDto
+    }
+
+    class AuthServiceImpl <<Service Implementation>> implements AuthService {
+        - userRepository: UserRepository
+        - passwordEncoder: PasswordEncoder
+        - jwtTokenProvider: JwtTokenProvider
+        - refreshTokenRepository: RefreshTokenRepository
+        - otpService: OtpService
+    }
+}
+
+' ====================================================================
+' 3. DTO HIERARCHY & FILTER SPECIFICATIONS
+' ====================================================================
+package "3. DTO & Filter Hierarchy" #FFF8E7 {
+
+    abstract class PagingRequest {
+        - page: int
+        - size: int
+        - sortBy: String
+        - sortDirection: String
+        + getPage(): int
+        + getSize(): int
+        + getSortBy(): String
+        + getSortDirection(): String
+        + toPageable(): Pageable
+        + toPageable(defaultSort: Sort): Pageable
+    }
+
+    class BuildingFilterRequest {
+        - keyword: String
+        + getResolvedKeyword(): String
+    }
+
+    class RoomFilterRequest {
+        - buildingId: Long
+        - status: RoomStatus
+        - keyword: String
+        + getResolvedKeyword(): String
+    }
+
+    class LandlordTenantFilterRequest {
+        - buildingId: Long
+        - roomId: Long
+        - keyword: String
+        + getResolvedKeyword(): String
+    }
+
+    class ContractFilterRequest {
+        - buildingId: Long
+        - roomId: Long
+        - status: ContractStatus
+        - keyword: String
+        + getResolvedKeyword(): String
+    }
+
+    class InvoiceFilterRequest {
+        - buildingId: Long
+        - roomId: Long
+        - billingPeriod: String
+        - status: InvoiceStatus
+        - keyword: String
+        + getResolvedKeyword(): String
+    }
+
+    class LandlordComplaintFilterRequest {
+        - buildingId: Long
+        - status: ComplaintStatus
+        - keyword: String
+        + getResolvedKeyword(): String
+    }
+
+    class TenantComplaintFilterRequest {
+        - status: ComplaintStatus
+        - severity: ComplaintSeverity
+        - keyword: String
+        + getResolvedKeyword(): String
+    }
+
+    class TenantContractFilterRequest {
+        - status: ContractStatus
+        - keyword: String
+        + getResolvedKeyword(): String
+    }
+
+    class TenantInvoiceFilterRequest {
+        - billingPeriod: String
+        - status: InvoiceStatus
+        - keyword: String
+        + getResolvedKeyword(): String
+    }
+
+    class TenantMyRoommatePostFilterRequest {
+        - status: RoommatePostStatus
+        - keyword: String
+        + getResolvedKeyword(): String
+    }
+
+    class RoommatePostSearchRequest {
+        - keyword: String
+        - district: String
+        - postType: RoommatePostType
+        - minPrice: BigDecimal
+        - maxPrice: BigDecimal
+        - genderPreference: GenderPreference
+        - isNoSmoking: Boolean
+        - isPetFriendly: Boolean
+    }
+
+    class PublicRoomSearchRequest {
+        - keyword: String
+        - district: String
+        - minPrice: BigDecimal
+        - maxPrice: BigDecimal
+        - minArea: Double
+        - maxArea: Double
+        - amenities: List<String>
+        - centerLat: Double
+        - centerLng: Double
+        - radiusKm: Double
+    }
+
+    class AmenityFilterRequest {
+        - keyword: String
+        - isActive: Boolean
+        + getResolvedKeyword(): String
+    }
+
+    class UserFilterRequest {
+        - keyword: String
+        - role: Role
+        - status: UserStatus
+        + getResolvedKeyword(): String
+    }
+
+    PagingRequest <|-- BuildingFilterRequest
+    PagingRequest <|-- RoomFilterRequest
+    PagingRequest <|-- LandlordTenantFilterRequest
+    PagingRequest <|-- ContractFilterRequest
+    PagingRequest <|-- InvoiceFilterRequest
+    PagingRequest <|-- LandlordComplaintFilterRequest
+    PagingRequest <|-- TenantComplaintFilterRequest
+    PagingRequest <|-- TenantContractFilterRequest
+    PagingRequest <|-- TenantInvoiceFilterRequest
+    PagingRequest <|-- TenantMyRoommatePostFilterRequest
+    PagingRequest <|-- RoommatePostSearchRequest
+    PagingRequest <|-- PublicRoomSearchRequest
+    PagingRequest <|-- AmenityFilterRequest
+    PagingRequest <|-- UserFilterRequest
+
+    class PageResponse<T> {
+        - items: List<T>
+        - page: int
+        - size: int
+        - totalElements: long
+        - totalPages: int
+        - last: boolean
+        + {static} from(springPage: Page<T>): PageResponse<T>
+    }
+}
+
+' ====================================================================
+' 4. DOMAIN ENTITY LAYER & ENUMS
+' ====================================================================
+package "4. Domain Entities & Enumerations" #F5EEF8 {
+
+    abstract class BaseEntity {
+        - id: Long
+        - createdAt: Instant
+        - updatedAt: Instant
+        + getId(): Long
+        + getCreatedAt(): Instant
+        + getUpdatedAt(): Instant
+    }
+
+    enum Role {
+        ROLE_TENANT
+        ROLE_LANDLORD
+        ROLE_ADMIN
+    }
+
+    enum UserStatus {
+        ACTIVE
+        LOCKED
+    }
+
+    enum RoomStatus {
+        AVAILABLE
+        OCCUPIED
+        UNDER_MAINTENANCE
+        STOPPED
+    }
+
+    enum ContractStatus {
+        ACTIVE
+        TERMINATED
+    }
+
+    enum InvoiceStatus {
+        DRAFT
+        UNPAID
+        PARTIALLY_PAID
+        PAID
+        OVERDUE
+        CANCELLED
+    }
+
+    enum BillingMethod {
+        METER_INDEX
+        FIXED_PER_ROOM
+        FIXED_PER_PERSON
+        FIXED_PER_UNIT
+    }
+
+    enum ComplaintStatus {
+        PENDING
+        PROCESSING
+        RESOLVED
+        REJECTED
+    }
+
+    enum ComplaintSeverity {
+        LOW
+        MEDIUM
+        HIGH
+        URGENT
+    }
+
+    enum ComplaintIncidentType {
+        ELECTRICITY
+        WATER
+        AIR_CONDITIONER
+        SECURITY
+        OTHER
+    }
+
+    enum RoommatePostStatus {
+        OPEN
+        COMPLETED
+        CLOSED
+    }
+
+    enum RoommatePostType {
+        HAS_ROOM
+        SEARCHING_ROOM
+    }
+
+    enum RoommateApplicationStatus {
+        PENDING
+        APPROVED
+        REJECTED
+    }
+
+    enum GenderPreference {
+        ANY
+        MALE_ONLY
+        FEMALE_ONLY
+    }
+
+    class User {
+        - username: String
+        - password: String
+        - fullName: String
+        - email: String
+        - phone: String
+        - role: Role
+        - status: UserStatus
+        - enabled: Boolean
+    }
+
+    class Building {
+        - landlord: User
+        - name: String
+        - address: String
+        - district: String
+        - city: String
+        - totalFloors: Integer
+    }
+
+    class Room {
+        - building: Building
+        - landlord: User
+        - name: String
+        - floor: Integer
+        - basePrice: BigDecimal
+        - area: Double
+        - maxOccupants: Integer
+        - currentOccupancy: Integer
+        - status: RoomStatus
+        - isPublic: Boolean
+        - amenitiesMask: Integer
+    }
+
+    class UtilityService {
+        - landlord: User
+        - name: String
+        - billingMethod: BillingMethod
+        - defaultUnitPrice: BigDecimal
+        - unit: String
+    }
+
+    class Tenant {
+        - landlord: User
+        - user: User
+        - currentRoom: Room
+        - fullName: String
+        - phone: String
+        - citizenId: String
+        - linkStatus: TenantLinkStatus
+    }
+
+    class Contract {
+        - landlord: User
+        - room: Room
+        - representativeTenant: Tenant
+        - contractNumber: String
+        - startDate: LocalDate
+        - endDate: LocalDate
+        - agreedMonthlyRent: BigDecimal
+        - securityDeposit: BigDecimal
+        - paymentTermMonths: Integer
+        - paymentDueDay: Integer
+        - status: ContractStatus
+    }
+
+    class ContractTenant {
+        - contract: Contract
+        - tenant: Tenant
+        - isRepresentative: Boolean
+    }
+
+    class ContractService {
+        - contract: Contract
+        - utilityService: UtilityService
+        - serviceName: String
+        - billingMethod: BillingMethod
+        - appliedUnitPrice: BigDecimal
+        - previousIndex: Integer
+        - lastIndex: Integer
+    }
+
+    class Invoice {
+        - contract: Contract
+        - billingPeriod: String
+        - dueDate: LocalDate
+        - roomPrice: Long
+        - servicesAmount: Long
+        - totalAmount: Long
+        - paidAmount: Long
+        - status: InvoiceStatus
+        - paymentMethod: String
+        - paidAt: Instant
+        - cancelReason: String
+    }
+
+    class InvoiceItem {
+        - invoice: Invoice
+        - contractService: ContractService
+        - itemType: InvoiceItemType
+        - itemName: String
+        - previousIndex: Integer
+        - currentIndex: Integer
+        - quantity: Integer
+        - unitPrice: Long
+        - amount: Long
+        - note: String
+    }
+
+    class Complaint {
+        - contract: Contract
+        - tenant: Tenant
+        - title: String
+        - content: String
+        - incidentType: ComplaintIncidentType
+        - severity: ComplaintSeverity
+        - status: ComplaintStatus
+        - resolutionNote: String
+        - rating: Integer
+        - feedback: String
+    }
+
+    class RoommatePost {
+        - author: User
+        - room: Room
+        - title: String
+        - description: String
+        - postType: RoommatePostType
+        - sharePrice: BigDecimal
+        - neededRoommates: Integer
+        - currentRoommates: Integer
+        - genderPreference: GenderPreference
+        - status: RoommatePostStatus
+    }
+
+    class RoommateApplication {
+        - post: RoommatePost
+        - applicant: User
+        - introMessage: String
+        - status: RoommateApplicationStatus
+        - matchingScore: Double
+        - rejectReason: String
+    }
+
+    BaseEntity <|-- User
+    BaseEntity <|-- Building
+    BaseEntity <|-- Room
+    BaseEntity <|-- UtilityService
+    BaseEntity <|-- Tenant
+    BaseEntity <|-- Contract
+    BaseEntity <|-- ContractTenant
+    BaseEntity <|-- ContractService
+    BaseEntity <|-- Invoice
+    BaseEntity <|-- InvoiceItem
+    BaseEntity <|-- Complaint
+    BaseEntity <|-- RoommatePost
+    BaseEntity <|-- RoommateApplication
+
+    User "1" *-- "0..*" Building : owns >
+    Building "1" *-- "0..*" Room : houses >
+    User "1" *-- "0..*" UtilityService : offers >
+    Room "1" o-- "0..*" Tenant : accommodates >
+    Contract "1" *-- "1..*" ContractTenant : binds >
+    ContractTenant "*" --> "1" Tenant : references >
+    Contract "1" *-- "0..*" ContractService : attaches >
+    Contract "*" o-- "1" Room : leases >
+    Invoice "*" o-- "1" Contract : bills for >
+    Invoice "1" *-- "1..*" InvoiceItem : calculates >
+    Complaint "*" o-- "1" Contract : filed for >
+    Complaint "*" o-- "1" Tenant : submitted by >
+    RoommatePost "*" o-- "0..1" Room : features >
+    RoommatePost "1" *-- "0..*" RoommateApplication : receives >
+}
+
+' ====================================================================
+' 5. DATA ACCESS LAYER (SPRING DATA JPA REPOSITORIES)
+' ====================================================================
+package "5. Data Access Layer (Repositories)" #EAF2F8 {
+
+    interface BuildingRepository <<JpaRepository>> {
+        + findByIdAndLandlordId(id: Long, landlordId: Long): Optional<Building>
+        + filterBuildings(landlordId: Long, keyword: String, pageable: Pageable): Page<Building>
+        + countByLandlordId(landlordId: Long): long
+    }
+
+    interface RoomRepository <<JpaRepository>> {
+        + findByIdAndLandlordId(id: Long, landlordId: Long): Optional<Room>
+        + filterRooms(landlordId: Long, buildingId: Long, status: RoomStatus, keyword: String, pageable: Pageable): Page<Room>
+        + countByBuildingLandlordId(landlordId: Long): long
+    }
+
+    interface UtilityServiceRepository <<JpaRepository>> {
+        + findByLandlordId(landlordId: Long): List<UtilityService>
+        + findByIdAndLandlordId(id: Long, landlordId: Long): Optional<UtilityService>
+    }
+
+    interface TenantRepository <<JpaRepository>> {
+        + findByIdAndLandlordId(id: Long, landlordId: Long): Optional<Tenant>
+        + filterTenants(landlordId: Long, buildingId: Long, roomId: Long, keyword: String, pageable: Pageable): Page<Tenant>
+        + findActiveLinkedTenants(userId: Long, linkStatus: TenantLinkStatus): List<Tenant>
+    }
+
+    interface ContractRepository <<JpaRepository>> {
+        + findByIdAndLandlordId(id: Long, landlordId: Long): Optional<Contract>
+        + filterContracts(landlordId: Long, buildingId: Long, status: ContractStatus, keyword: String, pageable: Pageable): Page<Contract>
+        + filterTenantContracts(userId: Long, status: ContractStatus, keyword: String, pageable: Pageable): Page<Contract>
+    }
+
+    interface ContractTenantRepository <<JpaRepository>> {
+        + findByContractId(contractId: Long): List<ContractTenant>
+    }
+
+    interface ContractServiceRepository <<JpaRepository>> {
+        + findByContractId(contractId: Long): List<ContractService>
+    }
+
+    interface InvoiceRepository <<JpaRepository>> {
+        + findByIdAndLandlordId(id: Long, landlordId: Long): Optional<Invoice>
+        + filterInvoices(landlordId: Long, buildingId: Long, roomId: Long, billingPeriod: String, status: InvoiceStatus, keyword: String, pageable: Pageable): Page<Invoice>
+        + filterTenantInvoices(userId: Long, billingPeriod: String, status: InvoiceStatus, keyword: String, pageable: Pageable): Page<Invoice>
+    }
+
+    interface InvoiceItemRepository <<JpaRepository>> {
+        + findByInvoiceId(invoiceId: Long): List<InvoiceItem>
+    }
+
+    interface ComplaintRepository <<JpaRepository>> {
+        + findByIdAndContractLandlordId(id: Long, landlordId: Long): Optional<Complaint>
+        + filterComplaints(landlordId: Long, buildingId: Long, status: ComplaintStatus, keyword: String, pageable: Pageable): Page<Complaint>
+        + filterTenantComplaints(userId: Long, status: ComplaintStatus, severity: ComplaintSeverity, keyword: String, pageable: Pageable): Page<Complaint>
+    }
+
+    interface RoommatePostRepository <<JpaRepository>> {
+        + filterPosts(keyword: String, district: String, postType: RoommatePostType, minPrice: BigDecimal, maxPrice: BigDecimal, genderPreference: GenderPreference, isNoSmoking: Boolean, isPetFriendly: Boolean, pageable: Pageable): Page<RoommatePost>
+        + findByAuthorId(authorId: Long, pageable: Pageable): Page<RoommatePost>
+    }
+
+    interface RoommateApplicationRepository <<JpaRepository>> {
+        + findByPostIdOrderByCreatedAtDesc(postId: Long): List<RoommateApplication>
+        + findByPostIdAndApplicantId(postId: Long, applicantId: Long): Optional<RoommateApplication>
+    }
+
+    interface UserRepository <<JpaRepository>> {
+        + findByUsername(username: String): Optional<User>
+        + findByEmail(email: String): Optional<User>
+        + findByPhone(phone: String): Optional<User>
+        + filterUsers(role: Role, status: UserStatus, keyword: String, pageable: Pageable): Page<User>
+    }
+}
+
+' ====================================================================
+' 6. CROSS-LAYER CONNECTIONS (INVOCATIONS & USAGE)
+' ====================================================================
+LandlordBuildingController --> LandlordBuildingService : delegates
+LandlordRoomController --> LandlordRoomService : delegates
+LandlordUtilityServiceController --> LandlordUtilityService : delegates
+LandlordTenantController --> LandlordTenantService : delegates
+LandlordContractController --> LandlordContractService : delegates
+LandlordInvoiceController --> LandlordInvoiceService : delegates
+LandlordComplaintController --> LandlordComplaintService : delegates
+LandlordDashboardController --> LandlordDashboardService : delegates
+TenantRoomController --> TenantRoomService : delegates
+TenantRoommateController --> TenantRoommateService : delegates
+TenantComplaintController --> TenantComplaintService : delegates
+RoomPublicController --> PublicRoomService : delegates
+UserController --> UserService : delegates
+AuthController --> AuthService : delegates
+
+LandlordBuildingServiceImpl --> BuildingRepository : uses
+LandlordRoomServiceImpl --> RoomRepository : uses
+LandlordUtilityServiceImpl --> UtilityServiceRepository : uses
+LandlordTenantServiceImpl --> TenantRepository : uses
+LandlordContractServiceImpl --> ContractRepository : uses
+LandlordContractServiceImpl --> ContractTenantRepository : uses
+LandlordContractServiceImpl --> ContractServiceRepository : uses
+LandlordInvoiceServiceImpl --> InvoiceRepository : uses
+LandlordInvoiceServiceImpl --> InvoiceItemRepository : uses
+LandlordComplaintServiceImpl --> ComplaintRepository : uses
+TenantRoomServiceImpl --> ContractRepository : uses
+TenantRoomServiceImpl --> InvoiceRepository : uses
+TenantRoommateServiceImpl --> RoommatePostRepository : uses
+TenantRoommateServiceImpl --> RoommateApplicationRepository : uses
+TenantComplaintServiceImpl --> ComplaintRepository : uses
+PublicRoomServiceImpl --> RoomRepository : uses
+UserServiceImpl --> UserRepository : uses
+AuthServiceImpl --> UserRepository : uses
+
+LandlordBuildingServiceImpl ..> SecurityUtils : gets current landlordId
+LandlordRoomServiceImpl ..> SecurityUtils : gets current landlordId
+LandlordTenantServiceImpl ..> SecurityUtils : gets current landlordId
+LandlordContractServiceImpl ..> SecurityUtils : gets current landlordId
+LandlordInvoiceServiceImpl ..> SecurityUtils : gets current landlordId
+LandlordComplaintServiceImpl ..> SecurityUtils : gets current landlordId
+TenantRoomServiceImpl ..> SecurityUtils : gets current userId
+TenantRoommateServiceImpl ..> SecurityUtils : gets current userId
+TenantComplaintServiceImpl ..> SecurityUtils : gets current userId
+UserServiceImpl ..> SecurityUtils : gets current userId
+AuthServiceImpl ..> SecurityUtils : gets current userId
+
+@enduml

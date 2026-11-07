@@ -1,20 +1,19 @@
 package com.doan.core.business.service;
 
+import com.doan.core.business.dto.landlord.room.RoomFilterRequest;
 import com.doan.core.business.dto.landlord.room.RoomRequest;
 import com.doan.core.business.dto.landlord.room.RoomResponse;
-import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.common.data.PageResponse;
 
 public interface LandlordRoomService {
 
-    PageResponse<RoomResponse> getRooms(Long landlordId, Long buildingId, Integer floor, RoomStatus status, String keyword,
-            int page, int size, String sortBy, String sortDirection);
+    PageResponse<RoomResponse> getRooms(RoomFilterRequest filter);
 
-    RoomResponse getRoomById(Long landlordId, Long roomId);
+    RoomResponse getRoomById(Long roomId);
 
-    RoomResponse createRoom(Long landlordId, RoomRequest request);
+    RoomResponse createRoom(RoomRequest request);
 
-    RoomResponse updateRoom(Long landlordId, Long roomId, RoomRequest request);
+    RoomResponse updateRoom(Long roomId, RoomRequest request);
 
-    void deleteRoom(Long landlordId, Long roomId);
+    void deleteRoom(Long roomId);
 }

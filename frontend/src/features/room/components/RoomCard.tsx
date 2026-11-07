@@ -1,8 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Maximize2, ShieldCheck, ArrowRight, User } from 'lucide-react';
+import { MapPin, User } from 'lucide-react';
 import { Room } from '@/shared/types/landlord';
-import { decodeAmenitiesMask } from '@/shared/constants/roomAmenities';
 import { formatFullAddress } from '@/shared/constants/vietnamLocations';
 
 export interface RoomCardProps {
@@ -39,17 +38,7 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, onViewDetail }) => {
     room.addressDetail ||
     'Chưa cập nhật địa chỉ';
 
-  // Lấy danh sách tiện ích (hỗ trợ bitmask amenitiesMask, amenityDetails, amenities dạng array)
-  const displayAmenities: string[] = [];
-  if (room.amenitiesMask) {
-    decodeAmenitiesMask(room.amenitiesMask).forEach((a) => displayAmenities.push(a));
-  } else if (room.amenityDetails && room.amenityDetails.length > 0) {
-    room.amenityDetails.forEach((a) => displayAmenities.push(a.name));
-  } else if (room.amenities && room.amenities.length > 0) {
-    room.amenities.forEach((a) => {
-      displayAmenities.push(typeof a === 'string' ? a : (a as any).name || '');
-    });
-  }
+  const displayAmenities = room.amenities || [];
 
   return (
     <div
@@ -71,22 +60,6 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, onViewDetail }) => {
         <div className="absolute top-3 left-3 flex items-center gap-1.5">
           <span className="bg-stay-primary/90 backdrop-blur-md text-white font-bold text-xs px-3 py-1 rounded-full shadow-lg">
             {priceDisplay}
-          </span>
-        </div>
-
-        {/* Diện tích góc trên phải */}
-        <div className="absolute top-3 right-3 flex items-center gap-1">
-          <span className="bg-black/60 backdrop-blur-md text-white font-medium text-xs px-2.5 py-1 rounded-full flex items-center gap-1 shadow-md">
-            <Maximize2 className="w-3 h-3 text-emerald-400" />
-            {room.area || 25} m²
-          </span>
-        </div>
-
-        {/* Trạng thái xác thực */}
-        <div className="absolute bottom-3 left-3">
-          <span className="bg-emerald-500/90 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-md">
-            <ShieldCheck className="w-3 h-3" />
-            Phòng đã xác thực
           </span>
         </div>
       </div>
@@ -125,7 +98,7 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, onViewDetail }) => {
           )}
         </div>
 
-        {/* Footer của card: Chủ trọ + Nút xem chi tiết */}
+        {/* Footer của card: Thông tin chủ trọ */}
         <div className="pt-3 border-t border-stay-border flex items-center justify-between mt-auto">
           <div className="flex items-center gap-1.5 text-stay-text-secondary text-xs">
             <div className="w-5 h-5 rounded-full bg-stay-bg-app flex items-center justify-center text-stay-text-muted">
@@ -135,11 +108,6 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, onViewDetail }) => {
               {room.landlordName || 'Chủ trọ Roomi'}
             </span>
           </div>
-
-          <span className="text-stay-primary text-xs font-semibold flex items-center gap-0.5 group-hover:translate-x-1 transition-transform">
-            Chi tiết
-            <ArrowRight className="w-3.5 h-3.5" />
-          </span>
         </div>
       </div>
     </div>

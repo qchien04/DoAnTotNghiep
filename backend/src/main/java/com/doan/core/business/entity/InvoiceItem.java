@@ -4,8 +4,6 @@ import com.doan.core.business.enums.InvoiceItemType;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.math.BigDecimal;
-
 /**
  * Entity Chi tiết từng khoản mục trong hóa đơn
  */

@@ -4,3 +4,6 @@ export * from './components/HostInfoCard';
 export * from './components/LifestyleInfoTable';
 export * from './components/ApplyRoommateModal';
 export * from './components/ReportPostModal';
+export * from './components/PostServicesTable';
+export * from './components/PostAreaCircleMap';
+export * from './components/PostLocationMap';

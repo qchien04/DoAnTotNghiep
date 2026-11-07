@@ -13,7 +13,6 @@ export const useBills = (params?: InvoiceFilterParams) => {
   const listQuery = useQuery({
     queryKey: landlordKeys.billList(params),
     queryFn: () => landlordService.getInvoices(params),
-    select: (res) => res.data,
   });
 
   return {

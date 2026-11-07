@@ -1,12 +1,12 @@
 package com.doan.core.business.dto.landlord.room;
 
-import com.doan.core.business.dto.amenity.AmenityResponse;
 import com.doan.core.business.dto.landlord.service.UtilityServiceResponse;
-import com.doan.core.business.entity.Amenity;
 import com.doan.core.business.entity.Room;
 import com.doan.core.business.entity.RoomImage;
 import com.doan.core.business.enums.RoomStatus;
+import com.doan.core.common.constant.RoomAmenityConstants;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "Thông tin chi tiết phòng trọ")
 public class RoomResponse {
 
@@ -37,14 +38,11 @@ public class RoomResponse {
         private Integer currentOccupancy;
         private String furnishingLevel;
         private List<String> amenities;
-        private List<AmenityResponse> amenityDetails;
-        private List<Long> serviceIds;
         private List<UtilityServiceResponse> services;
         private String description;
         private RoomStatus status;
         private Integer provinceId;
         private Integer wardId;
-        private Integer amenitiesMask;
         private String addressDetail;
         private String coverImageUrl;
         private List<String> imageUrls;
@@ -72,26 +70,12 @@ public class RoomResponse {
                 }
 
                 final Integer mask = room.getAmenitiesMask() != null ? room.getAmenitiesMask() : 0;
-                List<String> amenityList = com.doan.core.common.constant.RoomAmenityConstants.decode(mask);
+                List<String> amenityList = RoomAmenityConstants.decode(mask);
 
-                List<AmenityResponse> amenityDetails = com.doan.core.common.constant.RoomAmenityConstants.ALL_AMENITIES.stream()
-                                .filter(a -> (mask & a.bitValue()) != 0)
-                                .map(a -> AmenityResponse.builder()
-                                                .id((long) (a.bitIndex() + 1))
-                                                .name(a.name())
-                                                .description(a.key())
-                                                .build())
-                                .collect(Collectors.toList());
-
-                List<Long> sIds = room.getServices() != null
-                                ? room.getServices().stream().map(com.doan.core.business.entity.UtilityService::getId)
-                                                .collect(Collectors.toList())
-                                : List.of();
-
-                List<com.doan.core.business.dto.landlord.service.UtilityServiceResponse> serviceResponses = room
+                List<UtilityServiceResponse> serviceResponses = room
                                 .getServices() != null
                                                 ? room.getServices().stream()
-                                                                .map(com.doan.core.business.dto.landlord.service.UtilityServiceResponse::fromEntity)
+                                                                .map(UtilityServiceResponse::fromEntity)
                                                                 .collect(Collectors.toList())
                                                 : List.of();
 
@@ -103,9 +87,9 @@ public class RoomResponse {
                 String addr = room.getAddressDetail() != null ? room.getAddressDetail()
                                 : (room.getBuilding() != null ? room.getBuilding().getAddressDetail() : null);
 
-                java.math.BigDecimal lat = room.getLatitude() != null ? room.getLatitude()
+                BigDecimal lat = room.getLatitude() != null ? room.getLatitude()
                                 : (room.getBuilding() != null ? room.getBuilding().getLatitude() : null);
-                java.math.BigDecimal lng = room.getLongitude() != null ? room.getLongitude()
+                BigDecimal lng = room.getLongitude() != null ? room.getLongitude()
                                 : (room.getBuilding() != null ? room.getBuilding().getLongitude() : null);
 
                 String landlordName = null;
@@ -121,7 +105,6 @@ public class RoomResponse {
                                 .buildingName(room.getBuilding() != null ? room.getBuilding().getName() : null)
                                 .provinceId(provId)
                                 .wardId(wrdId)
-                                .amenitiesMask(mask)
                                 .addressDetail(addr)
                                 .name(room.getName())
                                 .floor(room.getFloor())
@@ -132,8 +115,6 @@ public class RoomResponse {
                                 .currentOccupancy(room.getCurrentOccupancy())
                                 .furnishingLevel(room.getFurnishingLevel())
                                 .amenities(amenityList)
-                                .amenityDetails(amenityDetails)
-                                .serviceIds(sIds)
                                 .services(serviceResponses)
                                 .description(room.getDescription())
                                 .status(room.getStatus())
@@ -145,6 +126,25 @@ public class RoomResponse {
                                 .landlordName(landlordName)
                                 .landlordPhone(landlordPhone)
                                 .createdAt(room.getCreatedAt())
+                                .build();
+        }
+
+        public static RoomResponse forContract(Room room) {
+                if (room == null)
+                        return null;
+
+                return RoomResponse.builder()
+                                .id(room.getId())
+                                .buildingId(room.getBuilding() != null ? room.getBuilding().getId() : null)
+                                .buildingName(room.getBuilding() != null ? room.getBuilding().getName() : null)
+                                .name(room.getName())
+                                .floor(room.getFloor())
+                                .area(room.getArea())
+                                .listedPrice(room.getListedPrice())
+                                .standardDeposit(room.getStandardDeposit())
+                                .maxCapacity(room.getMaxCapacity())
+                                .currentOccupancy(room.getCurrentOccupancy())
+                                .status(room.getStatus())
                                 .build();
         }
 }

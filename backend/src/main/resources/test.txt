@@ -27,16 +27,7 @@ CREATE TABLE IF NOT EXISTS complaints (
     status :VARCHAR(30) NOT NULL DEFAULT 'PENDING',
     resolution_note TEXT,
     resolved_at  : TIMESTAMP WITH TIME ZONE,
-    rating INT,
-    feedback TEXT,
     created_at  : TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_ : TIMESTAMP,
-    updated_at  : TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_ : TIMESTAMP,
-    CONSTRAINT fk_complaints_room FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE CASCADE,
-    CONSTRAINT fk_complaints_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (id) ON DELETE CASCADE
-);
-
-ALTER TABLE complaints ADD COLUMN IF NOT EXISTS rating INT;
-ALTER TABLE complaints ADD COLUMN IF NOT EXISTS feedback TEXT;
 
 -- 15. Bảng Tin đăng tìm người ở ghép (UC 11 - UC 13)
 CREATE TABLE IF NOT EXISTS roommate_posts (
@@ -45,7 +36,6 @@ CREATE TABLE IF NOT EXISTS roommate_posts (
     room_id   : integer,
     title :VARCHAR(250) NOT NULL,
     description TEXT,
-    post_type :VARCHAR(30) NOT NULL,
     area_name :VARCHAR(250),
     district :VARCHAR(100),
     city :VARCHAR(100) DEFAULT 'Hà Nội',

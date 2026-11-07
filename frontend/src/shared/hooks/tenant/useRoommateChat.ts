@@ -13,7 +13,7 @@ interface UseRoommateChatProps {
 }
 
 export const useRoommateChat = ({ postId, enabled = true }: UseRoommateChatProps) => {
-  const { user } = useAuthStore();
+  const { user, token } = useAuthStore();
   const clientRef = useRef<Client | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -25,7 +25,7 @@ export const useRoommateChat = ({ postId, enabled = true }: UseRoommateChatProps
     queryFn: async () => {
       if (!postId) return [];
       const res = await tenantService.getGroupMessages(postId);
-      return res.data || [];
+      return res || [];
     },
     enabled: Boolean(postId) && enabled,
   });
@@ -47,6 +47,7 @@ export const useRoommateChat = ({ postId, enabled = true }: UseRoommateChatProps
 
     const client = new Client({
       brokerURL: wsUrl,
+      connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
       reconnectDelay: 5000,
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
@@ -107,10 +108,10 @@ export const useRoommateChat = ({ postId, enabled = true }: UseRoommateChatProps
         } else {
           // Fallback sang REST nếu WebSocket chưa kết nối kịp
           const res = await tenantService.sendGroupMessage(postId, text);
-          if (res.data) {
+          if (res) {
             setRealtimeMessages((prev) => {
-              if (prev.some((m) => m.id === res.data.id)) return prev;
-              return [...prev, res.data];
+              if (prev.some((m) => m.id === res.id)) return prev;
+              return [...prev, res];
             });
           }
         }

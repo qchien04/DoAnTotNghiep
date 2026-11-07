@@ -8,7 +8,6 @@ export const useBuildings = (params?: BuildingFilterParams) => {
   const listQuery = useQuery({
     queryKey: landlordKeys.buildingList(params),
     queryFn: () => landlordService.getBuildings(params),
-    select: (res) => res.data,
   });
 
   return {
@@ -16,6 +15,7 @@ export const useBuildings = (params?: BuildingFilterParams) => {
     isLoading: listQuery.isLoading,
     isError: listQuery.isError,
     error: listQuery.error,
+    refetch: listQuery.refetch,
   };
 };
 
@@ -24,7 +24,6 @@ export const useBuildingDetail = (id?: string | number | null) => {
     queryKey: landlordKeys.buildingDetail(id ? String(id) : ''),
     queryFn: () => landlordService.getBuildingById(id!),
     enabled: !!id,
-    select: (res) => res.data,
   });
 
   return {
@@ -65,6 +64,8 @@ export const useUpdateBuilding = () => {
       landlordService.updateBuilding(id, dto),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: landlordKeys.buildings() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.rooms() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.dashboard() });
       message.success('Cập nhật tòa nhà thành công!');
     },
     onError: (err: any) => {

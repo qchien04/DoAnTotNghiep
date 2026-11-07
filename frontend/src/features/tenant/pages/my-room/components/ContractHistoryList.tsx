@@ -1,18 +1,17 @@
 import React, { useState, useMemo } from 'react';
 import { TenantContractHistory } from '@/shared/types/tenant';
 import { PageResponse } from '@/shared/types/api';
-import { Button, Table, Modal, Input, StatusBadge } from '@/shared/components';
+import { Button, Table, Input, StatusBadge } from '@/shared/components';
 import { Tooltip, Select, message } from 'antd';
 import {
-  FileText,
-  Home,
   Eye,
   Search,
   RotateCcw,
-  Download,
   Phone,
+  Download,
 } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/shared/utils';
+import { TenantContractDetailModal } from './TenantContractDetailModal';
 
 interface ContractHistoryListProps {
   pageInfo?: PageResponse<TenantContractHistory>;
@@ -262,122 +261,11 @@ export const ContractHistoryList: React.FC<ContractHistoryListProps> = ({
       />
 
       {/* Contract Detail Modal */}
-      <Modal
-        title={selectedContract ? `Chi tiết Hợp đồng #HD${selectedContract.id}` : 'Chi tiết Hợp đồng'}
+      <TenantContractDetailModal
         open={detailModalOpen}
+        contract={selectedContract}
         onCancel={() => setDetailModalOpen(false)}
-        footer={[
-          <Button key="close" variant="outline" size="md" onClick={() => setDetailModalOpen(false)}>
-            Đóng
-          </Button>,
-        ]}
-        width={620}
-      >
-        {selectedContract && (
-          <div className="space-y-3.5 pt-2 ">
-            {/* Header info */}
-            <div className="p-3.5 rounded-xl bg-stay-bg-app border border-stay-border flex items-center justify-between">
-              <div>
-                <span className="font-semibold text-sm text-stay-text">
-                  Hợp đồng thuê #HD{selectedContract.id}
-                </span>
-                <p className="text-stay-text-secondary text-xs mt-0.5">
-                  Thời hạn: {formatDate(selectedContract.startDate)} ➔ {formatDate(selectedContract.endDate)}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[13px] text-stay-text-secondary font-medium">Trạng thái:</span>
-                {getStatusBadge(selectedContract.status, selectedContract.isCurrent, 'lg')}
-              </div>
-            </div>
-
-            {/* Room info */}
-            <div className="bg-stay-card-bg border border-stay-border rounded-lg p-3 space-y-2">
-              <h4 className="font-semibold text-stay-text flex items-center gap-1.5">
-                <Home className="w-3.5 h-3.5 text-stay-primary" /> Thông tin phòng & Chủ trọ
-              </h4>
-              <div className="grid grid-cols-2 gap-2.5 pt-0.5">
-                <div>
-                  <span className="text-stay-text-muted block text-[13px]">Phòng:</span>
-                  <span className="font-semibold text-stay-text text-[14px]">{selectedContract.roomName || '—'}</span>
-                </div>
-                <div>
-                  <span className="text-stay-text-muted block text-[13px]">Tòa nhà:</span>
-                  <span className="font-semibold text-stay-text text-[14px]">{selectedContract.buildingName || '—'}</span>
-                </div>
-                <div className="col-span-2">
-                  <span className="text-stay-text-muted block text-[13px]">Địa chỉ:</span>
-                  <span className="text-stay-text text-[14px]">{selectedContract.buildingAddress || '—'}</span>
-                </div>
-                <div>
-                  <span className="text-stay-text-muted block text-[13px]">Chủ trọ:</span>
-                  <span className="font-semibold text-stay-text text-[14px]">{selectedContract.landlordName || '—'}</span>
-                </div>
-                <div>
-                  <span className="text-stay-text-muted block text-[13px]">SĐT liên hệ:</span>
-                  <span className="font-semibold text-stay-text text-[14px]">{selectedContract.landlordPhone || '—'}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Rent & Deposit */}
-            <div className="bg-stay-card-bg border border-stay-border rounded-lg p-3 space-y-2">
-              <h4 className="font-semibold text-stay-text flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-stay-primary" /> Chi phí & Đặt cọc
-              </h4>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-0.5">
-                <div>
-                  <span className="text-stay-text-muted block text-[13px]">Tiền phòng / tháng:</span>
-                  <span className="font-bold text-stay-text text-[14px]">
-                    {formatCurrency(selectedContract.monthlyRent)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-stay-text-muted block text-[13px]">Tiền cọc ban đầu:</span>
-                  <span className="font-semibold text-stay-text text-[14px]">
-                    {formatCurrency(selectedContract.depositAmount)}
-                  </span>
-                </div>
-                {selectedContract.depositRefundAmount !== null && selectedContract.depositRefundAmount !== undefined && (
-                  <div>
-                    <span className="text-stay-text-muted block text-[13px]">Tiền cọc hoàn trả:</span>
-                    <span className="font-semibold text-stay-text text-[14px]">
-                      {formatCurrency(selectedContract.depositRefundAmount)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Services */}
-            {selectedContract.services && selectedContract.services.length > 0 && (
-              <div className="bg-stay-card-bg border border-stay-border rounded-lg p-3 space-y-2">
-                <h4 className="font-semibold text-stay-text ">Dịch vụ thỏa thuận</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                  {selectedContract.services.map((srv, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-stay-bg-app border border-stay-border">
-                      <span className="font-medium text-stay-text">{srv.name}</span>
-                      <span className="font-semibold text-stay-text">
-                        {formatCurrency(srv.price)}/{srv.unit}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Terms and conditions */}
-            {selectedContract.termsAndConditions && (
-              <div className="bg-stay-card-bg border border-stay-border rounded-lg p-3 space-y-1">
-                <h4 className="font-semibold text-stay-text ">Điều khoản & Quy định</h4>
-                <p className="text-stay-text-secondary leading-relaxed  whitespace-pre-line bg-stay-bg-app p-2.5 rounded-lg border border-stay-border">
-                  {selectedContract.termsAndConditions}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
+      />
     </div>
   );
 };

@@ -8,7 +8,6 @@ export const useServices = () => {
   const servicesQuery = useQuery({
     queryKey: landlordKeys.services(),
     queryFn: () => landlordService.getServices(),
-    select: (res) => res.data,
   });
 
   return {

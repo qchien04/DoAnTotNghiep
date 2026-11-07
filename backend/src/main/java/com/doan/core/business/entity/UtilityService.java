@@ -36,12 +36,4 @@ public class UtilityService extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "billing_method", nullable = false, length = 50)
     private BillingMethod billingMethod; // METER_INDEX, FIXED_PER_ROOM, FIXED_PER_PERSON, FIXED_PER_UNIT
-
-    @Column(name = "scope", length = 50)
-    @Builder.Default
-    private String scope = "ALL";
-
-    @Column(name = "is_active", nullable = false)
-    @Builder.Default
-    private Boolean isActive = true;
 }

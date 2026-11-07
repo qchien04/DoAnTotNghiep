@@ -20,9 +20,9 @@ public class RoommatePostRequest {
 
     private String description;
 
-    private RoommatePostType postType; // HAS_ROOM, SEARCHING_ROOM (tự động suy ra từ endpoint nếu null)
+    private RoommatePostType postType; // HAS_ROOM, SEARCHING_ROOM
 
-    private Long roomId; // ID phòng liên kết nếu chọn Lựa chọn A
+    private Long roomId; // ID phòng liên kết (nếu có)
 
     private String roomAddress;
     private String district;
@@ -47,4 +47,7 @@ public class RoommatePostRequest {
 
     // Chế độ duyệt tự động (Auto-approve)
     private Boolean isAutoApprove;
+
+    // Danh sách ảnh phòng (đặc biệt khi phòng chưa có trên sàn)
+    private java.util.List<String> imageUrls;
 }

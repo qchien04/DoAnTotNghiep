@@ -8,7 +8,6 @@ export const useRooms = (params?: RoomFilterParams) => {
   const listQuery = useQuery({
     queryKey: landlordKeys.roomList(params),
     queryFn: () => landlordService.getRooms(params),
-    select: (res) => res.data,
   });
 
   return {
@@ -25,7 +24,6 @@ export const useRoomDetail = (id?: string | number | null) => {
     queryKey: landlordKeys.roomDetail(id ? String(id) : ''),
     queryFn: () => landlordService.getRoomById(id!),
     enabled: !!id,
-    select: (res) => res.data,
   });
 
   return {

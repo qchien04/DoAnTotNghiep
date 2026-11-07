@@ -28,7 +28,7 @@ export const TenantInviteModal: React.FC<TenantInviteModalProps> = ({
       title={
         <div className="flex items-center gap-1.5">
           <span>Mời liên kết tài khoản</span>
-          <Tooltip title="Sau khi khách thuê xác nhận, tài khoản sẽ được kết nối để xem hóa đơn và nhận mã VietQR thanh toán">
+          <Tooltip title="Sau khi khách thuê xác nhận, tài khoản sẽ được kết nối để xem hóa đơn và thanh toán">
             <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted hover:text-stay-primary cursor-pointer inline" />
           </Tooltip>
         </div>

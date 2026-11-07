@@ -28,7 +28,7 @@ export const RoomInviteBanner: React.FC<RoomInviteBannerProps> = ({
             Chủ nhà {landlord} vừa gửi lời mời bạn liên kết với {roomName}{buildingName}!
           </p>
           <p className=" text-stay-text-secondary mt-0.5">
-            Xác nhận liên kết để kích hoạt hợp đồng điện tử, nhận thông báo đóng tiền và thanh toán hóa đơn VietQR.
+            Xác nhận liên kết để kích hoạt hợp đồng điện tử, nhận thông báo đóng tiền và thanh toán hóa đơn.
           </p>
         </div>
       </div>

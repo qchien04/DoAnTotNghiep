@@ -3,11 +3,12 @@ import { message } from 'antd';
 import { tenantService } from '@/shared/services/tenantService';
 import { tenantKeys } from '../queryKeys';
 
+import { TenantContractFilterParams } from '@/shared/types/tenant';
+
 export const useMyRoom = () => {
   const query = useQuery({
     queryKey: tenantKeys.myRoom(),
     queryFn: () => tenantService.getMyRoomDetails(),
-    select: (res) => res.data,
   });
 
   return {
@@ -19,18 +20,10 @@ export const useMyRoom = () => {
   };
 };
 
-export const useMyContracts = (params?: {
-  keyword?: string;
-  status?: string;
-  sortBy?: string;
-  sortDirection?: string;
-  page?: number;
-  size?: number;
-}) => {
+export const useMyContracts = (params?: TenantContractFilterParams) => {
   const query = useQuery({
-    queryKey: [...tenantKeys.myContracts(), params],
+    queryKey: tenantKeys.contractList(params),
     queryFn: () => tenantService.getMyContracts(params),
-    select: (res) => res.data,
   });
 
   return {

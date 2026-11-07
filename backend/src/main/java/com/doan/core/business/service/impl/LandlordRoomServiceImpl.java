@@ -1,5 +1,6 @@
 package com.doan.core.business.service.impl;
 
+import com.doan.core.business.dto.landlord.room.RoomFilterRequest;
 import com.doan.core.business.dto.landlord.room.RoomRequest;
 import com.doan.core.business.dto.landlord.room.RoomResponse;
 import com.doan.core.business.entity.Building;
@@ -15,10 +16,12 @@ import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.repository.UserRepository;
 import com.doan.core.business.repository.UtilityServiceRepository;
 import com.doan.core.business.service.LandlordRoomService;
+import com.doan.core.common.constant.RoomAmenityConstants;
 import com.doan.core.common.constant.VietnamLocationConstants;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -28,6 +31,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,30 +48,17 @@ public class LandlordRoomServiceImpl implements LandlordRoomService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<RoomResponse> getRooms(Long landlordId, Long buildingId, Integer floor, RoomStatus status,
-            String keyword, int page, int size, String sortBy, String sortDirection) {
-        String kw = (keyword != null && !keyword.trim().isBlank()) ? keyword.trim() : null;
-
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDirection)
-                ? Sort.Direction.ASC
-                : Sort.Direction.DESC;
-        String sortProperty = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
-            case "name" -> "name";
-            case "listedprice", "price" -> "listedPrice";
-            case "area" -> "area";
-            case "floor" -> "floor";
-            case "status" -> "status";
-            default -> "id";
-        };
-        Sort sort = Sort.by(direction, sortProperty);
-
-        int pageNumber = Math.max(0, page);
-        int pageSize = size > 0 ? size : 10;
-        Pageable pageable = PageRequest.of(pageNumber, pageSize, sort);
+    public PageResponse<RoomResponse> getRooms(RoomFilterRequest filter) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
+        if (filter == null) {
+            filter = new RoomFilterRequest();
+        }
+        String kw = filter.getResolvedKeyword();
+        Pageable pageable = filter.toPageable();
 
         log.info("Lấy danh sách phòng cho chủ trọ id: {}, tòa: {}, tầng: {}, trạng thái: {}, keyword: {}, pageable: {}",
-                landlordId, buildingId, floor, status, kw, pageable);
-        Page<Room> rooms = roomRepository.filterRooms(landlordId, buildingId, floor, status, kw, pageable);
+                landlordId, filter.getBuildingId(), filter.getFloor(), filter.getStatus(), kw, pageable);
+        Page<Room> rooms = roomRepository.filterRooms(landlordId, filter.getBuildingId(), filter.getFloor(), filter.getStatus(), kw, pageable);
 
         Page<RoomResponse> dtoPage = rooms.map(RoomResponse::fromEntity);
         return PageResponse.from(dtoPage);
@@ -75,7 +66,8 @@ public class LandlordRoomServiceImpl implements LandlordRoomService {
 
     @Override
     @Transactional(readOnly = true)
-    public RoomResponse getRoomById(Long landlordId, Long roomId) {
+    public RoomResponse getRoomById(Long roomId) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         Room room = roomRepository.findByIdAndBuildingLandlordId(roomId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.ROOM_NOT_FOUND));
 
@@ -84,7 +76,8 @@ public class LandlordRoomServiceImpl implements LandlordRoomService {
 
     @Override
     @Transactional
-    public RoomResponse createRoom(Long landlordId, RoomRequest request) {
+    public RoomResponse createRoom(RoomRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Tạo mới phòng trọ: {} tại tòa: {} cho chủ trọ: {}", request.getName(), request.getBuildingId(),
                 landlordId);
 
@@ -100,7 +93,7 @@ public class LandlordRoomServiceImpl implements LandlordRoomService {
         if (request.getMaxCapacity() != null && request.getMaxCapacity() <= 0) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Sức chứa tối đa của phòng phải lớn hơn 0");
         }
-        if (request.getArea() != null && request.getArea().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+        if (request.getArea() != null && request.getArea().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Diện tích phòng phải lớn hơn 0");
         }
 
@@ -139,20 +132,17 @@ public class LandlordRoomServiceImpl implements LandlordRoomService {
         User landlord = userRepository.findById(landlordId)
                 .orElse(building != null ? building.getLandlord() : null);
 
-        int amenitiesMask = 0;
-        if (request.getAmenitiesMask() != null) {
-            amenitiesMask = request.getAmenitiesMask();
-        } else if (request.getAmenities() != null && !request.getAmenities().isEmpty()) {
-            amenitiesMask = com.doan.core.common.constant.RoomAmenityConstants.encode(request.getAmenities());
-        }
+        int amenitiesMask = (request.getAmenities() != null && !request.getAmenities().isEmpty())
+                ? RoomAmenityConstants.encode(request.getAmenities())
+                : 0;
 
         List<UtilityService> services = new ArrayList<>();
         if (request.getServiceIds() != null && !request.getServiceIds().isEmpty()) {
             services = utilityServiceRepository.findAllByIdInAndLandlordId(request.getServiceIds(), landlordId);
         }
 
-        java.math.BigDecimal lat = request.getLatitude();
-        java.math.BigDecimal lng = request.getLongitude();
+        BigDecimal lat = request.getLatitude();
+        BigDecimal lng = request.getLongitude();
         if (building != null) {
             if (lat == null) {
                 lat = building.getLatitude();
@@ -209,7 +199,8 @@ public class LandlordRoomServiceImpl implements LandlordRoomService {
 
     @Override
     @Transactional
-    public RoomResponse updateRoom(Long landlordId, Long roomId, RoomRequest request) {
+    public RoomResponse updateRoom(Long roomId, RoomRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Cập nhật phòng trọ id: {} của chủ trọ: {}", roomId, landlordId);
 
         if (request.getName() == null || request.getName().trim().isBlank()) {
@@ -224,7 +215,7 @@ public class LandlordRoomServiceImpl implements LandlordRoomService {
         if (request.getMaxCapacity() != null && request.getMaxCapacity() <= 0) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Sức chứa tối đa của phòng phải lớn hơn 0");
         }
-        if (request.getArea() != null && request.getArea().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+        if (request.getArea() != null && request.getArea().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Diện tích phòng phải lớn hơn 0");
         }
 
@@ -298,10 +289,8 @@ public class LandlordRoomServiceImpl implements LandlordRoomService {
             room.setFurnishingLevel(request.getFurnishingLevel());
         }
 
-        if (request.getAmenitiesMask() != null) {
-            room.setAmenitiesMask(request.getAmenitiesMask());
-        } else if (request.getAmenities() != null && !request.getAmenities().isEmpty()) {
-            room.setAmenitiesMask(com.doan.core.common.constant.RoomAmenityConstants.encode(request.getAmenities()));
+        if (request.getAmenities() != null) {
+            room.setAmenitiesMask(RoomAmenityConstants.encode(request.getAmenities()));
         }
 
         if (request.getServiceIds() != null) {
@@ -355,7 +344,8 @@ public class LandlordRoomServiceImpl implements LandlordRoomService {
 
     @Override
     @Transactional
-    public void deleteRoom(Long landlordId, Long roomId) {
+    public void deleteRoom(Long roomId) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Xóa phòng trọ id: {} của chủ trọ: {}", roomId, landlordId);
 
         Room room = roomRepository.findByIdAndBuildingLandlordId(roomId, landlordId)

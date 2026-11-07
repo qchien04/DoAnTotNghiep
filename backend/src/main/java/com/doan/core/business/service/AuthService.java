@@ -1,11 +1,12 @@
 package com.doan.core.business.service;
 
+import com.doan.core.business.dto.request.ChangePasswordRequest;
 import com.doan.core.business.dto.request.LoginRequest;
 import com.doan.core.business.dto.request.RefreshTokenRequest;
 import com.doan.core.business.dto.request.RegisterRequest;
+import com.doan.core.business.dto.request.ResetPasswordRequest;
 import com.doan.core.business.dto.response.AuthResponse;
 import com.doan.core.business.dto.response.UserDto;
-import com.doan.core.common.security.UserPrincipal;
 
 public interface AuthService {
 
@@ -17,11 +18,11 @@ public interface AuthService {
 
     void logout(String refreshToken);
 
-    void logoutAll(Long userId);
+    void logoutAll();
 
-    void changePassword(Long userId, com.doan.core.business.dto.request.ChangePasswordRequest request);
+    void changePassword(ChangePasswordRequest request);
 
-    void resetPassword(com.doan.core.business.dto.request.ResetPasswordRequest request);
+    void resetPassword(ResetPasswordRequest request);
 
-    UserDto getMe(UserPrincipal userPrincipal);
+    UserDto getMe();
 }

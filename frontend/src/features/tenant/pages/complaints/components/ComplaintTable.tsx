@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Star, Phone } from 'lucide-react';
+import { Eye, Phone } from 'lucide-react';
 import { Tooltip, message } from 'antd';
 import { Table, StatusBadge } from '@/shared/components';
 import { Complaint } from '@/shared/types/landlord';
@@ -14,7 +14,6 @@ interface ComplaintTableProps {
   isLoading?: boolean;
   onPageChange?: (page: number, size: number) => void;
   onOpenDetail: (cmp: Complaint) => void;
-  onOpenRate: (cmp: Complaint) => void;
 }
 
 export const ComplaintTable: React.FC<ComplaintTableProps> = ({
@@ -22,7 +21,6 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
   isLoading,
   onPageChange,
   onOpenDetail,
-  onOpenRate,
 }) => {
   const renderStatus = (st: string) => (
     <StatusBadge
@@ -41,6 +39,21 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
           {index + 1}
         </span>
       ),
+    },
+    {
+      title: 'Phòng',
+      key: 'roomInfo',
+      width: 170,
+      render: (_: any, r: Complaint) => {
+        const roomName = r.contract?.room?.name;
+        return (
+          <div className="space-y-0.5">
+            <span className="text-[14px] text-stay-text font-medium block">
+              {roomName || 'Phòng thuê'}
+            </span>
+          </div>
+        );
+      },
     },
     {
       title: 'Loại sự cố',
@@ -108,8 +121,8 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
     },
     {
       title: 'Phản hồi chủ nhà',
-      dataIndex: 'responseNote',
-      key: 'responseNote',
+      dataIndex: 'resolutionNote',
+      key: 'resolutionNote',
       width: 200,
       ellipsis: { showTitle: true },
       render: (val: string) => (
@@ -124,7 +137,6 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
       width: 120,
       fixed: 'right' as const,
       render: (_: any, r: Complaint) => {
-        const canRate = r.status === 'RESOLVED';
         return (
           <div className="flex items-center justify-start gap-1.5">
             <Tooltip title="Xem chi tiết sự cố">
@@ -134,17 +146,6 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
                 onClick={() => onOpenDetail(r)}
               >
                 <Eye className="w-4 h-4" />
-              </button>
-            </Tooltip>
-
-            <Tooltip title={canRate ? 'Đánh giá chất lượng sửa chữa' : 'Chỉ đánh giá khi đã khắc phục'}>
-              <button
-                type="button"
-                className={`stay-action-btn ${!canRate ? 'opacity-40 cursor-not-allowed' : ''}`}
-                onClick={() => canRate && onOpenRate(r)}
-                disabled={!canRate}
-              >
-                <Star className="w-4 h-4" />
               </button>
             </Tooltip>
 

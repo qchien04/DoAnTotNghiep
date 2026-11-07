@@ -10,6 +10,7 @@ import com.doan.core.business.repository.UtilityServiceRepository;
 import com.doan.core.business.service.LandlordUtilityService;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,7 +30,8 @@ public class LandlordUtilityServiceImpl implements LandlordUtilityService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<UtilityServiceResponse> getServices(Long landlordId) {
+    public List<UtilityServiceResponse> getServices() {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Lấy danh mục dịch vụ tiện ích cho chủ trọ id: {}", landlordId);
         List<UtilityService> services = utilityServiceRepository.findByLandlordId(landlordId);
 
@@ -40,7 +42,8 @@ public class LandlordUtilityServiceImpl implements LandlordUtilityService {
 
     @Override
     @Transactional(readOnly = true)
-    public UtilityServiceResponse getServiceById(Long landlordId, Long serviceId) {
+    public UtilityServiceResponse getServiceById(Long serviceId) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         UtilityService service = utilityServiceRepository.findByIdAndLandlordId(serviceId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.SERVICE_NOT_FOUND));
 
@@ -49,7 +52,8 @@ public class LandlordUtilityServiceImpl implements LandlordUtilityService {
 
     @Override
     @Transactional
-    public UtilityServiceResponse createService(Long landlordId, UtilityServiceRequest request) {
+    public UtilityServiceResponse createService(UtilityServiceRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Tạo mới dịch vụ: {} cho chủ trọ: {}", request.getName(), landlordId);
 
         validateServiceRequest(request);
@@ -68,8 +72,6 @@ public class LandlordUtilityServiceImpl implements LandlordUtilityService {
                 .unit(request.getUnit() != null ? request.getUnit().trim() : "Lần")
                 .unitPrice(request.getUnitPrice())
                 .billingMethod(request.getBillingMethod())
-                .scope(request.getScope() != null ? request.getScope().trim() : "ALL")
-                .isActive(request.getIsActive() != null ? request.getIsActive() : true)
                 .build();
 
         UtilityService saved = utilityServiceRepository.save(service);
@@ -78,7 +80,8 @@ public class LandlordUtilityServiceImpl implements LandlordUtilityService {
 
     @Override
     @Transactional
-    public UtilityServiceResponse updateService(Long landlordId, Long serviceId, UtilityServiceRequest request) {
+    public UtilityServiceResponse updateService(Long serviceId, UtilityServiceRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Cập nhật dịch vụ id: {} của chủ trọ: {}", serviceId, landlordId);
 
         validateServiceRequest(request);
@@ -95,12 +98,6 @@ public class LandlordUtilityServiceImpl implements LandlordUtilityService {
         if (request.getUnit() != null) service.setUnit(request.getUnit().trim());
         service.setUnitPrice(request.getUnitPrice());
         service.setBillingMethod(request.getBillingMethod());
-        if (request.getScope() != null) {
-            service.setScope(request.getScope().trim());
-        }
-        if (request.getIsActive() != null) {
-            service.setIsActive(request.getIsActive());
-        }
 
         UtilityService updated = utilityServiceRepository.save(service);
         return UtilityServiceResponse.fromEntity(updated);
@@ -108,7 +105,8 @@ public class LandlordUtilityServiceImpl implements LandlordUtilityService {
 
     @Override
     @Transactional
-    public void deleteService(Long landlordId, Long serviceId) {
+    public void deleteService(Long serviceId) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Xóa dịch vụ id: {} của chủ trọ: {}", serviceId, landlordId);
 
         UtilityService service = utilityServiceRepository.findByIdAndLandlordId(serviceId, landlordId)

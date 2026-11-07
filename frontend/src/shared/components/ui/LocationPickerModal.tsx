@@ -11,6 +11,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { VIETNAM_BOUNDS } from './LeafletMap';
+import { reverseGeocodeLocation, searchLocation } from '@/shared/utils/locationGeocode';
 
 export interface LocationSelectedData {
   latitude: number;
@@ -100,31 +101,13 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
   const reverseGeocode = useCallback(async (lat: number, lng: number) => {
     setIsReverseGeocoding(true);
     try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
-        {
-          headers: {
-            'Accept-Language': 'vi,en',
-          },
-        }
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.address) {
-          const addr = data.address;
-          const foundProvince = addr.city || addr.state || addr.province || 'Hà Nội';
-          const foundDistrict = addr.city_district || addr.district || addr.county || addr.suburb || '';
-          const foundWard = addr.quarter || addr.suburb || addr.neighbourhood || '';
-          const fullDisplayName = data.display_name || '';
-
-          setAddress(fullDisplayName);
-          setProvince(foundProvince);
-          setDistrict(foundDistrict);
-          setWard(foundWard);
-        }
-      }
+      const result = await reverseGeocodeLocation(lat, lng);
+      setAddress(result.displayName);
+      setProvince(result.provinceName);
+      setDistrict(result.district);
+      setWard(result.wardName);
     } catch {
-      // Bỏ qua nếu mất kết nối mạng hoặc lỗi CORS
+      // Bỏ qua lỗi
     } finally {
       setIsReverseGeocoding(false);
     }
@@ -257,7 +240,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
     );
   };
 
-  // Tìm kiếm địa điểm bằng Nominatim OpenStreetMap
+  // Tìm kiếm địa điểm
   const handleSearchLocation = async () => {
     if (!searchQuery.trim()) {
       message.info('Vui lòng nhập địa chỉ cần tìm kiếm');
@@ -266,37 +249,21 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
 
     setIsSearching(true);
     try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-          searchQuery.trim()
-        )}&countrycodes=vn&limit=1`,
-        {
-          headers: {
-            'Accept-Language': 'vi,en',
-          },
+      const found = await searchLocation(searchQuery.trim());
+      if (found) {
+        const newPos: [number, number] = [found.lat, found.lng];
+        setPosition(newPos);
+        setAddress(found.displayName);
+
+        if (mapInstanceRef.current && markerRef.current) {
+          mapInstanceRef.current.flyTo(newPos, 16, { duration: 1.0 });
+          markerRef.current.setLatLng(newPos);
         }
-      );
-      if (res.ok) {
-        const results = await res.json();
-        if (results && results.length > 0) {
-          const item = results[0];
-          const lat = parseFloat(item.lat);
-          const lng = parseFloat(item.lon);
-          const newPos: [number, number] = [lat, lng];
 
-          setPosition(newPos);
-          setAddress(item.display_name);
-
-          if (mapInstanceRef.current && markerRef.current) {
-            mapInstanceRef.current.flyTo(newPos, 16, { duration: 1.0 });
-            markerRef.current.setLatLng(newPos);
-          }
-
-          reverseGeocode(lat, lng);
-          message.success('Đã tìm thấy địa điểm trên bản đồ!');
-        } else {
-          message.warning('Không tìm thấy địa điểm tương ứng, hãy thử nhập tên đường hoặc quận huyện.');
-        }
+        reverseGeocode(found.lat, found.lng);
+        message.success('Đã tìm thấy địa điểm trên bản đồ!');
+      } else {
+        message.warning('Không tìm thấy địa điểm tương ứng, hãy thử nhập tên đường hoặc quận huyện.');
       }
     } catch {
       message.error('Lỗi khi tìm kiếm địa chỉ');

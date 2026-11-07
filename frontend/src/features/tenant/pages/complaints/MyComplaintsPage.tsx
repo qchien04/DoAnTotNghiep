@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useMyComplaints, useSubmitComplaint, useRateComplaint } from '@/shared/hooks';
+import { useMyComplaints, useSubmitComplaint } from '@/shared/hooks';
 import { Button, Input } from '@/shared/components';
 import { Plus, Search, RotateCcw } from 'lucide-react';
 import { Select } from 'antd';
@@ -8,7 +8,6 @@ import { CreateTenantComplaintDto } from '@/shared/types/tenant';
 import { ComplaintTable } from './components/ComplaintTable';
 import { CreateComplaintModal } from './components/CreateComplaintModal';
 import { ComplaintDetailModal } from './components/ComplaintDetailModal';
-import { RateComplaintModal } from './components/RateComplaintModal';
 
 export const MyComplaintsPage: React.FC = () => {
   const [page, setPage] = useState(0);
@@ -26,7 +25,6 @@ export const MyComplaintsPage: React.FC = () => {
   });
 
   const { submitComplaint, isSubmitting } = useSubmitComplaint();
-  const { rateComplaint, isRating } = useRateComplaint();
 
   // Create Modal State (UC18)
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -35,26 +33,10 @@ export const MyComplaintsPage: React.FC = () => {
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
 
-  // Rate Modal State
-  const [rateModalOpen, setRateModalOpen] = useState(false);
-
   const handleCreateSubmit = async (data: CreateTenantComplaintDto) => {
     try {
       await submitComplaint(data);
       setCreateModalOpen(false);
-    } catch {
-      // Handled in mutation hook
-    }
-  };
-
-  const handleRateSubmit = async (rating: number, feedback: string) => {
-    if (!selectedComplaint) return;
-    try {
-      await rateComplaint({
-        id: String(selectedComplaint.id),
-        dto: { rating, feedback },
-      });
-      setRateModalOpen(false);
     } catch {
       // Handled in mutation hook
     }
@@ -143,10 +125,6 @@ export const MyComplaintsPage: React.FC = () => {
           setSelectedComplaint(cmp);
           setDetailModalOpen(true);
         }}
-        onOpenRate={(cmp) => {
-          setSelectedComplaint(cmp);
-          setRateModalOpen(true);
-        }}
       />
 
       {/* Modals */}
@@ -161,14 +139,6 @@ export const MyComplaintsPage: React.FC = () => {
         open={detailModalOpen}
         onCancel={() => setDetailModalOpen(false)}
         complaint={selectedComplaint}
-      />
-
-      <RateComplaintModal
-        open={rateModalOpen}
-        onCancel={() => setRateModalOpen(false)}
-        complaint={selectedComplaint}
-        onSubmit={handleRateSubmit}
-        loading={isRating}
       />
     </div>
   );

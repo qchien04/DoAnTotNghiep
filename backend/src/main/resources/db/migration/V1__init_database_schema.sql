@@ -1,15 +1,13 @@
 DROP TABLE IF EXISTS notifications CASCADE;
 DROP TABLE IF EXISTS roommate_chat_messages CASCADE;
-DROP TABLE IF EXISTS roommate_application_lifestyle_answers CASCADE;
 DROP TABLE IF EXISTS roommate_applications CASCADE;
-DROP TABLE IF EXISTS roommate_post_lifestyle_answers CASCADE;
 DROP TABLE IF EXISTS roommate_posts CASCADE;
-DROP TABLE IF EXISTS user_lifestyle_answers CASCADE;
 DROP TABLE IF EXISTS complaints CASCADE;
 DROP TABLE IF EXISTS invoice_items CASCADE;
 DROP TABLE IF EXISTS invoices CASCADE;
 DROP TABLE IF EXISTS tenant_link_invitations CASCADE;
 DROP TABLE IF EXISTS contract_services CASCADE;
+DROP TABLE IF EXISTS contract_tenants CASCADE;
 DROP TABLE IF EXISTS contracts CASCADE;
 DROP TABLE IF EXISTS tenants CASCADE;
 DROP TABLE IF EXISTS room_services CASCADE;
@@ -45,11 +43,8 @@ CREATE TABLE IF NOT EXISTS users (
     gender VARCHAR(20) CHECK (gender IS NULL OR gender IN ('MALE', 'FEMALE', 'OTHER')),
     gender_preference VARCHAR(20) DEFAULT 'ANY' CHECK (gender_preference IS NULL OR gender_preference IN ('ANY', 'MALE_ONLY', 'FEMALE_ONLY')),
     smokes BOOLEAN DEFAULT FALSE,
-    rejects_smokers BOOLEAN DEFAULT FALSE,
     has_pet BOOLEAN DEFAULT FALSE,
-    rejects_pets BOOLEAN DEFAULT FALSE,
     bio TEXT,
-    lifestyle_vector VARCHAR(255),
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -78,7 +73,6 @@ CREATE TABLE IF NOT EXISTS buildings (
     general_rules TEXT,
     latitude NUMERIC(10, 8),
     longitude NUMERIC(11, 8),
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                              CONSTRAINT fk_buildings_landlord FOREIGN KEY (landlord_id) REFERENCES users (id) ON DELETE RESTRICT
@@ -101,7 +95,6 @@ CREATE TABLE IF NOT EXISTS rooms (
     max_capacity INT NOT NULL DEFAULT 2,
     current_occupancy INT NOT NULL DEFAULT 0,
     furnishing_level VARCHAR(50) DEFAULT 'BASIC',
-    amenities TEXT,
     description TEXT,
     status VARCHAR(30) NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE', 'OCCUPIED', 'UNDER_MAINTENANCE', 'STOPPED')),
     cover_image_url VARCHAR(500),
@@ -135,8 +128,6 @@ CREATE TABLE IF NOT EXISTS services (
     unit VARCHAR(30) NOT NULL,
     unit_price BIGINT NOT NULL,
     billing_method VARCHAR(50) NOT NULL CHECK (billing_method IN ('METER_INDEX', 'FIXED_PER_ROOM', 'FIXED_PER_PERSON', 'FIXED_PER_UNIT')),
-    scope VARCHAR(50) DEFAULT 'ALL',
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                              CONSTRAINT fk_services_landlord FOREIGN KEY (landlord_id) REFERENCES users (id) ON DELETE CASCADE
@@ -150,26 +141,6 @@ CREATE TABLE IF NOT EXISTS room_services (
     CONSTRAINT fk_room_services_room FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE CASCADE,
     CONSTRAINT fk_room_services_service FOREIGN KEY (service_id) REFERENCES services (id) ON DELETE CASCADE
     );
-
--- 7.1. Bảng Tiện ích phòng trọ (Master Data)
-CREATE TABLE IF NOT EXISTS amenities (
-    id BIGSERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE,
-    description TEXT,
-    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- 7.2. Bảng liên kết Phòng - Tiện ích
-CREATE TABLE IF NOT EXISTS room_amenities (
-    room_id BIGINT NOT NULL,
-    amenity_id BIGINT NOT NULL,
-    PRIMARY KEY (room_id, amenity_id),
-    CONSTRAINT fk_room_amenities_room FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE CASCADE,
-    CONSTRAINT fk_room_amenities_amenity FOREIGN KEY (amenity_id) REFERENCES amenities (id) ON DELETE CASCADE
-);
-CREATE INDEX IF NOT EXISTS idx_room_amenities_room_id ON room_amenities(room_id);
-CREATE INDEX IF NOT EXISTS idx_room_amenities_amenity_id ON room_amenities(amenity_id);
 
 -- 8. Bảng Khách thuê phòng
 CREATE TABLE IF NOT EXISTS tenants (
@@ -295,10 +266,10 @@ CREATE TABLE IF NOT EXISTS invoice_items (
 
 -- 14. Bảng Khiếu nại / Báo hỏng thiết bị phòng trọ
 CREATE TABLE IF NOT EXISTS complaints (
-                                          id BIGSERIAL PRIMARY KEY,
-                                          room_id BIGINT NOT NULL,
-                                          tenant_id BIGINT NOT NULL,
-                                          title VARCHAR(200) NOT NULL,
+    id BIGSERIAL PRIMARY KEY,
+    contract_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL,
+    title VARCHAR(200) NOT NULL,
     content TEXT NOT NULL,
     incident_type VARCHAR(50) NOT NULL CHECK (incident_type IN ('ELECTRICITY', 'WATER', 'AIR_CONDITIONER', 'SECURITY', 'OTHER')),
     severity VARCHAR(20) NOT NULL DEFAULT 'MEDIUM' CHECK (severity IN ('LOW', 'MEDIUM', 'HIGH', 'URGENT')),
@@ -306,13 +277,11 @@ CREATE TABLE IF NOT EXISTS complaints (
     status VARCHAR(30) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'PROCESSING', 'RESOLVED', 'REJECTED')),
     resolution_note TEXT,
     resolved_at TIMESTAMP WITH TIME ZONE,
-    rating INT,
-    feedback TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-                             CONSTRAINT fk_complaints_room FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE CASCADE,
+    CONSTRAINT fk_complaints_contract FOREIGN KEY (contract_id) REFERENCES contracts (id) ON DELETE CASCADE,
     CONSTRAINT fk_complaints_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (id) ON DELETE CASCADE
-    );
+);
 
 -- 15. Bảng Thông báo hệ thống
 CREATE TABLE IF NOT EXISTS notifications (
@@ -342,7 +311,7 @@ CREATE TABLE IF NOT EXISTS roommate_posts (
                                               room_id BIGINT,
                                               title VARCHAR(250) NOT NULL,
     description TEXT,
-    post_type VARCHAR(30) NOT NULL CHECK (post_type IN ('HAS_ROOM', 'SEARCHING_ROOM')),
+    post_type VARCHAR(30) NOT NULL DEFAULT 'SEARCHING_ROOM' CHECK (post_type IN ('HAS_ROOM', 'SEARCHING_ROOM')),
     area_name VARCHAR(250),
     district VARCHAR(100),
     city VARCHAR(100) DEFAULT 'Hà Nội',
@@ -356,9 +325,9 @@ CREATE TABLE IF NOT EXISTS roommate_posts (
     gender_preference VARCHAR(20) DEFAULT 'ANY' CHECK (gender_preference IS NULL OR gender_preference IN ('ANY', 'MALE_ONLY', 'FEMALE_ONLY')),
     is_no_smoking BOOLEAN DEFAULT TRUE,
     is_pet_friendly BOOLEAN DEFAULT FALSE,
-    lifestyle_vector VARCHAR(255),
     status VARCHAR(30) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'COMPLETED', 'CLOSED')),
     is_auto_approve BOOLEAN DEFAULT FALSE,
+    service_details TEXT,
     expires_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP + INTERVAL '30 days'),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -375,9 +344,6 @@ CREATE TABLE IF NOT EXISTS roommate_applications (
                                                      gender VARCHAR(20) CHECK (gender IS NULL OR gender IN ('MALE', 'FEMALE', 'OTHER')),
     is_smoking BOOLEAN DEFAULT FALSE,
     is_pet BOOLEAN DEFAULT FALSE,
-    lifestyle_vector VARCHAR(255),
-    compatibility_score INT DEFAULT 0,
-    is_customized BOOLEAN NOT NULL DEFAULT FALSE,
     status VARCHAR(30) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
     reject_reason TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -426,7 +392,7 @@ CREATE INDEX IF NOT EXISTS idx_invoices_contract_period ON invoices (contract_id
 CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice_id ON invoice_items (invoice_id);
 
 CREATE INDEX IF NOT EXISTS idx_services_landlord_id ON services (landlord_id);
-CREATE INDEX IF NOT EXISTS idx_complaints_room_id ON complaints (room_id);
+CREATE INDEX IF NOT EXISTS idx_complaints_contract_id ON complaints (contract_id);
 CREATE INDEX IF NOT EXISTS idx_complaints_tenant_id ON complaints (tenant_id);
 CREATE INDEX IF NOT EXISTS idx_complaints_status ON complaints (status);
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id ON refresh_tokens (user_id);

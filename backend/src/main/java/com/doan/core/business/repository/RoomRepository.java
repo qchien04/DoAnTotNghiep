@@ -62,13 +62,13 @@ public interface RoomRepository extends JpaRepository<Room, Long>, RoomRepositor
     @Query("SELECT COUNT(r) FROM Room r LEFT JOIN r.building b WHERE " +
            "((b IS NOT NULL AND b.landlord.id = :landlordId) OR (r.landlord IS NOT NULL AND r.landlord.id = :landlordId)) " +
            "AND r.status = :status")
-    long countByBuildingLandlordIdAndStatus(@org.springframework.data.repository.query.Param("landlordId") Long landlordId,
-                                           @org.springframework.data.repository.query.Param("status") RoomStatus status);
+    long countByBuildingLandlordIdAndStatus(@Param("landlordId") Long landlordId,
+                                           @Param("status") RoomStatus status);
 
     @Query("SELECT COUNT(r) FROM Room r LEFT JOIN r.building b WHERE " +
            "((b IS NOT NULL AND b.landlord.id = :landlordId) OR (r.landlord IS NOT NULL AND r.landlord.id = :landlordId))")
-    long countByBuildingLandlordId(@org.springframework.data.repository.query.Param("landlordId") Long landlordId);
+    long countByBuildingLandlordId(@Param("landlordId") Long landlordId);
 
     @Query("SELECT r FROM Room r LEFT JOIN FETCH r.building b WHERE r.isPublic = true AND (:status IS NULL OR r.status = :status) ORDER BY r.id DESC")
-    List<Room> findPublicRooms(@org.springframework.data.repository.query.Param("status") RoomStatus status);
+    List<Room> findPublicRooms(@Param("status") RoomStatus status);
 }

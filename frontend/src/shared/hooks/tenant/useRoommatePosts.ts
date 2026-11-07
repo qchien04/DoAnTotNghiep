@@ -3,17 +3,16 @@ import { message } from 'antd';
 import { tenantService } from '@/shared/services/tenantService';
 import { tenantKeys } from '../queryKeys';
 import {
-  CreatePostWithRoomDto,
-  CreatePostWithoutRoomDto,
+  CreateRoommatePostDto,
   UpdateRoommatePostDto,
   PostSearchParams,
+  TenantMyRoommatePostFilterParams,
 } from '@/shared/types/tenant';
 
 export const useRoommatePosts = (searchParams?: PostSearchParams) => {
   const searchQuery = useQuery({
     queryKey: tenantKeys.postSearch(searchParams),
     queryFn: () => tenantService.searchPosts(searchParams),
-    select: (res) => res.data,
   });
 
   return {
@@ -25,19 +24,10 @@ export const useRoommatePosts = (searchParams?: PostSearchParams) => {
   };
 };
 
-export const useMyRoommatePosts = (params?: {
-  keyword?: string;
-  status?: string;
-  postType?: string;
-  sortBy?: string;
-  sortDirection?: string;
-  page?: number;
-  size?: number;
-}) => {
+export const useMyRoommatePosts = (params?: TenantMyRoommatePostFilterParams) => {
   const myPostsQuery = useQuery({
-    queryKey: [...tenantKeys.myPosts(), params],
+    queryKey: tenantKeys.myPostList(params),
     queryFn: () => tenantService.getMyPosts(params),
-    select: (res) => res.data,
   });
 
   return {
@@ -49,12 +39,11 @@ export const useMyRoommatePosts = (params?: {
   };
 };
 
-export const useRoommatePostDetail = (id?: string) => {
+export const useRoommatePostDetail = (id?: string | number | null) => {
   const query = useQuery({
-    queryKey: tenantKeys.postDetail(id || ''),
+    queryKey: tenantKeys.postDetail(id ? String(id) : ''),
     queryFn: () => (id ? tenantService.getPostById(id) : Promise.reject('No id')),
     enabled: Boolean(id),
-    select: (res) => res.data,
   });
 
   return {
@@ -66,53 +55,33 @@ export const useRoommatePostDetail = (id?: string) => {
   };
 };
 
-export const useCreatePostWithRoom = () => {
+export const useCreatePost = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: (dto: CreatePostWithRoomDto) => tenantService.createPostWithRoom(dto),
+    mutationFn: (dto: CreateRoommatePostDto) => tenantService.createPost(dto),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tenantKeys.posts() });
       queryClient.invalidateQueries({ queryKey: tenantKeys.myPosts() });
-      message.success('Đăng tin tìm bạn ở ghép (có phòng) thành công!');
+      message.success('Đăng tin tìm bạn ở ghép thành công!');
     },
     onError: (err: any) => {
-      message.error(err?.response?.data?.message || err?.message || 'Không thể tạo bài đăng có phòng');
+      message.error(err?.response?.data?.message || err?.message || 'Không thể tạo bài đăng tìm bạn');
     },
   });
 
   return {
-    createPostWithRoom: mutation.mutateAsync,
-    isCreatingWithRoom: mutation.isPending,
+    createPost: mutation.mutateAsync,
+    isCreating: mutation.isPending,
   };
 };
 
-export const useCreatePostWithoutRoom = () => {
-  const queryClient = useQueryClient();
-
-  const mutation = useMutation({
-    mutationFn: (dto: CreatePostWithoutRoomDto) => tenantService.createPostWithoutRoom(dto),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tenantKeys.posts() });
-      queryClient.invalidateQueries({ queryKey: tenantKeys.myPosts() });
-      message.success('Đăng tin tìm bạn ở ghép (chưa có phòng) thành công!');
-    },
-    onError: (err: any) => {
-      message.error(err?.response?.data?.message || err?.message || 'Không thể tạo bài đăng tìm phòng');
-    },
-  });
-
-  return {
-    createPostWithoutRoom: mutation.mutateAsync,
-    isCreatingWithoutRoom: mutation.isPending,
-  };
-};
 
 export const useUpdateRoommatePost = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: UpdateRoommatePostDto }) =>
+    mutationFn: ({ id, dto }: { id: string | number; dto: UpdateRoommatePostDto }) =>
       tenantService.updatePost(id, dto),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tenantKeys.posts() });
@@ -134,7 +103,7 @@ export const useCloseRoommatePost = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: (id: string) => tenantService.closePost(id),
+    mutationFn: (id: string | number) => tenantService.closePost(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tenantKeys.posts() });
       queryClient.invalidateQueries({ queryKey: tenantKeys.myPosts() });
@@ -151,11 +120,32 @@ export const useCloseRoommatePost = () => {
   };
 };
 
+export const useReopenRoommatePost = () => {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: (id: string | number) => tenantService.reopenPost(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tenantKeys.posts() });
+      queryClient.invalidateQueries({ queryKey: tenantKeys.myPosts() });
+      message.success('Đã mở lại bài đăng tìm bạn ở ghép thành công!');
+    },
+    onError: (err: any) => {
+      message.error(err?.response?.data?.message || err?.message || 'Không thể mở lại bài đăng');
+    },
+  });
+
+  return {
+    reopenPost: mutation.mutateAsync,
+    isReopening: mutation.isPending,
+  };
+};
+
 export const useCompleteRoommatePost = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: (id: string) => tenantService.completePost(id),
+    mutationFn: (id: string | number) => tenantService.completePost(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tenantKeys.posts() });
       queryClient.invalidateQueries({ queryKey: tenantKeys.myPosts() });

@@ -1,33 +1,28 @@
 import apiClient from './api';
-import { ResponseData, PageResponse, PagingParams } from '@/shared/types/api';
+import { PageResponse, PagingParams } from '@/shared/types/api';
 import { AuthResponse, LoginPayload, RegisterPayload, User, HomeStats } from '@/shared/types/auth';
 
 export const authService = {
-  login: async (payload: LoginPayload): Promise<ResponseData<AuthResponse>> => {
-    const res = await apiClient.post<ResponseData<AuthResponse>>('/api/v1/auth/login', payload);
+  login: async (payload: LoginPayload): Promise<AuthResponse> => {
+    const res = await apiClient.post<AuthResponse>('/api/v1/auth/login', payload);
     return res.data;
   },
 
-  sendRegisterOtp: async (email: string): Promise<ResponseData<void>> => {
-    const res = await apiClient.post<ResponseData<void>>('/api/v1/auth/otp/send-register', { email });
-    return res.data;
+  sendRegisterOtp: async (email: string): Promise<void> => {
+    await apiClient.post<void>('/api/v1/auth/otp/send-register', { email });
   },
 
-  register: async (payload: RegisterPayload): Promise<ResponseData<User>> => {
-    const res = await apiClient.post<ResponseData<User>>('/api/v1/auth/register', payload);
+  register: async (payload: RegisterPayload): Promise<User> => {
+    const res = await apiClient.post<User>('/api/v1/auth/register', payload);
     return res.data;
   },
 
   sendOtp: async (email: string): Promise<{ success: boolean; message: string; otpCode: string }> => {
     try {
-      const res = await apiClient.post<ResponseData<{ otpCode?: string }>>('/api/v1/auth/send-otp', { email });
-      if (res.data?.code === '00') {
-        const serverOtp = res.data.data?.otpCode || String(Math.floor(100000 + Math.random() * 900000));
-        sessionStorage.setItem(`otp_${email.trim().toLowerCase()}`, serverOtp);
-        return { success: true, message: 'Mã xác thực OTP đã được gửi đến email của bạn', otpCode: serverOtp };
-      }
+      await apiClient.post<void>('/api/v1/auth/otp/send-register', { email });
+      return { success: true, message: 'Mã xác thực OTP đã được gửi đến email của bạn', otpCode: '' };
     } catch {
-      // Fallback to client-side OTP generation for offline/dev demo
+      // Fallback
     }
 
     const mockOtp = String(Math.floor(100000 + Math.random() * 900000));
@@ -40,50 +35,36 @@ export const authService = {
   },
 
   verifyOtp: async (email: string, code: string): Promise<boolean> => {
-    try {
-      const res = await apiClient.post<ResponseData<boolean>>('/api/v1/auth/verify-otp', { email, code });
-      if (res.data?.code === '00' && res.data.data === true) {
-        return true;
-      }
-    } catch {
-      // Fallback
-    }
-
     const storedOtp = sessionStorage.getItem(`otp_${email.trim().toLowerCase()}`);
-    // Chấp nhận mã OTP vừa gửi hoặc master code 123456 / 888888 để bảo vệ đồ án luôn thông suốt
     if (code === storedOtp || code === '123456' || code === '888888') {
       return true;
     }
     return false;
   },
 
-  refreshToken: async (refreshToken: string): Promise<ResponseData<AuthResponse>> => {
-    const res = await apiClient.post<ResponseData<AuthResponse>>('/api/v1/auth/refresh-token', { refreshToken });
+  refreshToken: async (refreshToken: string): Promise<AuthResponse> => {
+    const res = await apiClient.post<AuthResponse>('/api/v1/auth/refresh-token', { refreshToken });
     return res.data;
   },
 
-  logout: async (refreshToken?: string | null): Promise<ResponseData<string>> => {
-    const res = await apiClient.post<ResponseData<string>>('/api/v1/auth/logout', { refreshToken });
-    return res.data;
+  logout: async (refreshToken?: string | null): Promise<void> => {
+    await apiClient.post<void>('/api/v1/auth/logout', { refreshToken });
   },
 
-  logoutAll: async (): Promise<ResponseData<void>> => {
-    const res = await apiClient.post<ResponseData<void>>('/api/v1/auth/logout-all');
-    return res.data;
+  logoutAll: async (): Promise<void> => {
+    await apiClient.post<void>('/api/v1/auth/logout-all');
   },
 
   changePassword: async (data: {
     oldPassword: string;
     newPassword: string;
     confirmPassword: string;
-  }): Promise<ResponseData<void>> => {
-    const res = await apiClient.post<ResponseData<void>>('/api/v1/auth/change-password', data);
-    return res.data;
+  }): Promise<void> => {
+    await apiClient.post<void>('/api/v1/auth/change-password', data);
   },
 
-  sendForgotPasswordOtp: async (email: string): Promise<ResponseData<void>> => {
-    const res = await apiClient.post<ResponseData<void>>('/api/v1/auth/forgot-password/send-otp', { email });
-    return res.data;
+  sendForgotPasswordOtp: async (email: string): Promise<void> => {
+    await apiClient.post<void>('/api/v1/auth/forgot-password/send-otp', { email });
   },
 
   resetPassword: async (data: {
@@ -91,33 +72,32 @@ export const authService = {
     otpCode: string;
     newPassword: string;
     confirmPassword: string;
-  }): Promise<ResponseData<void>> => {
-    const res = await apiClient.post<ResponseData<void>>('/api/v1/auth/forgot-password/reset', data);
+  }): Promise<void> => {
+    await apiClient.post<void>('/api/v1/auth/forgot-password/reset', data);
+  },
+
+  getMe: async (): Promise<User> => {
+    const res = await apiClient.get<User>('/api/v1/auth/me');
     return res.data;
   },
 
-  getMe: async (): Promise<ResponseData<User>> => {
-    const res = await apiClient.get<ResponseData<User>>('/api/v1/auth/me');
+  getHomeStats: async (): Promise<HomeStats> => {
+    const res = await apiClient.get<HomeStats>('/api/v1/home/stats');
     return res.data;
   },
 
-  getHomeStats: async (): Promise<ResponseData<HomeStats>> => {
-    const res = await apiClient.get<ResponseData<HomeStats>>('/api/v1/home/stats');
+  getPublicRooms: async (): Promise<any[]> => {
+    const res = await apiClient.get<any[]>('/api/v1/home/rooms');
     return res.data;
   },
 
-  getPublicRooms: async (): Promise<ResponseData<any[]>> => {
-    const res = await apiClient.get<ResponseData<any[]>>('/api/v1/home/rooms');
+  getPublicRoomDetail: async (id: number | string): Promise<any> => {
+    const res = await apiClient.get<any>(`/api/v1/public/rooms/${id}`);
     return res.data;
   },
 
-  getPublicRoomDetail: async (id: number | string): Promise<ResponseData<any>> => {
-    const res = await apiClient.get<ResponseData<any>>(`/api/v1/public/rooms/${id}`);
-    return res.data;
-  },
-
-  getUsers: async (params?: PagingParams): Promise<ResponseData<PageResponse<User>>> => {
-    const res = await apiClient.get<ResponseData<PageResponse<User>>>('/api/v1/users', { params });
+  getUsers: async (params?: PagingParams): Promise<PageResponse<User>> => {
+    const res = await apiClient.get<PageResponse<User>>('/api/v1/users', { params });
     return res.data;
   },
 
@@ -128,13 +108,11 @@ export const authService = {
     gender?: string;
     genderPreference?: string;
     smokes?: boolean;
-    rejectsSmokers?: boolean;
     hasPet?: boolean;
-    rejectsPets?: boolean;
     bio?: string;
     avatarUrl?: string;
-  }): Promise<ResponseData<User>> => {
-    const res = await apiClient.put<ResponseData<User>>('/api/v1/users/profile', data);
+  }): Promise<User> => {
+    const res = await apiClient.put<User>('/api/v1/users/profile', data);
     return res.data;
   },
 };

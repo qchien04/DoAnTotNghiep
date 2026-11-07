@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Drawer, Input, Button, Avatar, Spin, Tooltip, Popconfirm } from 'antd';
-import { Send, Users, Wifi, WifiOff, MessageSquare, LogOut } from 'lucide-react';
+import { Send, Users, Wifi, WifiOff, MessageSquare, LogOut, Lock } from 'lucide-react';
 import { useRoommateChat } from '@/shared/hooks/tenant/useRoommateChat';
 import { useLeaveRoommatePost } from '@/shared/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -37,6 +37,7 @@ export const RoommateGroupChatDrawer: React.FC<RoommateGroupChatDrawerProps> = (
   const {
     messages,
     isLoading,
+    isError,
     isConnected,
     isSending,
     sendMessage,
@@ -147,6 +148,16 @@ export const RoommateGroupChatDrawer: React.FC<RoommateGroupChatDrawerProps> = (
           <div className="h-full flex items-center justify-center">
             <Spin tip="Đang tải lịch sử tin nhắn..." />
           </div>
+        ) : isError ? (
+          <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stay-text-muted">
+            <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-3">
+              <Lock size={20} className="text-rose-500" />
+            </div>
+            <p className="text-sm font-semibold text-stay-text">Chưa thể truy cập phòng chat</p>
+            <p className="text-xs text-stay-text-secondary mt-1.5 max-w-[280px] leading-relaxed">
+              Bạn chưa phải thành viên chính thức của nhóm ở ghép này (hoặc hồ sơ đang chờ xét duyệt). Chỉ chủ bài và các thành viên đã được duyệt mới có quyền gửi và nhận tin nhắn.
+            </p>
+          </div>
         ) : messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stay-text-muted">
             <div className="w-12 h-12 rounded-full bg-stay-bg-app border border-stay-border flex items-center justify-center mb-3">
@@ -213,13 +224,13 @@ export const RoommateGroupChatDrawer: React.FC<RoommateGroupChatDrawerProps> = (
             placeholder="Nhập tin nhắn... (Enter để gửi, Shift+Enter xuống dòng)"
             autoSize={{ minRows: 1, maxRows: 4 }}
             className="rounded-xl! text-sm! border-stay-border! focus:border-stay-primary! py-2! px-3!"
-            disabled={isSending}
+            disabled={isSending || isError}
           />
           <Button
             type="primary"
             icon={<Send size={15} />}
             loading={isSending}
-            disabled={!inputText.trim()}
+            disabled={!inputText.trim() || isError}
             onClick={handleSend}
             className="rounded-xl! h-[38px]! w-[38px]! flex! items-center! justify-center! bg-stay-primary! text-white! hover:bg-stay-primary-hover! shrink-0 shadow-xs"
           />

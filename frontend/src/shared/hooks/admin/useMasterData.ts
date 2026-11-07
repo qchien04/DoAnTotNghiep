@@ -11,7 +11,6 @@ export const useMasterData = () => {
   const criteriaQuery = useQuery({
     queryKey: adminKeys.masterData(),
     queryFn: () => adminService.getMasterData(),
-    select: (res) => res.data,
   });
 
   return {

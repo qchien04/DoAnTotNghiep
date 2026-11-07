@@ -4,6 +4,7 @@ import com.doan.core.business.dto.publicdto.CircleZoneDto;
 import com.doan.core.business.dto.publicdto.PublicRoomSearchRequest;
 import com.doan.core.business.entity.Room;
 import com.doan.core.business.repository.RoomRepositoryCustom;
+import com.doan.core.common.constant.RoomAmenityConstants;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -72,10 +73,13 @@ public class RoomRepositoryImpl implements RoomRepositoryCustom {
             parameters.put("maxArea", request.getMaxArea());
         }
 
-        // 6. Amenities filter (Bitmask matching)
-        if (request.getAmenitiesMask() != null && request.getAmenitiesMask() > 0) {
-            fromAndWhere.append("AND (COALESCE(r.amenities_mask, 0) & :amenitiesMask) = :amenitiesMask ");
-            parameters.put("amenitiesMask", request.getAmenitiesMask());
+        // 6. Amenities filter (Bitmask matching directly from amenities list)
+        if (request.getAmenities() != null && !request.getAmenities().isEmpty()) {
+            int mask = RoomAmenityConstants.encode(request.getAmenities());
+            if (mask > 0) {
+                fromAndWhere.append("AND (COALESCE(r.amenities_mask, 0) & :amenitiesMask) = :amenitiesMask ");
+                parameters.put("amenitiesMask", mask);
+            }
         }
 
         // 7. Spatial circular zones filter (Haversine formula OR-chained directly in

@@ -2,7 +2,6 @@ package com.doan.core.business.controller;
 
 import com.doan.core.business.dto.file.FileUploadResponse;
 import com.doan.core.business.service.FileStorageService;
-import com.doan.core.common.data.ResponseData;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,25 +23,25 @@ public class FileController {
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Tải lên 1 tệp tin / hình ảnh", description = "Tải lên hình ảnh phòng trọ, avatar hoặc ảnh sự cố báo hỏng")
-    public ResponseEntity<ResponseData<FileUploadResponse>> uploadFile(
+    public ResponseEntity<FileUploadResponse> uploadFile(
             @Parameter(description = "Tệp tin hình ảnh cần tải lên", required = true)
             @RequestParam("file") MultipartFile file,
             @Parameter(description = "Thư mục phân loại (rooms, avatars, complaints...)")
             @RequestParam(value = "folder", defaultValue = "rooms") String folder
     ) {
         FileUploadResponse response = fileStorageService.storeFile(file, folder);
-        return ResponseEntity.ok(ResponseData.success("Tải lên tệp thành công", response));
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping(value = "/upload-multiple", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Tải lên nhiều tệp tin cùng lúc", description = "Tải lên album ảnh phòng trọ thực tế")
-    public ResponseEntity<ResponseData<List<FileUploadResponse>>> uploadMultipleFiles(
+    public ResponseEntity<List<FileUploadResponse>> uploadMultipleFiles(
             @Parameter(description = "Danh sách tệp tin cần tải lên", required = true)
             @RequestParam("files") List<MultipartFile> files,
             @Parameter(description = "Thư mục phân loại (rooms, avatars, complaints...)")
             @RequestParam(value = "folder", defaultValue = "rooms") String folder
     ) {
         List<FileUploadResponse> responses = fileStorageService.storeMultipleFiles(files, folder);
-        return ResponseEntity.ok(ResponseData.success("Tải lên " + responses.size() + " tệp thành công", responses));
+        return ResponseEntity.ok(responses);
     }
 }

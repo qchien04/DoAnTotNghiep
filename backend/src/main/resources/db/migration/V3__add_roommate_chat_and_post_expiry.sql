@@ -9,6 +9,10 @@ ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TI
 ALTER TABLE roommate_posts 
 ADD COLUMN IF NOT EXISTS is_auto_approve BOOLEAN DEFAULT FALSE;
 
+
+ALTER TABLE roommate_posts
+    ADD COLUMN IF NOT EXISTS service_details TEXT;
+
 -- Cập nhật các bản ghi cũ nếu chưa có expires_at
 UPDATE roommate_posts 
 SET expires_at = CURRENT_TIMESTAMP + INTERVAL '30 days' 

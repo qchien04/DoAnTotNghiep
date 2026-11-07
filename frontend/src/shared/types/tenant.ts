@@ -1,61 +1,66 @@
+import { PagingParams } from '@/shared/types/api';
+import { Room, Tenant } from '@/shared/types/landlord';
+
 /**
  * Định nghĩa kiểu dữ liệu cho Role: Người thuê (Tenant) - 17 Use Cases (UC 30 - 46)
  */
 
-export interface LifestyleSurvey {
-  genderPreference: 'MALE_ONLY' | 'FEMALE_ONLY' | 'ANY';
-  sleepTime: 'BEFORE_23H' | 'AROUND_23H_24H' | 'AFTER_24H';
-  smoking: boolean;
-  petFriendly: boolean;
-  cookingFrequency: 'DAILY' | 'SOMETIMES' | 'RARELY';
-  cleanlinessLevel: 'VERY_CLEAN' | 'MODERATE' | 'FLEXIBLE';
-  personality: 'INTROVERT' | 'EXTROVERT' | 'BALANCED';
-  guestsAllowed: 'WEEKENDS_ONLY' | 'ANYTIME' | 'NEVER';
-}
-
 // 1. Bài đăng ở ghép (UC 30 - 35, 40)
-export type RoommatePostType = 'HAS_ROOM' | 'SEARCHING_ROOM';
 export type RoommatePostStatus = 'OPEN' | 'COMPLETED' | 'CLOSED';
 
+export interface RoommateMember {
+  userId: number | string;
+  fullName: string;
+  avatarUrl?: string;
+  isAuthor: boolean;
+  joinedAt?: string;
+}
+
+export interface PostServiceItem {
+  name: string;
+  unitPrice: number;
+  unit: string;
+  billingMethod: 'METER_INDEX' | 'FIXED_PER_ROOM' | 'FIXED_PER_PERSON' | 'FIXED_PER_UNIT' | string;
+}
+
 export interface RoommatePost {
-  id: string;
-  code: string; // BG01, BG02...
+  id: string | number;
   title: string;
-  authorId: string;
-  authorName: string;
-  authorAvatar?: string;
-  postType: RoommatePostType;
-  areaName: string; // Ngõ 80 Cầu Giấy, HN...
-  ward?: string;
-  district: string;
-  city: string;
-  sharePrice: number; // VNĐ
+  author?: {
+    id: number | string;
+    fullName: string;
+    avatarUrl?: string;
+    phone?: string;
+    email?: string;
+  };
+  room?: Room;
+  areaName?: string;
+  district?: string;
+  city?: string;
+  sharePrice: number;
   totalRoomPrice?: number;
   neededRoommates: number;
   currentRoommates: number;
-  roomInfo?: {
-    roomId?: string;
-    roomName?: string;
-    areaSize?: number;
-    amenities: string[];
-    images: string[];
-    address: string;
-  };
-  mapLocation?: {
-    centerAddress: string;
-    latitude: number;
-    longitude: number;
-    radiusKm: number;
-  };
-  lifestyle: LifestyleSurvey;
+  services?: PostServiceItem[];
+  latitude?: number;
+  longitude?: number;
+  radiusKm?: number;
+  genderPreference?: 'ANY' | 'MALE_ONLY' | 'FEMALE_ONLY';
+  isNoSmoking?: boolean;
+  isPetFriendly?: boolean;
   description: string;
-  matchPercentage?: number; // % tương thích được tính động
   status: RoommatePostStatus;
-  pendingApplicantsCount?: number;
   isAutoApprove?: boolean;
+  postType?: 'HAS_ROOM' | 'SEARCHING_ROOM';
+  imageUrls?: string[];
   expiresAt?: string;
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
+  currentUserApplicationStatus?: ApplicationStatus;
+  isMember?: boolean;
+  pendingApplicantsCount?: number;
+  rejectReason?: string;
+  members?: RoommateMember[];
 }
 
 export interface ChatMessage {
@@ -68,81 +73,89 @@ export interface ChatMessage {
   createdAt: string;
 }
 
-export interface CreatePostWithRoomDto {
+export interface CreateRoommatePostDto {
   title: string;
-  isExistingLinkedRoom: boolean;
-  roomId?: string;
-  roomAddress: string;
-  ward?: string;
-  district: string;
-  city: string;
-  totalRoomPrice: number;
+  description?: string;
+  postType?: 'HAS_ROOM' | 'SEARCHING_ROOM';
+  roomId?: number | string | null;
+  roomAddress?: string;
+  district?: string;
+  city?: string;
   sharePrice: number;
+  totalRoomPrice?: number;
   neededRoommates: number;
-  amenities: string[];
-  images: string[];
-  lifestyle: LifestyleSurvey;
+  latitude?: number;
+  longitude?: number;
+  radiusKm?: number;
+  imageUrls?: string[];
+  genderPreference?: 'ANY' | 'MALE_ONLY' | 'FEMALE_ONLY';
+  isNoSmoking?: boolean;
+  isPetFriendly?: boolean;
   isAutoApprove?: boolean;
-  description: string;
-}
-
-export interface CreatePostWithoutRoomDto {
-  title: string;
-  centerAddress: string;
-  latitude: number;
-  longitude: number;
-  radiusKm: number;
-  budgetMax: number;
-  neededRoommates: number;
-  lifestyle: LifestyleSurvey;
-  isAutoApprove?: boolean;
-  description: string;
 }
 
 export interface UpdateRoommatePostDto {
   title?: string;
   sharePrice?: number;
-  images?: string[];
   description?: string;
-  lifestyle?: Partial<LifestyleSurvey>;
 }
 
-export interface PostSearchParams {
+export interface PostSearchParams extends PagingParams {
   keyword?: string;
   district?: string;
-  postType?: RoommatePostType | 'ALL';
+  hasRoom?: boolean;
   minPrice?: number;
   maxPrice?: number;
-  gender?: 'MALE_ONLY' | 'FEMALE_ONLY' | 'ANY';
-  sleepTime?: string;
+  genderPreference?: 'MALE_ONLY' | 'FEMALE_ONLY' | 'ANY';
   noSmoking?: boolean;
-  petFriendly?: boolean;
-  page?: number;
-  size?: number;
+}
+
+export interface TenantMyRoommatePostFilterParams extends PagingParams {
+  status?: RoommatePostStatus | 'ALL' | string;
+  keyword?: string;
+  hasRoom?: boolean;
+}
+
+export interface TenantContractFilterParams extends PagingParams {
+  keyword?: string;
+  status?: 'ACTIVE' | 'TERMINATED' | 'ALL' | string;
+}
+
+export interface TenantInvoiceFilterParams extends PagingParams {
+  keyword?: string;
+  billingPeriod?: string;
+  status?: string;
+}
+
+export interface TenantComplaintFilterParams extends PagingParams {
+  keyword?: string;
+  status?: string;
+  severity?: string;
+}
+
+export interface TenantRejectRoomLinkDto {
+  reason?: string;
+}
+
+export interface TenantRejectApplicationDto {
+  reason?: string;
 }
 
 // 2. Ứng tuyển & Quản lý nhóm ở ghép (UC 36 - 39)
 export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface RoommateApplication {
-  id: string;
-  code: string; // YCGN-105...
-  postId: string;
+  id: string | number;
+  postId: string | number;
   postTitle?: string;
-  applicantId: string;
+  applicantId: string | number;
   applicantName: string;
+  applicantPhone?: string;
   applicantAvatar?: string;
-  birthYear?: number;
-  hometown?: string;
-  occupationOrSchool?: string;
-  phone?: string;
-  zaloContact?: string;
-  introMessage: string;
-  lifestyle: LifestyleSurvey;
-  compatibilityScore: number; // 94%
-  lifestyleVector?: string;
-  isCustomized?: boolean;
-  lifestyleAnswers?: UserLifestyleAnswerDto[];
+  introMessage?: string;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER' | string;
+  isSmoking?: boolean;
+  isPet?: boolean;
   status: ApplicationStatus;
   rejectReason?: string;
   createdAt: string;
@@ -168,40 +181,12 @@ export interface LifestyleQuestionResponse {
   options: LifestyleOptionResponse[];
 }
 
-export interface UserLifestyleAnswerDto {
-  questionId: number;
-  questionCode?: string;
-  questionLabel?: string;
-  optionId?: number;
-  optionIds?: number[];
-  optionLabel?: string;
-  optionValue?: number;
-  fromProfile?: boolean;
-}
-
-export interface UserLifestyleProfileResponse {
-  userId: number;
-  fullName: string;
-  lifestyleVector?: string;
-  answers: UserLifestyleAnswerDto[];
-}
-
-export interface SaveLifestyleAnswersRequest {
-  answers: { questionId: number; optionId?: number; optionIds?: number[] }[];
-}
-
 export interface ApplyRoommateDto {
-  postId: string;
+  postId: string | number;
   introMessage: string;
   gender?: string;
-  sleepTime?: string;
   isSmoking?: boolean;
   isPet?: boolean;
-  cookingHabit?: string;
-  guestHabit?: string;
-  lifestyleAnswers?: { questionId: number; optionId: number }[];
-  isCustomized?: boolean;
-  lifestyle?: LifestyleSurvey;
 }
 
 // 3. Phòng của tôi & Lời mời liên kết (UC 41 - 42)
@@ -253,12 +238,11 @@ export interface MyRoomDetails {
     endDate: string;
     monthlyRent: number;
     depositAmount: number;
+    paymentCycleDay?: number;
     services: {
-      id?: number | string;
-      name: string;
-      serviceName?: string;
-      price: number;
-      appliedUnitPrice?: number;
+      id?: number;
+      serviceName: string;
+      appliedUnitPrice: number;
       unit: string;
       billingMethod?: string;
       lastIndex?: number;
@@ -268,7 +252,6 @@ export interface MyRoomDetails {
 
 export interface TenantContractHistory {
   id: number;
-  contractCode: string;
   status: string; // ACTIVE, TERMINATED
   isCurrent: boolean;
   isRepresentative: boolean;
@@ -277,46 +260,37 @@ export interface TenantContractHistory {
   monthlyRent: number;
   depositAmount: number;
   depositRefundAmount?: number | null;
+  paymentCycleDay?: number;
   termsAndConditions?: string;
   pdfFileUrl?: string;
   roomId?: number;
   roomName?: string;
-  roomCode?: string;
   buildingName?: string;
   buildingAddress?: string;
   roomArea?: number;
   landlordName?: string;
   landlordPhone?: string;
+  representativeTenant?: Tenant;
+  tenants?: Tenant[];
   services?: Array<{
-    name: string;
-    price: number;
+    id?: number;
+    serviceName: string;
+    appliedUnitPrice: number;
     unit: string;
+    billingMethod?: string;
     lastIndex?: number;
   }>;
 }
 
-// 4. Lịch sử hóa đơn & Thanh toán VietQR (UC 43 - 44)
-export interface VietQRPaymentData {
-  billNumber: string;
-  amount: number;
-  accountNumber: string;
-  accountHolder: string;
-  bankName: string;
-  bankCode: string;
-  qrCodeUrl: string; // Dynamic VietQR image
-  transferContent: string; // HD202610 P102
-}
+// 4. Lịch sử hóa đơn
+// (UC 43 - 44)
 
 // 5. Báo hỏng sự cố của Người thuê (UC 45 - 46)
 export interface CreateTenantComplaintDto {
+  contractId: number | string;
   type: 'AIR_CONDITIONER' | 'ELECTRICITY' | 'WATER' | 'SECURITY' | 'OTHER' | string;
   title: string;
   content: string;
   urgency: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
   images?: string[];
-}
-
-export interface RateComplaintDto {
-  rating: number; // 1 - 5 sao
-  feedback?: string;
 }

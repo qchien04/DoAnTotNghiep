@@ -1,0 +1,422 @@
+@startuml class_diagram_create_invoice
+title Biểu đồ Lớp Chi tiết Module Tạo Hóa Đơn (Invoice Creation Module) - Hệ Thống Roomi
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam classFontSize 11
+skinparam classFontName "Segoe UI"
+skinparam defaultFontName "Segoe UI"
+skinparam arrowColor #2C3E50
+skinparam arrowThickness 1.2
+
+' ====================================================================
+' 1. BOUNDARY / PRESENTATION LAYER (REST CONTROLLER)
+' ====================================================================
+package "1. Presentation Layer (REST Controller)" #E8F4F8 {
+    class LandlordInvoiceController <<RestController>> {
+        - invoiceService: LandlordInvoiceService
+        + createInvoice(request: CreateInvoiceRequest): ResponseEntity<InvoiceResponse>
+    }
+}
+
+' ====================================================================
+' 2. CONTROL / BUSINESS LOGIC LAYER (SERVICE & SECURITY)
+' ====================================================================
+package "2. Business Logic Layer (Service & Security)" #FEF9E7 {
+    interface LandlordInvoiceService <<Service Interface>> {
+        + createInvoice(request: CreateInvoiceRequest): InvoiceResponse
+    }
+
+    class LandlordInvoiceServiceImpl <<Service Implementation>> {
+        - invoiceRepository: InvoiceRepository
+        - invoiceItemRepository: InvoiceItemRepository
+        - contractServiceRepository: ContractServiceRepository
+        - contractRepository: ContractRepository
+        - tenantRepository: TenantRepository
+        - notificationRepository: NotificationRepository
+        + createInvoice(request: CreateInvoiceRequest): InvoiceResponse
+    }
+
+    class SecurityUtils <<Security Component>> {
+        + {static} getCurrentUserId(): Long
+        + {static} getCurrentUser(): UserPrincipal
+    }
+}
+
+' ====================================================================
+' 3. DTO LAYER (DATA TRANSFER OBJECTS)
+' ====================================================================
+package "3. Data Transfer Objects (DTO Layer)" #EAF2F8 {
+    class CreateInvoiceRequest <<DTO Request>> {
+        - contractId: Long
+        - billingPeriod: String
+        - dueDate: LocalDate
+        - isDraft: Boolean
+        - items: List<InvoiceItemRequest>
+        - adjustments: List<InvoiceAdjustmentRequest>
+        + getContractId(): Long
+        + getBillingPeriod(): String
+        + getDueDate(): LocalDate
+        + getIsDraft(): Boolean
+        + getItems(): List<InvoiceItemRequest>
+        + getAdjustments(): List<InvoiceAdjustmentRequest>
+    }
+
+    class InvoiceItemRequest <<DTO Request>> {
+        - contractServiceId: Long
+        - currentIndex: Integer
+        - quantity: Integer
+        + getContractServiceId(): Long
+        + getCurrentIndex(): Integer
+        + getQuantity(): Integer
+    }
+
+    class InvoiceAdjustmentRequest <<DTO Request>> {
+        - type: AdjustmentType
+        - reason: String
+        - quantity: Integer
+        - unitPrice: Long
+        - amount: Long
+        - unit: String
+        - note: String
+        + getType(): AdjustmentType
+        + getReason(): String
+        + getQuantity(): Integer
+        + getUnitPrice(): Long
+        + getAmount(): Long
+        + getUnit(): String
+        + getNote(): String
+    }
+
+    class InvoiceResponse <<DTO Response>> {
+        - id: Long
+        - contract: ContractResponse
+        - billingPeriod: String
+        - dueDate: LocalDate
+        - roomPrice: Long
+        - servicesAmount: Long
+        - totalAmount: Long
+        - paidAmount: Long
+        - remainingAmount: Long
+        - status: InvoiceStatus
+        - paymentMethod: String
+        - paidAt: Instant
+        - cancelReason: String
+        - items: List<InvoiceItemResponse>
+        - createdAt: LocalDateTime
+        + {static} fromEntity(invoice: Invoice): InvoiceResponse
+    }
+
+    class InvoiceItemResponse <<DTO Response>> {
+        - id: Long
+        - contractServiceId: Long
+        - itemType: InvoiceItemType
+        - itemName: String
+        - previousIndex: Integer
+        - currentIndex: Integer
+        - quantity: Integer
+        - unitPrice: Long
+        - amount: Long
+        - note: String
+    }
+
+    class ContractResponse <<DTO Response>> {
+        - id: Long
+        - rentPrice: Long
+        - startDate: LocalDate
+        - endDate: LocalDate
+        - status: ContractStatus
+        + {static} fromEntity(contract: Contract): ContractResponse
+    }
+
+    class RoomResponse <<DTO Response>> {
+        - id: Long
+        - name: String
+        + {static} fromEntity(room: Room): RoomResponse
+    }
+}
+
+' ====================================================================
+' 4. DATA ACCESS LAYER (SPRING DATA JPA REPOSITORIES)
+' ====================================================================
+package "4. Data Access Layer (Repositories)" #FADBD8 {
+    interface InvoiceRepository <<Repository>> {
+        + save(invoice: Invoice): Invoice
+        + existsByContractIdAndBillingPeriodAndStatusNot(contractId: Long, billingPeriod: String, status: InvoiceStatus): boolean
+        + findByIdAndContractLandlordId(id: Long, landlordId: Long): Optional<Invoice>
+    }
+
+    interface InvoiceItemRepository <<Repository>> {
+        + saveAll(entities: Iterable<InvoiceItem>): List<InvoiceItem>
+        + findByInvoiceId(invoiceId: Long): List<InvoiceItem>
+    }
+
+    interface ContractRepository <<Repository>> {
+        + findByIdAndLandlordIdWithDetails(id: Long, landlordId: Long): Optional<Contract>
+    }
+
+    interface ContractServiceRepository <<Repository>> {
+        + findByContractId(contractId: Long): List<ContractService>
+        + saveAll(entities: Iterable<ContractService>): List<ContractService>
+    }
+
+    interface TenantRepository <<Repository>> {
+        + countByContractId(contractId: Long): long
+    }
+
+    interface NotificationRepository <<Repository>> {
+        + save(notification: Notification): Notification
+    }
+}
+
+' ====================================================================
+' 5. DOMAIN ENTITY LAYER (DATABASE ENTITIES & ENUMS)
+' ====================================================================
+package "5. Domain Entity Layer (JPA Entities & Enums)" #EAFAF1 {
+    abstract class BaseEntity {
+        - id: Long
+        - createdAt: Instant
+        - updatedAt: Instant
+        + getId(): Long
+        + getCreatedAt(): Instant
+        + getUpdatedAt(): Instant
+    }
+
+    class Invoice <<Entity: invoices>> {
+        - contract: Contract
+        - billingPeriod: String
+        - dueDate: LocalDate
+        - roomPrice: Long
+        - servicesAmount: Long
+        - totalAmount: Long
+        - paidAmount: Long
+        - status: InvoiceStatus
+        - paymentMethod: String
+        - paidAt: Instant
+        - cancelReason: String
+        - paymentNote: String
+        - items: List<InvoiceItem>
+    }
+
+    class InvoiceItem <<Entity: invoice_items>> {
+        - id: Long
+        - invoice: Invoice
+        - contractService: ContractService
+        - itemType: InvoiceItemType
+        - itemName: String
+        - previousIndex: Integer
+        - currentIndex: Integer
+        - quantity: Integer
+        - unitPrice: Long
+        - amount: Long
+        - note: String
+    }
+
+    class Contract <<Entity: contracts>> {
+        - room: Room
+        - landlord: User
+        - startDate: LocalDate
+        - endDate: LocalDate
+        - rentPrice: Long
+        - depositAmount: Long
+        - status: ContractStatus
+        - contractServices: List<ContractService>
+        - contractTenants: List<ContractTenant>
+    }
+
+    class ContractTenant <<Entity: contract_tenants>> {
+        - contract: Contract
+        - tenant: Tenant
+        - isRepresentative: Boolean
+    }
+
+    class ContractService <<Entity: contract_services>> {
+        - id: Long
+        - contract: Contract
+        - service: UtilityService
+        - serviceName: String
+        - unit: String
+        - appliedUnitPrice: Long
+        - billingMethod: BillingMethod
+        - lastIndex: Integer
+        - createdAt: Instant
+    }
+
+    class Room <<Entity: rooms>> {
+        - name: String
+        - listedPrice: Long
+        - currentOccupancy: Integer
+    }
+
+    class Tenant <<Entity: tenants>> {
+        - user: User
+        - fullName: String
+        - phone: String
+    }
+
+    class User <<Entity: users>> {
+        - username: String
+        - fullName: String
+        - email: String
+    }
+
+    class UtilityService <<Entity: services>> {
+        - name: String
+        - unitPrice: Long
+        - billingMethod: BillingMethod
+    }
+
+    class Notification <<Entity: notifications>> {
+        - user: User
+        - title: String
+        - content: String
+        - notificationType: NotificationType
+        - relatedEntityType: String
+        - relatedEntityId: Long
+        - isRead: Boolean
+    }
+
+    enum InvoiceStatus <<Enumeration>> {
+        DRAFT
+        UNPAID
+        PARTIALLY_PAID
+        PAID
+        OVERDUE
+        CANCELLED
+    }
+
+    enum InvoiceItemType <<Enumeration>> {
+        ROOM_RENT
+        SERVICE
+        SURCHARGE
+        DISCOUNT
+    }
+
+    enum AdjustmentType <<Enumeration>> {
+        SURCHARGE
+        DISCOUNT
+    }
+
+    enum BillingMethod <<Enumeration>> {
+        METER_INDEX
+        FIXED_PER_ROOM
+        FIXED_PER_PERSON
+        FIXED_PER_UNIT
+    }
+
+    enum NotificationType <<Enumeration>> {
+        INVOICE
+        CONTRACT
+        COMPLAINT
+        ROOMMATE
+        ROOM_LINK
+        SYSTEM
+    }
+}
+
+' ====================================================================
+' RELATIONSHIPS & ASSOCIATIONS
+' ====================================================================
+
+' --------------------------------------------------------------------
+' 1. Controller -> Service & DTOs
+' --------------------------------------------------------------------
+LandlordInvoiceController --> LandlordInvoiceService : delegates to
+LandlordInvoiceController ..> CreateInvoiceRequest : receives @RequestBody
+LandlordInvoiceController ..> InvoiceResponse : returns ResponseEntity
+
+' --------------------------------------------------------------------
+' 2. Service Implementation -> Service Interface & Security
+' --------------------------------------------------------------------
+LandlordInvoiceServiceImpl ..|> LandlordInvoiceService : implements
+LandlordInvoiceServiceImpl ..> SecurityUtils : extracts landlordId
+
+' --------------------------------------------------------------------
+' 3. Service Implementation -> Repositories (Dependencies)
+' --------------------------------------------------------------------
+LandlordInvoiceServiceImpl --> InvoiceRepository : saves Invoice
+LandlordInvoiceServiceImpl --> InvoiceItemRepository : batch saves InvoiceItems
+LandlordInvoiceServiceImpl --> ContractRepository : verifies & reads Contract
+LandlordInvoiceServiceImpl --> ContractServiceRepository : updates meter readings
+LandlordInvoiceServiceImpl --> TenantRepository : counts occupancy for FIXED_PER_PERSON
+LandlordInvoiceServiceImpl --> NotificationRepository : notifies representative tenant
+
+' --------------------------------------------------------------------
+' 4. Service Implementation -> Entities (Direct Creation & Manipulation)
+' --------------------------------------------------------------------
+LandlordInvoiceServiceImpl ..> Invoice : creates & calculates total
+LandlordInvoiceServiceImpl ..> InvoiceItem : generates line items
+LandlordInvoiceServiceImpl ..> Contract : verifies status & reads rentPrice
+LandlordInvoiceServiceImpl ..> ContractService : reads applied price & updates lastIndex
+LandlordInvoiceServiceImpl ..> Notification : creates alert
+LandlordInvoiceServiceImpl ..> Tenant : counts staying tenants
+LandlordInvoiceServiceImpl ..> User : targets notification recipient
+
+' --------------------------------------------------------------------
+' 5. Repositories -> Entities (Data Access / JpaRepository<Entity, ID>)
+' --------------------------------------------------------------------
+InvoiceRepository ..> Invoice : <<manages / queries>>
+InvoiceItemRepository ..> InvoiceItem : <<manages / persists>>
+ContractRepository ..> Contract : <<manages / queries>>
+ContractServiceRepository ..> ContractService : <<manages / persists>>
+TenantRepository ..> Tenant : <<manages / queries>>
+NotificationRepository ..> Notification : <<manages / persists>>
+
+' --------------------------------------------------------------------
+' 6. DTO <-> Entity (Data Mapping & Transformation)
+' --------------------------------------------------------------------
+InvoiceResponse ..> Invoice : converts from (fromEntity)
+InvoiceItemResponse ..> InvoiceItem : converts from
+ContractResponse ..> Contract : converts from (fromEntity)
+RoomResponse ..> Room : converts from (fromEntity)
+CreateInvoiceRequest ..> Invoice : provides creation parameters
+InvoiceItemRequest ..> InvoiceItem : provides meter/quantity input
+InvoiceAdjustmentRequest ..> InvoiceItem : provides surcharge/discount input
+
+' --------------------------------------------------------------------
+' 7. DTO Composition & Nesting
+' --------------------------------------------------------------------
+CreateInvoiceRequest *-- InvoiceItemRequest : contains List
+CreateInvoiceRequest *-- InvoiceAdjustmentRequest : contains List
+InvoiceResponse *-- InvoiceItemResponse : contains List
+InvoiceResponse *-- ContractResponse : contains Contract summary
+InvoiceResponse *-- RoomResponse : contains Room summary
+
+' --------------------------------------------------------------------
+' 8. Entity Inheritance (BaseEntity)
+' --------------------------------------------------------------------
+BaseEntity <|-- Invoice
+BaseEntity <|-- Contract
+BaseEntity <|-- ContractTenant
+BaseEntity <|-- Room
+BaseEntity <|-- Tenant
+BaseEntity <|-- User
+BaseEntity <|-- UtilityService
+BaseEntity <|-- Notification
+
+' --------------------------------------------------------------------
+' 9. Entity Composition & Domain Associations
+' --------------------------------------------------------------------
+Invoice "1" *-- "1..*" InvoiceItem : contains (items)
+Invoice --> "1" Contract : billed for (contract)
+InvoiceItem --> "0..1" ContractService : references service (contractService)
+Contract "1" *-- "1..*" ContractTenant : manages (contractTenants)
+Contract "1" *-- "0..*" ContractService : manages (contractServices)
+Contract --> "1" Room : rents (room)
+Contract --> "1" User : signed by (landlord)
+ContractTenant --> "1" Tenant : identifies (tenant)
+ContractService --> "0..1" UtilityService : references (service)
+Tenant --> "0..1" User : linked account (user)
+Notification --> "1" User : sent to (user)
+
+' --------------------------------------------------------------------
+' 10. Entity Enums
+' --------------------------------------------------------------------
+Invoice --> InvoiceStatus : has status
+InvoiceItem --> InvoiceItemType : has itemType
+ContractService --> BillingMethod : has method
+Notification --> NotificationType : has type
+
+@enduml

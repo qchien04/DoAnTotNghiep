@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Printer, Receipt } from 'lucide-react';
+import { Receipt, CheckCircle2 } from 'lucide-react';
 import { Modal, Button, StatusBadge, Tag } from '@/shared/components';
 import { InvoiceResponse, InvoiceStatus } from '@/shared/types/landlord';
 import { formatCurrency, formatDate } from '@/shared/utils';
@@ -8,8 +8,11 @@ interface BillDetailModalProps {
   open: boolean;
   bill: InvoiceResponse | null;
   onCancel: () => void;
-  onOpenPayment: (bill: InvoiceResponse) => void;
+  onOpenPayment?: (bill: InvoiceResponse) => void;
   onPublish?: (bill: InvoiceResponse) => void;
+  onConfirmTransferred?: (bill: InvoiceResponse) => void;
+  isConfirmingTransferred?: boolean;
+  isTenantView?: boolean;
 }
 
 export const BillDetailModal: React.FC<BillDetailModalProps> = ({
@@ -18,6 +21,9 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
   onCancel,
   onOpenPayment,
   onPublish,
+  onConfirmTransferred,
+  isConfirmingTransferred,
+  isTenantView = false,
 }) => {
   const roomRentCost = useMemo(() => {
     if (!bill) return 0;
@@ -74,7 +80,8 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
       destroyOnClose
       footer={
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
-          <Button
+          <div></div>
+          {/* <Button
             key="print"
             size="md"
             variant="outline"
@@ -83,7 +90,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
             className="h-9 px-4 rounded-lg border border-stay-border text-stay-text hover:bg-stay-bg-app bg-stay-card-bg font-medium text-[14px]"
           >
             In hóa đơn
-          </Button>
+          </Button> */}
 
           <div className="flex items-center gap-2">
             <Button
@@ -95,7 +102,22 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
               Đóng
             </Button>
 
-            {bill && bill.status === 'DRAFT' && onPublish && (
+            {isTenantView && bill && bill.status !== 'PAID' && bill.status !== 'CANCELLED' && onConfirmTransferred && (
+              <Button
+                variant="primary"
+                size="md"
+                loading={isConfirmingTransferred}
+                icon={<CheckCircle2 className="w-4 h-4" />}
+                onClick={() => {
+                  onConfirmTransferred(bill);
+                }}
+                className="h-9 px-4 rounded-lg bg-stay-primary hover:bg-stay-primary-hover font-medium text-white text-[14px] shadow-xs"
+              >
+                Báo đã chuyển khoản
+              </Button>
+            )}
+
+            {!isTenantView && bill && bill.status === 'DRAFT' && onPublish && (
               <Button
                 variant="outline"
                 size="md"
@@ -109,7 +131,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
               </Button>
             )}
 
-            {bill &&
+            {!isTenantView && bill && onOpenPayment &&
               (bill.status === 'UNPAID' || bill.status === 'PARTIALLY_PAID' || bill.status === 'OVERDUE') && (
                 <Button
                   variant="primary"
@@ -145,7 +167,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                   Tòa nhà / Khu:
                 </span>
                 <span className="text-stay-text font-medium text-[14px]">
-                  {bill.buildingName || 'Phòng độc lập'}
+                  {bill.contract?.room?.buildingName || 'Phòng độc lập'}
                 </span>
               </div>
 
@@ -154,7 +176,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                   Khách đại diện:
                 </span>
                 <span className="text-stay-text font-medium text-[14px]">
-                  {bill.representativeTenantName || 'Chưa cập nhật'}
+                  {bill.contract?.representativeTenant?.fullName || 'Chưa cập nhật'}
                 </span>
               </div>
 
@@ -163,7 +185,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                   Phòng trọ:
                 </span>
                 <span className="text-stay-text font-semibold text-[14px]">
-                  {bill.roomName || '---'}
+                  {bill.contract?.room?.name || '---'}
                 </span>
               </div>
 
@@ -172,7 +194,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                   Số điện thoại:
                 </span>
                 <span className="text-stay-text font-medium text-[14px]">
-                  {bill.representativeTenantPhone || '—'}
+                  {bill.contract?.representativeTenant?.phone || '—'}
                 </span>
               </div>
             </div>
@@ -316,11 +338,10 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                         <td className="p-2.5 pl-3">
                           <div className="flex items-center gap-1.5">
                             <Tag
-                              className={`m-0 font-medium ${
-                                isSurcharge
+                              className={`m-0 font-medium ${isSurcharge
                                   ? 'border-amber-200 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
                                   : 'border-rose-200 text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
-                              }`}
+                                }`}
                             >
                               {isSurcharge ? 'Phụ thu' : 'Giảm trừ'}
                             </Tag>
@@ -336,9 +357,8 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                           {adj.quantity || 1} lần
                         </td>
                         <td
-                          className={`p-2.5 text-right font-bold pr-3 ${
-                            isSurcharge ? 'text-stay-text' : 'text-rose-600'
-                          }`}
+                          className={`p-2.5 text-right font-bold pr-3 ${isSurcharge ? 'text-stay-text' : 'text-rose-600'
+                            }`}
                         >
                           {isSurcharge ? '+' : '-'} {formatCurrency(Math.abs(adj.amount || 0))}
                         </td>
@@ -375,7 +395,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                         <td className="p-2.5 text-right font-bold text-[15px] text-stay-text pr-3">
                           {formatCurrency(
                             bill.remainingAmount ||
-                              ((bill.totalAmount || 0) - (bill.paidAmount || 0))
+                            ((bill.totalAmount || 0) - (bill.paidAmount || 0))
                           )}
                         </td>
                       </tr>

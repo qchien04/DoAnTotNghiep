@@ -1,5 +1,6 @@
 package com.doan.core.business.dto.tenant;
 
+import com.doan.core.business.enums.BillingMethod;
 import com.doan.core.business.enums.InvitationStatus;
 import lombok.*;
 
@@ -81,8 +82,9 @@ public class TenantRoomResponse {
         private String contractNumber;
         private LocalDate startDate;
         private LocalDate endDate;
-        private BigDecimal monthlyRent;
-        private BigDecimal depositAmount;
+        private Long monthlyRent;
+        private Long depositAmount;
+        private Integer paymentCycleDay;
         private List<ContractServiceDto> services;
     }
 
@@ -91,9 +93,11 @@ public class TenantRoomResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class ContractServiceDto {
-        private String name;
-        private BigDecimal price;
+        private Long id;
+        private String serviceName;
+        private Long appliedUnitPrice;
         private String unit;
+        private BillingMethod billingMethod;
         private Integer lastIndex;
     }
 

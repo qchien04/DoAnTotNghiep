@@ -1,5 +1,4 @@
-import React from 'react';
-import { Modal, Button, StatusBadge } from '@/shared/components';
+import { Modal, Button } from '@/shared/components';
 import { UtilityService } from '@/shared/types/landlord';
 import { getBillingMethodShortLabel } from '@/shared/utils';
 
@@ -89,29 +88,10 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
 
           <div className="flex items-center gap-2">
             <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
-              Trạng thái:
-            </span>
-            <StatusBadge
-              status={service.isActive !== false ? 'ACTIVE' : 'STOPPED'}
-              label={service.isActive !== false ? 'Đang áp dụng' : 'Tạm dừng'}
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
               Phân loại:
             </span>
             <span className="text-stay-text text-[14px]">
               {renderCategoryLabel(service.category as string)}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
-              Phạm vi áp dụng:
-            </span>
-            <span className="text-stay-text text-[14px]">
-              {service.scope || 'Tất cả'}
             </span>
           </div>
         </div>

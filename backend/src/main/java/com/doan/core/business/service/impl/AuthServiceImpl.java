@@ -1,8 +1,10 @@
 package com.doan.core.business.service.impl;
 
+import com.doan.core.business.dto.request.ChangePasswordRequest;
 import com.doan.core.business.dto.request.LoginRequest;
 import com.doan.core.business.dto.request.RefreshTokenRequest;
 import com.doan.core.business.dto.request.RegisterRequest;
+import com.doan.core.business.dto.request.ResetPasswordRequest;
 import com.doan.core.business.dto.response.AuthResponse;
 import com.doan.core.business.dto.response.UserDto;
 import com.doan.core.business.entity.RefreshToken;
@@ -12,9 +14,11 @@ import com.doan.core.business.enums.UserStatus;
 import com.doan.core.business.repository.RefreshTokenRepository;
 import com.doan.core.business.repository.UserRepository;
 import com.doan.core.business.service.AuthService;
+import com.doan.core.business.service.OtpService;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
 import com.doan.core.common.security.JwtTokenProvider;
+import com.doan.core.common.security.SecurityUtils;
 import com.doan.core.common.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +40,7 @@ public class AuthServiceImpl implements AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
-    private final com.doan.core.business.service.OtpService otpService;
+    private final OtpService otpService;
 
     @Value("${jwt.expiration}")
     private long jwtExpirationInMs;
@@ -229,16 +233,16 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public void logoutAll(Long userId) {
-        if (userId != null) {
-            log.info("Thu hồi toàn bộ Refresh Token trên mọi thiết bị cho User ID: {}", userId);
-            refreshTokenRepository.revokeAllByUserId(userId);
-        }
+    public void logoutAll() {
+        Long userId = SecurityUtils.getCurrentUserId();
+        log.info("Thu hồi toàn bộ Refresh Token trên mọi thiết bị cho User ID: {}", userId);
+        refreshTokenRepository.revokeAllByUserId(userId);
     }
 
     @Override
     @Transactional
-    public void changePassword(Long userId, com.doan.core.business.dto.request.ChangePasswordRequest request) {
+    public void changePassword(ChangePasswordRequest request) {
+        Long userId = SecurityUtils.getCurrentUserId();
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
             throw new BaseException(ErrorCode.PASSWORD_CONFIRM_NOT_MATCH);
         }
@@ -259,7 +263,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public void resetPassword(com.doan.core.business.dto.request.ResetPasswordRequest request) {
+    public void resetPassword(ResetPasswordRequest request) {
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
             throw new BaseException(ErrorCode.PASSWORD_CONFIRM_NOT_MATCH);
         }
@@ -282,12 +286,9 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDto getMe(UserPrincipal userPrincipal) {
-        if (userPrincipal == null) {
-            throw new BaseException(ErrorCode.UNAUTHORIZED);
-        }
-
-        User user = userRepository.findById(userPrincipal.getId())
+    public UserDto getMe() {
+        Long userId = SecurityUtils.getCurrentUserId();
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
 
         return UserDto.fromEntity(user);

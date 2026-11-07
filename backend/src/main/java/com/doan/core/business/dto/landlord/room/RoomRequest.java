@@ -10,7 +10,9 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.List;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.doan.core.business.enums.RoomStatus;
+import com.doan.core.common.util.StringListDeserializer;
 
 @Data
 @Schema(description = "Yêu cầu tạo mới hoặc cập nhật phòng trọ")
@@ -24,9 +26,6 @@ public class RoomRequest {
 
     @Schema(description = "Mã Phường / Xã", example = "101")
     private Integer wardId;
-
-    @Schema(description = "Bitmask 16-bit mã hóa tiện ích phòng trọ", example = "19")
-    private Integer amenitiesMask;
 
     @Schema(description = "Địa chỉ chi tiết (số nhà, ngõ/đường)", example = "Số 15 ngõ 20 Đại Cồ Việt")
     private String addressDetail;
@@ -63,7 +62,7 @@ public class RoomRequest {
     @Schema(description = "Mức độ nội thất (EMPTY, BASIC, FULL)", example = "FULL")
     private String furnishingLevel;
 
-    @com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = com.doan.core.common.util.StringListDeserializer.class)
+    @JsonDeserialize(using = StringListDeserializer.class)
     @Schema(description = "Danh sách tiện nghi phòng (Điều hòa, Nóng lạnh, Giường, Ban công...)", example = "[\"Điều hòa\", \"Nóng lạnh\"]")
     private List<String> amenities;
 

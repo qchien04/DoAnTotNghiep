@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Modal, Form, Input, Select } from '@/shared/components';
 import { CreateTenantDto, Tenant } from '@/shared/types/landlord';
+import { useContracts } from '@/shared/hooks';
 
 interface TenantFormModalProps {
   open: boolean;
@@ -18,6 +19,11 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
   onSubmit,
 }) => {
   const [form] = Form.useForm();
+  const { pageInfo: contractsPageInfo, isLoading: isContractsLoading } = useContracts({
+    status: 'ACTIVE',
+    size: 100,
+  });
+  const activeContracts = contractsPageInfo?.items ?? [];
 
   useEffect(() => {
     if (open) {
@@ -125,6 +131,30 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
               <Input type="date" className="h-10" />
             </Form.Item>
           </div>
+
+          {!editingTenant && (
+            <Form.Item
+              label={
+                <span className="text-stay-text font-medium">
+                  Gán vào hợp đồng phòng (tùy chọn)
+                </span>
+              }
+              name="contractId"
+              className="mb-0"
+              help="Nếu chọn, khách thuê sẽ tự động được thêm vào danh sách thành viên của phòng này."
+            >
+              <Select
+                placeholder="-- Chưa gán hợp đồng (lưu hồ sơ chờ xếp phòng) --"
+                allowClear
+                loading={isContractsLoading}
+                className="w-full h-10"
+                options={activeContracts.map((c) => ({
+                  value: c.id,
+                  label: `${c.room?.name || 'Phòng'}`,
+                }))}
+              />
+            </Form.Item>
+          )}
         </div>
       </Form>
     </Modal>

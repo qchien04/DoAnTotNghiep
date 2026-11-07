@@ -1,6 +1,5 @@
 package com.doan.core.common.exception;
 
-import com.doan.core.common.data.ResponseData;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -33,7 +32,7 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
 
-        ResponseData<?> errorResponse = ResponseData.error(
+        ErrorResponse errorResponse = ErrorResponse.of(
                 ErrorCode.FORBIDDEN.getCode(),
                 ErrorCode.FORBIDDEN.getMessage(),
                 accessDeniedException.getMessage()

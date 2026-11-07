@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal } from 'antd';
+import { FileText, UserPlus } from 'lucide-react';
 import { Button, StatusBadge } from '@/shared/components';
 import { Tenant, TenantLinkStatus } from '@/shared/types/landlord';
 
@@ -8,6 +9,7 @@ interface TenantDetailModalProps {
   tenant: Tenant | null;
   onCancel: () => void;
   onEdit?: (tenant: Tenant) => void;
+  onAssignContract?: (tenant: Tenant) => void;
 }
 
 export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
@@ -15,6 +17,7 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
   tenant,
   onCancel,
   onEdit,
+  onAssignContract,
 }) => {
   if (!tenant) return null;
 
@@ -29,6 +32,8 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
     }
   };
 
+  const contracts = tenant.contracts || [];
+
   return (
     <Modal
       open={open}
@@ -38,13 +43,9 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
           <span className="font-semibold text-stay-text text-base">
             Chi tiết khách thuê: {tenant.fullName}
           </span>
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] text-stay-text-secondary font-medium">Trạng thái:</span>
-            {renderLinkStatus(tenant.linkStatus, tenant.userEmail)}
-          </div>
         </div>
       }
-      width={780}
+      width={840}
       centered
       destroyOnClose
       footer={
@@ -75,7 +76,8 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
         </div>
       }
     >
-      <div className="mt-4 space-y-4 text-[14px]">
+      <div className="mt-4 space-y-5 text-[14px]">
+        {/* SECTION 1: THÔNG TIN CÁ NHÂN */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1 text-[14px]">
           <div className="flex items-baseline gap-2 py-1.5 border-b border-stay-border-subtle sm:col-span-2">
             <span className="text-stay-text-secondary shrink-0">Họ và tên:</span>
@@ -98,15 +100,10 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
           </div>
 
           <div className="flex items-baseline gap-2 py-1.5 border-b border-stay-border-subtle">
-            <span className="text-stay-text-secondary shrink-0 min-w-[110px]">Vai trò:</span>
+            <span className="text-stay-text-secondary shrink-0 min-w-[110px]">Giới tính:</span>
             <span className="text-stay-text font-medium">
-              {tenant.isRepresentative ? 'Đại diện hợp đồng chính' : 'Thành viên ở cùng'}
+              {tenant.gender === 'MALE' ? 'Nam' : tenant.gender === 'FEMALE' ? 'Nữ' : 'Khác'}
             </span>
-          </div>
-
-          <div className="flex items-baseline gap-2 py-1.5 border-b border-stay-border-subtle sm:col-span-2">
-            <span className="text-stay-text-secondary shrink-0">Phòng trọ đang ở:</span>
-            <span className="text-stay-text font-medium">{tenant.roomName || '—'}</span>
           </div>
 
           {tenant.userEmail && (
@@ -119,6 +116,96 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
           <div className="flex items-center gap-2 py-1.5 border-b border-stay-border-subtle sm:col-span-2">
             <span className="text-stay-text-secondary shrink-0">Trạng thái liên kết:</span>
             <div>{renderLinkStatus(tenant.linkStatus, tenant.userEmail)}</div>
+          </div>
+        </div>
+
+        {/* SECTION 2: DANH SÁCH HỢP ĐỒNG THUÊ */}
+        <div className="space-y-2.5 pt-2 border-t border-stay-border-subtle">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-stay-primary" />
+              <span className="font-semibold text-stay-text text-[14px]">
+                Danh sách hợp đồng thuê ({contracts.length})
+              </span>
+            </div>
+            {onAssignContract && (
+              <button
+                type="button"
+                onClick={() => onAssignContract(tenant)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-stay-primary text-white hover:bg-stay-primary-hover transition cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>+ Thêm vào hợp đồng</span>
+              </button>
+            )}
+          </div>
+
+          <div className="border border-stay-border rounded-xl overflow-hidden bg-stay-card-bg">
+            <table className="w-full text-left border-collapse text-[13px]">
+              <thead>
+                <tr className="bg-stay-bg-app border-b border-stay-border text-stay-text-secondary font-semibold text-[13px]">
+                  <th className="py-2.5 px-3 w-12 text-center">STT</th>
+                  <th className="py-2.5 px-3">Tòa nhà / Phòng</th>
+                  <th className="py-2.5 px-3">Thời hạn hợp đồng</th>
+                  <th className="py-2.5 px-3 text-right">Tiền thuê</th>
+                  <th className="py-2.5 px-3 text-center">Vai trò</th>
+                  <th className="py-2.5 px-3 text-center">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stay-border-subtle">
+                {contracts.length > 0 ? (
+                  contracts.map((c, idx) => (
+                    <tr key={c.contractId || idx} className="hover:bg-stay-bg-app/50 transition">
+                      <td className="py-2.5 px-3 text-center text-stay-text-muted">{idx + 1}</td>
+                      <td className="py-2.5 px-3">
+                        <span className="font-semibold text-stay-text block">
+                          {c.roomName || '—'}
+                        </span>
+                        {c.buildingName && (
+                          <span className="text-[11px] text-stay-text-muted block">
+                            {c.buildingName}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3 text-stay-text-secondary">
+                        {c.startDate || '—'} → {c.endDate || '—'}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-medium text-stay-text">
+                        {c.rentPrice != null ? `${Number(c.rentPrice).toLocaleString()} đ` : '—'}
+                      </td>
+                      <td className="py-2.5 px-3 text-center">
+                        {c.isRepresentative ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
+                            Đại diện
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-stay-text-muted bg-stay-bg-app border border-stay-border">
+                            Thành viên
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3 text-center">
+                        {c.status === 'ACTIVE' ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                            Đang hiệu lực
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-gray-500 bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700">
+                            Đã thanh lý
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={6} className="py-4 text-center text-xs text-stay-text-muted">
+                      Khách thuê chưa tham gia hợp đồng nào.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>

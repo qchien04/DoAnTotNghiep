@@ -1,9 +1,10 @@
 package com.doan.core.business.controller;
 
+import com.doan.core.business.dto.landlord.room.RoomResponse;
 import com.doan.core.business.dto.response.HomeStatsResponse;
 import com.doan.core.business.enums.RoomStatus;
+import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.service.UserService;
-import com.doan.core.common.data.ResponseData;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/home")
@@ -23,7 +26,7 @@ import java.util.Map;
 public class HomeController {
 
     private final UserService userService;
-    private final com.doan.core.business.repository.RoomRepository roomRepository;
+    private final RoomRepository roomRepository;
 
     @Value("${app.info.title:Hệ Thống Quản Lý Đồ Án Tốt Nghiệp}")
     private String projectTitle;
@@ -33,7 +36,7 @@ public class HomeController {
 
     @GetMapping("/stats")
     @Operation(summary = "Lấy dữ liệu tổng quan trang chủ", description = "Trả về thông tin đề tài, sinh viên, giáo viên và số liệu tổng quan")
-    public ResponseEntity<ResponseData<HomeStatsResponse>> getHomeStats() {
+    public ResponseEntity<HomeStatsResponse> getHomeStats() {
         Map<String, String> features = new LinkedHashMap<>();
         features.put("Xác thực & Phân quyền", "Spring Security 6 kết hợp JWT Payload độc lập");
         features.put("Kiến trúc Dịch vụ", "Mono-service tinh gọn, mở rộng module dễ dàng");
@@ -51,16 +54,16 @@ public class HomeController {
                 .features(features)
                 .build();
 
-        return ResponseEntity.ok(ResponseData.success("Lấy thông tin trang chủ thành công", response));
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/rooms")
     @Operation(summary = "Lấy danh sách phòng trọ công khai cho trang chủ", description = "Chỉ trả về các phòng có isPublic = true và status = AVAILABLE")
-    public ResponseEntity<ResponseData<java.util.List<com.doan.core.business.dto.landlord.room.RoomResponse>>> getPublicRooms() {
-        java.util.List<com.doan.core.business.dto.landlord.room.RoomResponse> list = roomRepository.findPublicRooms(RoomStatus.AVAILABLE)
+    public ResponseEntity<List<RoomResponse>> getPublicRooms() {
+        List<RoomResponse> list = roomRepository.findPublicRooms(RoomStatus.AVAILABLE)
                 .stream()
-                .map(com.doan.core.business.dto.landlord.room.RoomResponse::fromEntity)
-                .collect(java.util.stream.Collectors.toList());
-        return ResponseEntity.ok(ResponseData.success("Lấy danh sách phòng trọ công khai thành công", list));
+                .map(RoomResponse::fromEntity)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(list);
     }
 }

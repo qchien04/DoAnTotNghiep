@@ -7,13 +7,13 @@ import java.util.List;
 
 public interface LandlordUtilityService {
 
-    List<UtilityServiceResponse> getServices(Long landlordId);
+    List<UtilityServiceResponse> getServices();
 
-    UtilityServiceResponse getServiceById(Long landlordId, Long serviceId);
+    UtilityServiceResponse getServiceById(Long serviceId);
 
-    UtilityServiceResponse createService(Long landlordId, UtilityServiceRequest request);
+    UtilityServiceResponse createService(UtilityServiceRequest request);
 
-    UtilityServiceResponse updateService(Long landlordId, Long serviceId, UtilityServiceRequest request);
+    UtilityServiceResponse updateService(Long serviceId, UtilityServiceRequest request);
 
-    void deleteService(Long landlordId, Long serviceId);
+    void deleteService(Long serviceId);
 }

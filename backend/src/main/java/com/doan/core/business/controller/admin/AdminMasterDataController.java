@@ -3,7 +3,6 @@ package com.doan.core.business.controller.admin;
 import com.doan.core.business.dto.tenant.LifestyleOptionResponse;
 import com.doan.core.business.dto.tenant.LifestyleQuestionResponse;
 import com.doan.core.business.service.LifestyleConstants;
-import com.doan.core.common.data.ResponseData;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.PostConstruct;
@@ -90,14 +89,14 @@ public class AdminMasterDataController {
 
     @GetMapping
     @Operation(summary = "Lấy danh sách các câu hỏi / tiêu chí sinh hoạt chuẩn hóa 15 chiều")
-    public ResponseEntity<ResponseData<List<LifestyleCriterionDto>>> getMasterData() {
-        return ResponseEntity.ok(ResponseData.success(new ArrayList<>(criteriaCache)));
+    public ResponseEntity<List<LifestyleCriterionDto>> getMasterData() {
+        return ResponseEntity.ok(new ArrayList<>(criteriaCache));
     }
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Admin tạo câu hỏi / tiêu chí sinh hoạt mới")
-    public ResponseEntity<ResponseData<LifestyleCriterionDto>> createCriterion(
+    public ResponseEntity<LifestyleCriterionDto> createCriterion(
             @RequestBody CreateCriterionRequest request) {
         String code = request.getCode() != null && !request.getCode().isBlank()
                 ? request.getCode().trim().toUpperCase()
@@ -118,13 +117,13 @@ public class AdminMasterDataController {
                 .build();
 
         criteriaCache.add(dto);
-        return ResponseEntity.ok(ResponseData.success("Tạo câu hỏi tiêu chí mới thành công!", dto));
+        return ResponseEntity.ok(dto);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Admin cập nhật câu hỏi / tiêu chí sinh hoạt")
-    public ResponseEntity<ResponseData<LifestyleCriterionDto>> updateCriterion(
+    public ResponseEntity<LifestyleCriterionDto> updateCriterion(
             @PathVariable Long id,
             @RequestBody UpdateCriterionRequest request) {
         String idStr = String.valueOf(id);
@@ -143,17 +142,17 @@ public class AdminMasterDataController {
                     item.setStatus(request.getStatus());
                 if (request.getOptions() != null && !request.getOptions().isEmpty())
                     item.setOptions(request.getOptions());
-                return ResponseEntity.ok(ResponseData.success("Cập nhật tiêu chí thành công!", item));
+                return ResponseEntity.ok(item);
             }
         }
 
-        return ResponseEntity.ok(ResponseData.success("Cập nhật tiêu chí thành công!", null));
+        return ResponseEntity.ok(null);
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Admin vô hiệu hóa câu hỏi / tiêu chí sinh hoạt")
-    public ResponseEntity<ResponseData<Void>> deleteCriterion(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteCriterion(@PathVariable Long id) {
         String idStr = String.valueOf(id);
         for (LifestyleCriterionDto item : criteriaCache) {
             if (idStr.equals(item.getId())) {
@@ -161,6 +160,6 @@ public class AdminMasterDataController {
                 break;
             }
         }
-        return ResponseEntity.ok(ResponseData.success("Đã vô hiệu hóa tiêu chí thành công!", null));
+        return ResponseEntity.ok().build();
     }
 }

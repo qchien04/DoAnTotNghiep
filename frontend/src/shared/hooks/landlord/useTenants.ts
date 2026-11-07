@@ -8,7 +8,6 @@ export const useTenants = (params?: TenantFilterParams) => {
   const listQuery = useQuery({
     queryKey: landlordKeys.tenantList(params),
     queryFn: () => landlordService.getTenants(params),
-    select: (res) => res.data,
   });
 
   return {
@@ -70,7 +69,7 @@ export const useDeleteTenant = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: landlordKeys.tenants() });
       queryClient.invalidateQueries({ queryKey: landlordKeys.rooms() });
-      message.success('Xóa khách thuê thành công!');
+      message.success('Xóa hồ sơ khách thuê thành công!');
     },
     onError: (err: any) => {
       message.error(err?.response?.data?.message || err?.message || 'Không thể xóa khách thuê');
@@ -80,6 +79,54 @@ export const useDeleteTenant = () => {
   return {
     deleteTenant: mutation.mutateAsync,
     isDeleting: mutation.isPending,
+  };
+};
+
+export const useRemoveTenantFromContract = () => {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: ({ id, contractId }: { id: string | number; contractId?: string | number }) =>
+      landlordService.removeTenantFromContract(id, contractId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: landlordKeys.tenants() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.contracts() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.rooms() });
+      message.success('Đã chuyển khách thuê ra khỏi phòng thành công!');
+    },
+    onError: (err: any) => {
+      message.error(err?.response?.data?.message || err?.message || 'Không thể chuyển khách ra khỏi phòng');
+    },
+  });
+
+  return {
+    removeTenantFromContract: (id: string | number, contractId?: string | number) =>
+      mutation.mutateAsync({ id, contractId }),
+    isRemovingFromContract: mutation.isPending,
+  };
+};
+
+export const useAddTenantToContract = () => {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: ({ tenantId, contractId }: { tenantId: string | number; contractId: string | number }) =>
+      landlordService.addTenantToContract(tenantId, contractId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: landlordKeys.tenants() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.contracts() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.rooms() });
+      message.success('Đã thêm khách thuê vào hợp đồng thành công!');
+    },
+    onError: (err: any) => {
+      message.error(err?.response?.data?.message || err?.message || 'Không thể thêm khách thuê vào hợp đồng');
+    },
+  });
+
+  return {
+    addTenantToContract: (tenantId: string | number, contractId: string | number) =>
+      mutation.mutateAsync({ tenantId, contractId }),
+    isAddingToContract: mutation.isPending,
   };
 };
 

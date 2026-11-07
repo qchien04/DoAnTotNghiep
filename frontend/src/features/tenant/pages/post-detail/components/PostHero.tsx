@@ -1,6 +1,6 @@
 import React from 'react';
 import { RoommatePost } from '@/shared/types/tenant';
-import { MapPin, Calendar, Image as ImageIcon } from 'lucide-react';
+import { Calendar, Image as ImageIcon } from 'lucide-react';
 import { Image } from 'antd';
 
 interface PostHeroProps {
@@ -8,25 +8,34 @@ interface PostHeroProps {
 }
 
 export const PostHero: React.FC<PostHeroProps> = ({ post }) => {
-  const images = post.roomInfo?.images || [];
-  const isHasRoom = post.postType === 'HAS_ROOM';
+  const images =
+    post.imageUrls && post.imageUrls.length > 0
+      ? post.imageUrls
+      : post.room?.imageUrls || [];
+  const isHasRoom = post.postType === 'HAS_ROOM' || Boolean(post.room);
+  const isPlatformRoom = Boolean(post.room);
 
   return (
     <div className="space-y-4">
       {/* Tiêu đề & Thông tin cơ bản */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`px-2.5 py-0.5 rounded-md  font-semibold ${isHasRoom
-                ? 'bg-stay-primary-subtle text-stay-primary border border-stay-primary/20'
-                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-              }`}
-          >
-            {isHasRoom ? 'Đã có phòng sẵn' : 'Tìm bạn cùng thuê'}
-          </span>
+          {isPlatformRoom ? (
+            <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
+              Phòng trên sàn Roomi
+            </span>
+          ) : isHasRoom ? (
+            <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+              Phòng tự do
+            </span>
+          ) : (
+            <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              Tìm bạn cùng thuê quanh khu vực
+            </span>
+          )}
 
           <span className="px-2 py-0.5 rounded-md  font-mono bg-stay-bg-app border border-stay-border text-stay-text-secondary">
-            Mã tin: {post.code || `#BG${post.id}`}
+            Mã tin: #{post.id}
           </span>
 
           <span className="inline-flex items-center gap-1  text-stay-text-secondary">
@@ -38,19 +47,14 @@ export const PostHero: React.FC<PostHeroProps> = ({ post }) => {
         <h1 className="text-xl sm:text-2xl font-bold text-stay-text tracking-tight leading-snug">
           {post.title}
         </h1>
-
-        <div className="flex items-center gap-1.5  sm:text-sm text-stay-text-secondary">
-          <MapPin className="w-4 h-4 text-stay-primary shrink-0" />
-          <span>{post.areaName || post.district || 'Hà Nội'}</span>
-        </div>
       </div>
 
       {/* Gallery Album hình ảnh (nếu có) */}
       {images.length > 0 ? (
-        <div className="rounded-xl overflow-hidden border border-stay-border bg-stay-bg-app p-2 space-y-2">
+        <div className="space-y-2">
           <Image.PreviewGroup>
             {/* Ảnh chính to */}
-            <div className="relative aspect-16/9 w-full rounded-lg overflow-hidden bg-stay-card-bg">
+            <div className="relative aspect-16/9 w-full rounded-xl overflow-hidden border border-stay-border bg-stay-card-bg shadow-2xs">
               <Image
                 src={images[0]}
                 alt={post.title}

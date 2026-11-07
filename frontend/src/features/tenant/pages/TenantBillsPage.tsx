@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { useMyBills, useConfirmPaymentTransferred, useVietQRPayment } from '@/shared/hooks';
-import { Button, Table, Modal, Input, StatusBadge } from '@/shared/components';
+import { useMyBills, useConfirmPaymentTransferred } from '@/shared/hooks';
+import { Button, Table, Input, StatusBadge } from '@/shared/components';
 import { Tooltip, Select } from 'antd';
 import {
-  QrCode,
   CheckCircle2,
   Search,
   Eye,
@@ -11,7 +10,7 @@ import {
 } from 'lucide-react';
 import { InvoiceResponse, InvoiceStatus } from '@/shared/types/landlord';
 import { formatCurrency } from '@/shared/utils';
-import { VietQRPaymentModal } from './my-room/components/VietQRPaymentModal';
+import { BillDetailModal } from '@/features/landlord/pages/bills/components/BillDetailModal';
 
 export const TenantBillsPage: React.FC = () => {
   // Filter & Search states
@@ -32,33 +31,13 @@ export const TenantBillsPage: React.FC = () => {
   });
   const { confirmTransferred, isConfirming } = useConfirmPaymentTransferred();
 
-  // VietQR Modal State
-  const [qrModalOpen, setQrModalOpen] = useState(false);
-  const [activeBill, setActiveBill] = useState<InvoiceResponse | null>(null);
-  const { qrData: vietQRData } = useVietQRPayment(activeBill ? String(activeBill.id) : undefined);
-
   // Detail Modal State
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedBill, setSelectedBill] = useState<InvoiceResponse | null>(null);
 
-  const handleOpenVietQR = (bill: InvoiceResponse) => {
-    setActiveBill(bill);
-    setQrModalOpen(true);
-  };
-
   const handleOpenDetail = (bill: InvoiceResponse) => {
     setSelectedBill(bill);
     setDetailModalOpen(true);
-  };
-
-  const handleConfirmPaid = async () => {
-    if (!activeBill) return;
-    try {
-      await confirmTransferred(String(activeBill.id));
-      setQrModalOpen(false);
-    } catch {
-      // Handled in mutation hook
-    }
   };
 
   const handleConfirmDirect = async (billId: number | string) => {
@@ -90,7 +69,7 @@ export const TenantBillsPage: React.FC = () => {
       width: 110,
       render: (_: any, r: InvoiceResponse) => (
         <span className="text-[14px] text-stay-text font-medium">
-          {r.billingPeriod || (r as any).billingMonth || '—'}
+          {r.billingPeriod || '—'}
         </span>
       ),
     },
@@ -104,11 +83,11 @@ export const TenantBillsPage: React.FC = () => {
             onClick={() => handleOpenDetail(r)}
             className="font-medium text-[14px] text-stay-text block cursor-pointer hover:text-stay-primary hover:underline"
           >
-            {r.roomName || 'Phòng thuê'}
+            {r.contract?.room?.name || 'Phòng thuê'}
           </span>
-          {r.buildingName && (
+          {r.contract?.room?.buildingName && (
             <span className="text-[12px] text-stay-text-muted block truncate">
-              {r.buildingName}
+              {r.contract.room.buildingName}
             </span>
           )}
         </div>
@@ -163,17 +142,6 @@ export const TenantBillsPage: React.FC = () => {
                 onClick={() => handleOpenDetail(r)}
               >
                 <Eye className="w-4 h-4" />
-              </button>
-            </Tooltip>
-
-            <Tooltip title={canPay ? 'Quét mã VietQR chuyển khoản' : 'Hóa đơn đã thanh toán'}>
-              <button
-                type="button"
-                className={`stay-action-btn ${!canPay ? 'opacity-40 cursor-not-allowed' : ''}`}
-                onClick={() => canPay && handleOpenVietQR(r)}
-                disabled={!canPay}
-              >
-                <QrCode className="w-4 h-4" />
               </button>
             </Tooltip>
 
@@ -276,146 +244,16 @@ export const TenantBillsPage: React.FC = () => {
       />
 
       {/* Detail Modal */}
-      <Modal
-        title={selectedBill ? `Chi tiết hóa đơn #${selectedBill.id}` : 'Chi tiết hóa đơn'}
+      <BillDetailModal
         open={detailModalOpen}
+        bill={selectedBill}
         onCancel={() => setDetailModalOpen(false)}
-        footer={[
-          selectedBill && selectedBill.status !== 'PAID' && (
-            <Button
-              key="pay"
-              variant="primary"
-              size="md"
-              icon={<QrCode className="w-4 h-4" />}
-              onClick={() => {
-                setDetailModalOpen(false);
-                handleOpenVietQR(selectedBill);
-              }}
-            >
-              Thanh toán qua VietQR
-            </Button>
-          ),
-          <Button key="close" variant="outline" size="md" onClick={() => setDetailModalOpen(false)}>
-            Đóng
-          </Button>,
-        ]}
-        width={580}
-      >
-        {selectedBill && (
-          <div className="space-y-3.5 pt-2 ">
-            {/* Header Box */}
-            <div className="p-3.5 rounded-xl bg-stay-bg-app border border-stay-border flex items-center justify-between">
-              <div>
-                <p className="font-semibold text-sm text-stay-text">
-                  Kỳ cước: {selectedBill.billingPeriod || (selectedBill as any).billingMonth}
-                </p>
-                <p className="text-stay-text-secondary text-xs mt-0.5">
-                  Hạn nộp tiền: {selectedBill.dueDate || '—'}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[13px] text-stay-text-secondary font-medium">Trạng thái:</span>
-                {renderStatus(selectedBill.status, 'lg')}
-              </div>
-            </div>
-
-            {/* Items Table */}
-            <div className="border border-stay-border rounded-lg overflow-hidden">
-              <table className="w-full text-left ">
-                <thead className="bg-stay-bg-app border-b border-stay-border text-stay-text-secondary font-medium">
-                  <tr>
-                    <th className="py-2 px-3">Khoản mục</th>
-                    <th className="py-2 px-3 text-center">Số lượng</th>
-                    <th className="py-2 px-3 text-right">Đơn giá</th>
-                    <th className="py-2 px-3 text-right">Thành tiền</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stay-border">
-                  {selectedBill.items && selectedBill.items.length > 0 ? (
-                    selectedBill.items.map((it: any, idx: number) => {
-                      const name = (it.serviceName || it.itemName || 'Dịch vụ');
-                      const isDiscount = it.itemType === 'DISCOUNT';
-                      const isSurcharge = it.itemType === 'SURCHARGE';
-                      const amt = Math.abs(it.amount ?? it.totalAmount ?? 0);
-                      const price = Math.abs(it.unitPrice ?? it.amount ?? it.totalAmount ?? 0);
-                      return (
-                        <tr key={idx} className="hover:bg-stay-bg-app/50">
-                          <td className="py-2 px-3 font-medium text-stay-text">
-                            {name}
-                            {isDiscount && (
-                              <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/10 text-rose-600">
-                                Giảm trừ
-                              </span>
-                            )}
-                            {isSurcharge && (
-                              <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-700">
-                                Phụ thu
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-2 px-3 text-center text-stay-text-secondary">
-                            {it.note || (it.previousIndex !== undefined && it.currentIndex !== undefined
-                              ? `${it.quantity ?? (it.currentIndex - it.previousIndex)} (${it.previousIndex} ➔ ${it.currentIndex})`
-                              : (it.quantity ?? 1))}
-                          </td>
-                          <td className="py-2 px-3 text-right text-stay-text-secondary">
-                            {formatCurrency(price)}
-                          </td>
-                          <td className={`py-2 px-3 text-right font-semibold ${isDiscount ? 'text-rose-500' : 'text-stay-text'}`}>
-                            {isDiscount ? '-' : ''}{formatCurrency(amt)}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  ) : (
-                    <tr className="hover:bg-stay-bg-app/50">
-                      <td className="py-2 px-3 font-medium text-stay-text">
-                        Tiền thuê phòng & dịch vụ trọn gói
-                      </td>
-                      <td className="py-2 px-3 text-center text-stay-text-secondary">1 kỳ</td>
-                      <td className="py-2 px-3 text-right text-stay-text-secondary">
-                        {formatCurrency(selectedBill.totalAmount)}
-                      </td>
-                      <td className="py-2 px-3 text-right font-semibold text-stay-text">
-                        {formatCurrency(selectedBill.totalAmount)}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-                <tfoot className="bg-stay-bg-app border-t border-stay-border font-semibold">
-                  <tr>
-                    <td colSpan={3} className="py-2.5 px-3 text-right text-stay-text-secondary">
-                      Tổng tiền hóa đơn:
-                    </td>
-                    <td className="py-2.5 px-3 text-right text-sm text-stay-text font-bold">
-                      {formatCurrency(selectedBill.totalAmount)}
-                    </td>
-                  </tr>
-                  {selectedBill.status === 'PAID' && (
-                    <tr className="border-t border-stay-border-subtle">
-                      <td colSpan={3} className="py-1.5 px-3 text-right text-stay-text-secondary">
-                        Số tiền đã thanh toán:
-                      </td>
-                      <td className="py-1.5 px-3 text-right text-stay-text font-semibold">
-                        {formatCurrency(selectedBill.paidAmount || selectedBill.totalAmount)}
-                      </td>
-                    </tr>
-                  )}
-                </tfoot>
-              </table>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      {/* VietQR Modal */}
-      <VietQRPaymentModal
-        open={qrModalOpen}
-        onCancel={() => setQrModalOpen(false)}
-        activeBill={activeBill}
-        vietQRData={vietQRData}
-        onConfirmPaid={handleConfirmPaid}
-        isConfirming={isConfirming}
+        isTenantView
+        onConfirmTransferred={(b) => {
+          handleConfirmDirect(b.id);
+          setDetailModalOpen(false);
+        }}
+        isConfirmingTransferred={isConfirming}
       />
     </div>
   );

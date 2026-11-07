@@ -1,14 +1,12 @@
 package com.doan.core.business.dto.landlord.invoice;
 
-import com.doan.core.business.entity.Building;
+import com.doan.core.business.dto.landlord.contract.ContractResponse;
 import com.doan.core.business.entity.Contract;
-import com.doan.core.business.entity.ContractTenant;
 import com.doan.core.business.entity.Invoice;
-import com.doan.core.business.entity.Room;
-import com.doan.core.business.entity.Tenant;
 import com.doan.core.business.enums.InvoiceItemType;
 import com.doan.core.business.enums.InvoiceStatus;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -25,16 +23,12 @@ import java.util.stream.Collectors;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "Thông tin chi tiết hóa đơn tiền phòng")
 public class InvoiceResponse {
 
         private Long id;
-        private Long contractId;
-        private Long roomId;
-        private String roomName;
-        private String buildingName;
-        private String representativeTenantName;
-        private String representativeTenantPhone;
+        private ContractResponse contract;
         private String billingPeriod;
         private LocalDate dueDate;
         private Long roomPrice;
@@ -88,32 +82,13 @@ public class InvoiceResponse {
                                 : List.of();
 
                 Contract contract = invoice.getContract();
-                Room room = contract.getRoom();
-                Building building = room.getBuilding();
-
-                Long rId = room.getId();
-                String rName = room.getName();
-                String bName = building != null ? building.getName() : null;
-                ContractTenant repCt = (contract != null && contract.getContractTenants() != null)
-                                ? contract.getContractTenants().stream()
-                                                .filter(ct -> Boolean.TRUE.equals(ct.getIsRepresentative()))
-                                                .findFirst()
-                                                .orElse(null)
-                                : null;
-                Tenant repTenant = repCt != null ? repCt.getTenant() : null;
-                String repName = repTenant != null ? repTenant.getFullName() : null;
-                String repPhone = repTenant != null ? repTenant.getPhone() : null;
+                ContractResponse contractResponse = contract != null ? ContractResponse.fromEntity(contract) : null;
 
                 long remaining = Math.max(0, invoice.getTotalAmount() - invoice.getPaidAmount());
 
                 return InvoiceResponse.builder()
                                 .id(invoice.getId())
-                                .contractId(contract.getId())
-                                .roomId(rId)
-                                .roomName(rName)
-                                .buildingName(bName)
-                                .representativeTenantName(repName)
-                                .representativeTenantPhone(repPhone)
+                                .contract(contractResponse)
                                 .billingPeriod(invoice.getBillingPeriod())
                                 .dueDate(invoice.getDueDate())
                                 .roomPrice(invoice.getRoomPrice())

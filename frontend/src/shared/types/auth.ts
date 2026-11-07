@@ -16,11 +16,8 @@ export interface User {
   gender?: Gender | string;
   genderPreference?: GenderPreference | string;
   smokes?: boolean;
-  rejectsSmokers?: boolean;
   hasPet?: boolean;
-  rejectsPets?: boolean;
   bio?: string;
-  lifestyleVector?: string;
   role: Role;
   status?: UserStatus | string;
   enabled: boolean;

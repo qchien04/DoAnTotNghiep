@@ -19,7 +19,7 @@ export const TenantSubNav: React.FC<TenantSubNavProps> = () => {
       to: '/tenant/bills',
       label: 'Quản lý Hóa đơn',
       icon: Receipt,
-      description: 'Hóa đơn định kỳ & VietQR',
+      description: 'Hóa đơn định kỳ & thanh toán',
     },
     {
       to: '/tenant/complaints',

@@ -58,13 +58,9 @@ export const RegisterPage: React.FC = () => {
     setOtpInfoMsg('');
 
     try {
-      const res = await authService.sendRegisterOtp(formData.email.trim());
-      if (res.code === '00') {
-        setOtpInfoMsg('Mã OTP 6 số đã được gửi đến email. Vui lòng kiểm tra hộp thư!');
-        setCountdown(60);
-      } else {
-        alert(res.message || 'Không thể gửi mã OTP');
-      }
+      await authService.sendRegisterOtp(formData.email.trim());
+      setOtpInfoMsg('Mã OTP 6 số đã được gửi đến email. Vui lòng kiểm tra hộp thư!');
+      setCountdown(60);
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Không thể gửi mã OTP. Vui lòng thử lại sau';
       alert(msg);

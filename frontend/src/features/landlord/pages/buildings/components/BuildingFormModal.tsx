@@ -14,9 +14,12 @@ import { VIETNAM_BOUNDS } from '@/shared/components/ui/LeafletMap';
 import {
   getProvinces,
   getWardsByProvinceId,
+  getProvinceById,
+  getWardById,
   getProvinceName,
   getWardName,
 } from '@/shared/constants/vietnamLocations';
+import { reverseGeocodeLocation, removeAccents } from '@/shared/utils/locationGeocode';
 
 // Fix default leaflet marker icon issue in Webpack/Vite
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -80,8 +83,23 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
   const [isReverseGeocoding, setIsReverseGeocoding] = useState(false);
   const [selectedProvinceId, setSelectedProvinceId] = useState<number | null>(1);
 
+  const [customWard, setCustomWard] = useState<{ id: number; name: string } | null>(null);
+
   const provinces = getProvinces();
   const availableWards = selectedProvinceId ? getWardsByProvinceId(selectedProvinceId) : [];
+
+  const wardOptions = React.useMemo(() => {
+    const list = availableWards.map((w) => ({ value: w.id, label: w.name }));
+    if (customWard && selectedProvinceId && customWard.name) {
+      const idx = list.findIndex((w) => w.value === customWard.id);
+      if (idx !== -1) {
+        list[idx] = { value: customWard.id, label: customWard.name };
+      } else {
+        list.unshift({ value: customWard.id, label: customWard.name });
+      }
+    }
+    return list;
+  }, [availableWards, customWard, selectedProvinceId]);
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -91,55 +109,18 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
   const reverseGeocode = useCallback(async (lat: number, lng: number) => {
     setIsReverseGeocoding(true);
     try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
-        {
-          headers: {
-            'Accept-Language': 'vi,en',
-          },
-        }
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.address) {
-          const addr = data.address;
-          const fullDisplayName = data.display_name || '';
-
-          const allProvs = getProvinces();
-          const matchedProvince = allProvs.find(
-            (p) =>
-              (addr.city && addr.city.toLowerCase().includes(p.name.toLowerCase())) ||
-              (addr.state && addr.state.toLowerCase().includes(p.name.toLowerCase())) ||
-              (addr.province && addr.province.toLowerCase().includes(p.name.toLowerCase())) ||
-              p.name.toLowerCase().includes((addr.city || addr.state || addr.province || '').toLowerCase())
-          );
-
-          if (matchedProvince) {
-            setSelectedProvinceId(matchedProvince.id);
-            const wards = getWardsByProvinceId(matchedProvince.id);
-            const matchedWard = wards.find(
-              (w) =>
-                (addr.quarter && addr.quarter.toLowerCase().includes(w.name.toLowerCase())) ||
-                (addr.suburb && addr.suburb.toLowerCase().includes(w.name.toLowerCase())) ||
-                (addr.neighbourhood && addr.neighbourhood.toLowerCase().includes(w.name.toLowerCase())) ||
-                (addr.city_district && addr.city_district.toLowerCase().includes(w.name.toLowerCase())) ||
-                w.name.toLowerCase().includes((addr.quarter || addr.suburb || addr.neighbourhood || '').toLowerCase())
-            );
-
-            form.setFieldsValue({
-              provinceId: matchedProvince.id,
-              province: matchedProvince.name,
-              wardId: matchedWard ? matchedWard.id : undefined,
-              ward: matchedWard ? matchedWard.name : '',
-              addressDetail: fullDisplayName,
-            });
-          } else {
-            form.setFieldsValue({
-              addressDetail: fullDisplayName,
-            });
-          }
-        }
+      const result = await reverseGeocodeLocation(lat, lng);
+      setSelectedProvinceId(result.provinceId);
+      if (result.wardId) {
+        setCustomWard({ id: result.wardId, name: result.wardName });
       }
+      form.setFieldsValue({
+        provinceId: result.provinceId,
+        province: result.provinceName,
+        wardId: result.wardId,
+        ward: result.wardName,
+        addressDetail: result.displayName,
+      });
     } catch {
       // ignore network errors
     } finally {
@@ -425,15 +406,33 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
                   showSearch
                   placeholder="Chọn Tỉnh / Thành phố"
                   optionFilterProp="label"
+                  filterOption={(input, option) =>
+                    removeAccents(String(option?.label ?? '')).includes(removeAccents(input))
+                  }
                   className="w-full h-9"
                   options={provinces.map((p) => ({ value: p.id, label: p.name }))}
                   onChange={(val) => {
                     setSelectedProvinceId(val);
+                    const provName = getProvinceName(val);
                     form.setFieldsValue({
                       wardId: undefined,
-                      province: getProvinceName(val),
+                      province: provName,
                       ward: '',
                     });
+
+                    const p = getProvinceById(val);
+                    if (p && p.lat && p.lng) {
+                      setCurrentCoords({ lat: p.lat, lng: p.lng });
+                      form.setFieldsValue({
+                        latitude: p.lat,
+                        longitude: p.lng,
+                        addressDetail: p.name,
+                      });
+                      if (mapInstanceRef.current && markerRef.current) {
+                        mapInstanceRef.current.flyTo([p.lat, p.lng], 13, { duration: 1.0 });
+                        markerRef.current.setLatLng([p.lat, p.lng]);
+                      }
+                    }
                   }}
                 />
               </Form.Item>
@@ -449,12 +448,30 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
                   placeholder={selectedProvinceId ? 'Chọn Phường / Xã' : 'Vui lòng chọn Tỉnh / TP trước'}
                   disabled={!selectedProvinceId}
                   optionFilterProp="label"
+                  filterOption={(input, option) =>
+                    removeAccents(String(option?.label ?? '')).includes(removeAccents(input))
+                  }
                   className="w-full h-9"
-                  options={availableWards.map((w) => ({ value: w.id, label: w.name }))}
+                  options={wardOptions}
                   onChange={(val) => {
+                    const w = getWardById(val);
+                    const provName = getProvinceName(selectedProvinceId);
                     form.setFieldsValue({
-                      ward: val ? getWardName(val) : '',
+                      ward: w ? w.name : '',
                     });
+
+                    if (w && w.lat && w.lng) {
+                      setCurrentCoords({ lat: w.lat, lng: w.lng });
+                      form.setFieldsValue({
+                        latitude: w.lat,
+                        longitude: w.lng,
+                        addressDetail: provName ? `${w.name}, ${provName}` : w.name,
+                      });
+                      if (mapInstanceRef.current && markerRef.current) {
+                        mapInstanceRef.current.flyTo([w.lat, w.lng], 15, { duration: 1.0 });
+                        markerRef.current.setLatLng([w.lat, w.lng]);
+                      }
+                    }
                   }}
                 />
               </Form.Item>

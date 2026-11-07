@@ -39,7 +39,7 @@ export const BillTable: React.FC<BillTableProps> = ({
     },
     {
       title: 'Phòng',
-      key: 'roomName',
+      key: 'room',
       ellipsis: { showTitle: true },
       render: (_: any, r: InvoiceResponse) => (
         <div>
@@ -47,27 +47,27 @@ export const BillTable: React.FC<BillTableProps> = ({
             onClick={() => onOpenDetail(r)}
             className="font-medium text-[14px] text-stay-text block cursor-pointer hover:text-stay-primary hover:underline"
           >
-            {r.roomName || '—'}
+            {r.contract?.room?.name || '—'}
           </span>
-          {r.buildingName && (
-            <span className="text-[12px] text-stay-text-muted block truncate">{r.buildingName}</span>
+          {r.contract?.room?.buildingName && (
+            <span className="text-[12px] text-stay-text-muted block truncate">{r.contract.room.buildingName}</span>
           )}
         </div>
       ),
     },
     {
       title: 'Khách đại diện',
-      key: 'representativeTenantName',
+      key: 'representativeTenant',
       width: 180,
       ellipsis: { showTitle: true },
       render: (_: any, r: InvoiceResponse) => (
         <div>
           <span className="text-[14px] font-medium text-stay-text block truncate">
-            {r.representativeTenantName || '—'}
+            {r.contract?.representativeTenant?.fullName || '—'}
           </span>
-          {r.representativeTenantPhone && (
+          {r.contract?.representativeTenant?.phone && (
             <span className="text-[12px] text-stay-text-secondary block truncate">
-              {r.representativeTenantPhone}
+              {r.contract.representativeTenant.phone}
             </span>
           )}
         </div>

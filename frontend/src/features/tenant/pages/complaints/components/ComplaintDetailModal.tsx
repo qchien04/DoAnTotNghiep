@@ -39,13 +39,26 @@ export const ComplaintDetailModal: React.FC<ComplaintDetailModalProps> = ({
       <div className="space-y-4 pt-2 text-[14px]">
         {/* Tiêu đề & Ngày gửi & Trạng thái */}
         <div className="space-y-2">
+          {complaint.contract && (
+            <div className="flex items-center gap-2 text-[13px] text-stay-text-secondary bg-stay-bg-app px-3 py-1.5 rounded-lg border border-stay-border-subtle">
+              <span className="font-semibold text-stay-text">
+                {complaint.contract.room?.name || 'Phòng thuê'}
+              </span>
+              {complaint.contract.room?.buildingName && (
+                <span>• {complaint.contract.room.buildingName}</span>
+              )}
+              <span className="text-stay-text-muted">
+                (Hợp đồng: HD{complaint.contract.id})
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <span className="font-semibold text-stay-text text-[15px]">
               {complaint.title}
             </span>
             <div className="flex items-center gap-2.5">
               <span className="text-stay-text-secondary text-[13px]">
-                {complaint.createdAt ? new Date(complaint.createdAt).toLocaleDateString('vi-VN') : '02/10/2026'}
+                {complaint.createdAt ? new Date(complaint.createdAt).toLocaleDateString('vi-VN') : '—'}
               </span>
               <StatusBadge status={complaint.status} />
             </div>

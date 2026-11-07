@@ -1,5 +1,4 @@
 import apiClient from './api';
-import { ResponseData } from '@/shared/types/api';
 
 export interface FileUploadResponse {
   url: string;
@@ -18,7 +17,7 @@ export const fileService = {
     formData.append('file', file);
     formData.append('folder', folder);
 
-    const res = await apiClient.post<ResponseData<FileUploadResponse>>(
+    const res = await apiClient.post<FileUploadResponse>(
       '/api/v1/files/upload',
       formData,
       {
@@ -28,7 +27,7 @@ export const fileService = {
       }
     );
 
-    return res.data?.data?.url || '';
+    return res.data?.url || '';
   },
 
   /**
@@ -43,7 +42,7 @@ export const fileService = {
     });
     formData.append('folder', folder);
 
-    const res = await apiClient.post<ResponseData<FileUploadResponse[]>>(
+    const res = await apiClient.post<FileUploadResponse[]>(
       '/api/v1/files/upload-multiple',
       formData,
       {
@@ -53,7 +52,7 @@ export const fileService = {
       }
     );
 
-    const list: FileUploadResponse[] = res.data?.data || [];
+    const list: FileUploadResponse[] = res.data || [];
     return list.map((item: FileUploadResponse) => item.url).filter(Boolean);
   },
 };

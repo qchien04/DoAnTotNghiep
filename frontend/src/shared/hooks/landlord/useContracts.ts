@@ -13,7 +13,6 @@ export const useContracts = (params?: ContractFilterParams) => {
   const listQuery = useQuery({
     queryKey: landlordKeys.contractList(params),
     queryFn: () => landlordService.getContracts(params),
-    select: (res) => res.data,
   });
 
   return {
@@ -33,7 +32,6 @@ export const useContractDetail = (id?: string | number | null) => {
     queryKey: landlordKeys.contractDetail(id ? String(id) : ''),
     queryFn: () => landlordService.getContractById(id!),
     enabled: !!id,
-    select: (res) => res.data,
   });
 
   return {

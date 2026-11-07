@@ -1,5 +1,6 @@
 package com.doan.core.business.service.impl;
 
+import com.doan.core.business.dto.landlord.dashboard.LandlordDashboardFilterRequest;
 import com.doan.core.business.dto.landlord.dashboard.LandlordDashboardResponse;
 import com.doan.core.business.entity.*;
 import com.doan.core.business.enums.ComplaintStatus;
@@ -7,6 +8,7 @@ import com.doan.core.business.enums.InvoiceStatus;
 import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.repository.*;
 import com.doan.core.business.service.LandlordDashboardService;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -16,6 +18,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -30,7 +36,9 @@ public class LandlordDashboardServiceImpl implements LandlordDashboardService {
 
         @Override
         @Transactional(readOnly = true)
-        public LandlordDashboardResponse getDashboardStats(Long landlordId, String billingPeriod) {
+        public LandlordDashboardResponse getDashboardStats(LandlordDashboardFilterRequest filter) {
+                Long landlordId = SecurityUtils.getCurrentUserId();
+                String billingPeriod = filter != null ? filter.getBillingPeriod() : null;
                 log.info("Thống kê Dashboard cho chủ trọ id: {}, kỳ cước: {}", landlordId, billingPeriod);
 
                 if (billingPeriod == null || billingPeriod.isBlank()) {
@@ -55,7 +63,7 @@ public class LandlordDashboardServiceImpl implements LandlordDashboardService {
                 long activeTenants = tenantRepository.countActiveTenantsByLandlordId(landlordId);
                 long unpaidInvoices = invoiceRepository.countByContractLandlordIdAndStatus(landlordId,
                                 InvoiceStatus.UNPAID);
-                long pendingComplaints = complaintRepository.countByRoomBuildingLandlordIdAndStatus(landlordId,
+                long pendingComplaints = complaintRepository.countByContractLandlordIdAndStatus(landlordId,
                                 ComplaintStatus.PENDING);
 
                 Long monthlyRevenue = invoiceRepository.sumRevenueByLandlordAndPeriod(landlordId, billingPeriod);
@@ -64,7 +72,7 @@ public class LandlordDashboardServiceImpl implements LandlordDashboardService {
                 }
 
                 // 1. Tính xu hướng doanh thu 6 tháng gần nhất
-                java.util.List<LandlordDashboardResponse.RevenueTrendItem> trendList = new java.util.ArrayList<>();
+                List<LandlordDashboardResponse.RevenueTrendItem> trendList = new ArrayList<>();
                 LocalDate currentMonth = LocalDate.now();
                 for (int i = 5; i >= 0; i--) {
                         LocalDate m = currentMonth.minusMonths(i);
@@ -78,16 +86,16 @@ public class LandlordDashboardServiceImpl implements LandlordDashboardService {
                 }
 
                 // 2. Tìm danh sách công nợ quá hạn
-                java.util.List<Invoice> allInvoices = invoiceRepository.filterInvoices(
+                List<Invoice> allInvoices = invoiceRepository.filterInvoices(
                                 landlordId, null, null, null, null,
                                 PageRequest.of(0, 1000, Sort.by(Sort.Direction.DESC, "id"))).getContent();
-                java.util.List<LandlordDashboardResponse.OverdueDebtItem> debtList = allInvoices.stream()
+                List<LandlordDashboardResponse.OverdueDebtItem> debtList = allInvoices.stream()
                                 .filter(inv -> inv.getStatus() != InvoiceStatus.PAID
                                                 && inv.getStatus() != InvoiceStatus.CANCELLED)
                                 .filter(inv -> inv.getDueDate().isBefore(LocalDate.now()))
                                 .map(inv -> {
                                         long remaining = Math.max(0, inv.getTotalAmount() - inv.getPaidAmount());
-                                        long daysLate = java.time.temporal.ChronoUnit.DAYS.between(inv.getDueDate(),
+                                        long daysLate = ChronoUnit.DAYS.between(inv.getDueDate(),
                                                         LocalDate.now());
                                         Contract contract = inv.getContract();
                                         Room room = contract.getRoom();
@@ -99,7 +107,7 @@ public class LandlordDashboardServiceImpl implements LandlordDashboardService {
                                                                         .filter(ct -> Boolean.TRUE.equals(ct.getIsRepresentative()))
                                                                         .findFirst()
                                                                         .orElse(null)
-                                                        : null;
+                                                         : null;
                                         Tenant repTenant = repCt != null ? repCt.getTenant() : null;
                                         String tName = repTenant != null ? repTenant.getFullName() : "---";
                                         String phone = repTenant != null ? repTenant.getPhone() : "---";
@@ -115,7 +123,7 @@ public class LandlordDashboardServiceImpl implements LandlordDashboardService {
                                 })
                                 .filter(item -> item.getDebtAmount() > 0)
                                 .limit(10)
-                                .collect(java.util.stream.Collectors.toList());
+                                .collect(Collectors.toList());
 
                 return LandlordDashboardResponse.builder()
                                 .monthlyRevenue(monthlyRevenue)

@@ -1,9 +1,12 @@
 package com.doan.core.business.service.impl;
 
+import com.doan.core.business.dto.landlord.invoice.InvoiceResponse;
+import com.doan.core.business.dto.landlord.tenant.TenantResponse;
+import com.doan.core.business.dto.tenant.TenantContractFilterRequest;
 import com.doan.core.business.dto.tenant.TenantContractHistoryResponse;
-import com.doan.core.business.dto.tenant.TenantInvoiceResponse;
+import com.doan.core.business.dto.tenant.TenantInvoiceFilterRequest;
+import com.doan.core.business.dto.tenant.TenantRejectRoomLinkRequest;
 import com.doan.core.business.dto.tenant.TenantRoomResponse;
-import com.doan.core.business.dto.tenant.VietQRPaymentResponse;
 import com.doan.core.business.entity.*;
 import com.doan.core.business.enums.*;
 import com.doan.core.business.repository.ContractRepository;
@@ -16,6 +19,7 @@ import com.doan.core.common.constant.VietnamLocationConstants;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -46,7 +50,8 @@ public class TenantRoomServiceImpl implements TenantRoomService {
 
         @Override
         @Transactional(readOnly = true)
-        public TenantRoomResponse getMyRoomDetails(Long userId) {
+        public TenantRoomResponse getMyRoomDetails() {
+                Long userId = SecurityUtils.getCurrentUserId();
                 log.info("Lấy thông tin phòng trọ của người thuê userId={}", userId);
 
                 List<Tenant> activeTenants = tenantRepository.findActiveLinkedTenants(userId, TenantLinkStatus.LINKED);
@@ -125,9 +130,11 @@ public class TenantRoomServiceImpl implements TenantRoomService {
                         if (contract.getContractServices() != null) {
                                 contractServices = contract.getContractServices().stream()
                                                 .map(cs -> TenantRoomResponse.ContractServiceDto.builder()
-                                                                .name(cs.getServiceName())
-                                                                .price(BigDecimal.valueOf(cs.getAppliedUnitPrice()))
+                                                                .id(cs.getId())
+                                                                .serviceName(cs.getServiceName())
+                                                                .appliedUnitPrice(cs.getAppliedUnitPrice())
                                                                 .unit(cs.getUnit())
+                                                                .billingMethod(cs.getBillingMethod())
                                                                 .lastIndex(cs.getLastIndex())
                                                                 .build())
                                                 .collect(Collectors.toList());
@@ -138,8 +145,9 @@ public class TenantRoomServiceImpl implements TenantRoomService {
                                         .contractNumber("HD" + contract.getId())
                                         .startDate(contract.getStartDate())
                                         .endDate(contract.getEndDate())
-                                        .monthlyRent(BigDecimal.valueOf(contract.getRentPrice()))
-                                        .depositAmount(BigDecimal.valueOf(contract.getDepositAmount()))
+                                        .monthlyRent(contract.getRentPrice())
+                                        .depositAmount(contract.getDepositAmount())
+                                        .paymentCycleDay(contract.getPaymentCycleDay())
                                         .services(contractServices)
                                         .build();
 
@@ -167,7 +175,7 @@ public class TenantRoomServiceImpl implements TenantRoomService {
 
                         String addressStr = "";
                         if (building != null) {
-                                String bAddr = com.doan.core.common.constant.VietnamLocationConstants.formatAddress(
+                                String bAddr = VietnamLocationConstants.formatAddress(
                                                 building.getAddressDetail(), building.getWardId(),
                                                 building.getProvinceId());
                                 addressStr = (room != null && room.getName() != null ? room.getName() + ", " : "")
@@ -219,7 +227,8 @@ public class TenantRoomServiceImpl implements TenantRoomService {
 
         @Override
         @Transactional
-        public void acceptRoomLink(Long userId, Long invitationId) {
+        public void acceptRoomLink(Long invitationId) {
+                Long userId = SecurityUtils.getCurrentUserId();
                 TenantLinkInvitation invitation = invitationRepository.findById(invitationId)
                                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND,
                                                 "Không tìm thấy lời mời liên kết phòng"));
@@ -244,7 +253,8 @@ public class TenantRoomServiceImpl implements TenantRoomService {
 
         @Override
         @Transactional
-        public void rejectRoomLink(Long userId, Long invitationId, String reason) {
+        public void rejectRoomLink(Long invitationId, TenantRejectRoomLinkRequest request) {
+                Long userId = SecurityUtils.getCurrentUserId();
                 TenantLinkInvitation invitation = invitationRepository.findById(invitationId)
                                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND,
                                                 "Không tìm thấy lời mời liên kết phòng"));
@@ -252,6 +262,10 @@ public class TenantRoomServiceImpl implements TenantRoomService {
                 if (!invitation.getUser().getId().equals(userId)) {
                         throw new BaseException(ErrorCode.FORBIDDEN, "Lời mời liên kết này không dành cho bạn");
                 }
+
+                String reason = (request != null && request.getReason() != null && !request.getReason().trim().isBlank())
+                                ? request.getReason().trim()
+                                : "Tôi không thuê phòng này";
 
                 invitation.setStatus(InvitationStatus.REJECTED);
                 invitation.setRejectReason(reason);
@@ -269,66 +283,37 @@ public class TenantRoomServiceImpl implements TenantRoomService {
 
         @Override
         @Transactional(readOnly = true)
-        public PageResponse<TenantInvoiceResponse> getMyInvoices(Long userId, String keyword, InvoiceStatus status,
-                        String billingPeriod, int page, int size, String sortBy, String sortDirection) {
-                String bp = (billingPeriod != null && !billingPeriod.trim().isBlank()) ? billingPeriod.trim() : null;
-                String kw = (keyword != null && !keyword.trim().isBlank()) ? keyword.trim() : null;
-
-                Sort.Direction direction = "asc".equalsIgnoreCase(sortDirection)
-                                ? Sort.Direction.ASC
-                                : Sort.Direction.DESC;
-                String sortProperty = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
-                        case "billingperiod" -> "billingPeriod";
-                        case "totalamount" -> "totalAmount";
-                        case "duedate" -> "dueDate";
-                        case "status" -> "status";
-                        default -> "id";
-                };
-                Sort sort = Sort.by(direction, sortProperty);
-
-                int pageNumber = Math.max(0, page);
-                int pageSize = size > 0 ? size : 10;
-                Pageable pageable = PageRequest.of(pageNumber, pageSize, sort);
+        public PageResponse<InvoiceResponse> getMyInvoices(TenantInvoiceFilterRequest filter) {
+                Long userId = SecurityUtils.getCurrentUserId();
+                TenantInvoiceFilterRequest safeFilter = filter != null ? filter : new TenantInvoiceFilterRequest();
+                String bp = (safeFilter.getBillingPeriod() != null && !safeFilter.getBillingPeriod().trim().isBlank())
+                                ? safeFilter.getBillingPeriod().trim()
+                                : null;
+                String kw = (safeFilter.getKeyword() != null && !safeFilter.getKeyword().trim().isBlank())
+                                ? safeFilter.getKeyword().trim()
+                                : null;
+                Pageable pageable = safeFilter.toPageable();
 
                 log.info(
                                 "Lấy danh sách hóa đơn cho người thuê userId: {}, status: {}, billingPeriod: {}, keyword: {}, pageable: {}",
-                                userId, status, bp, kw, pageable);
-                Page<Invoice> invoices = invoiceRepository.filterTenantInvoices(userId, status, bp, kw, pageable);
-                Page<TenantInvoiceResponse> dtoPage = invoices.map(this::mapToInvoiceResponse);
+                                userId, safeFilter.getStatus(), bp, kw, pageable);
+                Page<Invoice> invoices = invoiceRepository.filterTenantInvoices(userId, safeFilter.getStatus(), bp, kw, pageable);
+                Page<InvoiceResponse> dtoPage = invoices.map(InvoiceResponse::fromEntity);
                 return PageResponse.from(dtoPage);
         }
 
         @Override
         @Transactional(readOnly = true)
-        public PageResponse<TenantContractHistoryResponse> getMyContracts(Long userId, String keyword,
-                        ContractStatus status,
-                        int page, int size, String sortBy, String sortDirection) {
+        public PageResponse<TenantContractHistoryResponse> getMyContracts(TenantContractFilterRequest filter) {
+                Long userId = SecurityUtils.getCurrentUserId();
                 log.info("Lấy lịch sử danh sách hợp đồng của người thuê userId={}", userId);
-                String kw = (keyword != null && !keyword.trim().isBlank()) ? keyword.trim() : null;
+                TenantContractFilterRequest safeFilter = filter != null ? filter : new TenantContractFilterRequest();
+                String kw = (safeFilter.getKeyword() != null && !safeFilter.getKeyword().trim().isBlank())
+                                ? safeFilter.getKeyword().trim()
+                                : null;
+                Pageable pageable = safeFilter.toPageable();
 
-                Sort sort;
-                if (sortBy != null && !sortBy.isBlank()) {
-                        Sort.Direction direction = "asc".equalsIgnoreCase(sortDirection)
-                                        ? Sort.Direction.ASC
-                                        : Sort.Direction.DESC;
-                        String sortProperty = switch (sortBy.toLowerCase()) {
-                                case "startdate" -> "startDate";
-                                case "enddate" -> "endDate";
-                                case "monthlyrent", "rentprice" -> "rentPrice";
-                                case "depositamount" -> "depositAmount";
-                                case "status" -> "status";
-                                default -> "id";
-                        };
-                        sort = Sort.by(direction, sortProperty);
-                } else {
-                        sort = Sort.by(Sort.Direction.DESC, "startDate", "id");
-                }
-
-                int pageNumber = Math.max(0, page);
-                int pageSize = size > 0 ? size : 10;
-                Pageable pageable = PageRequest.of(pageNumber, pageSize, sort);
-
-                Page<Contract> contracts = contractRepository.filterTenantContracts(userId, status, kw, pageable);
+                Page<Contract> contracts = contractRepository.filterTenantContracts(userId, safeFilter.getStatus(), kw, pageable);
                 List<TenantContractHistoryResponse> result = new ArrayList<>();
 
                 for (Contract contract : contracts.getContent()) {
@@ -348,7 +333,7 @@ public class TenantRoomServiceImpl implements TenantRoomService {
 
                         String buildingAddress = null;
                         if (building != null) {
-                                buildingAddress = com.doan.core.common.constant.VietnamLocationConstants.formatAddress(
+                                buildingAddress = VietnamLocationConstants.formatAddress(
                                                 building.getAddressDetail(), building.getWardId(),
                                                 building.getProvinceId());
                         }
@@ -357,12 +342,31 @@ public class TenantRoomServiceImpl implements TenantRoomService {
                         if (contract.getContractServices() != null) {
                                 contractServices = contract.getContractServices().stream()
                                                 .map(cs -> TenantRoomResponse.ContractServiceDto.builder()
-                                                                .name(cs.getServiceName())
-                                                                .price(BigDecimal.valueOf(cs.getAppliedUnitPrice()))
+                                                                .id(cs.getId())
+                                                                .serviceName(cs.getServiceName())
+                                                                .appliedUnitPrice(cs.getAppliedUnitPrice())
                                                                 .unit(cs.getUnit())
+                                                                .billingMethod(cs.getBillingMethod())
+                                                                .lastIndex(cs.getLastIndex())
                                                                 .build())
                                                 .collect(Collectors.toList());
                         }
+
+                        List<TenantResponse> tenantList = contract.getContractTenants() != null
+                                        ? contract.getContractTenants().stream()
+                                                        .map(TenantResponse::fromContractTenant)
+                                                        .collect(Collectors.toList())
+                                        : List.of();
+
+                        ContractTenant repCt = contract.getContractTenants() != null
+                                        ? contract.getContractTenants().stream()
+                                                        .filter(item -> Boolean.TRUE.equals(item.getIsRepresentative()))
+                                                        .findFirst()
+                                                        .orElse(null)
+                                        : null;
+                        TenantResponse repTenant = repCt != null
+                                        ? TenantResponse.fromContractTenant(repCt)
+                                        : null;
 
                         boolean isCurrent = tenant.getLinkStatus() == TenantLinkStatus.LINKED
                                         && contract.getStatus() == ContractStatus.ACTIVE;
@@ -379,6 +383,7 @@ public class TenantRoomServiceImpl implements TenantRoomService {
                                         .depositRefundAmount(contract.getDepositRefundAmount() != null
                                                         ? BigDecimal.valueOf(contract.getDepositRefundAmount())
                                                         : null)
+                                        .paymentCycleDay(contract.getPaymentCycleDay())
                                         .termsAndConditions(contract.getTermsAndConditions())
                                         .pdfFileUrl(contract.getPdfFileUrl())
                                         .roomId(room != null ? room.getId() : null)
@@ -388,6 +393,8 @@ public class TenantRoomServiceImpl implements TenantRoomService {
                                         .roomArea(room != null ? room.getArea().doubleValue() : null)
                                         .landlordName(landlord != null ? landlord.getFullName() : null)
                                         .landlordPhone(landlord != null ? landlord.getPhone() : null)
+                                        .representativeTenant(repTenant)
+                                        .tenants(tenantList)
                                         .services(contractServices)
                                         .build());
                 }
@@ -398,64 +405,9 @@ public class TenantRoomServiceImpl implements TenantRoomService {
         }
 
         @Override
-        @Transactional(readOnly = true)
-        public VietQRPaymentResponse getVietQRInfo(Long userId, Long invoiceId) {
-                Invoice invoice = invoiceRepository.findById(invoiceId)
-                                .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy hóa đơn"));
-
-                // Phân quyền: Kiểm tra người dùng có phải là khách thuê của hợp đồng này không
-                // (Fail-close)
-                Contract contract = invoice.getContract();
-                boolean isTenantOfContract = false;
-                if (contract != null && contract.getContractTenants() != null) {
-                        isTenantOfContract = contract.getContractTenants().stream()
-                                        .anyMatch(ct -> ct.getTenant() != null && ct.getTenant().getUser() != null
-                                                        && ct.getTenant().getUser().getId().equals(userId)
-                                                        && ct.getTenant().getLinkStatus() == TenantLinkStatus.LINKED);
-                }
-                if (!isTenantOfContract) {
-                        throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền truy cập hóa đơn này");
-                }
-
-                User landlord = contract != null ? contract.getLandlord() : null;
-
-                String bankCode = "MB";
-                String accountNumber = "0912345678999";
-                String accountHolder = (landlord != null && landlord.getFullName() != null)
-                                ? landlord.getFullName().toUpperCase()
-                                : "CHU TRO";
-                String bankName = "Ngân hàng TMCP Quân Đội (MB Bank)";
-
-                String bNumber = "HD" + invoice.getId();
-                String transferContent = bNumber.replaceAll("[^a-zA-Z0-9]", "") + " Thanh toan";
-
-                long total = invoice.getTotalAmount();
-                long paid = invoice.getPaidAmount();
-                long remaining = Math.max(0L, total - paid);
-                BigDecimal amount = BigDecimal.valueOf(remaining > 0 ? remaining : total);
-
-                String encodedContent = URLEncoder.encode(transferContent, StandardCharsets.UTF_8);
-                String encodedHolder = URLEncoder.encode(accountHolder, StandardCharsets.UTF_8);
-
-                String qrCodeUrl = String.format(
-                                "https://img.vietqr.io/image/%s-%s-compact2.png?amount=%s&addInfo=%s&accountName=%s",
-                                bankCode, accountNumber, amount.toPlainString(), encodedContent, encodedHolder);
-
-                return VietQRPaymentResponse.builder()
-                                .billNumber(bNumber)
-                                .amount(amount)
-                                .accountNumber(accountNumber)
-                                .accountHolder(accountHolder)
-                                .bankName(bankName)
-                                .bankCode(bankCode)
-                                .qrCodeUrl(qrCodeUrl)
-                                .transferContent(transferContent)
-                                .build();
-        }
-
-        @Override
         @Transactional
-        public void confirmTransferred(Long userId, Long invoiceId) {
+        public void confirmTransferred(Long invoiceId) {
+                Long userId = SecurityUtils.getCurrentUserId();
                 Invoice invoice = invoiceRepository.findById(invoiceId)
                                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy hóa đơn"));
 
@@ -480,46 +432,9 @@ public class TenantRoomServiceImpl implements TenantRoomService {
                         throw new BaseException(ErrorCode.BAD_REQUEST, "Hóa đơn đã bị hủy, không thể thanh toán");
                 }
 
-                invoice.setPaymentNote("Khách thuê đã quét VietQR chuyển khoản, đang chờ chủ trọ xác nhận gạch nợ.");
-                invoice.setPaymentMethod("VIETQR");
+                invoice.setPaymentNote("Khách thuê đã chuyển khoản, đang chờ chủ trọ xác nhận gạch nợ.");
+                invoice.setPaymentMethod("BANK_TRANSFER");
                 invoiceRepository.save(invoice);
                 log.info("Khách thuê userId={} xác nhận đã chuyển khoản hóa đơn id={}", userId, invoiceId);
-        }
-
-        private TenantInvoiceResponse mapToInvoiceResponse(Invoice i) {
-                Room room = i.getContract().getRoom();
-                Building building = room.getBuilding();
-
-                List<TenantInvoiceResponse.InvoiceItemDto> items = new ArrayList<>();
-
-                if (i.getItems() != null) {
-                        for (InvoiceItem it : i.getItems()) {
-                                items.add(TenantInvoiceResponse.InvoiceItemDto.builder()
-                                                .serviceName(it.getItemName())
-                                                .quantity(1)
-                                                .unitPrice(it.getUnitPrice())
-                                                .totalAmount(it.getAmount())
-                                                .build());
-                        }
-                }
-
-                long total = i.getTotalAmount();
-                long paid = i.getPaidAmount();
-                long remaining = Math.max(0L, total - paid);
-
-                return TenantInvoiceResponse.builder()
-                                .id(i.getId())
-                                .billingMonth(i.getBillingPeriod())
-                                .roomName(room.getName())
-                                .buildingName(building != null ? building.getName() : "Phòng riêng")
-                                .roomRent(i.getRoomPrice())
-                                .serviceAmount(i.getServicesAmount())
-                                .totalAmount(total)
-                                .paidAmount(paid)
-                                .remainingAmount(remaining)
-                                .dueDate(i.getDueDate())
-                                .status(i.getStatus())
-                                .items(items)
-                                .build();
         }
 }

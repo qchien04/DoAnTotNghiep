@@ -17,9 +17,7 @@ public class UpdateProfileRequest {
     private Gender gender;
     private GenderPreference genderPreference;
     private Boolean smokes;
-    private Boolean rejectsSmokers;
     private Boolean hasPet;
-    private Boolean rejectsPets;
     private String bio;
     private String avatarUrl;
 }

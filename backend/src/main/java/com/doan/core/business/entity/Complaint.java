@@ -22,8 +22,8 @@ public class Complaint extends BaseEntity {
 
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "room_id", nullable = false)
-    private Room room;
+    @JoinColumn(name = "contract_id", nullable = false)
+    private Contract contract;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "tenant_id", nullable = false)
@@ -58,10 +58,4 @@ public class Complaint extends BaseEntity {
 
     @Column(name = "resolved_at")
     private Instant resolvedAt;
-
-    @Column(name = "rating")
-    private Integer rating;
-
-    @Column(name = "feedback", columnDefinition = "TEXT")
-    private String feedback;
 }

@@ -1,12 +1,11 @@
 package com.doan.core.business.controller.landlord;
 
+import com.doan.core.business.dto.landlord.room.RoomFilterRequest;
 import com.doan.core.business.dto.landlord.room.RoomRequest;
 import com.doan.core.business.dto.landlord.room.RoomResponse;
 import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.service.LandlordRoomService;
 import com.doan.core.common.data.PageResponse;
-import com.doan.core.common.data.ResponseData;
-import com.doan.core.common.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,7 +13,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -29,57 +27,39 @@ public class LandlordRoomController {
 
     @GetMapping
     @Operation(summary = "UC 05: Xem danh sách và trạng thái phòng trọ", description = "Lấy danh sách phòng theo tòa nhà, tầng, hoặc trạng thái (AVAILABLE, OCCUPIED, UNDER_MAINTENANCE) kèm tìm kiếm và sắp xếp")
-    public ResponseEntity<ResponseData<PageResponse<RoomResponse>>> getRooms(
-            @AuthenticationPrincipal UserPrincipal principal,
-            @RequestParam(required = false) Long buildingId,
-            @RequestParam(required = false) Integer floor,
-            @RequestParam(required = false) RoomStatus status,
-            @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String search,
-            @RequestParam(required = false, defaultValue = "0") int page,
-            @RequestParam(required = false, defaultValue = "10") int size,
-            @RequestParam(required = false) String sortBy,
-            @RequestParam(required = false, defaultValue = "desc") String sortDirection) {
-        String query = (keyword != null && !keyword.isBlank()) ? keyword : search;
-        PageResponse<RoomResponse> rooms = roomService.getRooms(principal.getId(), buildingId, floor, status, query,
-                page, size, sortBy, sortDirection);
-        return ResponseEntity.ok(ResponseData.success(rooms));
+    public ResponseEntity<PageResponse<RoomResponse>> getRooms(
+            @ModelAttribute RoomFilterRequest filter) {
+        PageResponse<RoomResponse> rooms = roomService.getRooms(filter);
+        return ResponseEntity.ok(rooms);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Xem chi tiết phòng trọ", description = "Lấy thông tin chi tiết phòng trọ theo ID")
-    public ResponseEntity<ResponseData<RoomResponse>> getRoomById(
-            @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long id) {
-        RoomResponse room = roomService.getRoomById(principal.getId(), id);
-        return ResponseEntity.ok(ResponseData.success(room));
+    public ResponseEntity<RoomResponse> getRoomById(@PathVariable Long id) {
+        RoomResponse room = roomService.getRoomById(id);
+        return ResponseEntity.ok(room);
     }
 
     @PostMapping
     @Operation(summary = "UC 06: Thêm phòng trọ mới", description = "Khởi tạo phòng trọ mới với trạng thái mặc định Còn trống (AVAILABLE)")
-    public ResponseEntity<ResponseData<RoomResponse>> createRoom(
-            @AuthenticationPrincipal UserPrincipal principal,
-            @Valid @RequestBody RoomRequest request) {
-        RoomResponse created = roomService.createRoom(principal.getId(), request);
-        return ResponseEntity.ok(ResponseData.success("Tạo phòng " + created.getName() + " thành công!", created));
+    public ResponseEntity<RoomResponse> createRoom(@Valid @RequestBody RoomRequest request) {
+        RoomResponse created = roomService.createRoom(request);
+        return ResponseEntity.ok(created);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "UC 07: Cập nhật thông tin phòng trọ", description = "Sửa đổi diện tích, giá thuê, tiện nghi, hoặc cập nhật trạng thái phòng")
-    public ResponseEntity<ResponseData<RoomResponse>> updateRoom(
-            @AuthenticationPrincipal UserPrincipal principal,
+    public ResponseEntity<RoomResponse> updateRoom(
             @PathVariable Long id,
             @Valid @RequestBody RoomRequest request) {
-        RoomResponse updated = roomService.updateRoom(principal.getId(), id, request);
-        return ResponseEntity.ok(ResponseData.success("Cập nhật phòng " + updated.getName() + " thành công!", updated));
+        RoomResponse updated = roomService.updateRoom(id, request);
+        return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "UC 08: Xóa phòng trọ", description = "Xóa phòng trọ nếu chưa từng phát sinh hợp đồng hoặc hóa đơn")
-    public ResponseEntity<ResponseData<Void>> deleteRoom(
-            @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long id) {
-        roomService.deleteRoom(principal.getId(), id);
-        return ResponseEntity.ok(ResponseData.success("Xóa phòng thành công!", null));
+    public ResponseEntity<Void> deleteRoom(@PathVariable Long id) {
+        roomService.deleteRoom(id);
+        return ResponseEntity.ok().build();
     }
 }

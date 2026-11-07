@@ -6,7 +6,6 @@ export const useLandlordDashboard = () => {
   const query = useQuery({
     queryKey: landlordKeys.dashboard(),
     queryFn: () => landlordService.getDashboardData(),
-    select: (res) => res.data,
   });
 
   return {

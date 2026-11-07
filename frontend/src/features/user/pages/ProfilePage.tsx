@@ -29,9 +29,7 @@ export const ProfilePage: React.FC = () => {
   const [gender, setGender] = useState(user?.gender || 'MALE');
   const [genderPreference, setGenderPreference] = useState(user?.genderPreference || 'ANY');
   const [smokes, setSmokes] = useState(Boolean(user?.smokes));
-  const [rejectsSmokers, setRejectsSmokers] = useState(Boolean(user?.rejectsSmokers));
   const [hasPet, setHasPet] = useState(Boolean(user?.hasPet));
-  const [rejectsPets, setRejectsPets] = useState(Boolean(user?.rejectsPets));
   const [bio, setBio] = useState(user?.bio || '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || '');
 
@@ -56,9 +54,7 @@ export const ProfilePage: React.FC = () => {
       setGender(user.gender || 'MALE');
       setGenderPreference(user.genderPreference || 'ANY');
       setSmokes(Boolean(user.smokes));
-      setRejectsSmokers(Boolean(user.rejectsSmokers));
       setHasPet(Boolean(user.hasPet));
-      setRejectsPets(Boolean(user.rejectsPets));
       setBio(user.bio || '');
       setAvatarUrl(user.avatarUrl || '');
     }
@@ -112,9 +108,7 @@ export const ProfilePage: React.FC = () => {
       gender,
       genderPreference,
       smokes,
-      rejectsSmokers,
       hasPet,
-      rejectsPets,
       bio: bio.trim(),
       avatarUrl: avatarUrl.trim() || undefined,
     });
@@ -316,14 +310,14 @@ export const ProfilePage: React.FC = () => {
             <div className="flex items-center gap-2 py-2.5 border-b border-stay-border-subtle">
               <span className="text-stay-text-secondary shrink-0">Thói quen hút thuốc:</span>
               <span className="text-stay-text font-medium">
-                {user?.smokes ? 'Có hút' : 'Không hút'} • {user?.rejectsSmokers ? 'Cấm hút' : 'Linh hoạt'}
+                {user?.smokes ? 'Có hút thuốc' : 'Không hút thuốc'}
               </span>
             </div>
 
             <div className="flex items-center gap-2 py-2.5 border-b border-stay-border-subtle">
               <span className="text-stay-text-secondary shrink-0">Nuôi thú cưng:</span>
               <span className="text-stay-text font-medium">
-                {user?.hasPet ? 'Có nuôi' : 'Không nuôi'} • {user?.rejectsPets ? 'Không nhận' : 'Thoải mái'}
+                {user?.hasPet ? 'Có nuôi thú cưng' : 'Không nuôi thú cưng'}
               </span>
             </div>
           </div>
@@ -526,22 +520,6 @@ export const ProfilePage: React.FC = () => {
 
               <div>
                 <label className="block text-xs text-stay-text-secondary mb-1">
-                  Quy định hút thuốc trong phòng
-                </label>
-                <Select
-                  size="large"
-                  value={rejectsSmokers ? 'reject' : 'accept'}
-                  onChange={(val) => setRejectsSmokers(val === 'reject')}
-                  className="w-full h-[40px] rounded-xl"
-                  options={[
-                    { value: 'accept', label: 'Không cấm' },
-                    { value: 'reject', label: 'Cấm hút thuốc' },
-                  ]}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-stay-text-secondary mb-1">
                   Nuôi thú cưng của bạn
                 </label>
                 <Select
@@ -552,22 +530,6 @@ export const ProfilePage: React.FC = () => {
                   options={[
                     { value: 'no', label: 'Không nuôi' },
                     { value: 'yes', label: 'Có nuôi' },
-                  ]}
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs text-stay-text-secondary mb-1">
-                  Quy định thú cưng trong phòng
-                </label>
-                <Select
-                  size="large"
-                  value={rejectsPets ? 'reject' : 'accept'}
-                  onChange={(val) => setRejectsPets(val === 'reject')}
-                  className="w-full h-[40px] rounded-xl"
-                  options={[
-                    { value: 'accept', label: 'Không cấm' },
-                    { value: 'reject', label: 'Cấm thú cưng' },
                   ]}
                 />
               </div>

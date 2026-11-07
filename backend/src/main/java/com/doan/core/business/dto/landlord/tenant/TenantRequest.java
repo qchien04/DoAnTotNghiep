@@ -42,6 +42,9 @@ public class TenantRequest {
     @Schema(description = "Đường dẫn ảnh chụp mặt sau CCCD")
     private String idCardPhotoBack;
 
+    @Schema(description = "ID của hợp đồng muốn gán khách thuê vào ngay khi tạo (tùy chọn)", example = "10")
+    private Long contractId;
+
     @Schema(description = "Đánh dấu là đại diện hợp đồng thuê", example = "false")
     private Boolean isRepresentative;
 

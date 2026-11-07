@@ -8,6 +8,8 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Entity Bài đăng tìm người ở ghép (UC 11 - UC 13)
@@ -21,7 +23,6 @@ import java.time.LocalDateTime;
 @Table(name = "roommate_posts")
 public class RoommatePost extends BaseEntity {
 
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "author_id", nullable = false)
     private User author;
@@ -34,7 +35,8 @@ public class RoommatePost extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "post_type", nullable = false, length = 30)
-    private RoommatePostType postType; // HAS_ROOM, SEARCHING_ROOM
+    @Builder.Default
+    private RoommatePostType postType = RoommatePostType.SEARCHING_ROOM;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "room_id")
@@ -87,9 +89,6 @@ public class RoommatePost extends BaseEntity {
     @Builder.Default
     private Boolean isPetFriendly = false;
 
-    @Column(name = "lifestyle_vector", length = 255)
-    private String lifestyleVector;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
@@ -99,6 +98,23 @@ public class RoommatePost extends BaseEntity {
     @Builder.Default
     private Boolean isAutoApprove = false;
 
+    @Column(name = "service_details", columnDefinition = "TEXT")
+    private String serviceDetails;
+
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
+
+    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("displayOrder ASC")
+    @Builder.Default
+    private List<RoommatePostImage> images = new ArrayList<>();
+
+    public void addImage(String imageUrl, int displayOrder) {
+        RoommatePostImage img = RoommatePostImage.builder()
+                .post(this)
+                .imageUrl(imageUrl)
+                .displayOrder(displayOrder)
+                .build();
+        images.add(img);
+    }
 }

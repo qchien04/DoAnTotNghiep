@@ -212,7 +212,10 @@ export const RoomSearchPage: React.FC = () => {
       maxPrice: filterValues.maxPrice < 15000000 ? filterValues.maxPrice : undefined,
       minArea: filterValues.minArea > 15 ? filterValues.minArea : undefined,
       maxArea: filterValues.maxArea < 80 ? filterValues.maxArea : undefined,
-      amenitiesMask: filterValues.amenitiesMask && filterValues.amenitiesMask > 0 ? filterValues.amenitiesMask : undefined,
+      amenities:
+        filterValues.amenities && filterValues.amenities.length > 0
+          ? filterValues.amenities
+          : undefined,
       zones:
         filterValues.zones.length > 0
           ? circleZonesToGeoZones(filterValues.zones)
@@ -225,8 +228,8 @@ export const RoomSearchPage: React.FC = () => {
 
     try {
       const res = await publicRoomService.searchRooms(req);
-      if (res?.data) {
-        const pageData = res.data;
+      if (res) {
+        const pageData = res;
         const fetchedItems = pageData.items || [];
         setTotalElements(pageData.totalElements || 0);
 
@@ -236,7 +239,7 @@ export const RoomSearchPage: React.FC = () => {
           !filterValues.keyword &&
           filterValues.district === 'ALL' &&
           filterValues.zones.length === 0 &&
-          (!filterValues.amenitiesMask || filterValues.amenitiesMask === 0) &&
+          (!filterValues.amenities || filterValues.amenities.length === 0) &&
           filterValues.minPrice === 0 &&
           filterValues.maxPrice >= 15000000
         ) {
@@ -286,7 +289,6 @@ export const RoomSearchPage: React.FC = () => {
           <div>
 
             <p className="text-xs text-stay-text-secondary m-0 mt-1">
-              Tìm thấy <strong className="text-stay-primary">{totalElements}</strong> phòng trọ phù hợp với tiêu chí của bạn
               {viewMode === 'map' && (
                 <span className="ml-2 font-semibold text-stay-match">
                   • Hiển thị toàn bộ trên bản đồ

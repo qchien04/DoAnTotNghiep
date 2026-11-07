@@ -5,7 +5,6 @@ import com.doan.core.business.enums.RoommateApplicationStatus;
 import lombok.*;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Data
 @Builder
@@ -28,10 +27,6 @@ public class RoommateApplicationResponse {
     private Boolean isSmoking;
     private Boolean isPet;
 
-    private Integer compatibilityScore; // Điểm tương thích %
-    private String lifestyleVector;
-    private Boolean isCustomized;
-    private List<UserLifestyleAnswerDto> lifestyleAnswers;
     private RoommateApplicationStatus status; // PENDING, APPROVED, REJECTED
     private String rejectReason;
     private LocalDateTime createdAt;

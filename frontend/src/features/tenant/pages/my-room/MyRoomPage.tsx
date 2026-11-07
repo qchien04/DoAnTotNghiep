@@ -6,18 +6,14 @@ import {
   useAcceptRoomLink,
   useRejectRoomLink,
   useMyBills,
-  useConfirmPaymentTransferred,
-  useVietQRPayment,
 } from '@/shared/hooks';
 import { Skeleton, Button } from '@/shared/components';
 import { Home, Compass, History } from 'lucide-react';
-import { InvoiceResponse } from '@/shared/types/landlord';
 import { RoomInviteBanner } from './components/RoomInviteBanner';
 import { RoomInvitationModal } from './components/RoomInvitationModal';
 import { ContractInfoCard } from './components/ContractInfoCard';
 import { RoommatesList } from './components/RoommatesList';
 import { MyBillTable } from './components/MyBillTable';
-import { VietQRPaymentModal } from './components/VietQRPaymentModal';
 import { ContractHistoryList } from './components/ContractHistoryList';
 
 export const MyRoomPage: React.FC = () => {
@@ -27,7 +23,6 @@ export const MyRoomPage: React.FC = () => {
   const { acceptRoomLink } = useAcceptRoomLink();
   const { rejectRoomLink } = useRejectRoomLink();
   const { pageInfo: billsPageInfo, isLoading: isBillsLoading } = useMyBills();
-  const { confirmTransferred, isConfirming } = useConfirmPaymentTransferred();
 
   // Tab State: 'current' (Phòng hiện tại) vs 'history' (Lịch sử hợp đồng)
   const [activeTab, setActiveTab] = useState<'current' | 'history'>('current');
@@ -35,26 +30,6 @@ export const MyRoomPage: React.FC = () => {
   // Invite Modal State (UC16)
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [hasLinked, setHasLinked] = useState(false);
-
-  // VietQR Modal State (UC17)
-  const [qrModalOpen, setQrModalOpen] = useState(false);
-  const [activeBill, setActiveBill] = useState<InvoiceResponse | null>(null);
-  const { qrData: vietQRData } = useVietQRPayment(activeBill ? String(activeBill.id) : undefined);
-
-  const handleOpenVietQR = (bill: InvoiceResponse) => {
-    setActiveBill(bill);
-    setQrModalOpen(true);
-  };
-
-  const handleConfirmPaid = async () => {
-    if (!activeBill) return;
-    try {
-      await confirmTransferred(String(activeBill.id));
-      setQrModalOpen(false);
-    } catch {
-      // Handled in mutation hook
-    }
-  };
 
   const handleAcceptInvite = async () => {
     const inviteId = roomDetails?.invitation?.id;
@@ -110,7 +85,7 @@ export const MyRoomPage: React.FC = () => {
             : 'text-stay-text-secondary hover:text-stay-text'
             }`}
         >
-          Phòng & Hợp đồng hiện tại
+          Hợp đồng hiện tại
         </button>
 
         <button
@@ -136,7 +111,7 @@ export const MyRoomPage: React.FC = () => {
               <div className="space-y-1">
                 <h2 className="text-lg font-bold text-stay-text">Bạn chưa liên kết phòng trọ nào</h2>
                 <p className=" text-stay-text-secondary leading-relaxed max-w-md mx-auto">
-                  Tài khoản của bạn hiện chưa được liên kết với phòng trọ nào trên hệ thống StayHub và chưa có lời mời liên kết nào.
+                  Tài khoản của bạn hiện chưa được liên kết với phòng trọ nào trên hệ thống và chưa có lời mời liên kết nào.
                   Nếu bạn đã chuyển vào ở thực tế, hãy cung cấp số điện thoại của bạn cho chủ nhà để được thêm vào hợp đồng.
                 </p>
               </div>
@@ -171,7 +146,6 @@ export const MyRoomPage: React.FC = () => {
                 <MyBillTable
                   pageInfo={billsPageInfo}
                   isLoading={isBillsLoading}
-                  onOpenVietQR={handleOpenVietQR}
                 />
               </div>
             </>
@@ -193,15 +167,6 @@ export const MyRoomPage: React.FC = () => {
         onCancel={() => setInviteModalOpen(false)}
         onAccept={handleAcceptInvite}
         onReject={handleRejectInvite}
-      />
-
-      <VietQRPaymentModal
-        open={qrModalOpen}
-        onCancel={() => setQrModalOpen(false)}
-        activeBill={activeBill}
-        vietQRData={vietQRData}
-        onConfirmPaid={handleConfirmPaid}
-        isConfirming={isConfirming}
       />
     </div>
   );

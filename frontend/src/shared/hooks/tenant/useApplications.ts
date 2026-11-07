@@ -4,15 +4,14 @@ import { tenantService } from '@/shared/services/tenantService';
 import { tenantKeys } from '../queryKeys';
 import { ApplyRoommateDto } from '@/shared/types/tenant';
 
-export const useApplications = (postId?: string) => {
+export const useApplications = (postId?: string | number) => {
   const applicationsQuery = useQuery({
     queryKey: postId ? tenantKeys.postApplications(postId) : tenantKeys.applications(),
     queryFn: () =>
       postId
         ? tenantService.getApplicationsByPostId(postId)
-        : Promise.resolve({ code: '00', message: '', data: [] as any, serverTime: '', service: '' }),
+        : Promise.resolve([]),
     enabled: Boolean(postId),
-    select: (res) => res.data,
   });
 
   return {
@@ -49,7 +48,7 @@ export const useApproveApplication = () => {
   const queryClient = useQueryClient();
 
   const approveMutation = useMutation({
-    mutationFn: (applicationId: string) => tenantService.approveApplication(applicationId),
+    mutationFn: (applicationId: string | number) => tenantService.approveApplication(applicationId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tenantKeys.applications() });
       queryClient.invalidateQueries({ queryKey: tenantKeys.posts() });
@@ -70,7 +69,7 @@ export const useRejectApplication = () => {
   const queryClient = useQueryClient();
 
   const rejectMutation = useMutation({
-    mutationFn: ({ applicationId, reason }: { applicationId: string; reason?: string }) =>
+    mutationFn: ({ applicationId, reason }: { applicationId: string | number; reason?: string }) =>
       tenantService.rejectApplication(applicationId, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tenantKeys.applications() });
@@ -85,5 +84,28 @@ export const useRejectApplication = () => {
   return {
     rejectApplication: rejectMutation.mutateAsync,
     isRejecting: rejectMutation.isPending,
+  };
+};
+
+export const useKickMember = () => {
+  const queryClient = useQueryClient();
+
+  const kickMutation = useMutation({
+    mutationFn: ({ postId, applicationId }: { postId: string | number; applicationId: string | number }) =>
+      tenantService.kickMember(postId, applicationId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: tenantKeys.postApplications(String(variables.postId)) });
+      queryClient.invalidateQueries({ queryKey: tenantKeys.applications() });
+      queryClient.invalidateQueries({ queryKey: tenantKeys.posts() });
+      message.success('Đã kick thành viên khỏi nhóm thành công!');
+    },
+    onError: (err: any) => {
+      message.error(err?.response?.data?.message || err?.message || 'Không thể kick thành viên');
+    },
+  });
+
+  return {
+    kickMember: kickMutation.mutateAsync,
+    isKicking: kickMutation.isPending,
   };
 };

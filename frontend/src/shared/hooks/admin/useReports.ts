@@ -8,7 +8,6 @@ export const useReports = () => {
   const reportsQuery = useQuery({
     queryKey: adminKeys.reports(),
     queryFn: () => adminService.getDisputeReports(),
-    select: (res) => res.data,
   });
 
   return {

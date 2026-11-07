@@ -11,8 +11,6 @@ import java.util.Optional;
 @Repository
 public interface UtilityServiceRepository extends JpaRepository<UtilityService, Long> {
 
-    List<UtilityService> findByLandlordIdAndIsActiveTrue(Long landlordId);
-
     List<UtilityService> findByLandlordId(Long landlordId);
 
     Optional<UtilityService> findByIdAndLandlordId(Long id, Long landlordId);

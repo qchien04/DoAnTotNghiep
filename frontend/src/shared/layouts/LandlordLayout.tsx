@@ -108,7 +108,7 @@ export const LandlordLayout: React.FC = () => {
         className="h-full shrink-0 z-30"
         header={
           !collapsed ? (
-            <Link to="/landlord" className="w-full flex items-center justify-center py-1">
+            <Link to="/" className="w-full flex items-center justify-center py-1">
               <RoomiLogo size="md" />
             </Link>
           ) : (

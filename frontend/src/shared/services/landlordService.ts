@@ -1,5 +1,5 @@
 import apiClient from './api';
-import { ResponseData, PageResponse } from '@/shared/types/api';
+import { PageResponse } from '@/shared/types/api';
 import {
   Building,
   CreateBuildingDto,
@@ -35,8 +35,8 @@ import {
 
 export const landlordService = {
   // 1. Tòa nhà (UC 01 - 04)
-  getBuildings: async (params?: BuildingFilterParams): Promise<ResponseData<PageResponse<Building>>> => {
-    const res = await apiClient.get<ResponseData<PageResponse<Building>>>('/api/v1/landlord/buildings', {
+  getBuildings: async (params?: BuildingFilterParams): Promise<PageResponse<Building>> => {
+    const res = await apiClient.get<PageResponse<Building>>('/api/v1/landlord/buildings', {
       params: {
         keyword: params?.keyword,
         floors: params?.floors,
@@ -49,29 +49,28 @@ export const landlordService = {
     return res.data;
   },
 
-  getBuildingById: async (id: string | number): Promise<ResponseData<Building>> => {
-    const res = await apiClient.get<ResponseData<Building>>(`/api/v1/landlord/buildings/${id}`);
+  getBuildingById: async (id: string | number): Promise<Building> => {
+    const res = await apiClient.get<Building>(`/api/v1/landlord/buildings/${id}`);
     return res.data;
   },
 
-  createBuilding: async (dto: CreateBuildingDto): Promise<ResponseData<Building>> => {
-    const res = await apiClient.post<ResponseData<Building>>('/api/v1/landlord/buildings', dto);
+  createBuilding: async (dto: CreateBuildingDto): Promise<Building> => {
+    const res = await apiClient.post<Building>('/api/v1/landlord/buildings', dto);
     return res.data;
   },
 
-  updateBuilding: async (id: string | number, dto: UpdateBuildingDto): Promise<ResponseData<Building>> => {
-    const res = await apiClient.put<ResponseData<Building>>(`/api/v1/landlord/buildings/${id}`, dto);
+  updateBuilding: async (id: string | number, dto: UpdateBuildingDto): Promise<Building> => {
+    const res = await apiClient.put<Building>(`/api/v1/landlord/buildings/${id}`, dto);
     return res.data;
   },
 
-  deleteBuilding: async (id: string | number): Promise<ResponseData<string>> => {
-    const res = await apiClient.delete<ResponseData<string>>(`/api/v1/landlord/buildings/${id}`);
-    return res.data;
+  deleteBuilding: async (id: string | number): Promise<void> => {
+    await apiClient.delete<void>(`/api/v1/landlord/buildings/${id}`);
   },
 
   // 2. Phòng trọ (UC 05 - 08)
-  getRooms: async (params?: RoomFilterParams): Promise<ResponseData<PageResponse<Room>>> => {
-    const res = await apiClient.get<ResponseData<PageResponse<Room>>>('/api/v1/landlord/rooms', {
+  getRooms: async (params?: RoomFilterParams): Promise<PageResponse<Room>> => {
+    const res = await apiClient.get<PageResponse<Room>>('/api/v1/landlord/rooms', {
       params: {
         buildingId: params?.buildingId,
         status: params?.status === 'ALL' ? undefined : params?.status,
@@ -86,12 +85,12 @@ export const landlordService = {
     return res.data;
   },
 
-  getRoomById: async (id: string | number): Promise<ResponseData<Room>> => {
-    const res = await apiClient.get<ResponseData<Room>>(`/api/v1/landlord/rooms/${id}`);
+  getRoomById: async (id: string | number): Promise<Room> => {
+    const res = await apiClient.get<Room>(`/api/v1/landlord/rooms/${id}`);
     return res.data;
   },
 
-  createRoom: async (dto: CreateRoomDto): Promise<ResponseData<Room>> => {
+  createRoom: async (dto: CreateRoomDto): Promise<Room> => {
     const payload = {
       ...dto,
       buildingId: dto.buildingId !== undefined && dto.buildingId !== null ? Number(dto.buildingId) : null,
@@ -102,11 +101,11 @@ export const landlordService = {
       maxCapacity: Number(dto.maxCapacity ?? 2),
       serviceIds: dto.serviceIds ? dto.serviceIds.map(Number) : [],
     };
-    const res = await apiClient.post<ResponseData<Room>>('/api/v1/landlord/rooms', payload);
+    const res = await apiClient.post<Room>('/api/v1/landlord/rooms', payload);
     return res.data;
   },
 
-  updateRoom: async (id: string | number, dto: UpdateRoomDto): Promise<ResponseData<Room>> => {
+  updateRoom: async (id: string | number, dto: UpdateRoomDto): Promise<Room> => {
     const payload = {
       ...dto,
       buildingId: dto.buildingId !== undefined ? (dto.buildingId !== null ? Number(dto.buildingId) : null) : undefined,
@@ -117,39 +116,37 @@ export const landlordService = {
       maxCapacity: dto.maxCapacity !== undefined ? Number(dto.maxCapacity) : undefined,
       serviceIds: dto.serviceIds ? dto.serviceIds.map(Number) : undefined,
     };
-    const res = await apiClient.put<ResponseData<Room>>(`/api/v1/landlord/rooms/${id}`, payload);
+    const res = await apiClient.put<Room>(`/api/v1/landlord/rooms/${id}`, payload);
     return res.data;
   },
 
-  deleteRoom: async (id: string | number): Promise<ResponseData<string>> => {
-    const res = await apiClient.delete<ResponseData<string>>(`/api/v1/landlord/rooms/${id}`);
-    return res.data;
+  deleteRoom: async (id: string | number): Promise<void> => {
+    await apiClient.delete<void>(`/api/v1/landlord/rooms/${id}`);
   },
 
   // 3. Dịch vụ tiện ích (UC 09 - 12)
-  getServices: async (): Promise<ResponseData<UtilityService[]>> => {
-    const res = await apiClient.get<ResponseData<UtilityService[]>>('/api/v1/landlord/services');
+  getServices: async (): Promise<UtilityService[]> => {
+    const res = await apiClient.get<UtilityService[]>('/api/v1/landlord/services');
     return res.data;
   },
 
-  createService: async (dto: CreateServiceDto): Promise<ResponseData<UtilityService>> => {
-    const res = await apiClient.post<ResponseData<UtilityService>>('/api/v1/landlord/services', dto);
+  createService: async (dto: CreateServiceDto): Promise<UtilityService> => {
+    const res = await apiClient.post<UtilityService>('/api/v1/landlord/services', dto);
     return res.data;
   },
 
-  updateService: async (id: string | number, dto: UpdateServiceDto): Promise<ResponseData<UtilityService>> => {
-    const res = await apiClient.put<ResponseData<UtilityService>>(`/api/v1/landlord/services/${id}`, dto);
+  updateService: async (id: string | number, dto: UpdateServiceDto): Promise<UtilityService> => {
+    const res = await apiClient.put<UtilityService>(`/api/v1/landlord/services/${id}`, dto);
     return res.data;
   },
 
-  deleteService: async (id: string | number): Promise<ResponseData<string>> => {
-    const res = await apiClient.delete<ResponseData<string>>(`/api/v1/landlord/services/${id}`);
-    return res.data;
+  deleteService: async (id: string | number): Promise<void> => {
+    await apiClient.delete<void>(`/api/v1/landlord/services/${id}`);
   },
 
   // 4. Khách thuê (UC 13 - 17)
-  getTenants: async (params?: TenantFilterParams): Promise<ResponseData<PageResponse<Tenant>>> => {
-    const res = await apiClient.get<ResponseData<PageResponse<Tenant>>>('/api/v1/landlord/tenants', {
+  getTenants: async (params?: TenantFilterParams): Promise<PageResponse<Tenant>> => {
+    const res = await apiClient.get<PageResponse<Tenant>>('/api/v1/landlord/tenants', {
       params: {
         buildingId: params?.buildingId,
         roomId: params?.roomId,
@@ -164,52 +161,61 @@ export const landlordService = {
     return res.data;
   },
 
-  getTenantById: async (id: string | number): Promise<ResponseData<Tenant>> => {
-    const res = await apiClient.get<ResponseData<Tenant>>(`/api/v1/landlord/tenants/${id}`);
+  getTenantById: async (id: string | number): Promise<Tenant> => {
+    const res = await apiClient.get<Tenant>(`/api/v1/landlord/tenants/${id}`);
     return res.data;
   },
 
-  createTenant: async (dto: CreateTenantDto): Promise<ResponseData<Tenant>> => {
+  createTenant: async (dto: CreateTenantDto): Promise<Tenant> => {
     const payload = {
       ...dto,
       isRepresentative: Boolean(dto.isRepresentative),
     };
-    const res = await apiClient.post<ResponseData<Tenant>>('/api/v1/landlord/tenants', payload);
+    const res = await apiClient.post<Tenant>('/api/v1/landlord/tenants', payload);
     return res.data;
   },
 
-  updateTenant: async (id: string | number, dto: UpdateTenantDto): Promise<ResponseData<Tenant>> => {
+  updateTenant: async (id: string | number, dto: UpdateTenantDto): Promise<Tenant> => {
     const payload = {
       ...dto,
       isRepresentative: dto.isRepresentative !== undefined ? Boolean(dto.isRepresentative) : undefined,
     };
-    const res = await apiClient.put<ResponseData<Tenant>>(`/api/v1/landlord/tenants/${id}`, payload);
+    const res = await apiClient.put<Tenant>(`/api/v1/landlord/tenants/${id}`, payload);
     return res.data;
   },
 
-  deleteTenant: async (id: string | number): Promise<ResponseData<string>> => {
-    const res = await apiClient.delete<ResponseData<string>>(`/api/v1/landlord/tenants/${id}`);
-    return res.data;
+  deleteTenant: async (id: string | number): Promise<void> => {
+    await apiClient.delete<void>(`/api/v1/landlord/tenants/${id}`);
   },
 
-  inviteTenantLink: async (tenantId: string | number, searchKeyword: string): Promise<ResponseData<Tenant>> => {
-    const res = await apiClient.post<ResponseData<Tenant>>(
+  removeTenantFromContract: async (id: string | number, contractId?: string | number): Promise<void> => {
+    const url = contractId
+      ? `/api/v1/landlord/contracts/${contractId}/tenants/${id}`
+      : `/api/v1/landlord/tenants/${id}/contract`;
+    await apiClient.delete<void>(url);
+  },
+
+  addTenantToContract: async (tenantId: string | number, contractId: string | number): Promise<void> => {
+    await apiClient.post<void>(`/api/v1/landlord/tenants/${tenantId}/contracts/${contractId}`);
+  },
+
+  inviteTenantLink: async (tenantId: string | number, searchKeyword: string): Promise<Tenant> => {
+    const res = await apiClient.post<Tenant>(
       `/api/v1/landlord/tenants/${tenantId}/invite-link`,
       { searchKeyword }
     );
     return res.data;
   },
 
-  cancelTenantInvitation: async (tenantId: string | number): Promise<ResponseData<void>> => {
-    const res = await apiClient.delete<ResponseData<void>>(
+  cancelTenantInvitation: async (tenantId: string | number): Promise<void> => {
+    await apiClient.delete<void>(
       `/api/v1/landlord/tenants/${tenantId}/cancel-invitation`
     );
-    return res.data;
   },
 
   // 5. Hợp đồng thuê phòng (UC 18 - 21)
-  getContracts: async (params?: ContractFilterParams): Promise<ResponseData<PageResponse<RentalContract>>> => {
-    const res = await apiClient.get<ResponseData<PageResponse<RentalContract>>>('/api/v1/landlord/contracts', {
+  getContracts: async (params?: ContractFilterParams): Promise<PageResponse<RentalContract>> => {
+    const res = await apiClient.get<PageResponse<RentalContract>>('/api/v1/landlord/contracts', {
       params: {
         buildingId: params?.buildingId,
         status: params?.status === 'ALL' ? undefined : params?.status,
@@ -223,12 +229,12 @@ export const landlordService = {
     return res.data;
   },
 
-  getContractById: async (id: string | number): Promise<ResponseData<RentalContract>> => {
-    const res = await apiClient.get<ResponseData<RentalContract>>(`/api/v1/landlord/contracts/${id}`);
+  getContractById: async (id: string | number): Promise<RentalContract> => {
+    const res = await apiClient.get<RentalContract>(`/api/v1/landlord/contracts/${id}`);
     return res.data;
   },
 
-  createContract: async (dto: CreateContractDto): Promise<ResponseData<RentalContract>> => {
+  createContract: async (dto: CreateContractDto): Promise<RentalContract> => {
     let endDate = dto.endDate;
     if (!endDate && dto.startDate) {
       const start = new Date(dto.startDate);
@@ -253,31 +259,31 @@ export const landlordService = {
         initialIndex: Number(s.initialIndex || 0),
       })),
     };
-    const res = await apiClient.post<ResponseData<RentalContract>>('/api/v1/landlord/contracts', payload);
+    const res = await apiClient.post<RentalContract>('/api/v1/landlord/contracts', payload);
     return res.data;
   },
 
-  updateContract: async (id: string | number, dto: UpdateContractDto): Promise<ResponseData<RentalContract>> => {
+  updateContract: async (id: string | number, dto: UpdateContractDto): Promise<RentalContract> => {
     const payload = {
       endDate: dto.endDate,
       rentPrice: dto.rentPrice !== undefined ? Number(dto.rentPrice) : undefined,
       paymentCycleDay: dto.paymentCycleDay ? Number(dto.paymentCycleDay) : undefined,
       termsAndConditions: dto.termsAndConditions,
     };
-    const res = await apiClient.put<ResponseData<RentalContract>>(`/api/v1/landlord/contracts/${id}`, payload);
+    const res = await apiClient.put<RentalContract>(`/api/v1/landlord/contracts/${id}`, payload);
     return res.data;
   },
 
   terminateContract: async (
     id: string | number,
     dto: TerminateContractDto
-  ): Promise<ResponseData<TerminateContractResult>> => {
+  ): Promise<TerminateContractResult> => {
     const payload = {
       meterReadings: dto.meterReadings ?? [],
       damageCost: Number(dto.damageCost ?? 0),
       damageNote: dto.damageNote,
     };
-    const res = await apiClient.post<ResponseData<TerminateContractResult>>(
+    const res = await apiClient.post<TerminateContractResult>(
       `/api/v1/landlord/contracts/${id}/terminate`,
       payload
     );
@@ -285,8 +291,8 @@ export const landlordService = {
   },
 
   // 6. Hóa đơn (UC 22 - 26)
-  getInvoices: async (params?: InvoiceFilterParams): Promise<ResponseData<PageResponse<InvoiceResponse>>> => {
-    const res = await apiClient.get<ResponseData<PageResponse<InvoiceResponse>>>('/api/v1/landlord/invoices', {
+  getInvoices: async (params?: InvoiceFilterParams): Promise<PageResponse<InvoiceResponse>> => {
+    const res = await apiClient.get<PageResponse<InvoiceResponse>>('/api/v1/landlord/invoices', {
       params: {
         buildingId: params?.buildingId,
         billingPeriod: params?.billingPeriod,
@@ -301,39 +307,39 @@ export const landlordService = {
     return res.data;
   },
 
-  getInvoiceById: async (id: string | number): Promise<ResponseData<InvoiceResponse>> => {
-    const res = await apiClient.get<ResponseData<InvoiceResponse>>(`/api/v1/landlord/invoices/${id}`);
+  getInvoiceById: async (id: string | number): Promise<InvoiceResponse> => {
+    const res = await apiClient.get<InvoiceResponse>(`/api/v1/landlord/invoices/${id}`);
     return res.data;
   },
 
-  createInvoice: async (dto: CreateInvoiceRequest): Promise<ResponseData<InvoiceResponse>> => {
-    const res = await apiClient.post<ResponseData<InvoiceResponse>>('/api/v1/landlord/invoices', dto);
+  createInvoice: async (dto: CreateInvoiceRequest): Promise<InvoiceResponse> => {
+    const res = await apiClient.post<InvoiceResponse>('/api/v1/landlord/invoices', dto);
     return res.data;
   },
 
-  publishInvoice: async (id: string | number): Promise<ResponseData<InvoiceResponse>> => {
-    const res = await apiClient.put<ResponseData<InvoiceResponse>>(`/api/v1/landlord/invoices/${id}/publish`);
+  publishInvoice: async (id: string | number): Promise<InvoiceResponse> => {
+    const res = await apiClient.put<InvoiceResponse>(`/api/v1/landlord/invoices/${id}/publish`);
     return res.data;
   },
 
-  updateInvoice: async (id: string | number, dto: UpdateInvoiceRequest): Promise<ResponseData<InvoiceResponse>> => {
-    const res = await apiClient.put<ResponseData<InvoiceResponse>>(`/api/v1/landlord/invoices/${id}`, dto);
+  updateInvoice: async (id: string | number, dto: UpdateInvoiceRequest): Promise<InvoiceResponse> => {
+    const res = await apiClient.put<InvoiceResponse>(`/api/v1/landlord/invoices/${id}`, dto);
     return res.data;
   },
 
-  cancelInvoice: async (id: string | number, cancelReason: string): Promise<ResponseData<string>> => {
-    const res = await apiClient.post<ResponseData<string>>(`/api/v1/landlord/invoices/${id}/cancel`, { cancelReason });
+  cancelInvoice: async (id: string | number, cancelReason: string): Promise<InvoiceResponse> => {
+    const res = await apiClient.post<InvoiceResponse>(`/api/v1/landlord/invoices/${id}/cancel`, { cancelReason });
     return res.data;
   },
 
-  confirmPayment: async (id: string | number, dto: InvoicePaymentRequest): Promise<ResponseData<InvoiceResponse>> => {
-    const res = await apiClient.post<ResponseData<InvoiceResponse>>(`/api/v1/landlord/invoices/${id}/payment`, dto);
+  confirmPayment: async (id: string | number, dto: InvoicePaymentRequest): Promise<InvoiceResponse> => {
+    const res = await apiClient.post<InvoiceResponse>(`/api/v1/landlord/invoices/${id}/payment`, dto);
     return res.data;
   },
 
   // 7. Khiếu nại (UC 27 - 28)
-  getComplaints: async (params?: ComplaintFilterParams): Promise<ResponseData<PageResponse<Complaint>>> => {
-    const res = await apiClient.get<ResponseData<PageResponse<Complaint>>>('/api/v1/landlord/complaints', {
+  getComplaints: async (params?: ComplaintFilterParams): Promise<PageResponse<Complaint>> => {
+    const res = await apiClient.get<PageResponse<Complaint>>('/api/v1/landlord/complaints', {
       params: {
         buildingId: params?.buildingId,
         status: params?.status === 'ALL' ? undefined : params?.status,
@@ -347,20 +353,20 @@ export const landlordService = {
     return res.data;
   },
 
-  getComplaintById: async (id: string | number): Promise<ResponseData<Complaint>> => {
-    const res = await apiClient.get<ResponseData<Complaint>>(`/api/v1/landlord/complaints/${id}`);
+  getComplaintById: async (id: string | number): Promise<Complaint> => {
+    const res = await apiClient.get<Complaint>(`/api/v1/landlord/complaints/${id}`);
     return res.data;
   },
 
   updateComplaintProgress: async (
     id: string | number,
     dto: UpdateComplaintProgressDto
-  ): Promise<ResponseData<Complaint>> => {
+  ): Promise<Complaint> => {
     const payload = {
       status: dto.status,
       resolutionNote: dto.resolutionNote || '',
     };
-    const res = await apiClient.put<ResponseData<Complaint>>(
+    const res = await apiClient.put<Complaint>(
       `/api/v1/landlord/complaints/${id}/handle`,
       payload
     );
@@ -368,8 +374,8 @@ export const landlordService = {
   },
 
   // 8. Dashboard (UC 29)
-  getDashboardData: async (): Promise<ResponseData<LandlordDashboardData>> => {
-    const res = await apiClient.get<ResponseData<LandlordDashboardData>>('/api/v1/landlord/dashboard');
+  getDashboardData: async (): Promise<LandlordDashboardData> => {
+    const res = await apiClient.get<LandlordDashboardData>('/api/v1/landlord/dashboard');
     return res.data;
   },
 };

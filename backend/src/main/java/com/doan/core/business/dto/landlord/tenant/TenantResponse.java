@@ -7,8 +7,8 @@ import com.doan.core.business.entity.Tenant;
 import com.doan.core.business.enums.ContractStatus;
 import com.doan.core.business.enums.Gender;
 import com.doan.core.business.enums.TenantLinkStatus;
-import com.doan.core.business.enums.TenantRoleInRoom;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,11 +17,14 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "Thông tin chi tiết khách thuê phòng")
 public class TenantResponse {
 
@@ -41,41 +44,63 @@ public class TenantResponse {
     private String idCardPhotoFront;
     private String idCardPhotoBack;
     private Boolean isRepresentative;
-    private TenantRoleInRoom roleInRoom;
-    private String identityCard;
-    private String birthDate;
     private TenantLinkStatus linkStatus;
     private LocalDateTime createdAt;
+    private List<TenantContractSummaryResponse> contracts;
 
     public static TenantResponse fromEntity(Tenant tenant) {
         if (tenant == null)
             return null;
 
-        ContractTenant activeCt = null;
+        List<TenantContractSummaryResponse> contractList = new ArrayList<>();
         if (tenant.getContractTenants() != null) {
-            activeCt = tenant.getContractTenants().stream()
-                    .filter(ct -> ct.getContract() != null && ct.getContract().getStatus() == ContractStatus.ACTIVE)
-                    .findFirst()
-                    .orElse(null);
-        }
-
-        Long rId = null;
-        String rName = null;
-        String bName = null;
-        Long cId = null;
-        boolean isRep = false;
-
-        if (activeCt != null) {
-            isRep = Boolean.TRUE.equals(activeCt.getIsRepresentative());
-            Contract contract = activeCt.getContract();
-            Room room = contract.getRoom();
-            cId = contract.getId();
-            rId = room.getId();
-            rName = room.getName();
-            if (room.getBuilding() != null) {
-                bName = room.getBuilding().getName();
+            for (ContractTenant ct : tenant.getContractTenants()) {
+                if (ct.getContract() != null) {
+                    Contract c = ct.getContract();
+                    Room rm = c.getRoom();
+                    Long bId = null;
+                    String bName = null;
+                    if (rm != null && rm.getBuilding() != null) {
+                        bId = rm.getBuilding().getId();
+                        bName = rm.getBuilding().getName();
+                    }
+                    contractList.add(TenantContractSummaryResponse.builder()
+                            .contractId(c.getId())
+                            .roomId(rm != null ? rm.getId() : null)
+                            .roomName(rm != null ? rm.getName() : null)
+                            .buildingId(bId)
+                            .buildingName(bName)
+                            .startDate(c.getStartDate())
+                            .endDate(c.getEndDate())
+                            .rentPrice(c.getRentPrice())
+                            .depositAmount(c.getDepositAmount())
+                            .isRepresentative(Boolean.TRUE.equals(ct.getIsRepresentative()))
+                            .status(c.getStatus())
+                            .build());
+                }
             }
         }
+
+        // Sắp xếp: hợp đồng ACTIVE lên đầu, sau đó sắp xếp theo ngày bắt đầu giảm dần
+        contractList.sort((c1, c2) -> {
+            if (c1.getStatus() == ContractStatus.ACTIVE && c2.getStatus() != ContractStatus.ACTIVE) return -1;
+            if (c1.getStatus() != ContractStatus.ACTIVE && c2.getStatus() == ContractStatus.ACTIVE) return 1;
+            if (c1.getStartDate() != null && c2.getStartDate() != null) {
+                return c2.getStartDate().compareTo(c1.getStartDate());
+            }
+            return 0;
+        });
+
+        TenantContractSummaryResponse primaryActive = contractList.stream()
+                .filter(c -> c.getStatus() == ContractStatus.ACTIVE)
+                .findFirst()
+                .orElse(!contractList.isEmpty() ? contractList.get(0) : null);
+
+        Long rId = primaryActive != null ? primaryActive.getRoomId() : null;
+        String rName = primaryActive != null ? primaryActive.getRoomName() : null;
+        String bName = primaryActive != null ? primaryActive.getBuildingName() : null;
+        Long cId = primaryActive != null ? primaryActive.getContractId() : null;
+        boolean isRep = primaryActive != null && Boolean.TRUE.equals(primaryActive.getIsRepresentative());
 
         return TenantResponse.builder()
                 .id(tenant.getId())
@@ -88,17 +113,15 @@ public class TenantResponse {
                 .fullName(tenant.getFullName())
                 .phone(tenant.getPhone())
                 .idCardNumber(tenant.getIdCardNumber())
-                .identityCard(tenant.getIdCardNumber())
                 .gender(tenant.getGender())
                 .dateOfBirth(tenant.getDateOfBirth())
-                .birthDate(tenant.getDateOfBirth() != null ? tenant.getDateOfBirth().toString() : null)
                 .hometown(tenant.getHometown())
                 .idCardPhotoFront(tenant.getIdCardPhotoFront())
                 .idCardPhotoBack(tenant.getIdCardPhotoBack())
                 .isRepresentative(isRep)
-                .roleInRoom(isRep ? TenantRoleInRoom.REPRESENTATIVE : TenantRoleInRoom.MEMBER)
                 .linkStatus(tenant.getLinkStatus())
                 .createdAt(tenant.getCreatedAt())
+                .contracts(contractList)
                 .build();
     }
 
@@ -106,20 +129,40 @@ public class TenantResponse {
         if (ct == null || ct.getTenant() == null)
             return null;
         Tenant tenant = ct.getTenant();
-        TenantResponse res = fromEntity(tenant);
-        res.setIsRepresentative(Boolean.TRUE.equals(ct.getIsRepresentative()));
-        res.setRoleInRoom(Boolean.TRUE.equals(ct.getIsRepresentative()) ? TenantRoleInRoom.REPRESENTATIVE
-                : TenantRoleInRoom.MEMBER);
-        if (ct.getContract() != null) {
-            res.setContractId(ct.getContract().getId());
-            if (ct.getContract().getRoom() != null) {
-                res.setRoomId(ct.getContract().getRoom().getId());
-                res.setRoomName(ct.getContract().getRoom().getName());
-                if (ct.getContract().getRoom().getBuilding() != null) {
-                    res.setBuildingName(ct.getContract().getRoom().getBuilding().getName());
-                }
-            }
-        }
-        return res;
+        return TenantResponse.builder()
+                .id(tenant.getId())
+                .fullName(tenant.getFullName())
+                .phone(tenant.getPhone())
+                .idCardNumber(tenant.getIdCardNumber())
+                .gender(tenant.getGender())
+                .dateOfBirth(tenant.getDateOfBirth())
+                .hometown(tenant.getHometown())
+                .idCardPhotoFront(tenant.getIdCardPhotoFront())
+                .idCardPhotoBack(tenant.getIdCardPhotoBack())
+                .isRepresentative(Boolean.TRUE.equals(ct.getIsRepresentative()))
+                .userId(tenant.getUser() != null ? tenant.getUser().getId() : null)
+                .userEmail(tenant.getUser() != null ? tenant.getUser().getEmail() : null)
+                .linkStatus(tenant.getLinkStatus())
+                .createdAt(tenant.getCreatedAt())
+                .build();
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Schema(description = "Thông tin tóm tắt hợp đồng thuê phòng của khách thuê")
+    public static class TenantContractSummaryResponse {
+        private Long contractId;
+        private Long roomId;
+        private String roomName;
+        private Long buildingId;
+        private String buildingName;
+        private LocalDate startDate;
+        private LocalDate endDate;
+        private Long rentPrice;
+        private Long depositAmount;
+        private Boolean isRepresentative;
+        private ContractStatus status;
     }
 }

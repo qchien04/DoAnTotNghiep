@@ -13,6 +13,7 @@ import com.doan.core.business.repository.UserRepository;
 import com.doan.core.business.service.RoommateGroupChatService;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -58,7 +59,8 @@ public class RoommateGroupChatServiceImpl implements RoommateGroupChatService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ChatMessageResponse> getGroupMessages(Long userId, Long postId) {
+    public List<ChatMessageResponse> getGroupMessages(Long postId) {
+        Long userId = SecurityUtils.getCurrentUserId();
         RoommatePost post = postRepository.findById(postId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy bài đăng ở ghép"));
 
@@ -82,7 +84,14 @@ public class RoommateGroupChatServiceImpl implements RoommateGroupChatService {
 
     @Override
     @Transactional
-    public ChatMessageResponse saveAndBroadcastMessage(Long userId, Long postId, String content) {
+    public ChatMessageResponse saveAndBroadcastMessage(Long postId, String content) {
+        Long userId = SecurityUtils.getCurrentUserId();
+        return saveAndBroadcastMessage(userId, postId, content);
+    }
+
+    @Override
+    @Transactional
+    public ChatMessageResponse saveAndBroadcastMessage(Long senderId, Long postId, String content) {
         if (content == null || content.trim().isEmpty()) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Nội dung tin nhắn không được để trống");
         }
@@ -90,11 +99,11 @@ public class RoommateGroupChatServiceImpl implements RoommateGroupChatService {
         RoommatePost post = postRepository.findById(postId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy bài đăng ở ghép"));
 
-        if (!isMemberOfGroup(userId, postId)) {
+        if (!isMemberOfGroup(senderId, postId)) {
             throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền gửi tin nhắn trong nhóm này");
         }
 
-        User sender = userRepository.findById(userId)
+        User sender = userRepository.findById(senderId)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
 
         RoommateChatMessage message = RoommateChatMessage.builder()
@@ -119,7 +128,7 @@ public class RoommateGroupChatServiceImpl implements RoommateGroupChatService {
         String destination = "/topic/roommate-group." + postId;
         try {
             messagingTemplate.convertAndSend(destination, response);
-            log.info("Đã phát tin nhắn nhóm {} tới destination {}: senderId={}", postId, destination, userId);
+            log.info("Đã phát tin nhắn nhóm {} tới destination {}: senderId={}", postId, destination, senderId);
         } catch (Exception e) {
             log.error("Lỗi khi phát broadcast tin nhắn WebSocket: {}", e.getMessage(), e);
         }
@@ -129,7 +138,8 @@ public class RoommateGroupChatServiceImpl implements RoommateGroupChatService {
 
     @Override
     @Transactional
-    public void renewPost(Long userId, Long postId) {
+    public void renewPost(Long postId) {
+        Long userId = SecurityUtils.getCurrentUserId();
         RoommatePost post = postRepository.findById(postId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy bài đăng ở ghép"));
 

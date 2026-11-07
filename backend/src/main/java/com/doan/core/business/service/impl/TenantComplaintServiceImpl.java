@@ -1,19 +1,21 @@
 package com.doan.core.business.service.impl;
 
-import com.doan.core.business.dto.tenant.RateComplaintRequest;
+import com.doan.core.business.dto.landlord.complaint.ComplaintResponse;
+import com.doan.core.business.dto.tenant.TenantComplaintFilterRequest;
 import com.doan.core.business.dto.tenant.TenantComplaintRequest;
-import com.doan.core.business.dto.tenant.TenantComplaintResponse;
 import com.doan.core.business.entity.Complaint;
+import com.doan.core.business.entity.Contract;
 import com.doan.core.business.entity.ContractTenant;
 import com.doan.core.business.entity.Room;
 import com.doan.core.business.enums.*;
 import com.doan.core.business.entity.Tenant;
 import com.doan.core.business.repository.ComplaintRepository;
-import com.doan.core.business.repository.TenantRepository;
+import com.doan.core.business.repository.ContractTenantRepository;
 import com.doan.core.business.service.TenantComplaintService;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -30,42 +32,31 @@ import org.springframework.transaction.annotation.Transactional;
 public class TenantComplaintServiceImpl implements TenantComplaintService {
 
         private final ComplaintRepository complaintRepository;
-        private final TenantRepository tenantRepository;
+        private final ContractTenantRepository contractTenantRepository;
 
         @Override
         @Transactional(readOnly = true)
-        public PageResponse<TenantComplaintResponse> getMyComplaints(Long userId, String keyword,
-                        ComplaintStatus status,
-                        ComplaintSeverity severity, int page, int size, String sortBy, String sortDirection) {
-                String kw = (keyword != null && !keyword.trim().isBlank()) ? keyword.trim() : null;
-
-                Sort.Direction direction = "asc".equalsIgnoreCase(sortDirection)
-                                ? Sort.Direction.ASC
-                                : Sort.Direction.DESC;
-                String sortProperty = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
-                        case "createdat" -> "createdAt";
-                        case "status" -> "status";
-                        case "severity" -> "severity";
-                        default -> "id";
-                };
-                Sort sort = Sort.by(direction, sortProperty);
-
-                int pageNumber = Math.max(0, page);
-                int pageSize = size > 0 ? size : 10;
-                Pageable pageable = PageRequest.of(pageNumber, pageSize, sort);
+        public PageResponse<ComplaintResponse> getMyComplaints(TenantComplaintFilterRequest filter) {
+                Long userId = SecurityUtils.getCurrentUserId();
+                if (filter == null) {
+                        filter = new TenantComplaintFilterRequest();
+                }
+                String kw = filter.getResolvedKeyword();
+                Pageable pageable = filter.toPageable();
 
                 log.info(
                                 "Lấy danh sách khiếu nại của người thuê userId: {}, status: {}, severity: {}, keyword: {}, pageable: {}",
-                                userId, status, severity, kw, pageable);
-                Page<Complaint> complaints = complaintRepository.filterTenantComplaints(userId, status, severity, kw,
+                                userId, filter.getStatus(), filter.getSeverity(), kw, pageable);
+                Page<Complaint> complaints = complaintRepository.filterTenantComplaints(userId, filter.getStatus(), filter.getSeverity(), kw,
                                 pageable);
-                Page<TenantComplaintResponse> dtoPage = complaints.map(this::mapToResponse);
+                Page<ComplaintResponse> dtoPage = complaints.map(ComplaintResponse::fromEntity);
                 return PageResponse.from(dtoPage);
         }
 
         @Override
         @Transactional
-        public TenantComplaintResponse createComplaint(Long userId, TenantComplaintRequest request) {
+        public ComplaintResponse createComplaint(TenantComplaintRequest request) {
+                Long userId = SecurityUtils.getCurrentUserId();
                 if (request.getTitle() == null || request.getTitle().trim().isBlank()) {
                         throw new BaseException(ErrorCode.BAD_REQUEST, "Tiêu đề khiếu nại không được để trống");
                 }
@@ -73,30 +64,17 @@ public class TenantComplaintServiceImpl implements TenantComplaintService {
                         throw new BaseException(ErrorCode.BAD_REQUEST, "Nội dung phản ánh không được để trống");
                 }
 
-                Tenant tenant = tenantRepository.findActiveLinkedTenants(userId, TenantLinkStatus.LINKED)
-                                .stream()
-                                .findFirst()
+                ContractTenant ct = contractTenantRepository.findByContractIdAndUserId(request.getContractId(), userId)
                                 .orElseThrow(() -> new BaseException(ErrorCode.BAD_REQUEST,
-                                                "Bạn chưa có phòng trọ đang thuê hiệu lực để gửi khiếu nại"));
-
-                ContractTenant activeCt = (tenant.getContractTenants() != null)
-                                ? tenant.getContractTenants().stream()
-                                                .filter(ct -> ct.getContract() != null && ct.getContract()
-                                                                .getStatus() == ContractStatus.ACTIVE)
-                                                .findFirst()
-                                                .orElse(null)
-                                : null;
-                Room room = (activeCt != null && activeCt.getContract() != null)
-                                ? activeCt.getContract().getRoom()
-                                : null;
+                                                "Hợp đồng không tồn tại, đã kết thúc hoặc bạn không tham gia hợp đồng này"));
 
                 ComplaintIncidentType incType = request.getType() != null ? request.getType()
                                 : ComplaintIncidentType.OTHER;
                 ComplaintSeverity sev = request.getUrgency() != null ? request.getUrgency() : ComplaintSeverity.MEDIUM;
 
                 Complaint complaint = Complaint.builder()
-                                .room(room)
-                                .tenant(tenant)
+                                .contract(ct.getContract())
+                                .tenant(ct.getTenant())
                                 .title(request.getTitle().trim())
                                 .content(request.getContent().trim())
                                 .incidentType(incType)
@@ -106,13 +84,14 @@ public class TenantComplaintServiceImpl implements TenantComplaintService {
                                 .build();
 
                 Complaint saved = complaintRepository.save(complaint);
-                log.info("Người thuê gửi khiếu nại thành công: id={}", saved.getId());
-                return mapToResponse(saved);
+                log.info("Người thuê gửi khiếu nại thành công: id={}, contractId={}", saved.getId(), request.getContractId());
+                return ComplaintResponse.fromEntity(saved);
         }
 
         @Override
         @Transactional(readOnly = true)
-        public TenantComplaintResponse getComplaintById(Long userId, Long complaintId) {
+        public ComplaintResponse getComplaintById(Long complaintId) {
+                Long userId = SecurityUtils.getCurrentUserId();
                 Complaint complaint = complaintRepository.findById(complaintId)
                                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy khiếu nại"));
 
@@ -121,54 +100,6 @@ public class TenantComplaintServiceImpl implements TenantComplaintService {
                         throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền xem khiếu nại này");
                 }
 
-                return mapToResponse(complaint);
-        }
-
-        @Override
-        @Transactional
-        public void rateComplaint(Long userId, Long complaintId, RateComplaintRequest request) {
-                Complaint complaint = complaintRepository.findById(complaintId)
-                                .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy khiếu nại"));
-
-                if (complaint.getTenant() == null || complaint.getTenant().getUser() == null
-                                || !complaint.getTenant().getUser().getId().equals(userId)) {
-                        throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền đánh giá khiếu nại này");
-                }
-
-                if (complaint.getStatus() != ComplaintStatus.RESOLVED) {
-                        throw new BaseException(ErrorCode.BAD_REQUEST,
-                                        "Chỉ có thể đánh giá khiếu nại sau khi đã được chủ trọ xử lý xong (RESOLVED)");
-                }
-
-                if (request.getRating() == null || request.getRating() < 1 || request.getRating() > 5) {
-                        throw new BaseException(ErrorCode.BAD_REQUEST, "Điểm đánh giá phải từ 1 đến 5 sao");
-                }
-
-                complaint.setRating(request.getRating());
-                complaint.setFeedback(request.getFeedback());
-                complaint.setResolutionNote(
-                                (complaint.getResolutionNote() != null ? complaint.getResolutionNote() + " | " : "") +
-                                                "Đánh giá của khách thuê: " + request.getRating() + " sao - "
-                                                + (request.getFeedback() != null ? request.getFeedback() : ""));
-                complaintRepository.save(complaint);
-                log.info("Đánh giá chất lượng xử lý khiếu nại id={} thành công: {} sao", complaint.getId(),
-                                request.getRating());
-        }
-
-        private TenantComplaintResponse mapToResponse(Complaint c) {
-                return TenantComplaintResponse.builder()
-                                .id(c.getId())
-                                .title(c.getTitle())
-                                .content(c.getContent())
-                                .type(c.getIncidentType())
-                                .urgency(c.getSeverity())
-                                .status(c.getStatus())
-                                .responseNote(c.getResolutionNote())
-                                .rating(c.getRating())
-                                .feedback(c.getFeedback())
-                                .images(c.getImages())
-                                .createdAt(c.getCreatedAt())
-                                .resolvedAt(c.getResolvedAt())
-                                .build();
+                return ComplaintResponse.fromEntity(complaint);
         }
 }

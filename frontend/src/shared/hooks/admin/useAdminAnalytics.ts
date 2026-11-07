@@ -6,7 +6,6 @@ export const useAdminAnalytics = () => {
   const query = useQuery({
     queryKey: adminKeys.analytics(),
     queryFn: () => adminService.getAnalytics(),
-    select: (res) => res.data,
   });
 
   return {

@@ -56,23 +56,12 @@ public class User extends BaseEntity {
     @Builder.Default
     private Boolean smokes = false;
 
-    @Column(name = "rejects_smokers")
-    @Builder.Default
-    private Boolean rejectsSmokers = false;
-
     @Column(name = "has_pet")
     @Builder.Default
     private Boolean hasPet = false;
 
-    @Column(name = "rejects_pets")
-    @Builder.Default
-    private Boolean rejectsPets = false;
-
     @Column(name = "bio", columnDefinition = "TEXT")
     private String bio;
-
-    @Column(name = "lifestyle_vector", length = 255)
-    private String lifestyleVector;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 30)

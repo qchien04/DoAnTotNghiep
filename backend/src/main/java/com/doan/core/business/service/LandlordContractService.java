@@ -1,19 +1,17 @@
 package com.doan.core.business.service;
 
 import com.doan.core.business.dto.landlord.contract.*;
-import com.doan.core.business.enums.ContractStatus;
 import com.doan.core.common.data.PageResponse;
 
 public interface LandlordContractService {
 
-    PageResponse<ContractResponse> getContracts(Long landlordId, Long buildingId, ContractStatus status, String keyword,
-            int page, int size, String sortBy, String sortDirection);
+    PageResponse<ContractResponse> getContracts(ContractFilterRequest filter);
 
-    ContractResponse getContractById(Long landlordId, Long contractId);
+    ContractResponse getContractById(Long contractId);
 
-    ContractResponse createContract(Long landlordId, ContractCreateRequest request);
+    ContractResponse createContract(ContractCreateRequest request);
 
-    ContractResponse updateContract(Long landlordId, Long contractId, ContractUpdateRequest request);
+    ContractResponse updateContract(Long contractId, ContractUpdateRequest request);
 
-    CheckoutCalculationResponse terminateContract(Long landlordId, Long contractId, ContractTerminateRequest request);
+    CheckoutCalculationResponse terminateContract(Long contractId, ContractTerminateRequest request);
 }

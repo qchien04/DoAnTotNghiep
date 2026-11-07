@@ -46,7 +46,7 @@ const DEFAULT_NOTIFICATIONS: NotificationItem[] = [
   {
     id: '2',
     title: 'Hóa đơn P.201 đã được thanh toán',
-    description: 'Trần Văn Nam đã thanh toán 3.500.000đ qua chuyển khoản VietQR.',
+    description: 'Trần Văn Nam đã thanh toán 3.500.000đ qua chuyển khoản ngân hàng.',
     time: '1 giờ trước',
     type: 'bill',
     isRead: false,

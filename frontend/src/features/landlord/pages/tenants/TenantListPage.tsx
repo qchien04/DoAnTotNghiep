@@ -4,6 +4,8 @@ import {
   useCreateTenant,
   useUpdateTenant,
   useDeleteTenant,
+  useRemoveTenantFromContract,
+  useAddTenantToContract,
   useInviteTenantLink,
   useCancelTenantInvitation,
   useBuildings,
@@ -14,6 +16,7 @@ import { TenantTable } from './components/TenantTable';
 import { TenantFormModal } from './components/TenantFormModal';
 import { TenantInviteModal } from './components/TenantInviteModal';
 import { TenantDetailModal } from './components/TenantDetailModal';
+import { AssignContractModal } from './components/AssignContractModal';
 
 export const TenantListPage: React.FC = () => {
   const [page, setPage] = useState(0);
@@ -32,12 +35,18 @@ export const TenantListPage: React.FC = () => {
   const { createTenant, isCreating } = useCreateTenant();
   const { updateTenant, isUpdating } = useUpdateTenant();
   const { deleteTenant, isDeleting } = useDeleteTenant();
+  const { removeTenantFromContract } = useRemoveTenantFromContract();
+  const { addTenantToContract, isAddingToContract } = useAddTenantToContract();
   const { inviteTenantLink, isInviting } = useInviteTenantLink();
   const { cancelInvitation } = useCancelTenantInvitation();
 
   // Detail Modal State
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [viewingTenant, setViewingTenant] = useState<Tenant | null>(null);
+
+  // Assign Contract Modal State
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [assigningTenant, setAssigningTenant] = useState<Tenant | null>(null);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -51,6 +60,24 @@ export const TenantListPage: React.FC = () => {
   const handleOpenDetail = (tnt: Tenant) => {
     setViewingTenant(tnt);
     setDetailModalOpen(true);
+  };
+
+  const handleOpenAssignContract = (tnt: Tenant) => {
+    setAssigningTenant(tnt);
+    setAssignModalOpen(true);
+  };
+
+  const handleAssignContract = async (contractId: number | string) => {
+    if (!assigningTenant) return;
+    try {
+      await addTenantToContract(assigningTenant.id, contractId);
+      setAssignModalOpen(false);
+      if (detailModalOpen && viewingTenant?.id === assigningTenant.id) {
+        setDetailModalOpen(false);
+      }
+    } catch {
+      // Handled in mutation hook
+    }
   };
 
   const handleOpenCreate = () => {
@@ -80,6 +107,14 @@ export const TenantListPage: React.FC = () => {
   const handleDelete = async (id: string | number) => {
     try {
       await deleteTenant(id);
+    } catch {
+      // Handled in mutation hook
+    }
+  };
+
+  const handleRemoveFromContract = async (tenantId: string | number, contractId?: string | number) => {
+    try {
+      await removeTenantFromContract(tenantId, contractId);
     } catch {
       // Handled in mutation hook
     }
@@ -140,6 +175,8 @@ export const TenantListPage: React.FC = () => {
         onView={handleOpenDetail}
         onEdit={handleOpenEdit}
         onDelete={handleDelete}
+        onRemoveFromContract={handleRemoveFromContract}
+        onAssignContract={handleOpenAssignContract}
         onInvite={handleOpenInvite}
         onCancelInvite={handleCancelInvite}
       />
@@ -149,6 +186,17 @@ export const TenantListPage: React.FC = () => {
         open={detailModalOpen}
         tenant={viewingTenant}
         onCancel={() => setDetailModalOpen(false)}
+        onEdit={handleOpenEdit}
+        onAssignContract={handleOpenAssignContract}
+      />
+
+      {/* Assign Contract Modal */}
+      <AssignContractModal
+        open={assignModalOpen}
+        tenant={assigningTenant}
+        confirmLoading={isAddingToContract}
+        onCancel={() => setAssignModalOpen(false)}
+        onSubmit={handleAssignContract}
       />
 
       {/* Form Modal */}

@@ -1,11 +1,8 @@
 package com.doan.core.business.controller;
 
-import com.doan.core.business.dto.amenity.AmenityResponse;
-import com.doan.core.business.service.AmenityService;
-import com.doan.core.common.data.ResponseData;
+import com.doan.core.common.constant.RoomAmenityConstants;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,16 +12,12 @@ import java.util.List;
 
 @RestController
 @RequestMapping({"/api/public/amenities", "/api/v1/public/amenities"})
-@RequiredArgsConstructor
-@Tag(name = "Tiện ích Phòng Trọ (Public)", description = "APIs danh mục tiện ích công khai cho người dùng tìm kiếm và chủ trọ chọn khi tạo phòng")
+@Tag(name = "Tiện ích Phòng Trọ (Public)", description = "APIs danh mục 16 tiện ích chuẩn hóa toàn hệ thống (In-Memory)")
 public class AmenityPublicController {
 
-    private final AmenityService amenityService;
-
     @GetMapping
-    @Operation(summary = "Lấy toàn bộ danh sách tiện ích phòng trọ chuẩn")
-    public ResponseEntity<ResponseData<List<AmenityResponse>>> getAllAmenities() {
-        List<AmenityResponse> list = amenityService.getAllAmenities();
-        return ResponseEntity.ok(ResponseData.success(list));
+    @Operation(summary = "Lấy toàn bộ danh sách 16 tiện ích phòng trọ chuẩn hóa cố định")
+    public ResponseEntity<List<RoomAmenityConstants.AmenityItem>> getAllAmenities() {
+        return ResponseEntity.ok(RoomAmenityConstants.ALL_AMENITIES);
     }
 }

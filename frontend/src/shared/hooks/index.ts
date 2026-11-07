@@ -26,4 +26,3 @@ export * from './admin/useAdminUsers';
 export * from './admin/useMasterData';
 export * from './admin/useReports';
 export * from './admin/useAdminAnalytics';
-export * from './admin/useAdminAmenities';

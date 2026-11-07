@@ -2,21 +2,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
 import { tenantService } from '@/shared/services/tenantService';
 import { tenantKeys } from '../queryKeys';
-import { CreateTenantComplaintDto, RateComplaintDto } from '@/shared/types/tenant';
+import { CreateTenantComplaintDto, TenantComplaintFilterParams } from '@/shared/types/tenant';
 
-export const useMyComplaints = (params?: {
-  keyword?: string;
-  status?: string;
-  severity?: string;
-  sortBy?: string;
-  sortDirection?: string;
-  page?: number;
-  size?: number;
-}) => {
+export const useMyComplaints = (params?: TenantComplaintFilterParams) => {
   const complaintsQuery = useQuery({
-    queryKey: [...tenantKeys.myComplaints(), params],
+    queryKey: tenantKeys.complaintList(params),
     queryFn: () => tenantService.getMyComplaints(params),
-    select: (res) => res.data,
   });
 
   return {
@@ -25,6 +16,22 @@ export const useMyComplaints = (params?: {
     isError: complaintsQuery.isError,
     error: complaintsQuery.error,
     refetch: complaintsQuery.refetch,
+  };
+};
+
+export const useMyComplaintDetail = (id?: string | number | null) => {
+  const query = useQuery({
+    queryKey: tenantKeys.complaintDetail(id ? String(id) : ''),
+    queryFn: () => tenantService.getComplaintById(id!),
+    enabled: !!id,
+  });
+
+  return {
+    complaint: query.data,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
   };
 };
 
@@ -45,26 +52,5 @@ export const useSubmitComplaint = () => {
   return {
     submitComplaint: submitMutation.mutateAsync,
     isSubmitting: submitMutation.isPending,
-  };
-};
-
-export const useRateComplaint = () => {
-  const queryClient = useQueryClient();
-
-  const rateMutation = useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: RateComplaintDto }) =>
-      tenantService.rateComplaint(id, dto),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tenantKeys.myComplaints() });
-      message.success('Cảm ơn bạn đã đánh giá chất lượng sửa chữa!');
-    },
-    onError: (err: any) => {
-      message.error(err?.response?.data?.message || err?.message || 'Không thể gửi đánh giá khiếu nại');
-    },
-  });
-
-  return {
-    rateComplaint: rateMutation.mutateAsync,
-    isRating: rateMutation.isPending,
   };
 };

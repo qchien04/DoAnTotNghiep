@@ -38,13 +38,9 @@ export const ForgotPasswordPage: React.FC = () => {
     setOtpSentMsg(null);
 
     try {
-      const res = await authService.sendForgotPasswordOtp(email.trim());
-      if (res.code === '00') {
-        setOtpSentMsg('Mã OTP 6 số đã được gửi đến email. Vui lòng kiểm tra hộp thư!');
-        setCountdown(60);
-      } else {
-        setError(res.message || 'Không thể gửi mã OTP đặt lại mật khẩu');
-      }
+      await authService.sendForgotPasswordOtp(email.trim());
+      setOtpSentMsg('Mã OTP 6 số đã được gửi đến email. Vui lòng kiểm tra hộp thư!');
+      setCountdown(60);
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Không tìm thấy tài khoản với email này';
       setError(msg);
@@ -80,21 +76,17 @@ export const ForgotPasswordPage: React.FC = () => {
 
     setIsLoading(true);
     try {
-      const res = await authService.resetPassword({
+      await authService.resetPassword({
         email: email.trim(),
         otpCode: otpCode.trim(),
         newPassword,
         confirmPassword,
       });
 
-      if (res.code === '00') {
-        setSuccessMsg('Đặt lại mật khẩu thành công! Đang chuyển đến trang đăng nhập...');
-        setTimeout(() => {
-          navigate('/login');
-        }, 1500);
-      } else {
-        setError(res.message || 'Không thể đặt lại mật khẩu');
-      }
+      setSuccessMsg('Đặt lại mật khẩu thành công! Đang chuyển đến trang đăng nhập...');
+      setTimeout(() => {
+        navigate('/login');
+      }, 1500);
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Mã OTP không chính xác hoặc đã hết hạn';
       setError(msg);

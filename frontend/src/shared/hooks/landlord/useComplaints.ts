@@ -8,7 +8,6 @@ export const useComplaints = (params?: ComplaintFilterParams) => {
   const listQuery = useQuery({
     queryKey: landlordKeys.complaintList(params),
     queryFn: () => landlordService.getComplaints(params),
-    select: (res) => res.data,
   });
 
   return {

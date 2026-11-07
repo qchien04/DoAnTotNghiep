@@ -35,7 +35,7 @@ export const ContractTable: React.FC<ContractTableProps> = ({
     },
     {
       title: 'Phòng',
-      key: 'roomName',
+      key: 'room',
       ellipsis: { showTitle: true },
       render: (_: any, r: RentalContract) => (
         <div>
@@ -43,27 +43,27 @@ export const ContractTable: React.FC<ContractTableProps> = ({
             onClick={() => onOpenDetail(r)}
             className="font-medium text-[14px] text-stay-text block cursor-pointer hover:text-stay-primary hover:underline"
           >
-            {r.roomName || '—'}
+            {r.room?.name || '—'}
           </span>
-          {r.buildingName && (
-            <span className="text-[12px] text-stay-text-muted block">{r.buildingName}</span>
+          {r.room?.buildingName && (
+            <span className="text-[12px] text-stay-text-muted block">{r.room.buildingName}</span>
           )}
         </div>
       ),
     },
     {
       title: 'Khách đại diện',
-      key: 'representativeTenantName',
+      key: 'representativeTenant',
       width: 180,
       ellipsis: { showTitle: true },
       render: (_: any, r: RentalContract) => (
         <div>
           <p className="font-medium text-[14px] text-stay-text truncate">
-            {r.representativeTenantName || '—'}
+            {r.representativeTenant?.fullName || '—'}
           </p>
-          {r.representativeTenantPhone && (
+          {r.representativeTenant?.phone && (
             <p className="text-[12px] text-stay-text-secondary truncate">
-              {r.representativeTenantPhone}
+              {r.representativeTenant.phone}
             </p>
           )}
         </div>

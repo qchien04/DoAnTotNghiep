@@ -321,7 +321,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                 placeholder="Chọn hợp đồng thuê..."
                 className="w-full h-9"
                 mapOption={(c: any) => ({
-                  label: `HĐ #${c.id} - ${c.roomName || 'Phòng ' + c.roomId}${c.buildingName ? ` (${c.buildingName})` : ''} • ${c.representativeTenantName || 'Khách thuê'} • ${(c.rentPrice || 0).toLocaleString()} đ`,
+                  label: `HĐ #${c.id} - ${c.room?.name || 'Phòng #' + c.id}${c.room?.buildingName ? ` (${c.room.buildingName})` : ''} • ${c.representativeTenant?.fullName || 'Khách thuê'} • ${(c.rentPrice || 0).toLocaleString()} đ`,
                   value: c.id,
                 })}
               />
@@ -358,22 +358,22 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
             <div>
               <span className="text-stay-text-secondary text-[13px] block mb-0.5">Phòng & Khu trọ:</span>
               <span className="font-semibold text-stay-text text-[14px]">
-                {selectedContract.roomName || `Phòng ${selectedContract.roomId}`}
+                {selectedContract.room?.name || `Phòng #${selectedContract.id}`}
               </span>
-              {selectedContract.buildingName && (
+              {selectedContract.room?.buildingName && (
                 <span className="font-normal text-stay-text-secondary text-[12px] block">
-                  {selectedContract.buildingName}
+                  {selectedContract.room.buildingName}
                 </span>
               )}
             </div>
             <div>
               <span className="text-stay-text-secondary text-[13px] block mb-0.5">Khách đại diện:</span>
               <span className="font-semibold text-stay-text text-[14px] block truncate">
-                {selectedContract.representativeTenantName || '—'}
+                {selectedContract.representativeTenant?.fullName || '—'}
               </span>
-              {selectedContract.representativeTenantPhone && (
+              {selectedContract.representativeTenant?.phone && (
                 <span className="text-stay-text-secondary text-[12px] block mt-0.5">
-                  {selectedContract.representativeTenantPhone}
+                  {selectedContract.representativeTenant.phone}
                 </span>
               )}
             </div>

@@ -1,0 +1,411 @@
+@startuml class_diagram_create_contract
+title Biểu đồ Lớp Chi tiết Module Tạo Hợp Đồng (Contract Creation Module) - Hệ Thống Roomi
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam classFontSize 11
+skinparam classFontName "Segoe UI"
+skinparam defaultFontName "Segoe UI"
+skinparam arrowColor #2C3E50
+skinparam arrowThickness 1.2
+
+' ====================================================================
+' 1. BOUNDARY / PRESENTATION LAYER (REST CONTROLLER)
+' ====================================================================
+package "1. Presentation Layer (REST Controller)" #E8F4F8 {
+    class LandlordContractController <<RestController>> {
+        - contractService: LandlordContractService
+        + createContract(request: ContractCreateRequest): ResponseEntity<ContractResponse>
+    }
+}
+
+' ====================================================================
+' 2. CONTROL / BUSINESS LOGIC LAYER (SERVICE & SECURITY)
+' ====================================================================
+package "2. Business Logic Layer (Service & Security)" #FEF9E7 {
+    interface LandlordContractService <<Service Interface>> {
+        + createContract(request: ContractCreateRequest): ContractResponse
+    }
+
+    class LandlordContractServiceImpl <<Service Implementation>> {
+        - contractRepository: ContractRepository
+        - contractServiceRepository: ContractServiceRepository
+        - roomRepository: RoomRepository
+        - tenantRepository: TenantRepository
+        - userRepository: UserRepository
+        - utilityServiceRepository: UtilityServiceRepository
+        - contractTenantRepository: ContractTenantRepository
+        + createContract(request: ContractCreateRequest): ContractResponse
+        - validateAndGetTenants(landlordId: Long, room: Room, request: ContractCreateRequest): List<Tenant>
+        - linkTenantsToContract(contract: Contract, tenants: List<Tenant>, representativeTenantId: Long): List<ContractTenant>
+        - attachServicesToContract(landlordId: Long, contract: Contract, serviceRequests: List<ContractServiceItemRequest>): List<ContractService>
+        - updateRoomOccupancy(room: Room, occupancy: int): void
+    }
+
+    class SecurityUtils <<Security Component>> {
+        + {static} getCurrentUserId(): Long
+        + {static} getCurrentUser(): UserPrincipal
+    }
+}
+
+' ====================================================================
+' 3. DTO LAYER (DATA TRANSFER OBJECTS)
+' ====================================================================
+package "3. Data Transfer Objects (DTO Layer)" #EAF2F8 {
+    class ContractCreateRequest <<DTO Request>> {
+        - roomId: Long
+        - representativeTenantId: Long
+        - tenantIds: List<Long>
+        - startDate: LocalDate
+        - endDate: LocalDate
+        - rentPrice: Long
+        - depositAmount: Long
+        - paymentCycleDay: Integer
+        - termsAndConditions: String
+        - services: List<ContractServiceItemRequest>
+        + getRoomId(): Long
+        + getRepresentativeTenantId(): Long
+        + getTenantIds(): List<Long>
+        + getStartDate(): LocalDate
+        + getEndDate(): LocalDate
+        + getRentPrice(): Long
+        + getDepositAmount(): Long
+        + getPaymentCycleDay(): Integer
+        + getTermsAndConditions(): String
+        + getServices(): List<ContractServiceItemRequest>
+    }
+
+    class ContractServiceItemRequest <<DTO Request>> {
+        - serviceId: Long
+        - initialIndex: Integer
+        + getServiceId(): Long
+        + getInitialIndex(): Integer
+    }
+
+    class ContractResponse <<DTO Response>> {
+        - id: Long
+        - room: RoomResponse
+        - representativeTenant: TenantResponse
+        - startDate: LocalDate
+        - endDate: LocalDate
+        - rentPrice: Long
+        - depositAmount: Long
+        - paymentCycleDay: Integer
+        - durationMonths: Integer
+        - depositRefundAmount: Long
+        - status: ContractStatus
+        - pdfFileUrl: String
+        - termsAndConditions: String
+        - services: List<ContractServiceResponse>
+        - tenants: List<TenantResponse>
+        - createdAt: LocalDateTime
+        + {static} fromEntity(contract: Contract): ContractResponse
+    }
+
+    class ContractServiceResponse <<DTO Response>> {
+        - id: Long
+        - serviceId: Long
+        - serviceName: String
+        - unit: String
+        - appliedUnitPrice: Long
+        - billingMethod: BillingMethod
+        - lastIndex: Integer
+    }
+
+    class RoomResponse <<DTO Response>> {
+        - id: Long
+        - name: String
+        - buildingId: Long
+        - buildingName: String
+        - floor: Integer
+        - area: BigDecimal
+        - listedPrice: Long
+        - status: RoomStatus
+        - currentOccupancy: Integer
+        - maxCapacity: Integer
+        + {static} fromEntity(room: Room): RoomResponse
+    }
+
+    class TenantResponse <<DTO Response>> {
+        - id: Long
+        - fullName: String
+        - phone: String
+        - idCardNumber: String
+        - gender: Gender
+        - dateOfBirth: LocalDate
+        - hometown: String
+        - isRepresentative: Boolean
+        - linkStatus: TenantLinkStatus
+        + {static} fromContractTenant(ct: ContractTenant): TenantResponse
+    }
+}
+
+' ====================================================================
+' 4. DATA ACCESS LAYER (SPRING DATA JPA REPOSITORIES)
+' ====================================================================
+package "4. Data Access Layer (Repositories)" #FADBD8 {
+    interface ContractRepository <<Repository>> {
+        + save(contract: Contract): Contract
+        + findByIdAndLandlordId(id: Long, landlordId: Long): Optional<Contract>
+    }
+
+    interface ContractTenantRepository <<Repository>> {
+        + saveAll(entities: Iterable<ContractTenant>): List<ContractTenant>
+        + findByContractId(contractId: Long): List<ContractTenant>
+    }
+
+    interface ContractServiceRepository <<Repository>> {
+        + saveAll(entities: Iterable<ContractService>): List<ContractService>
+        + findByContractId(contractId: Long): List<ContractService>
+    }
+
+    interface RoomRepository <<Repository>> {
+        + findByIdAndBuildingLandlordId(roomId: Long, landlordId: Long): Optional<Room>
+        + save(room: Room): Room
+    }
+
+    interface TenantRepository <<Repository>> {
+        + findAllByIdsAndLandlordId(tenantIds: Collection<Long>, landlordId: Long): List<Tenant>
+    }
+
+    interface UtilityServiceRepository <<Repository>> {
+        + findAllByIdInAndLandlordId(serviceIds: Collection<Long>, landlordId: Long): List<UtilityService>
+    }
+
+    interface UserRepository <<Repository>> {
+        + getReferenceById(id: Long): User
+    }
+}
+
+' ====================================================================
+' 5. DOMAIN ENTITY LAYER (DATABASE ENTITIES & ENUMS)
+' ====================================================================
+package "5. Domain Entity Layer (JPA Entities & Enums)" #EAFAF1 {
+    abstract class BaseEntity {
+        - id: Long
+        - createdAt: Instant
+        - updatedAt: Instant
+        + getId(): Long
+        + getCreatedAt(): Instant
+        + getUpdatedAt(): Instant
+    }
+
+    class Contract <<Entity: contracts>> {
+        - room: Room
+        - landlord: User
+        - startDate: LocalDate
+        - endDate: LocalDate
+        - rentPrice: Long
+        - depositAmount: Long
+        - paymentCycleDay: Integer
+        - depositRefundAmount: Long
+        - status: ContractStatus
+        - pdfFileUrl: String
+        - termsAndConditions: String
+        - contractServices: List<ContractService>
+        - contractTenants: List<ContractTenant>
+    }
+
+    class ContractTenant <<Entity: contract_tenants>> {
+        - contract: Contract
+        - tenant: Tenant
+        - isRepresentative: Boolean
+    }
+
+    class ContractService <<Entity: contract_services>> {
+        - id: Long
+        - contract: Contract
+        - service: UtilityService
+        - serviceName: String
+        - unit: String
+        - appliedUnitPrice: Long
+        - billingMethod: BillingMethod
+        - lastIndex: Integer
+        - createdAt: Instant
+    }
+
+    class Room <<Entity: rooms>> {
+        - building: Building
+        - landlord: User
+        - name: String
+        - floor: Integer
+        - area: BigDecimal
+        - listedPrice: Long
+        - standardDeposit: Long
+        - maxCapacity: Integer
+        - currentOccupancy: Integer
+        - status: RoomStatus
+        - amenitiesMask: Integer
+    }
+
+    class Building <<Entity: buildings>> {
+        - landlord: User
+        - name: String
+        - addressDetail: String
+        - numFloors: Integer
+    }
+
+    class Tenant <<Entity: tenants>> {
+        - landlord: User
+        - user: User
+        - fullName: String
+        - phone: String
+        - idCardNumber: String
+        - gender: Gender
+        - dateOfBirth: LocalDate
+        - hometown: String
+        - linkStatus: TenantLinkStatus
+    }
+
+    class UtilityService <<Entity: services>> {
+        - landlord: User
+        - name: String
+        - category: String
+        - unit: String
+        - unitPrice: Long
+        - billingMethod: BillingMethod
+    }
+
+    class User <<Entity: users>> {
+        - username: String
+        - fullName: String
+        - email: String
+        - phone: String
+        - role: Role
+        - status: UserStatus
+    }
+
+    enum ContractStatus <<Enumeration>> {
+        ACTIVE
+        TERMINATED
+    }
+
+    enum RoomStatus <<Enumeration>> {
+        AVAILABLE
+        OCCUPIED
+        UNDER_MAINTENANCE
+        STOPPED
+    }
+
+    enum BillingMethod <<Enumeration>> {
+        METER_INDEX
+        FIXED_PER_ROOM
+        FIXED_PER_PERSON
+        FIXED_PER_UNIT
+    }
+
+    enum TenantLinkStatus <<Enumeration>> {
+        NOT_LINKED
+        PENDING
+        LINKED
+    }
+}
+
+' ====================================================================
+' RELATIONSHIPS & ASSOCIATIONS
+' ====================================================================
+
+' --------------------------------------------------------------------
+' 1. Controller -> Service & DTOs
+' --------------------------------------------------------------------
+LandlordContractController --> LandlordContractService : delegates to
+LandlordContractController ..> ContractCreateRequest : receives @RequestBody
+LandlordContractController ..> ContractResponse : returns ResponseEntity
+
+' --------------------------------------------------------------------
+' 2. Service Implementation -> Service Interface & Security
+' --------------------------------------------------------------------
+LandlordContractServiceImpl ..|> LandlordContractService : implements
+LandlordContractServiceImpl ..> SecurityUtils : extracts landlordId
+
+' --------------------------------------------------------------------
+' 3. Service Implementation -> Repositories (Dependencies)
+' --------------------------------------------------------------------
+LandlordContractServiceImpl --> ContractRepository : persists Contract
+LandlordContractServiceImpl --> ContractTenantRepository : persists ContractTenant
+LandlordContractServiceImpl --> ContractServiceRepository : persists ContractService
+LandlordContractServiceImpl --> RoomRepository : verifies & updates Room
+LandlordContractServiceImpl --> TenantRepository : verifies Tenants
+LandlordContractServiceImpl --> UtilityServiceRepository : fetches Services
+LandlordContractServiceImpl --> UserRepository : gets Landlord reference
+
+' --------------------------------------------------------------------
+' 4. Service Implementation -> Entities (Direct Instantiation & Mutation)
+' --------------------------------------------------------------------
+LandlordContractServiceImpl ..> Contract : creates & saves
+LandlordContractServiceImpl ..> ContractTenant : creates & links
+LandlordContractServiceImpl ..> ContractService : creates & configures
+LandlordContractServiceImpl ..> Room : verifies status & updates occupancy
+LandlordContractServiceImpl ..> Tenant : validates capacity & ownership
+LandlordContractServiceImpl ..> UtilityService : reads unit price
+LandlordContractServiceImpl ..> User : references landlord
+
+' --------------------------------------------------------------------
+' 5. Repositories -> Entities (Data Access / JpaRepository<Entity, ID>)
+' --------------------------------------------------------------------
+ContractRepository ..> Contract : <<manages / queries>>
+ContractTenantRepository ..> ContractTenant : <<manages / persists>>
+ContractServiceRepository ..> ContractService : <<manages / persists>>
+RoomRepository ..> Room : <<manages / queries>>
+TenantRepository ..> Tenant : <<manages / queries>>
+UtilityServiceRepository ..> UtilityService : <<manages / queries>>
+UserRepository ..> User : <<manages / queries>>
+
+' --------------------------------------------------------------------
+' 6. DTO <-> Entity (Data Mapping & Transformation)
+' --------------------------------------------------------------------
+ContractResponse ..> Contract : converts from (fromEntity)
+ContractResponse ..> ContractService : converts from
+RoomResponse ..> Room : converts from (fromEntity)
+TenantResponse ..> ContractTenant : converts from (fromContractTenant)
+TenantResponse ..> Tenant : converts from
+ContractCreateRequest ..> Contract : provides input to instantiate
+ContractServiceItemRequest ..> ContractService : provides input
+
+' --------------------------------------------------------------------
+' 7. DTO Composition & Nesting
+' --------------------------------------------------------------------
+ContractCreateRequest *-- ContractServiceItemRequest : contains List
+ContractResponse *-- ContractServiceResponse : contains List
+ContractResponse *-- RoomResponse : contains Room info
+ContractResponse *-- TenantResponse : contains Tenant list & rep
+
+' --------------------------------------------------------------------
+' 8. Entity Inheritance (BaseEntity)
+' --------------------------------------------------------------------
+BaseEntity <|-- Contract
+BaseEntity <|-- ContractTenant
+BaseEntity <|-- Room
+BaseEntity <|-- Building
+BaseEntity <|-- Tenant
+BaseEntity <|-- UtilityService
+BaseEntity <|-- User
+
+' --------------------------------------------------------------------
+' 9. Entity Composition & Domain Associations
+' --------------------------------------------------------------------
+Contract "1" *-- "1..*" ContractTenant : manages (contractTenants)
+Contract "1" *-- "0..*" ContractService : manages (contractServices)
+Contract --> "1" Room : rents (room)
+Contract --> "1" User : signed by (landlord)
+ContractTenant --> "1" Tenant : identifies (tenant)
+ContractService --> "0..1" UtilityService : references (service)
+Room --> "0..1" Building : located in (building)
+Room --> "1" User : owned by (landlord)
+Building --> "1" User : owned by (landlord)
+Tenant --> "1" User : managed by (landlord)
+Tenant --> "0..1" User : linked account (user)
+UtilityService --> "1" User : defined by (landlord)
+
+' --------------------------------------------------------------------
+' 10. Entity Enums
+' --------------------------------------------------------------------
+Contract --> ContractStatus : has status
+Room --> RoomStatus : has status
+ContractService --> BillingMethod : has method
+UtilityService --> BillingMethod : has method
+Tenant --> TenantLinkStatus : has status
+
+@enduml

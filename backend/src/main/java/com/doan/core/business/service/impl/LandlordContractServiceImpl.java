@@ -10,6 +10,7 @@ import com.doan.core.business.service.LandlordContractService;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -40,32 +41,16 @@ public class LandlordContractServiceImpl implements LandlordContractService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<ContractResponse> getContracts(Long landlordId, Long buildingId, ContractStatus status,
-            String keyword,
-            int page, int size, String sortBy, String sortDirection) {
-        String kw = (keyword != null && !keyword.trim().isBlank()) ? keyword.trim() : null;
-
-        Direction direction = "asc".equalsIgnoreCase(sortDirection)
-                ? Direction.ASC
-                : Direction.DESC;
-        String sortProperty = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
-            case "startdate" -> "startDate";
-            case "enddate" -> "endDate";
-            case "rentprice" -> "rentPrice";
-            case "depositamount" -> "depositAmount";
-            case "status" -> "status";
-            default -> "id";
-        };
-        Sort sort = Sort.by(direction, sortProperty);
-
-        int pageNumber = Math.max(0, page);
-        int pageSize = size > 0 ? size : 10;
-        Pageable pageable = PageRequest.of(pageNumber, pageSize, sort);
+    public PageResponse<ContractResponse> getContracts(ContractFilterRequest filter) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
+        ContractFilterRequest safeFilter = filter != null ? filter : new ContractFilterRequest();
+        String kw = (safeFilter.getKeyword() != null && !safeFilter.getKeyword().trim().isBlank()) ? safeFilter.getKeyword().trim() : null;
+        Pageable pageable = safeFilter.toPageable();
 
         log.info("Lấy danh sách hợp đồng cho chủ trọ id: {}, tòa: {}, status: {}, keyword: {}, pageable: {}",
-                landlordId, buildingId, status, kw, pageable);
+                landlordId, safeFilter.getBuildingId(), safeFilter.getStatus(), kw, pageable);
 
-        Page<Contract> contracts = contractRepository.filterContracts(landlordId, buildingId, status, kw, pageable);
+        Page<Contract> contracts = contractRepository.filterContracts(landlordId, safeFilter.getBuildingId(), safeFilter.getStatus(), kw, pageable);
 
         Page<ContractResponse> dtoPage = contracts.map(ContractResponse::fromEntity);
         return PageResponse.from(dtoPage);
@@ -73,7 +58,8 @@ public class LandlordContractServiceImpl implements LandlordContractService {
 
     @Override
     @Transactional(readOnly = true)
-    public ContractResponse getContractById(Long landlordId, Long contractId) {
+    public ContractResponse getContractById(Long contractId) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Lấy chi tiết hợp đồng id: {} cho chủ trọ: {}", contractId, landlordId);
 
         Contract contract = contractRepository.findByIdAndLandlordId(contractId, landlordId)
@@ -84,7 +70,8 @@ public class LandlordContractServiceImpl implements LandlordContractService {
 
     @Override
     @Transactional
-    public ContractResponse createContract(Long landlordId, ContractCreateRequest request) {
+    public ContractResponse createContract(ContractCreateRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Tạo hợp đồng mới cho chủ trọ: {}, phòng: {}, khách đại diện: {}",
                 landlordId, request.getRoomId(), request.getRepresentativeTenantId());
 
@@ -241,7 +228,8 @@ public class LandlordContractServiceImpl implements LandlordContractService {
 
     @Override
     @Transactional
-    public ContractResponse updateContract(Long landlordId, Long contractId, ContractUpdateRequest request) {
+    public ContractResponse updateContract(Long contractId, ContractUpdateRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Cập nhật hợp đồng id: {} của chủ trọ: {}", contractId, landlordId);
 
         Contract contract = contractRepository.findByIdAndLandlordId(contractId, landlordId)
@@ -276,8 +264,9 @@ public class LandlordContractServiceImpl implements LandlordContractService {
 
     @Override
     @Transactional
-    public CheckoutCalculationResponse terminateContract(Long landlordId, Long contractId,
+    public CheckoutCalculationResponse terminateContract(Long contractId,
             ContractTerminateRequest request) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Thanh lý hợp đồng id: {} của chủ trọ: {}", contractId, landlordId);
 
         Contract contract = contractRepository.findByIdAndLandlordId(contractId, landlordId)

@@ -3,6 +3,8 @@ import { ConfigProvider, App, theme as antdTheme } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import { useThemeStore } from '@/stores/useThemeStore';
 
+import { AntdAppBridge } from '@/shared/components/ui/Message';
+
 interface AntdProviderProps {
   children: React.ReactNode;
 }
@@ -111,7 +113,10 @@ export const AntdProvider: React.FC<AntdProviderProps> = ({ children }) => {
         },
       }}
     >
-      <App>{children}</App>
+      <App>
+        <AntdAppBridge />
+        {children}
+      </App>
     </ConfigProvider>
   );
 };

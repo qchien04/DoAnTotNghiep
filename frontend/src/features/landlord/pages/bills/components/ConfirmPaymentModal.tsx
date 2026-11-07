@@ -72,14 +72,14 @@ export const ConfirmPaymentModal: React.FC<ConfirmPaymentModalProps> = ({
             <div className="flex items-center gap-2">
               <span className="text-stay-text-secondary text-[13px] w-28 shrink-0">Phòng thuê:</span>
               <span className="text-stay-text font-semibold text-[14px]">
-                {bill?.roomName || '—'}
+                {bill?.contract?.room?.name || '—'}
               </span>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="text-stay-text-secondary text-[13px] w-28 shrink-0">Khách đại diện:</span>
               <span className="text-stay-text font-medium text-[14px]">
-                {bill?.representativeTenantName || '—'}
+                {bill?.contract?.representativeTenant?.fullName || '—'}
               </span>
             </div>
 

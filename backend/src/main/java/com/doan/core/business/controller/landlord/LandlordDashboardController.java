@@ -1,16 +1,14 @@
 package com.doan.core.business.controller.landlord;
 
+import com.doan.core.business.dto.landlord.dashboard.LandlordDashboardFilterRequest;
 import com.doan.core.business.dto.landlord.dashboard.LandlordDashboardResponse;
 import com.doan.core.business.service.LandlordDashboardService;
-import com.doan.core.common.data.ResponseData;
-import com.doan.core.common.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,10 +23,9 @@ public class LandlordDashboardController {
 
     @GetMapping
     @Operation(summary = "UC 29: Xem Dashboard thống kê chủ trọ", description = "Lấy các chỉ số KPI: Doanh thu tháng, tỷ lệ lấp đầy, số phòng trống, số khách thuê và sự cố chờ xử lý")
-    public ResponseEntity<ResponseData<LandlordDashboardResponse>> getDashboard(
-            @AuthenticationPrincipal UserPrincipal principal,
-            @RequestParam(required = false) String billingPeriod) {
-        LandlordDashboardResponse stats = dashboardService.getDashboardStats(principal.getId(), billingPeriod);
-        return ResponseEntity.ok(ResponseData.success(stats));
+    public ResponseEntity<LandlordDashboardResponse> getDashboard(
+            @ModelAttribute LandlordDashboardFilterRequest filter) {
+        LandlordDashboardResponse stats = dashboardService.getDashboardStats(filter);
+        return ResponseEntity.ok(stats);
     }
 }

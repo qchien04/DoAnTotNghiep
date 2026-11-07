@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -66,8 +68,8 @@ public class LandlordDashboardResponse {
     }
 
     @Schema(description = "Xu hướng doanh thu các tháng gần nhất")
-    private java.util.List<RevenueTrendItem> revenueTrend;
+    private List<RevenueTrendItem> revenueTrend;
 
     @Schema(description = "Danh sách các khoản nợ quá hạn đôn đốc")
-    private java.util.List<OverdueDebtItem> overdueDebts;
+    private List<OverdueDebtItem> overdueDebts;
 }

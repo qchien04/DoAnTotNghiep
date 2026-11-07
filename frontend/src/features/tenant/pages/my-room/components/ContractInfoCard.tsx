@@ -1,7 +1,5 @@
 import React from 'react';
-import { Button } from '@/shared/components';
-import { Download, Phone, FileText } from 'lucide-react';
-import { message } from 'antd';
+import { FileText } from 'lucide-react';
 import { MyRoomDetails } from '@/shared/types/tenant';
 
 interface ContractInfoCardProps {
@@ -15,34 +13,7 @@ export const ContractInfoCard: React.FC<ContractInfoCardProps> = ({ roomDetails 
   if (!room) return null;
 
   return (
-    <div className="bg-stay-card-bg border border-stay-border rounded-xl p-6 space-y-5 shadow-2xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-stay-text-secondary font-medium text-xs">
-              Số HĐ: {contract?.contractNumber || 'HĐ-2026-P102'}
-            </span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-stay-text">
-            {room.name} - {room.buildingName}
-          </h1>
-          <p className="text-stay-text-secondary text-sm mt-0.5">
-            {room.address}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0">
-          <Button
-            variant="outline"
-            size="sm"
-            icon={<Download className="w-3.5 h-3.5" />}
-            onClick={() => message.success('Đang tải bản PDF hợp đồng HĐ-2026-P102...')}
-          >
-            Tải PDF hợp đồng
-          </Button>
-        </div>
-      </div>
-
+    <div>
       {/* Contract Details Panel */}
       <div className="bg-stay-bg-app/40 border border-stay-border rounded-xl p-4 space-y-3 text-[14px]">
         <div className="flex items-center gap-2 pb-2 border-b border-stay-border-subtle">
@@ -73,12 +44,7 @@ export const ContractInfoCard: React.FC<ContractInfoCardProps> = ({ roomDetails 
 
           <div className="flex items-center gap-2">
             <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">Số điện thoại:</span>
-            <a
-              href={`tel:${room.landlord.phone}`}
-              className="text-stay-primary hover:underline flex items-center gap-1 font-medium text-[14px]"
-            >
-              <Phone className="w-3.5 h-3.5" /> {room.landlord.phone}
-            </a>
+            <span className="text-stay-text font-medium text-[14px]">{room.landlord.phone}</span>
           </div>
         </div>
 
@@ -108,7 +74,7 @@ export const ContractInfoCard: React.FC<ContractInfoCardProps> = ({ roomDetails 
           <div className="flex items-center gap-2">
             <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">Chu kỳ thu tiền:</span>
             <span className="text-stay-text text-[14px]">
-              Ngày {(contract as any)?.paymentCycleDay || 5} hàng tháng
+              Ngày {contract?.paymentCycleDay || 5} hàng tháng
             </span>
           </div>
         </div>
@@ -122,7 +88,7 @@ export const ContractInfoCard: React.FC<ContractInfoCardProps> = ({ roomDetails 
                 .filter((s) => s.billingMethod === 'METER_INDEX')
                 .map((s, idx) => (
                   <span key={s.id || idx} className="text-[13px] text-stay-text">
-                    <span className="text-stay-text-secondary">{s.serviceName || s.name}: </span>
+                    <span className="text-stay-text-secondary">{s.serviceName}: </span>
                     <strong className="text-stay-text font-semibold">{s.lastIndex ?? 0} {s.unit || ''}</strong>
                   </span>
                 ))}
@@ -133,4 +99,3 @@ export const ContractInfoCard: React.FC<ContractInfoCardProps> = ({ roomDetails 
     </div>
   );
 };
-

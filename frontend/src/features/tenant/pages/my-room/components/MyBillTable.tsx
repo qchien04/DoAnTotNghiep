@@ -1,7 +1,8 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Table, StatusBadge } from '@/shared/components';
-import { Tooltip, message } from 'antd';
-import { QrCode, Eye, CheckCircle2 } from 'lucide-react';
+import { Tooltip } from 'antd';
+import { Eye } from 'lucide-react';
 import { InvoiceResponse } from '@/shared/types/landlord';
 import { PageResponse } from '@/shared/types/api';
 
@@ -10,7 +11,6 @@ interface MyBillTableProps {
   bills?: InvoiceResponse[];
   isLoading?: boolean;
   onPageChange?: (page: number, size: number) => void;
-  onOpenVietQR: (bill: InvoiceResponse) => void;
 }
 
 export const MyBillTable: React.FC<MyBillTableProps> = ({
@@ -18,8 +18,8 @@ export const MyBillTable: React.FC<MyBillTableProps> = ({
   bills,
   isLoading,
   onPageChange,
-  onOpenVietQR,
 }) => {
+  const navigate = useNavigate();
   const billColumns = [
     {
       title: 'STT',
@@ -33,14 +33,14 @@ export const MyBillTable: React.FC<MyBillTableProps> = ({
     },
     {
       title: 'Kỳ cước tháng',
-      dataIndex: 'billingMonth',
-      key: 'billingMonth',
+      dataIndex: 'billingPeriod',
+      key: 'billingPeriod',
       render: (val: string) => <span className="font-medium text-[14px] text-stay-text">{val}</span>,
     },
     {
       title: 'Tiền phòng',
-      dataIndex: 'roomRent',
-      key: 'roomRent',
+      dataIndex: 'roomPrice',
+      key: 'roomPrice',
       width: 130,
       align: 'right' as const,
       render: (val: number) => (
@@ -51,8 +51,8 @@ export const MyBillTable: React.FC<MyBillTableProps> = ({
     },
     {
       title: 'Tiền dịch vụ',
-      dataIndex: 'serviceAmount',
-      key: 'serviceAmount',
+      dataIndex: 'servicesAmount',
+      key: 'servicesAmount',
       width: 130,
       align: 'right' as const,
       render: (val: number) => (
@@ -78,7 +78,7 @@ export const MyBillTable: React.FC<MyBillTableProps> = ({
       dataIndex: 'dueDate',
       key: 'dueDate',
       width: 120,
-      render: (d: string) => <span className="text-stay-text-secondary">{d || '05/11/2026'}</span>,
+      render: (d: string) => <span className="text-stay-text-secondary">{d || '—'}</span>,
     },
     {
       title: 'Trạng thái',
@@ -90,45 +90,18 @@ export const MyBillTable: React.FC<MyBillTableProps> = ({
     {
       title: 'Thao tác',
       key: 'action',
-      width: 120,
+      width: 90,
       fixed: 'right' as const,
-      render: (_: any, r: InvoiceResponse) => {
-        const canPay = r.status !== 'PAID';
+      render: (_: any) => {
         return (
           <div className="flex items-center justify-start gap-1.5">
-            <Tooltip title="Xem chi tiết hóa đơn & biên lai">
+            <Tooltip title="Xem chi tiết hóa đơn">
               <button
                 type="button"
                 className="stay-action-btn"
-                onClick={() => onOpenVietQR(r)}
+                onClick={() => navigate('/tenant/bills')}
               >
                 <Eye className="w-4 h-4" />
-              </button>
-            </Tooltip>
-
-            <Tooltip title={canPay ? 'Quét mã VietQR chuyển khoản' : 'Hóa đơn đã thanh toán'}>
-              <button
-                type="button"
-                className={`stay-action-btn ${!canPay ? 'opacity-40 cursor-not-allowed' : ''}`}
-                onClick={() => canPay && onOpenVietQR(r)}
-                disabled={!canPay}
-              >
-                <QrCode className="w-4 h-4" />
-              </button>
-            </Tooltip>
-
-            <Tooltip title={canPay ? 'Xác nhận đã thanh toán' : 'Đã thanh toán đủ'}>
-              <button
-                type="button"
-                className={`stay-action-btn ${!canPay ? 'opacity-40 cursor-not-allowed' : ''}`}
-                onClick={() =>
-                  message.success(
-                    'Đã ghi nhận! Chủ trọ sẽ đối soát và cập nhật trạng thái hóa đơn sớm nhất.'
-                  )
-                }
-                disabled={!canPay}
-              >
-                <CheckCircle2 className="w-4 h-4" />
               </button>
             </Tooltip>
           </div>

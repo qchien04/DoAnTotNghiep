@@ -5,7 +5,6 @@ import {
   Receipt,
   Wrench,
   Users,
-  Compass,
   LogOut,
   User,
 } from 'lucide-react';
@@ -50,11 +49,6 @@ export const TenantLayout: React.FC = () => {
       icon: <User className="w-4 h-4 shrink-0" />,
       label: <Link to="/tenant/profile">Hồ sơ cá nhân</Link>,
     },
-    {
-      key: '/roommates',
-      icon: <Compass className="w-4 h-4 shrink-0" />,
-      label: <Link to="/roommates">Khám phá ở ghép</Link>,
-    },
   ];
 
   // Determine current active key
@@ -73,7 +67,6 @@ export const TenantLayout: React.FC = () => {
     if (path.startsWith('/tenant/complaints')) return 'Khiếu nại & Báo hỏng';
     if (path.startsWith('/tenant/my-posts')) return 'Bài đăng ở ghép của tôi';
     if (path.startsWith('/tenant/profile')) return 'Hồ sơ cá nhân';
-    if (path.startsWith('/roommates')) return 'Khám phá ở ghép';
     return 'Không gian người thuê';
   };
   const pageTitle = getPageTitle(location.pathname);
@@ -101,7 +94,7 @@ export const TenantLayout: React.FC = () => {
         className="h-full shrink-0 z-30"
         header={
           !collapsed ? (
-            <Link to="/tenant/my-room" className="w-full flex items-center justify-center py-1">
+            <Link to="/" className="w-full flex items-center justify-center py-1">
               <RoomiLogo size="md" />
             </Link>
           ) : (

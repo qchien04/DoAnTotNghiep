@@ -26,9 +26,7 @@ public class PublicRoomServiceImpl implements PublicRoomService {
 
     @Override
     public PageResponse<RoomResponse> searchRooms(PublicRoomSearchRequest request) {
-        int page = Math.max(0, request.getPage());
-        int size = request.getSize() > 0 ? request.getSize() : 12;
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = request.toPageable();
 
         Page<Room> roomPage = roomRepository.searchPublicRooms(request, pageable);
         Page<RoomResponse> responsePage = roomPage.map(RoomResponse::fromEntity);

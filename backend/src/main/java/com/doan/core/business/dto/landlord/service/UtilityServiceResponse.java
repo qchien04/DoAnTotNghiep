@@ -23,8 +23,6 @@ public class UtilityServiceResponse {
     private String unit;
     private Long unitPrice;
     private BillingMethod billingMethod;
-    private String scope;
-    private Boolean isActive;
     private LocalDateTime createdAt;
 
     public static UtilityServiceResponse fromEntity(UtilityService service) {
@@ -37,8 +35,6 @@ public class UtilityServiceResponse {
                 .unit(service.getUnit())
                 .unitPrice(service.getUnitPrice())
                 .billingMethod(service.getBillingMethod())
-                .scope(service.getScope())
-                .isActive(service.getIsActive())
                 .createdAt(service.getCreatedAt())
                 .build();
     }

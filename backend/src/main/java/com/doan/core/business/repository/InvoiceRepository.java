@@ -65,8 +65,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
            "LEFT JOIN c.contractTenants ct2 " +
            "LEFT JOIN ct2.tenant t " +
            "WHERE tn.user.id = :userId " +
-           "AND tn.linkStatus = com.doan.core.business.enums.TenantLinkStatus.LINKED " +
-           "AND i.status <> com.doan.core.business.enums.InvoiceStatus.DRAFT " +
+           "AND tn.linkStatus = 'LINKED' " +
+           "AND i.status <> 'DRAFT' " +
            "AND (:status IS NULL OR i.status = :status) " +
            "AND (:billingPeriod IS NULL OR i.billingPeriod = :billingPeriod) " +
            "AND (:keyword IS NULL OR :keyword = '' OR " +
@@ -85,8 +85,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
            "LEFT JOIN c.contractTenants ct2 " +
            "LEFT JOIN ct2.tenant t " +
            "WHERE tn.user.id = :userId " +
-           "AND tn.linkStatus = com.doan.core.business.enums.TenantLinkStatus.LINKED " +
-           "AND i.status <> com.doan.core.business.enums.InvoiceStatus.DRAFT " +
+           "AND tn.linkStatus = 'LINKED' " +
+           "AND i.status <> 'DRAFT' " +
            "AND (:status IS NULL OR i.status = :status) " +
            "AND (:billingPeriod IS NULL OR i.billingPeriod = :billingPeriod) " +
            "AND (:keyword IS NULL OR :keyword = '' OR " +

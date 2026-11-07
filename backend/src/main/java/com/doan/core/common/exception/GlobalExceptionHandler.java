@@ -1,6 +1,5 @@
 package com.doan.core.common.exception;
 
-import com.doan.core.common.data.ResponseData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,9 +24,9 @@ public class GlobalExceptionHandler {
      * Xử lý ngoại lệ nghiệp vụ tùy chỉnh BaseException
      */
     @ExceptionHandler(BaseException.class)
-    public ResponseEntity<ResponseData<Void>> handleBaseException(BaseException ex) {
+    public ResponseEntity<ErrorResponse> handleBaseException(BaseException ex) {
         log.warn("Business Exception: [{}] - {}", ex.getErrorCode().getCode(), ex.getMessage());
-        ResponseData<Void> response = ResponseData.error(
+        ErrorResponse response = ErrorResponse.of(
                 ex.getErrorCode().getCode(),
                 ex.getMessage(),
                 ex.getErrorDesc()
@@ -39,7 +38,7 @@ public class GlobalExceptionHandler {
      * Xử lý lỗi validation dữ liệu đầu vào (@Valid DTO)
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ResponseData<Map<String, String>>> handleValidationExceptions(
+    public ResponseEntity<ErrorResponse> handleValidationExceptions(
             MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
@@ -51,12 +50,12 @@ public class GlobalExceptionHandler {
                 ? ErrorCode.BAD_REQUEST.getMessage()
                 : errors.values().iterator().next();
 
-        ResponseData<Map<String, String>> response = ResponseData.<Map<String, String>>builder()
-                .code(ErrorCode.BAD_REQUEST.getCode())
-                .message(firstErrorMessage)
-                .errorDesc("Dữ liệu đầu vào không hợp lệ")
-                .data(errors)
-                .build();
+        ErrorResponse response = ErrorResponse.of(
+                ErrorCode.BAD_REQUEST.getCode(),
+                firstErrorMessage,
+                "Dữ liệu đầu vào không hợp lệ",
+                errors
+        );
 
         return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
@@ -65,9 +64,9 @@ public class GlobalExceptionHandler {
      * Xử lý lỗi sai tài khoản / mật khẩu
      */
     @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<ResponseData<Void>> handleBadCredentialsException(BadCredentialsException ex) {
+    public ResponseEntity<ErrorResponse> handleBadCredentialsException(BadCredentialsException ex) {
         log.warn("Bad credentials: {}", ex.getMessage());
-        ResponseData<Void> response = ResponseData.error(
+        ErrorResponse response = ErrorResponse.of(
                 ErrorCode.INVALID_CREDENTIALS.getCode(),
                 ErrorCode.INVALID_CREDENTIALS.getMessage(),
                 ex.getMessage()
@@ -79,9 +78,9 @@ public class GlobalExceptionHandler {
      * Xử lý lỗi không đủ quyền truy cập
      */
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ResponseData<Void>> handleAccessDeniedException(AccessDeniedException ex) {
+    public ResponseEntity<ErrorResponse> handleAccessDeniedException(AccessDeniedException ex) {
         log.warn("Access denied: {}", ex.getMessage());
-        ResponseData<Void> response = ResponseData.error(
+        ErrorResponse response = ErrorResponse.of(
                 ErrorCode.FORBIDDEN.getCode(),
                 ErrorCode.FORBIDDEN.getMessage(),
                 ex.getMessage()
@@ -93,9 +92,9 @@ public class GlobalExceptionHandler {
      * Bắt tất cả các lỗi chưa được định nghĩa khác (500 Internal Server Error)
      */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ResponseData<Void>> handleAllExceptions(Exception ex) {
+    public ResponseEntity<ErrorResponse> handleAllExceptions(Exception ex) {
         log.error("Unhandled Exception: ", ex);
-        ResponseData<Void> response = ResponseData.error(
+        ErrorResponse response = ErrorResponse.of(
                 ErrorCode.INTERNAL_SERVER_ERROR.getCode(),
                 ErrorCode.INTERNAL_SERVER_ERROR.getMessage(),
                 ex.getMessage()

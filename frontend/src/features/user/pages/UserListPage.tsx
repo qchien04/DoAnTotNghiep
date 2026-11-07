@@ -13,8 +13,8 @@ export const UserListPage: React.FC = () => {
     const fetchUsers = async () => {
       try {
         const response = await authService.getUsers({ page: 0, size: 20 });
-        if (response.code === '00' && response.data) {
-          setUsers(response.data.items);
+        if (response && response.items) {
+          setUsers(response.items);
         }
       } catch (err: any) {
         setError(err.response?.data?.message || 'Không thể tải danh sách người dùng');

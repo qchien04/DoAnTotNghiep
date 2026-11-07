@@ -31,32 +31,32 @@ DELETE FROM users;
 -- 1. TÀI KHOẢN NGƯỜI DÙNG (USERS)
 -- Hash BCrypt chuẩn cho mật khẩu '123456': $2a$10$PYpjCqa.Ha48Olk1.ko3zOIB8pNx.qco52BtGMZBFyU0kmnaJEeve
 -- =============================================================================
-INSERT INTO users (id, username, password_hash, full_name, email, phone, role, status, avatar_url, gender, gender_preference, smokes, rejects_smokers, has_pet, rejects_pets, lifestyle_vector, enabled, created_at, updated_at)
+INSERT INTO users (id, username, password_hash, full_name, email, phone, role, status, avatar_url, gender, gender_preference, smokes, has_pet, enabled, created_at, updated_at)
 VALUES
-    (1, 'admin', '$2a$10$PYpjCqa.Ha48Olk1.ko3zOIB8pNx.qco52BtGMZBFyU0kmnaJEeve', 'Quản Trị Viên Hệ Thống', 'admin@stayhub.vn', '0900000001', 'ROLE_ADMIN', 'ACTIVE', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150', 'MALE', 'ANY', FALSE, FALSE, FALSE, FALSE, NULL, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (2, 'landlord', '$2a$10$PYpjCqa.Ha48Olk1.ko3zOIB8pNx.qco52BtGMZBFyU0kmnaJEeve', 'Nguyễn Văn Thành', 'landlord@stayhub.vn', '0912345678', 'ROLE_LANDLORD', 'ACTIVE', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150', 'MALE', 'ANY', FALSE, FALSE, FALSE, FALSE, NULL, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (3, 'tenant', '$2a$10$PYpjCqa.Ha48Olk1.ko3zOIB8pNx.qco52BtGMZBFyU0kmnaJEeve', 'Trần Quang Chiến', 'tenant@stayhub.vn', '0987654321', 'ROLE_TENANT', 'ACTIVE', 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150', 'MALE', 'MALE_ONLY', FALSE, TRUE, FALSE, TRUE, '0.667,0.333,0.333,0.500,0.250,0.250,0.333,0.500,0.500,0.500,0.400,0.850,0.500,0.500,0.500', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (4, 'tenant2', '$2a$10$PYpjCqa.Ha48Olk1.ko3zOIB8pNx.qco52BtGMZBFyU0kmnaJEeve', 'Lê Thị Mai', 'tenant2@stayhub.vn', '0934567890', 'ROLE_TENANT', 'ACTIVE', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150', 'FEMALE', 'FEMALE_ONLY', FALSE, TRUE, FALSE, FALSE, '1.000,0.000,0.000,1.000,0.000,0.667,0.333,0.500,0.500,0.000,0.200,1.000,0.500,0.500,0.500', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (5, 'tenant3', '$2a$10$PYpjCqa.Ha48Olk1.ko3zOIB8pNx.qco52BtGMZBFyU0kmnaJEeve', 'Hoàng Đức Anh', 'ducanh@stayhub.vn', '0912888999', 'ROLE_TENANT', 'ACTIVE', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150', 'MALE', 'MALE_ONLY', FALSE, FALSE, FALSE, FALSE, '0.667,0.333,0.333,0.500,0.250,0.250,0.333,0.500,0.500,0.500,0.400,0.850,0.500,0.500,0.500', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (1, 'admin', '$2a$10$PYpjCqa.Ha48Olk1.ko3zOIB8pNx.qco52BtGMZBFyU0kmnaJEeve', 'Quản Trị Viên Hệ Thống', 'admin@stayhub.vn', '0900000001', 'ROLE_ADMIN', 'ACTIVE', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150', 'MALE', 'ANY', FALSE, FALSE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (2, 'landlord', '$2a$10$PYpjCqa.Ha48Olk1.ko3zOIB8pNx.qco52BtGMZBFyU0kmnaJEeve', 'Nguyễn Văn Thành', 'landlord@stayhub.vn', '0912345678', 'ROLE_LANDLORD', 'ACTIVE', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150', 'MALE', 'ANY', FALSE, FALSE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (3, 'tenant', '$2a$10$PYpjCqa.Ha48Olk1.ko3zOIB8pNx.qco52BtGMZBFyU0kmnaJEeve', 'Trần Quang Chiến', 'tenant@stayhub.vn', '0987654321', 'ROLE_TENANT', 'ACTIVE', 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150', 'MALE', 'MALE_ONLY', FALSE, FALSE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (4, 'tenant2', '$2a$10$PYpjCqa.Ha48Olk1.ko3zOIB8pNx.qco52BtGMZBFyU0kmnaJEeve', 'Lê Thị Mai', 'tenant2@stayhub.vn', '0934567890', 'ROLE_TENANT', 'ACTIVE', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150', 'FEMALE', 'FEMALE_ONLY', FALSE, FALSE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (5, 'tenant3', '$2a$10$PYpjCqa.Ha48Olk1.ko3zOIB8pNx.qco52BtGMZBFyU0kmnaJEeve', 'Hoàng Đức Anh', 'ducanh@stayhub.vn', '0912888999', 'ROLE_TENANT', 'ACTIVE', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150', 'MALE', 'MALE_ONLY', FALSE, FALSE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 
 -- =============================================================================
 -- 2. TÒA NHÀ / KHU TRỌ (BUILDINGS)
 -- =============================================================================
-INSERT INTO buildings (id, landlord_id, name, province_id, ward_id, address_detail, num_floors, general_rules, latitude, longitude, is_active, created_at, updated_at)
+INSERT INTO buildings (id, landlord_id, name, province_id, ward_id, address_detail, num_floors, general_rules, latitude, longitude, created_at, updated_at)
 VALUES
-    (1, 2, 'Tòa nhà Ánh Dương', 1, 116, 'Số 15 ngõ 68 Triều Khúc', 5, 'Giữ gìn vệ sinh chung, không làm ồn sau 23h, khóa cổng cẩn thận.', 20.98520000, 105.79810000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (2, 2, 'Chung cư Mini Cầu Giấy', 1, 101, 'Ngõ 175 Xuân Thủy', 7, 'Thang máy quẹt thẻ, khóa vân tay, để xe đúng vị trí quy định.', 21.03710000, 105.78320000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (1, 2, 'Tòa nhà Ánh Dương', 1, 116, 'Số 15 ngõ 68 Triều Khúc', 5, 'Giữ gìn vệ sinh chung, không làm ồn sau 23h, khóa cổng cẩn thận.', 20.98520000, 105.79810000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (2, 2, 'Chung cư Mini Cầu Giấy', 1, 101, 'Ngõ 175 Xuân Thủy', 7, 'Thang máy quẹt thẻ, khóa vân tay, để xe đúng vị trí quy định.', 21.03710000, 105.78320000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- =============================================================================
 -- 3. DỊCH VỤ TIỆN ÍCH CHỦ TRỌ (SERVICES)
 -- =============================================================================
-INSERT INTO services (id, landlord_id, name, category, unit, unit_price, billing_method, scope, is_active, created_at, updated_at)
+INSERT INTO services (id, landlord_id, name, category, unit, unit_price, billing_method, created_at, updated_at)
 VALUES
-    (1, 2, 'Tiền điện sinh hoạt', 'ELECTRICITY', 'kWh', 3500, 'METER_INDEX', 'ALL', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (2, 2, 'Tiền nước sinh hoạt', 'WATER', 'm3', 25000, 'METER_INDEX', 'ALL', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (3, 2, 'Internet Wifi tốc độ cao', 'INTERNET', 'phòng/tháng', 100000, 'FIXED_PER_ROOM', 'ALL', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (4, 2, 'Vệ sinh hành lang & rác', 'CLEANING', 'người/tháng', 50000, 'FIXED_PER_PERSON', 'ALL', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (1, 2, 'Tiền điện sinh hoạt', 'ELECTRICITY', 'kWh', 3500, 'METER_INDEX', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (2, 2, 'Tiền nước sinh hoạt', 'WATER', 'm3', 25000, 'METER_INDEX', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (3, 2, 'Internet Wifi tốc độ cao', 'INTERNET', 'phòng/tháng', 100000, 'FIXED_PER_ROOM', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (4, 2, 'Vệ sinh hành lang & rác', 'CLEANING', 'người/tháng', 50000, 'FIXED_PER_PERSON', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- =============================================================================
 -- 4. PHÒNG TRỌ (ROOMS)
@@ -145,9 +145,9 @@ VALUES
 -- =============================================================================
 INSERT INTO invoices (id, contract_id, billing_period, due_date, room_price, services_amount, total_amount, paid_amount, status, payment_method, paid_at, payment_note, created_at, updated_at)
 VALUES
-    (1, 1, '09/2026', '2026-10-05', 3800000, 420000, 4220000, 4220000, 'PAID', 'VIETQR', '2026-10-04 15:30:00+07', 'Đã gạch nợ thành công qua chuyển khoản VietQR', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (1, 1, '09/2026', '2026-10-05', 3800000, 420000, 4220000, 4220000, 'PAID', 'BANK_TRANSFER', '2026-10-04 15:30:00+07', 'Đã gạch nợ thành công qua chuyển khoản ngân hàng', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     (2, 1, '10/2026', CURRENT_DATE + INTERVAL '5 days', 3800000, 727500, 4527500, 0, 'UNPAID', NULL, NULL, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (3, 2, '12/2025', '2026-01-05', 3500000, 450000, 3950000, 3950000, 'PAID', 'VIETQR', '2026-01-04 10:00:00+07', 'Đã thanh toán đủ kỳ tháng 12/2025', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (3, 2, '12/2025', '2026-01-05', 3500000, 450000, 3950000, 3950000, 'PAID', 'BANK_TRANSFER', '2026-01-04 10:00:00+07', 'Đã thanh toán đủ kỳ tháng 12/2025', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- =============================================================================
 -- 11. CHI TIẾT KHOẢN THU TRONG HÓA ĐƠN (INVOICE_ITEMS)
@@ -169,27 +169,27 @@ VALUES
 -- =============================================================================
 -- 12. KHIẾU NẠI & BÁO HỎNG THIẾT BỊ (COMPLAINTS - UC 18)
 -- =============================================================================
-INSERT INTO complaints (id, room_id, tenant_id, title, content, incident_type, severity, status, resolution_note, resolved_at, rating, feedback, created_at, updated_at)
+INSERT INTO complaints (id, contract_id, tenant_id, title, content, incident_type, severity, status, resolution_note, resolved_at, created_at, updated_at)
 VALUES
-    (1, 2, 1, 'Điều hòa Daikin phòng 102 chảy nước và không mát', 'Điều hòa bật 24 độ nhưng chỉ có gió thổi, dàn lạnh rò rỉ nước nhỏ giọt xuống sàn gỗ.', 'AIR_CONDITIONER', 'HIGH', 'PROCESSING', 'Chủ trọ đã tiếp nhận và hẹn thợ điện lạnh qua kiểm tra sáng mai lúc 9h.', NULL, NULL, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (2, 2, 1, 'Bóng đèn led hành lang tầng 1 bị chập chờn', 'Đèn chớp tắt liên tục vào ban đêm gây khó quan sát khi đi lại.', 'ELECTRICITY', 'LOW', 'RESOLVED', 'Đã thay bóng Philips 18W mới lúc 15h ngày 25/09.', '2026-09-25 15:00:00+07', 5, 'Thợ thay bóng rất nhanh và nhiệt tình, đèn sáng bình thường.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (1, 1, 1, 'Điều hòa Daikin phòng 102 chảy nước và không mát', 'Điều hòa bật 24 độ nhưng chỉ có gió thổi, dàn lạnh rò rỉ nước nhỏ giọt xuống sàn gỗ.', 'AIR_CONDITIONER', 'HIGH', 'PROCESSING', 'Chủ trọ đã tiếp nhận và hẹn thợ điện lạnh qua kiểm tra sáng mai lúc 9h.', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (2, 1, 1, 'Bóng đèn led hành lang tầng 1 bị chập chờn', 'Đèn chớp tắt liên tục vào ban đêm gây khó quan sát khi đi lại.', 'ELECTRICITY', 'LOW', 'RESOLVED', 'Đã thay bóng Philips 18W mới lúc 15h ngày 25/09.', '2026-09-25 15:00:00+07', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- =============================================================================
 -- 13. TIN ĐĂNG TÌM BẠN Ở GHÉP (ROOMMATE_POSTS - UC 11 - UC 13)
 -- (Câu hỏi & Lựa chọn sinh hoạt 15 chiều được chuẩn hóa cố định trong code BE: LifestyleConstants)
 -- =============================================================================
-INSERT INTO roommate_posts (id, author_id, room_id, title, description, post_type, area_name, district, city, share_price, total_room_price, needed_roommates, current_roommates, latitude, longitude, radius_km, gender_preference, is_no_smoking, is_pet_friendly, is_auto_approve, lifestyle_vector, status, expires_at, created_at, updated_at)
+INSERT INTO roommate_posts (id, author_id, room_id, title, description, post_type, area_name, district, city, share_price, total_room_price, needed_roommates, current_roommates, latitude, longitude, radius_km, gender_preference, is_no_smoking, is_pet_friendly, is_auto_approve, service_details, status, expires_at, created_at, updated_at)
 VALUES
-    (1, 3, 2, 'Tìm 1 bạn nam ở ghép phòng 32m2 khép kín Triều Khúc, full đồ', 'Phòng rộng rãi sạch sẽ, có gác xép, điều hòa, máy giặt, tủ lạnh riêng. Tiêu chuẩn ở gọn gàng văn minh, giữ yên tĩnh sau 23h.', 'HAS_ROOM', 'Số 15 ngõ 68 Triều Khúc, Thanh Xuân Nam', 'Thanh Xuân', 'Hà Nội', 1900000.00, 3800000.00, 1, 1, 20.98525000, 105.79820000, 3.0, 'MALE_ONLY', TRUE, FALSE, FALSE, '0.667,0.333,0.333,0.500,0.250,0.250,0.333,0.500,0.500,0.500,0.400,0.850,0.500,0.500,0.500', 'OPEN', CURRENT_TIMESTAMP + INTERVAL '30 days', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (2, 4, NULL, 'Tìm bạn nữ ở ghép CCMN Cầu Giấy gần ĐH Quốc Gia, ban công thoáng mát', 'Chung cư mini mới xây, thang máy quẹt thẻ, bảo vệ 24/7. Tìm 1 bạn nữ ngoan ngoãn chia sẻ tiền phòng.', 'HAS_ROOM', 'Ngõ 175 Xuân Thủy, Dịch Vọng Hậu', 'Cầu Giấy', 'Hà Nội', 2200000.00, 4400000.00, 1, 1, 21.03710000, 105.78320000, 2.5, 'FEMALE_ONLY', TRUE, FALSE, TRUE, '1.000,0.000,0.000,1.000,0.000,0.667,0.333,0.500,0.500,0.000,0.200,1.000,0.500,0.500,0.500', 'OPEN', CURRENT_TIMESTAMP + INTERVAL '30 days', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (3, 3, NULL, 'Nhóm 2 bạn nam tìm thêm 1 bạn cùng tìm thuê nhà nguyên căn Hai Bà Trưng', 'Đang tìm nhà nguyên căn 3 phòng ngủ quanh khu vực ĐH Bách Khoa - Xây Dựng để chia tiền cho rẻ.', 'SEARCHING_ROOM', 'Khu vực Đại Cồ Việt - Tạ Quang Bửu', 'Hai Bà Trưng', 'Hà Nội', 1600000.00, 4800000.00, 2, 2, 21.00680000, 105.84520000, 4.0, 'MALE_ONLY', TRUE, TRUE, FALSE, '0.667,0.667,0.333,0.500,0.500,0.250,0.333,0.500,1.000,0.500,0.600,0.850,0.500,0.500,0.500', 'OPEN', CURRENT_TIMESTAMP + INTERVAL '30 days', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (1, 3, 2, 'Tìm 1 bạn nam ở ghép phòng 32m2 khép kín Triều Khúc, full đồ', 'Phòng rộng rãi sạch sẽ, có gác xép, điều hòa, máy giặt, tủ lạnh riêng. Tiêu chuẩn ở gọn gàng văn minh, giữ yên tĩnh sau 23h.', 'HAS_ROOM', 'Số 15 ngõ 68 Triều Khúc, Thanh Xuân Nam', 'Thanh Xuân', 'Hà Nội', 1900000.00, 3800000.00, 1, 1, 20.98525000, 105.79820000, 3.0, 'MALE_ONLY', TRUE, FALSE, FALSE, '[{"name":"Tiền điện sinh hoạt","unitPrice":3500,"unit":"kWh","billingMethod":"METER_INDEX"},{"name":"Tiền nước sinh hoạt","unitPrice":25000,"unit":"m3","billingMethod":"METER_INDEX"},{"name":"Internet Wifi tốc độ cao","unitPrice":100000,"unit":"phòng/tháng","billingMethod":"FIXED_PER_ROOM"},{"name":"Vệ sinh hành lang & rác","unitPrice":50000,"unit":"người/tháng","billingMethod":"FIXED_PER_PERSON"}]', 'OPEN', CURRENT_TIMESTAMP + INTERVAL '30 days', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (2, 4, 1, 'Tìm bạn nữ ở ghép CCMN Cầu Giấy gần ĐH Quốc Gia, ban công thoáng mát', 'Chung cư mini mới xây, thang máy quẹt thẻ, bảo vệ 24/7. Tìm 1 bạn nữ ngoan ngoãn chia sẻ tiền phòng.', 'HAS_ROOM', 'Ngõ 175 Xuân Thủy, Dịch Vọng Hậu', 'Cầu Giấy', 'Hà Nội', 2200000.00, 4400000.00, 1, 1, 21.03710000, 105.78320000, 2.5, 'FEMALE_ONLY', TRUE, FALSE, TRUE, '[{"name":"Tiền điện sinh hoạt","unitPrice":3800,"unit":"kWh","billingMethod":"METER_INDEX"},{"name":"Tiền nước sinh hoạt","unitPrice":28000,"unit":"m3","billingMethod":"METER_INDEX"},{"name":"Internet Wifi","unitPrice":80000,"unit":"phòng/tháng","billingMethod":"FIXED_PER_ROOM"}]', 'OPEN', CURRENT_TIMESTAMP + INTERVAL '30 days', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (3, 3, NULL, 'Nhóm 2 bạn nam tìm thêm 1 bạn cùng tìm thuê nhà nguyên căn Hai Bà Trưng', 'Đang tìm nhà nguyên căn 3 phòng ngủ quanh khu vực ĐH Bách Khoa - Xây Dựng để chia tiền cho rẻ.', 'SEARCHING_ROOM', 'Khu vực Đại Cồ Việt - Tạ Quang Bửu', 'Hai Bà Trưng', 'Hà Nội', 1600000.00, 4800000.00, 2, 2, 21.00680000, 105.84520000, 4.0, 'MALE_ONLY', TRUE, TRUE, FALSE, NULL, 'OPEN', CURRENT_TIMESTAMP + INTERVAL '30 days', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- =============================================================================
 -- 15. ĐƠN ỨNG TUYỂN XIN GIA NHẬP NHÓM Ở GHÉP (ROOMMATE_APPLICATIONS - UC 14, UC 15)
 -- =============================================================================
-INSERT INTO roommate_applications (id, post_id, applicant_id, intro_message, gender, is_smoking, is_pet, lifestyle_vector, compatibility_score, is_customized, status, reject_reason, created_at, updated_at)
+INSERT INTO roommate_applications (id, post_id, applicant_id, intro_message, gender, is_smoking, is_pet, status, reject_reason, created_at, updated_at)
 VALUES
-    (1, 1, 5, 'Chào bạn Chiến, mình là Đức Anh học ĐHBK Hà Nội, tính tình gọn gàng, ít khi ở phòng ban ngày, muốn xin vào ở ghép phòng P102 Triều Khúc!', 'MALE', FALSE, FALSE, '0.667,0.333,0.333,0.500,0.250,0.250,0.333,0.500,0.500,0.500,0.400,0.850,0.500,0.500,0.500', 94, FALSE, 'PENDING', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (1, 1, 5, 'Chào bạn Chiến, mình là Đức Anh học ĐHBK Hà Nội, tính tình gọn gàng, ít khi ở phòng ban ngày, muốn xin vào ở ghép phòng P102 Triều Khúc!', 'MALE', FALSE, FALSE, 'PENDING', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 
 -- =============================================================================
@@ -211,6 +211,7 @@ SELECT setval('contracts_id_seq', COALESCE((SELECT MAX(id) FROM contracts), 1));
 SELECT setval('tenants_id_seq', COALESCE((SELECT MAX(id) FROM tenants), 1));
 SELECT setval('tenant_link_invitations_id_seq', COALESCE((SELECT MAX(id) FROM tenant_link_invitations), 1));
 SELECT setval('contract_services_id_seq', COALESCE((SELECT MAX(id) FROM contract_services), 1));
+SELECT setval('contract_tenants_id_seq', COALESCE((SELECT MAX(id) FROM contract_tenants), 1));
 SELECT setval('invoices_id_seq', COALESCE((SELECT MAX(id) FROM invoices), 1));
 SELECT setval('invoice_items_id_seq', COALESCE((SELECT MAX(id) FROM invoice_items), 1));
 SELECT setval('complaints_id_seq', COALESCE((SELECT MAX(id) FROM complaints), 1));

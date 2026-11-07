@@ -1,13 +1,13 @@
 package com.doan.core.business.dto.landlord.contract;
 
+import com.doan.core.business.dto.landlord.room.RoomResponse;
 import com.doan.core.business.dto.landlord.tenant.TenantResponse;
 import com.doan.core.business.enums.BillingMethod;
-import com.doan.core.business.entity.Building;
 import com.doan.core.business.entity.Contract;
 import com.doan.core.business.entity.ContractTenant;
 import com.doan.core.business.entity.Room;
-import com.doan.core.business.entity.Tenant;
 import com.doan.core.business.enums.ContractStatus;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,25 +23,19 @@ import java.util.stream.Collectors;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "Thông tin chi tiết hợp đồng thuê phòng")
 public class ContractResponse {
 
         private Long id;
-        private Long roomId;
-        private String roomName;
-        private String buildingName;
-        private Long representativeTenantId;
-        private String representativeTenantName;
-        private String representativeTenantPhone;
+        private RoomResponse room;
+        private TenantResponse representativeTenant;
         private LocalDate startDate;
         private LocalDate endDate;
         private Long rentPrice;
-        private Long monthlyRent;
         private Long depositAmount;
         private Integer paymentCycleDay;
         private Integer durationMonths;
-        private String tenantName;
-        private String tenantPhone;
         private Long depositRefundAmount;
         private ContractStatus status;
         private String pdfFileUrl;
@@ -91,9 +85,7 @@ public class ContractResponse {
                 int months = Math.max(1, p.getYears() * 12 + p.getMonths());
 
                 Room room = contract.getRoom();
-                String rName = room.getName();
-                Building building = room.getBuilding();
-                String bName = building != null ? building.getName() : null;
+                RoomResponse roomResponse = room != null ? RoomResponse.forContract(room) : null;
 
                 ContractTenant repCt = contract.getContractTenants() != null
                                 ? contract.getContractTenants().stream()
@@ -101,26 +93,16 @@ public class ContractResponse {
                                                 .findFirst()
                                                 .orElse(null)
                                 : null;
-                Tenant repTenant = repCt != null ? repCt.getTenant() : null;
-                Long repId = repTenant != null ? repTenant.getId() : null;
-                String tName = repTenant != null ? repTenant.getFullName() : null;
-                String tPhone = repTenant != null ? repTenant.getPhone() : null;
+                TenantResponse repTenant = repCt != null ? TenantResponse.fromContractTenant(repCt) : null;
 
                 return ContractResponse.builder()
                                 .id(contract.getId())
-                                .roomId(room.getId())
-                                .roomName(rName)
-                                .buildingName(bName)
-                                .representativeTenantId(repId)
-                                .representativeTenantName(tName)
-                                .tenantName(tName)
-                                .representativeTenantPhone(tPhone)
-                                .tenantPhone(tPhone)
+                                .room(roomResponse)
+                                .representativeTenant(repTenant)
                                 .startDate(contract.getStartDate())
                                 .endDate(contract.getEndDate())
                                 .durationMonths(months)
                                 .rentPrice(contract.getRentPrice())
-                                .monthlyRent(contract.getRentPrice())
                                 .depositAmount(contract.getDepositAmount())
                                 .paymentCycleDay(contract.getPaymentCycleDay())
                                 .depositRefundAmount(contract.getDepositRefundAmount())

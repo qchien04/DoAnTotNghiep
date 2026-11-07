@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Edit2, Trash2, UserCheck, UserX } from 'lucide-react';
+import { Eye, Edit2, Trash2, UserCheck, UserX, LogOut, UserPlus } from 'lucide-react';
 import { Tooltip } from 'antd';
 import { Table, Popconfirm, StatusBadge } from '@/shared/components';
 import { Tenant, TenantLinkStatus } from '@/shared/types/landlord';
@@ -13,6 +13,8 @@ interface TenantTableProps {
   onView: (tenant: Tenant) => void;
   onEdit: (tenant: Tenant) => void;
   onDelete: (id: string | number) => void;
+  onRemoveFromContract?: (tenantId: string | number, contractId?: string | number) => void;
+  onAssignContract?: (tenant: Tenant) => void;
   onInvite: (tenant: Tenant) => void;
   onCancelInvite: (tenant: Tenant) => void;
 }
@@ -25,6 +27,8 @@ export const TenantTable: React.FC<TenantTableProps> = ({
   onView,
   onEdit,
   onDelete,
+  onRemoveFromContract,
+  onAssignContract,
   onInvite,
   onCancelInvite,
 }) => {
@@ -91,14 +95,52 @@ export const TenantTable: React.FC<TenantTableProps> = ({
       key: 'room',
       width: 140,
       ellipsis: { showTitle: true },
-      render: (_: any, r: Tenant) => (
-        <div>
-          <span className="text-[14px] font-medium text-stay-text block truncate">
-            {r.roomName || '—'}
-          </span>
-          {r.buildingName && <span className="text-[12px] text-stay-text-muted block truncate">{r.buildingName}</span>}
-        </div>
-      ),
+      render: (_: any, r: Tenant) => {
+        const activeContracts = (r.contracts || []).filter((c) => c.status === 'ACTIVE');
+        if (activeContracts.length > 1) {
+          return (
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[14px] font-medium text-stay-text truncate">
+                  {activeContracts[0].roomName}
+                </span>
+                <Tooltip
+                  title={
+                    <div className="p-1 space-y-1">
+                      <div className="font-semibold text-xs border-b border-gray-600 pb-1">
+                        Các phòng đang thuê:
+                      </div>
+                      {activeContracts.map((c, i) => (
+                        <div key={c.contractId || i} className="text-xs">
+                          • {c.roomName} {c.buildingName ? `(${c.buildingName})` : ''}
+                        </div>
+                      ))}
+                    </div>
+                  }
+                >
+                  <span className="px-1.5 py-0.5 text-[11px] rounded bg-stay-primary-subtle text-stay-primary font-semibold cursor-pointer shrink-0">
+                    +{activeContracts.length - 1}
+                  </span>
+                </Tooltip>
+              </div>
+              {activeContracts[0].buildingName && (
+                <span className="text-[12px] text-stay-text-muted block truncate">
+                  {activeContracts[0].buildingName}
+                </span>
+              )}
+            </div>
+          );
+        }
+
+        return (
+          <div>
+            <span className="text-[14px] font-medium text-stay-text block truncate">
+              {r.roomName || '—'}
+            </span>
+            {r.buildingName && <span className="text-[12px] text-stay-text-muted block truncate">{r.buildingName}</span>}
+          </div>
+        );
+      },
     },
     {
       title: 'Vai trò',
@@ -175,18 +217,48 @@ export const TenantTable: React.FC<TenantTableProps> = ({
             </button>
           </Tooltip>
 
-          <Tooltip title="Xóa">
+          {onAssignContract && (
+            <Tooltip title="Thêm vào hợp đồng phòng">
+              <button
+                type="button"
+                className="stay-action-btn text-stay-primary hover:bg-stay-primary-subtle"
+                onClick={() => onAssignContract(r)}
+              >
+                <UserPlus className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
+
+          {r.roomName && !r.isRepresentative && onRemoveFromContract && (
+            <Tooltip title="Chuyển khách ra khỏi phòng">
+              <Popconfirm
+                title="Chuyển khách ra khỏi phòng?"
+                description={`Bạn có chắc muốn chuyển ${r.fullName} ra khỏi ${r.roomName}? (Hồ sơ khách vẫn được lưu trong danh sách)`}
+                onConfirm={() => onRemoveFromContract(r.id, r.contractId)}
+                okText="Chuyển ra"
+                cancelText="Hủy"
+              >
+                <button
+                  type="button"
+                  className="stay-action-btn text-amber-600 hover:bg-amber-50"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </Popconfirm>
+            </Tooltip>
+          )}
+
+          <Tooltip title="Xóa hồ sơ khách thuê">
             <Popconfirm
-              title="Xác nhận xóa khách thuê?"
-              description="Bạn có chắc muốn xóa khách này khỏi phòng?"
+              title="Xác nhận xóa hồ sơ khách thuê?"
               onConfirm={() => onDelete(r.id)}
-              okText="Xóa"
+              okText="Xóa vĩnh viễn"
               cancelText="Hủy"
               okButtonProps={{ danger: true }}
             >
               <button
                 type="button"
-                className="stay-action-btn"
+                className="stay-action-btn text-rose-600 hover:bg-rose-50"
                 disabled={isDeleting}
               >
                 <Trash2 className="w-4 h-4" />

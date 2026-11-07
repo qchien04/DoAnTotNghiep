@@ -36,27 +36,27 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
     },
     {
       title: 'Phòng',
-      key: 'roomName',
+      key: 'room',
       width: 140,
       ellipsis: { showTitle: true },
       render: (_: any, r: Complaint) => (
         <div>
           <span className="font-medium text-[14px] text-stay-text block truncate">
-            {r.roomName || '—'}
+            {r.contract?.room?.name || '—'}
           </span>
-          {r.buildingName && (
-            <span className="text-[12px] text-stay-text-muted block truncate">{r.buildingName}</span>
+          {r.contract?.room?.buildingName && (
+            <span className="text-[12px] text-stay-text-muted block truncate">{r.contract.room.buildingName}</span>
           )}
         </div>
       ),
     },
     {
       title: 'Người gửi',
-      key: 'tenantName',
+      key: 'tenant',
       width: 150,
       ellipsis: { showTitle: true },
       render: (_: any, r: Complaint) => (
-        <span className="font-medium text-[14px] text-stay-text truncate block">{r.tenantName || '—'}</span>
+        <span className="font-medium text-[14px] text-stay-text truncate block">{r.tenant?.fullName || '—'}</span>
       ),
     },
     {

@@ -14,7 +14,7 @@ public class InvoicePaymentRequest {
     @Schema(description = "Số tiền khách thực tế thanh toán", example = "4707000")
     private Long paymentAmount;
 
-    @Schema(description = "Hình thức thanh toán (CASH, BANK_TRANSFER, VIETQR)", example = "BANK_TRANSFER")
+    @Schema(description = "Hình thức thanh toán (CASH, BANK_TRANSFER)", example = "BANK_TRANSFER")
     private String paymentMethod = "BANK_TRANSFER";
 
     @Schema(description = "Ghi chú thanh toán", example = "Đã nhận chuyển khoản qua MB Bank")

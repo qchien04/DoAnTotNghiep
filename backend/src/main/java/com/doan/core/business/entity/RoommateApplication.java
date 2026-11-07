@@ -40,18 +40,6 @@ public class RoommateApplication extends BaseEntity {
     @Builder.Default
     private Boolean isPet = false;
 
-    // Điểm tương thích sinh hoạt tính tự động (UC14: 94%, 72%...)
-    @Column(name = "compatibility_score")
-    @Builder.Default
-    private Integer compatibilityScore = 0;
-
-    @Column(name = "lifestyle_vector", length = 255)
-    private String lifestyleVector;
-
-    @Column(name = "is_customized")
-    @Builder.Default
-    private Boolean isCustomized = false;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default

@@ -6,7 +6,6 @@ import {
   Pencil,
   SlidersHorizontal,
   Sparkles,
-  MapPin,
   X,
   Check,
 } from 'lucide-react';
@@ -27,7 +26,7 @@ export interface RoomFilterValues {
   maxPrice: number;
   minArea: number;
   maxArea: number;
-  amenitiesMask?: number;
+  amenities?: string[];
   zones: CircleZone[];
 }
 
@@ -73,30 +72,29 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
     if (values.minPrice > 0 || (values.maxPrice && values.maxPrice < 15000000)) count++;
     if (values.minArea > 15 || (values.maxArea && values.maxArea < 80)) count++;
     if (values.zones && values.zones.length > 0) count++;
-    if (values.amenitiesMask && values.amenitiesMask > 0) count++;
+    if (values.amenities && values.amenities.length > 0) count++;
     return count;
   }, [values]);
 
   const selectedAmenityCount = useMemo(() => {
-    const mask = values.amenitiesMask || 0;
-    if (!mask) return 0;
-    return ROOM_AMENITIES.filter((a) => (mask & a.bitValue) !== 0).length;
-  }, [values.amenitiesMask]);
+    return values.amenities?.length || 0;
+  }, [values.amenities]);
 
-  const handleToggleAmenity = (bitValue: number) => {
-    const currentMask = values.amenitiesMask || 0;
-    const isChecked = (currentMask & bitValue) !== 0;
-    const newMask = isChecked ? currentMask ^ bitValue : currentMask | bitValue;
-    onChange({ amenitiesMask: newMask });
+  const handleToggleAmenity = (key: string) => {
+    const currentList = values.amenities || [];
+    const isChecked = currentList.includes(key);
+    const newList = isChecked
+      ? currentList.filter((k) => k !== key)
+      : [...currentList, key];
+    onChange({ amenities: newList });
   };
 
   const handleSelectAllAmenities = () => {
-    // 16 bit: (1 << 16) - 1 = 65535
-    onChange({ amenitiesMask: (1 << 16) - 1 });
+    onChange({ amenities: ROOM_AMENITIES.map((a) => a.key) });
   };
 
   const handleClearAllAmenities = () => {
-    onChange({ amenitiesMask: 0 });
+    onChange({ amenities: [] });
   };
 
   return (
@@ -138,18 +136,7 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
       {/* 2. Thân Sidebar - Cuộn mượt mà khi dài quá */}
       <div className="p-4 sm:p-5 space-y-4.5 overflow-y-auto flex-1 custom-sidebar-scroll">
         {/* Widget Khoanh Vùng Bản Đồ Không Gian (Spatial Mini-Map Widget) */}
-        <div className="rounded-xl border border-stay-border bg-stay-bg-app p-3 relative overflow-hidden transition-colors">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-stay-primary" />
-              <span className="text-xs font-bold text-stay-text">Khoanh vùng trên bản đồ</span>
-            </div>
-            {values.zones && values.zones.length > 0 && (
-              <span className="text-[11px] font-semibold text-stay-match bg-stay-match-subtle px-2 py-0.5 rounded-full border border-stay-match/20">
-                {values.zones.length} vùng đã vẽ
-              </span>
-            )}
-          </div>
+        <div>
           <div className="flex items-center gap-2">
             <Button
               type="primary"
@@ -174,9 +161,6 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
 
         {/* Tìm kiếm từ khóa */}
         <div>
-          <label className="block text-xs font-bold text-stay-text mb-1.5">
-            Từ khóa tìm kiếm
-          </label>
           <Input
             prefix={<Search className="w-4 h-4 text-stay-text-muted" />}
             placeholder="Tên phòng, tên đường, tòa nhà..."
@@ -189,10 +173,6 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
 
         {/* Khu vực Tỉnh / Thành phố & Phường / Xã */}
         <div className="space-y-2">
-          <label className="block text-xs font-bold text-stay-text">
-            Tỉnh / Thành phố & Phường / Xã
-          </label>
-
           {/* Quick city chips */}
           <div className="flex items-center gap-1.5 flex-wrap">
             {POPULAR_PROVINCES.map((prov) => {
@@ -219,34 +199,36 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
             })}
           </div>
 
-          <Select
-            showSearch
-            allowClear
-            placeholder="Chọn Tỉnh / Thành phố"
-            optionFilterProp="label"
-            value={values.provinceId}
-            onChange={(val) =>
-              onChange({
-                provinceId: val,
-                wardId: undefined,
-                district: val ? provinces.find((p) => p.id === val)?.name || '' : '',
-              })
-            }
-            options={provinces.map((p) => ({ value: p.id, label: p.name }))}
-            className="w-full h-9.5"
-          />
+          <div className="grid grid-cols-2 gap-2">
+            <Select
+              showSearch
+              allowClear
+              placeholder="Tỉnh / TP"
+              optionFilterProp="label"
+              value={values.provinceId}
+              onChange={(val) =>
+                onChange({
+                  provinceId: val,
+                  wardId: undefined,
+                  district: val ? provinces.find((p) => p.id === val)?.name || '' : '',
+                })
+              }
+              options={provinces.map((p) => ({ value: p.id, label: p.name }))}
+              className="w-full h-9"
+            />
 
-          <Select
-            showSearch
-            allowClear
-            disabled={!values.provinceId}
-            placeholder={values.provinceId ? 'Chọn Phường / Xã' : 'Chọn Tỉnh / TP trước'}
-            optionFilterProp="label"
-            value={values.wardId}
-            onChange={(val) => onChange({ wardId: val })}
-            options={availableWards.map((w) => ({ value: w.id, label: w.name }))}
-            className="w-full h-9.5"
-          />
+            <Select
+              showSearch
+              allowClear
+              disabled={!values.provinceId}
+              placeholder={values.provinceId ? 'Phường / Xã' : 'Phường / Xã'}
+              optionFilterProp="label"
+              value={values.wardId}
+              onChange={(val) => onChange({ wardId: val })}
+              options={availableWards.map((w) => ({ value: w.id, label: w.name }))}
+              className="w-full h-9"
+            />
+          </div>
         </div>
 
         {/* Khoảng giá thuê */}
@@ -376,14 +358,12 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
 
           <div className="grid grid-cols-2 gap-1.5 pr-1">
             {ROOM_AMENITIES.map((amenity) => {
-              const isChecked = Boolean(
-                values.amenitiesMask && (values.amenitiesMask & amenity.bitValue) !== 0
-              );
+              const isChecked = Boolean(values.amenities?.includes(amenity.key));
               return (
                 <button
                   key={amenity.key}
                   type="button"
-                  onClick={() => handleToggleAmenity(amenity.bitValue)}
+                  onClick={() => handleToggleAmenity(amenity.key)}
                   className={`text-xs px-2.5 py-2 rounded-xl border transition cursor-pointer font-medium flex items-center justify-between text-left gap-1.5 ${isChecked
                     ? 'bg-stay-primary text-white border-stay-primary shadow-xs'
                     : 'bg-stay-bg-app text-stay-text-secondary border-stay-border hover:border-stay-primary/50'
@@ -404,7 +384,7 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div >
   );
 };
 

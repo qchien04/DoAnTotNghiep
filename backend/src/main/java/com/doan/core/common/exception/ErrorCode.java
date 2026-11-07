@@ -69,6 +69,8 @@ public enum ErrorCode {
     TENANT_IS_REPRESENTATIVE("TNT_003", "Khách thuê là người đại diện hợp đồng, không thể xóa trực tiếp",
             HttpStatus.BAD_REQUEST),
     TENANT_ALREADY_LINKED("TNT_004", "Khách thuê đã được liên kết với tài khoản hệ thống", HttpStatus.BAD_REQUEST),
+    TENANT_ALREADY_IN_CONTRACT("TNT_005", "Khách thuê đã tham gia trong hợp đồng này", HttpStatus.BAD_REQUEST),
+    ROOM_MAX_OCCUPANCY_REACHED("ROOM_006", "Phòng đã đạt sức chứa tối đa, không thể thêm thành viên", HttpStatus.BAD_REQUEST),
 
     // Lỗi Nghiệp Vụ - Hợp đồng (Contract)
     CONTRACT_NOT_FOUND("CTR_001", "Không tìm thấy hợp đồng thuê phòng", HttpStatus.NOT_FOUND),

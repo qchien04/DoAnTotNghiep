@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Modal, Form, Input, Select, Switch } from '@/shared/components';
+import { Modal, Form, Input, Select } from '@/shared/components';
 import { InputNumber } from 'antd';
 import { CreateServiceDto, UtilityService } from '@/shared/types/landlord';
 
@@ -32,8 +32,6 @@ export const ServiceFormModal: React.FC<ServiceFormModalProps> = ({
           unit: editingService.unit || 'Tháng',
           unitPrice: Number(editingService.unitPrice ?? 0),
           billingMethod: editingService.billingMethod || 'FIXED_PER_ROOM',
-          scope: editingService.scope || 'ALL',
-          isActive: editingService.isActive !== undefined ? Boolean(editingService.isActive) : true,
         });
       } else {
         form.setFieldsValue({
@@ -42,8 +40,6 @@ export const ServiceFormModal: React.FC<ServiceFormModalProps> = ({
           unit: 'Tháng',
           billingMethod: 'FIXED_PER_ROOM',
           unitPrice: 100000,
-          scope: 'ALL',
-          isActive: true,
         });
       }
     }
@@ -112,8 +108,6 @@ export const ServiceFormModal: React.FC<ServiceFormModalProps> = ({
         unit: values.unit.trim(),
         unitPrice: Number(values.unitPrice),
         billingMethod: values.billingMethod,
-        scope: values.scope || 'ALL',
-        isActive: values.isActive !== undefined ? Boolean(values.isActive) : true,
       };
 
       await onSubmit(payload as CreateServiceDto);
@@ -214,28 +208,6 @@ export const ServiceFormModal: React.FC<ServiceFormModalProps> = ({
                     { label: 'Theo số lượng phát sinh', value: 'FIXED_PER_UNIT' },
                   ]}
                 />
-              </Form.Item>
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION 3: PHẠM VI & TRẠNG THÁI */}
-        <div className="space-y-3 pt-4 border-t border-stay-border-subtle">
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-
-              <Form.Item
-                label={<span className="text-stay-text font-medium ">Trạng thái áp dụng</span>}
-                name="isActive"
-                valuePropName="checked"
-                className="mb-0"
-              >
-                <div className="h-10 flex items-center gap-3">
-                  <Switch defaultChecked />
-                  <span className=" text-stay-text-secondary font-medium">
-                    Đang kích hoạt và áp dụng cho các phòng
-                  </span>
-                </div>
               </Form.Item>
             </div>
           </div>

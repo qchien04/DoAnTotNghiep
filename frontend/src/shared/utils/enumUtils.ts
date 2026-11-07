@@ -198,18 +198,8 @@ export const getTenantStatusLabel = (status?: string | null): string => {
 };
 
 /**
- * 8. Bài đăng & Ứng tuyển ở ghép (RoommatePostType, RoommatePostStatus, ApplicationStatus, InvitationStatus)
+ * 8. Bài đăng & Ứng tuyển ở ghép (RoommatePostStatus, ApplicationStatus, InvitationStatus)
  */
-export const getRoommatePostTypeLabel = (postType?: string | null): string => {
-  switch (postType) {
-    case 'HAS_ROOM':
-      return 'Đã có phòng sẵn';
-    case 'SEARCHING_ROOM':
-      return 'Tìm bạn cùng thuê';
-    default:
-      return postType || 'Ở ghép';
-  }
-};
 
 export const getRoommatePostStatusLabel = (status?: string | null): string => {
   switch (status) {
@@ -227,11 +217,11 @@ export const getRoommatePostStatusLabel = (status?: string | null): string => {
 export const getRoommateApplicationStatusLabel = (status?: string | null): string => {
   switch (status) {
     case 'PENDING':
-      return 'Chờ xét duyệt';
+      return 'Chờ duyệt';
     case 'APPROVED':
-      return 'Đã duyệt vào phòng';
+      return 'Đã duyệt';
     case 'REJECTED':
-      return 'Đã từ chối';
+      return 'Từ chối';
     default:
       return status || 'Chờ duyệt';
   }

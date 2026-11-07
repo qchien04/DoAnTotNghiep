@@ -88,7 +88,7 @@ export const AdminLayout: React.FC = () => {
         className="h-full shrink-0 z-30"
         header={
           !collapsed ? (
-            <Link to="/admin" className="w-full flex items-center justify-center py-1">
+            <Link to="/" className="w-full flex items-center justify-center py-1">
               <RoomiLogo size="md" />
             </Link>
           ) : (

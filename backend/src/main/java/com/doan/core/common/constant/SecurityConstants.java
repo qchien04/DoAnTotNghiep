@@ -33,6 +33,8 @@ public final class SecurityConstants {
         "/swagger-ui/**",
         "/swagger-ui.html",
         "/h2-console/**",
-        "/favicon.ico"
+        "/favicon.ico",
+        "/ws",
+        "/ws/**"
     };
 }

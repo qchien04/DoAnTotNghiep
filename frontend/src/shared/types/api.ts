@@ -1,13 +1,12 @@
 /**
- * Định dạng phản hồi chuẩn đồng bộ với ResponseData từ Backend
+ * Định dạng phản hồi lỗi chuẩn đồng bộ với ErrorResponse từ Backend
  */
-export interface ResponseData<T> {
+export interface ErrorResponse {
   code: string;
   message: string;
   errorDesc?: string;
-  data: T;
-  serverTime: string;
-  service: string;
+  errors?: Record<string, string>;
+  timestamp: string;
 }
 
 /**

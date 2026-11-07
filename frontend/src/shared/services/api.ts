@@ -9,7 +9,6 @@ import {
   clearAuth,
   broadcastAuthChange,
 } from '@/shared/utils/token';
-import { ResponseData } from '@/shared/types/api';
 import { AuthResponse } from '@/shared/types/auth';
 
 export const apiClient = axios.create({
@@ -103,7 +102,7 @@ apiClient.interceptors.response.use(
 
       try {
         // Gọi trực tiếp axios instance mới để tránh interceptor lặp
-        const refreshResponse = await axios.post<ResponseData<AuthResponse>>(
+        const refreshResponse = await axios.post<AuthResponse>(
           `${env.API_BASE_URL}/api/v1/auth/refresh-token`,
           { refreshToken },
           {
@@ -113,8 +112,8 @@ apiClient.interceptors.response.use(
         );
 
         const resData = refreshResponse.data;
-        if (resData.code === '00' && resData.data) {
-          const { accessToken, refreshToken: newRefreshToken, user } = resData.data;
+        if (resData?.accessToken) {
+          const { accessToken, refreshToken: newRefreshToken, user } = resData;
           setToken(accessToken);
           if (newRefreshToken) {
             setRefreshToken(newRefreshToken);
@@ -137,7 +136,7 @@ apiClient.interceptors.response.use(
           processQueue(null, accessToken);
           return apiClient(originalRequest);
         } else {
-          throw new Error(resData.message || 'Phiên làm việc hết hạn');
+          throw new Error('Phiên làm việc hết hạn');
         }
       } catch (refreshErr) {
         processQueue(refreshErr, null);

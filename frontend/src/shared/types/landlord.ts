@@ -9,7 +9,6 @@
  */
 
 import { PagingParams } from '@/shared/types/api';
-import { Amenity } from './amenity';
 
 // =========================================================================
 // 1. Tòa nhà / Khu trọ (UC 01 - 04)
@@ -26,7 +25,6 @@ export interface Building {
   generalRules?: string;
   latitude?: number;
   longitude?: number;
-  isActive?: boolean;
   totalRooms?: number;
   occupiedRooms?: number;
   availableRooms?: number;
@@ -71,9 +69,6 @@ export interface Room {
   currentOccupancy?: number;
   furnishingLevel?: string;
   amenities?: string[];
-  amenitiesMask?: number;
-  amenityDetails?: Amenity[];
-  serviceIds?: number[];
   services?: any[];
   description?: string;
   status: RoomStatus;
@@ -101,7 +96,6 @@ export interface CreateRoomDto {
   maxCapacity: number;
   furnishingLevel?: string;
   amenities?: string[];
-  amenitiesMask?: number;
   serviceIds?: (number | string)[];
   description?: string;
   status?: RoomStatus;
@@ -124,7 +118,6 @@ export interface RoomFilterParams extends PagingParams {
   keyword?: string;
   provinceId?: number;
   wardId?: number;
-  amenitiesMask?: number;
 }
 
 // =========================================================================
@@ -153,8 +146,6 @@ export interface UtilityService {
   unit: string;
   unitPrice: number;
   billingMethod: BillingMethod;
-  scope?: string;
-  isActive: boolean;
   createdAt?: string;
 }
 
@@ -165,8 +156,6 @@ export interface CreateServiceDto {
   unit: string;
   unitPrice: number;
   billingMethod: BillingMethod;
-  scope?: string;
-  isActive?: boolean;
 }
 
 export interface UpdateServiceDto extends Partial<CreateServiceDto> { }
@@ -176,6 +165,20 @@ export interface UpdateServiceDto extends Partial<CreateServiceDto> { }
 // =========================================================================
 export type TenantRoleInRoom = 'REPRESENTATIVE' | 'MEMBER';
 export type TenantLinkStatus = 'NOT_LINKED' | 'PENDING' | 'LINKED' | 'UNLINKED';
+
+export interface TenantContractSummary {
+  contractId: number | string;
+  roomId?: number | string;
+  roomName?: string;
+  buildingId?: number | string;
+  buildingName?: string;
+  startDate?: string;
+  endDate?: string;
+  rentPrice?: number;
+  depositAmount?: number;
+  isRepresentative?: boolean;
+  status: 'ACTIVE' | 'TERMINATED';
+}
 
 // --- 4.A. RESPONSE OBJECTS (Backend trả về) ---
 export interface Tenant {
@@ -197,6 +200,7 @@ export interface Tenant {
   isRepresentative?: boolean;
   linkStatus: TenantLinkStatus;
   createdAt?: string;
+  contracts?: TenantContractSummary[];
 }
 
 // --- 4.B. REQUEST OBJECTS (Frontend gửi lên) ---
@@ -210,6 +214,7 @@ export interface CreateTenantDto {
   idCardPhotoFront?: string;
   idCardPhotoBack?: string;
   isRepresentative?: boolean;
+  contractId?: number | string;
 }
 
 export interface UpdateTenantDto extends Partial<CreateTenantDto> { }
@@ -239,12 +244,8 @@ export interface ContractServiceItem {
 
 export interface RentalContract {
   id: number | string;
-  roomId: number | string;
-  roomName?: string;
-  buildingName?: string;
-  representativeTenantId?: number | string;
-  representativeTenantName?: string;
-  representativeTenantPhone?: string;
+  room?: Room;
+  representativeTenant?: Tenant;
   startDate: string;
   durationMonths?: number;
   endDate: string;
@@ -353,12 +354,7 @@ export interface InvoiceItemResponse {
 /** Dữ liệu hóa đơn hoàn chỉnh do Backend trả về (Khớp InvoiceResponse.java) */
 export interface InvoiceResponse {
   id: number | string;
-  contractId?: number | string;
-  roomId?: number | string;
-  roomName?: string;
-  buildingName?: string;
-  representativeTenantName?: string;
-  representativeTenantPhone?: string;
+  contract?: RentalContract;
   billingPeriod: string;
   dueDate: string;
   roomPrice?: number;
@@ -418,7 +414,7 @@ export interface UpdateInvoiceRequest {
 /** Request xác nhận thanh toán gửi lên POST /api/v1/landlord/invoices/{id}/payment (Khớp InvoicePaymentRequest.java) */
 export interface InvoicePaymentRequest {
   paymentAmount: number;
-  paymentMethod?: 'CASH' | 'BANK_TRANSFER' | 'VIETQR' | string;
+  paymentMethod?: 'CASH' | 'BANK_TRANSFER' | string;
   paymentNote?: string;
 }
 
@@ -448,12 +444,8 @@ export type ComplaintStatus =
 // --- 7.A. RESPONSE OBJECTS (Backend trả về) ---
 export interface Complaint {
   id: number | string;
-  roomId?: number | string;
-  roomName?: string;
-  buildingName?: string;
-  tenantId?: number | string;
-  tenantName?: string;
-  tenantPhone?: string;
+  contract?: RentalContract;
+  tenant?: Tenant;
   title: string;
   content: string;
   incidentType: string;
@@ -462,8 +454,6 @@ export interface Complaint {
   status: ComplaintStatus;
   resolutionNote?: string;
   resolvedAt?: string;
-  rating?: number;
-  feedback?: string;
   createdAt?: string;
 }
 

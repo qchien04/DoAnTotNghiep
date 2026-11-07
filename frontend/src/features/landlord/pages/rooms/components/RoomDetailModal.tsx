@@ -5,8 +5,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { VIETNAM_BOUNDS } from '@/shared/components/ui/LeafletMap';
 import {
-  decodeAmenitiesDetails,
-  encodeAmenitiesMask,
+  ROOM_AMENITIES,
+  RoomAmenityItem,
 } from '@/shared/constants/roomAmenities';
 import { AmenityBadge } from '@/shared/components/ui/AmenityBadge';
 import { formatFullAddress, getProvinceName, getWardName } from '@/shared/constants/vietnamLocations';
@@ -123,16 +123,9 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
   if (!room) return null;
 
   const images = room.imageUrls && room.imageUrls.length > 0 ? room.imageUrls : room.coverImageUrl ? [room.coverImageUrl] : [];
-  const rawAmenities = room.amenities as any;
-  const legacyAmenityList: string[] = Array.isArray(rawAmenities)
-    ? rawAmenities
-    : typeof rawAmenities === 'string' && rawAmenities
-      ? rawAmenities.split(',').map((s: string) => s.trim()).filter(Boolean)
-      : (room.amenityDetails?.map((a) => a.name) || []);
-
-  const amenitiesMask =
-    room.amenitiesMask || (legacyAmenityList.length ? encodeAmenitiesMask(legacyAmenityList) : 0);
-  const detailedAmenities = decodeAmenitiesDetails(amenitiesMask);
+  const detailedAmenities: RoomAmenityItem[] = (room.amenities || [])
+    .map((name) => ROOM_AMENITIES.find((a) => a.name === name || a.key === name))
+    .filter((a): a is RoomAmenityItem => Boolean(a));
 
   return (
     <Modal

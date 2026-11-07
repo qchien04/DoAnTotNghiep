@@ -6,7 +6,6 @@ export const useAmenities = () => {
   const query = useQuery({
     queryKey: amenityKeys.publicList(),
     queryFn: () => amenityService.getAllPublicAmenities(),
-    select: (res) => res.data,
     staleTime: 5 * 60 * 1000,
   });
 

@@ -135,11 +135,11 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
             </div>
             <div className="flex items-center gap-2">
               <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">Phòng thuê:</span>
-              <span className="text-stay-text font-medium text-[14px]">{contract?.roomName || '—'}</span>
+              <span className="text-stay-text font-medium text-[14px]">{contract?.room?.name || '—'}</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">Khách đại diện:</span>
-              <span className="text-stay-text font-medium text-[14px]">{contract?.representativeTenantName || '—'}</span>
+              <span className="text-stay-text font-medium text-[14px]">{contract?.representativeTenant?.fullName || '—'}</span>
             </div>
           </div>
         </div>

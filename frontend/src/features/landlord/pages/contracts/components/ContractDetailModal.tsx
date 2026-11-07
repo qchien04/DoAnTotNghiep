@@ -1,9 +1,10 @@
 import React from 'react';
-import { Users, Zap, FileText } from 'lucide-react';
+import { Users, Zap, FileText, LogOut } from 'lucide-react';
+import { Tooltip, Popconfirm } from 'antd';
 import { Modal, Button, StatusBadge } from '@/shared/components';
 import { RentalContract } from '@/shared/types/landlord';
 import { getBillingMethodShortLabel } from '@/shared/utils';
-import { useContractDetail } from '@/shared/hooks';
+import { useContractDetail, useRemoveTenantFromContract } from '@/shared/hooks';
 
 interface ContractDetailModalProps {
   open: boolean;
@@ -19,30 +20,30 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
   onOpenTerminate,
 }) => {
   // Tải chi tiết đầy đủ hợp đồng (dịch vụ & khách thuê) từ Backend
-  const { contract: detailedContract } = useContractDetail(
+  const { contract: detailedContract, refetch: refetchDetail } = useContractDetail(
     open && contract?.id ? contract.id : undefined
   );
+  const { removeTenantFromContract } = useRemoveTenantFromContract();
 
   if (!contract) return null;
 
   const activeContract = detailedContract || contract;
 
+  const handleRemoveTenant = async (tenantId: string | number) => {
+    try {
+      await removeTenantFromContract(tenantId, activeContract.id);
+      refetchDetail?.();
+    } catch {
+      // Handled in mutation hook
+    }
+  };
+
   // Danh sách khách thuê với fallback khách đại diện nếu mảng rỗng
-  const tenants: (Partial<RentalContract['tenants'] extends (infer U)[] | undefined ? U : any>)[] =
+  const tenants =
     activeContract.tenants && activeContract.tenants.length > 0
       ? activeContract.tenants
-      : activeContract.representativeTenantName
-        ? [
-          {
-            id: activeContract.representativeTenantId || 'rep',
-            fullName: activeContract.representativeTenantName,
-            phone: activeContract.representativeTenantPhone || '—',
-            idCardNumber: '—',
-            hometown: '—',
-            isRepresentative: true,
-            linkStatus: 'NOT_LINKED',
-          },
-        ]
+      : activeContract.representativeTenant
+        ? [activeContract.representativeTenant]
         : [];
 
   const services = activeContract.services || [];
@@ -56,7 +57,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
           <div className="flex items-center gap-2.5">
             <FileText className="w-5 h-5 text-stay-primary" />
             <span className="font-semibold text-stay-text text-base">
-              Chi tiết hợp đồng #{activeContract.id}
+              Chi tiết hợp đồng
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -113,7 +114,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                 Tòa nhà / Khu:
               </span>
               <span className="text-stay-text font-medium text-[14px]">
-                {activeContract.buildingName || 'Phòng độc lập'}
+                {activeContract.room?.buildingName || 'Phòng độc lập'}
               </span>
             </div>
 
@@ -122,7 +123,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                 Khách đại diện:
               </span>
               <span className="text-stay-text font-medium text-[14px]">
-                {activeContract.representativeTenantName || '—'}
+                {activeContract.representativeTenant?.fullName || '—'}
               </span>
             </div>
 
@@ -131,7 +132,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                 Phòng thuê:
               </span>
               <span className="text-stay-text font-semibold text-[14px]">
-                {activeContract.roomName}
+                {activeContract.room?.name || '—'}
               </span>
             </div>
 
@@ -140,7 +141,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                 Số điện thoại:
               </span>
               <span className="text-stay-text font-medium text-[14px]">
-                {activeContract.representativeTenantPhone || '—'}
+                {activeContract.representativeTenant?.phone || '—'}
               </span>
             </div>
           </div>
@@ -190,7 +191,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-stay-primary" />
             <span className="text-[13px] font-semibold text-stay-text">
-              Khách thuê đang ở ({tenants.length})
+              Khách thuê đang ở
             </span>
           </div>
 
@@ -204,6 +205,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                   <th className="py-2.5 px-3">CCCD / CMND</th>
                   <th className="py-2.5 px-3">Quê quán</th>
                   <th className="py-2.5 px-3 text-center">Vai trò</th>
+                  <th className="py-2.5 px-3 text-center w-16">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stay-border-subtle">
@@ -215,7 +217,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                         {t.fullName}
                       </td>
                       <td className="py-2.5 px-3 text-stay-text-secondary">{t.phone || '—'}</td>
-                      <td className="py-2.5 px-3 text-stay-text-secondary">{t.idCardNumber || (t as any).identityCard || '—'}</td>
+                      <td className="py-2.5 px-3 text-stay-text-secondary">{t.idCardNumber || '—'}</td>
                       <td className="py-2.5 px-3 text-stay-text-secondary">{t.hometown || '—'}</td>
                       <td className="py-2.5 px-3 text-center">
                         {t.isRepresentative ? (
@@ -228,11 +230,33 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                           </span>
                         )}
                       </td>
+                      <td className="py-2.5 px-3 text-center">
+                        {!t.isRepresentative && activeContract.status === 'ACTIVE' ? (
+                          <Tooltip title="Chuyển khách ra khỏi hợp đồng này">
+                            <Popconfirm
+                              title="Chuyển khách ra khỏi hợp đồng?"
+                              description={`Xác nhận chuyển ${t.fullName} ra khỏi hợp đồng phòng ${activeContract.room?.name || ''}?`}
+                              onConfirm={() => handleRemoveTenant(t.id)}
+                              okText="Chuyển ra"
+                              cancelText="Hủy"
+                            >
+                              <button
+                                type="button"
+                                className="stay-action-btn text-amber-600 hover:bg-amber-50"
+                              >
+                                <LogOut className="w-3.5 h-3.5" />
+                              </button>
+                            </Popconfirm>
+                          </Tooltip>
+                        ) : (
+                          <span className="text-gray-400 text-xs">—</span>
+                        )}
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="py-4 text-center text-xs text-stay-text-muted">
+                    <td colSpan={7} className="py-4 text-center text-xs text-stay-text-muted">
                       Chưa có danh sách khách thuê
                     </td>
                   </tr>

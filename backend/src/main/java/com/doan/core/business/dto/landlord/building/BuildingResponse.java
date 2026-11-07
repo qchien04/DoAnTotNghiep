@@ -26,7 +26,6 @@ public class BuildingResponse {
     private String generalRules;
     private BigDecimal latitude;
     private BigDecimal longitude;
-    private Boolean isActive;
     private LocalDateTime createdAt;
 
     @Schema(description = "Tổng số phòng của tòa nhà", example = "20")
@@ -51,7 +50,6 @@ public class BuildingResponse {
                 .generalRules(building.getGeneralRules())
                 .latitude(building.getLatitude())
                 .longitude(building.getLongitude())
-                .isActive(building.getIsActive())
                 .createdAt(building.getCreatedAt())
                 .totalRooms(totalRooms)
                 .occupiedRooms(occupiedRooms)

@@ -1,5 +1,7 @@
 package com.doan.core.business.service.impl;
 
+import com.doan.core.business.dto.landlord.room.RoomResponse;
+import com.doan.core.business.dto.response.UserDto;
 import com.doan.core.business.dto.tenant.*;
 import com.doan.core.business.entity.*;
 import com.doan.core.business.enums.*;
@@ -8,6 +10,7 @@ import com.doan.core.business.service.TenantRoommateService;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
+import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -19,8 +22,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Slf4j
 @Service
@@ -31,208 +37,274 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
     private final RoommateApplicationRepository applicationRepository;
     private final UserRepository userRepository;
     private final RoomRepository roomRepository;
+    private final TenantRepository tenantRepository;
+    private final ObjectMapper objectMapper;
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<RoommatePostResponse> searchPosts(
-            Long currentUserId,
-            String keyword,
-            String district,
-            RoommatePostType postType,
-            BigDecimal minPrice,
-            BigDecimal maxPrice,
-            GenderPreference gender,
-            Boolean noSmoking,
-            String sleepTime,
-            Pageable pageable) {
+    public PageResponse<RoommatePostResponse> searchPosts(RoommatePostSearchRequest request) {
+        if (request == null) {
+            request = new RoommatePostSearchRequest();
+        }
+        Long currentUserId = SecurityUtils.getCurrentUserIdOptional().orElse(null);
+        String keyword = request.getKeyword();
+        String district = request.getDistrict();
+        Boolean hasRoom = request.getHasRoom();
+        BigDecimal minPrice = request.getMinPrice();
+        BigDecimal maxPrice = request.getMaxPrice();
+        GenderPreference gender = request.getGender();
+        Boolean noSmoking = request.getNoSmoking();
+        Pageable pageable = request.toPageable();
 
         log.info(
-                "Tìm kiếm bài đăng ở ghép: currentUserId={}, keyword={}, district={}, postType={}, minPrice={}, maxPrice={}",
-                currentUserId, keyword, district, postType, minPrice, maxPrice);
+                "Tìm kiếm bài đăng ở ghép: currentUserId={}, keyword={}, district={}, hasRoom={}, minPrice={}, maxPrice={}",
+                currentUserId, keyword, district, hasRoom, minPrice, maxPrice);
 
         if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
             throw new BaseException(ErrorCode.BAD_REQUEST,
                     "Khoảng giá không hợp lệ (Giá tối thiểu lớn hơn giá tối đa)");
         }
 
-        // Lấy vector sinh hoạt của người đang tìm kiếm (nếu đã đăng nhập)
-        String userVector = null;
-        if (currentUserId != null) {
-            userVector = userRepository.findById(currentUserId)
-                    .map(User::getLifestyleVector)
-                    .orElse(null);
-        }
-
         Page<RoommatePost> page = postRepository.searchPosts(
                 (keyword != null && !keyword.isBlank()) ? keyword.trim() : null,
                 (district != null && !district.isBlank()) ? district.trim() : null,
-                postType,
+                hasRoom,
                 minPrice,
                 maxPrice,
+                gender,
+                noSmoking,
                 pageable);
 
-        final GenderPreference targetPref = gender;
-        List<RoommatePostResponse> filtered = page.getContent().stream()
-                .filter(p -> {
-                    if (targetPref == null || targetPref == GenderPreference.ANY) {
-                        return true;
-                    }
-                    GenderPreference postPref = p.getGenderPreference();
-                    if (postPref == null || postPref == GenderPreference.ANY) {
-                        return true;
-                    }
-                    return postPref == targetPref;
-                })
-                .filter(p -> noSmoking == null || !noSmoking || Boolean.TRUE.equals(p.getIsNoSmoking()))
-                .map(p -> {
-                    RoommatePostResponse res = mapToPostResponse(p);
-                    res.setMatchPercentage(null);
-                    return res;
-                })
-                .collect(Collectors.toList());
-
-        return PageResponse.from(new PageImpl<>(filtered, pageable, page.getTotalElements()));
+        Page<RoommatePostResponse> dtoPage = page.map(this::mapToPostResponse);
+        return PageResponse.from(dtoPage);
     }
 
     @Override
     @Transactional(readOnly = true)
     public RoommatePostResponse getPostById(Long id) {
-        return getPostById(id, null);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public RoommatePostResponse getPostById(Long id, Long currentUserId) {
+        Long currentUserId = SecurityUtils.getCurrentUserIdOptional().orElse(null);
         RoommatePost post = postRepository.findById(id)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy bài đăng ở ghép"));
         RoommatePostResponse res = mapToPostResponse(post);
-        res.setMatchPercentage(null);
+
+        // Danh sách thành viên chính thức của nhóm (Chủ bài + các ứng viên APPROVED)
+        List<RoommateMemberDto> memberList = new ArrayList<>();
+        if (post.getAuthor() != null) {
+            memberList.add(RoommateMemberDto.builder()
+                    .userId(post.getAuthor().getId())
+                    .fullName(post.getAuthor().getFullName())
+                    .avatarUrl(post.getAuthor().getAvatarUrl())
+                    .isAuthor(true)
+                    .joinedAt(post.getCreatedAt())
+                    .build());
+        }
+
+        List<RoommateApplication> approvedApps = applicationRepository.findByPostIdOrderByCreatedAtDesc(id).stream()
+                .filter(a -> a.getStatus() == RoommateApplicationStatus.APPROVED)
+                .toList();
+
+        for (RoommateApplication a : approvedApps) {
+            if (a.getApplicant() != null && (post.getAuthor() == null || !a.getApplicant().getId().equals(post.getAuthor().getId()))) {
+                memberList.add(RoommateMemberDto.builder()
+                        .userId(a.getApplicant().getId())
+                        .fullName(a.getApplicant().getFullName())
+                        .avatarUrl(a.getApplicant().getAvatarUrl())
+                        .isAuthor(false)
+                        .joinedAt(a.getCreatedAt())
+                        .build());
+            }
+        }
+        res.setMembers(memberList);
+
+        // Xác định trạng thái của người dùng hiện tại
+        if (currentUserId != null) {
+            boolean isAuthor = post.getAuthor() != null && post.getAuthor().getId().equals(currentUserId);
+            var appOpt = applicationRepository.findByPostIdAndApplicantId(id, currentUserId);
+            if (appOpt.isPresent()) {
+                RoommateApplicationStatus appStatus = appOpt.get().getStatus();
+                res.setCurrentUserApplicationStatus(appStatus);
+                res.setIsMember(isAuthor || appStatus == RoommateApplicationStatus.APPROVED);
+                res.setRejectReason(appOpt.get().getRejectReason());
+            } else {
+                res.setCurrentUserApplicationStatus(null);
+                res.setIsMember(isAuthor);
+            }
+        } else {
+            res.setIsMember(false);
+            res.setCurrentUserApplicationStatus(null);
+        }
+
         return res;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<RoommatePostResponse> getMyPosts(Long userId, String keyword, RoommatePostStatus status,
-            RoommatePostType postType, int page, int size, String sortBy, String sortDirection) {
-        String kw = (keyword != null && !keyword.trim().isBlank()) ? keyword.trim() : null;
-
-        Sort sort;
-        if (sortBy != null && !sortBy.isBlank()) {
-            Sort.Direction direction = "asc".equalsIgnoreCase(sortDirection)
-                    ? Sort.Direction.ASC
-                    : Sort.Direction.DESC;
-            String sortProperty = switch (sortBy.toLowerCase()) {
-                case "createdat" -> "createdAt";
-                case "shareprice" -> "sharePrice";
-                case "status" -> "status";
-                default -> "id";
-            };
-            sort = Sort.by(direction, sortProperty);
-        } else {
-            sort = Sort.by(Sort.Direction.DESC,
-                    "createdAt");
+    public PageResponse<RoommatePostResponse> getMyPosts(TenantMyRoommatePostFilterRequest filter) {
+        Long userId = SecurityUtils.getCurrentUserId();
+        if (filter == null) {
+            filter = new TenantMyRoommatePostFilterRequest();
         }
-
-        int pageNumber = Math.max(0, page);
-        int pageSize = size > 0 ? size : 10;
-        Pageable pageable = PageRequest.of(pageNumber, pageSize, sort);
+        String kw = filter.getResolvedKeyword();
+        Pageable pageable = filter.toPageable();
 
         log.info(
-                "Lấy danh sách bài đăng của người thuê userId: {}, status: {}, postType: {}, keyword: {}, pageable: {}",
-                userId, status, postType, kw, pageable);
-        Page<RoommatePost> postsPage = postRepository.filterAuthorPosts(userId, status, postType, kw, pageable);
-        Page<RoommatePostResponse> dtoPage = postsPage.map(this::mapToPostResponse);
+                "Lấy danh sách bài đăng của người thuê userId: {}, status: {}, hasRoom: {}, keyword: {}, pageable: {}",
+                userId, filter.getStatus(), filter.getHasRoom(), kw, pageable);
+        Page<RoommatePost> postsPage = postRepository.filterUserPosts(userId, filter.getStatus(), filter.getHasRoom(), kw, pageable);
+        Page<RoommatePostResponse> dtoPage = postsPage.map(p -> mapToPostResponseWithUser(p, userId));
         return PageResponse.from(dtoPage);
     }
 
     @Override
     @Transactional
-    public RoommatePostResponse createPostWithRoom(Long userId, RoommatePostRequest request) {
+    public RoommatePostResponse createPost(RoommatePostRequest request) {
+        Long userId = SecurityUtils.getCurrentUserId();
         User author = userRepository.findById(userId)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
 
-        if (request.getTotalRoomPrice() != null && request.getSharePrice().compareTo(request.getTotalRoomPrice()) > 0) {
+        Room room = null;
+        String serviceDetailsJson = null;
+        String areaName = request.getRoomAddress();
+        BigDecimal totalRoomPrice = request.getTotalRoomPrice();
+        Double lat = request.getLatitude();
+        Double lng = request.getLongitude();
+        Double radius = request.getRadiusKm();
+
+        if (request.getRoomId() != null) {
+            room = roomRepository.findById(request.getRoomId())
+                    .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy phòng trọ"));
+
+            // 1. Kiểm tra xem người đăng có đang thuê phòng này với hợp đồng ACTIVE không
+            List<Tenant> activeTenants = tenantRepository.findActiveLinkedTenants(userId, TenantLinkStatus.LINKED);
+            Tenant tenant = activeTenants.isEmpty() ? null : activeTenants.get(0);
+            final Long targetRoomId = room.getId();
+            ContractTenant activeCt = (tenant != null && tenant.getContractTenants() != null)
+                    ? tenant.getContractTenants().stream()
+                            .filter(ct -> ct.getContract() != null
+                                    && ct.getContract().getStatus() == ContractStatus.ACTIVE
+                                    && ct.getContract().getRoom() != null
+                                    && ct.getContract().getRoom().getId().equals(targetRoomId))
+                            .findFirst()
+                            .orElse(null)
+                    : null;
+
+            List<PostServiceDto> serviceDtos = new ArrayList<>();
+            if (activeCt != null && activeCt.getContract().getContractServices() != null && !activeCt.getContract().getContractServices().isEmpty()) {
+                // Nguồn 1: Lấy 100% nguyên bản từ dịch vụ và giá trong Hợp đồng
+                for (ContractService cs : activeCt.getContract().getContractServices()) {
+                    serviceDtos.add(PostServiceDto.builder()
+                            .name(cs.getServiceName())
+                            .unitPrice(cs.getAppliedUnitPrice())
+                            .unit(cs.getUnit())
+                            .billingMethod(cs.getBillingMethod())
+                            .build());
+                }
+                // Giá phòng bắt buộc lấy theo hợp đồng, không nhận giá từ client
+                totalRoomPrice = BigDecimal.valueOf(activeCt.getContract().getRentPrice());
+            } else {
+                // Nguồn 2: Lấy 100% nguyên bản từ danh sách dịch vụ của phòng trọ trên sàn
+                if (room.getServices() != null) {
+                    for (UtilityService us : room.getServices()) {
+                        serviceDtos.add(PostServiceDto.builder()
+                                .name(us.getName())
+                                .unitPrice(us.getUnitPrice())
+                                .unit(us.getUnit())
+                                .billingMethod(us.getBillingMethod())
+                                .build());
+                    }
+                }
+                // Giá phòng bắt buộc lấy theo giá niêm yết, không nhận giá từ client
+                totalRoomPrice = room.getListedPrice() != null ? BigDecimal.valueOf(room.getListedPrice()) : null;
+            }
+
+            // Serialize dịch vụ sang JSON string
+            if (!serviceDtos.isEmpty()) {
+                try {
+                    serviceDetailsJson = objectMapper.writeValueAsString(serviceDtos);
+                } catch (Exception e) {
+                    log.error("Lỗi serialize serviceDetails cho bài đăng phòng {}: {}", room.getId(), e.getMessage());
+                }
+            }
+
+            // Tự động điền địa chỉ & toạ độ từ phòng nếu request chưa có
+            if (areaName == null || areaName.isBlank()) {
+                if (room.getAddressDetail() != null && !room.getAddressDetail().isBlank()) {
+                    areaName = room.getAddressDetail();
+                } else if (room.getBuilding() != null) {
+                    areaName = room.getBuilding().getAddressDetail();
+                }
+            }
+            if (lat == null && room.getLatitude() != null) {
+                lat = room.getLatitude().doubleValue();
+            }
+            if (lng == null && room.getLongitude() != null) {
+                lng = room.getLongitude().doubleValue();
+            }
+        } else {
+            // Nguồn 3: Không chọn phòng trọ -> Tìm bạn cùng thuê quanh khu vực
+            if (lat == null) lat = 21.0056;
+            if (lng == null) lng = 105.8433;
+            if (radius == null) radius = 3.0;
+        }
+
+        if (totalRoomPrice != null && request.getSharePrice().compareTo(totalRoomPrice) > 0) {
             throw new BaseException(ErrorCode.BAD_REQUEST,
                     "Giá đóng góp mỗi người không được vượt quá tổng tiền thuê phòng gốc!");
         }
 
-        Room room = null;
-        if (request.getRoomId() != null) {
-            room = roomRepository.findById(request.getRoomId()).orElse(null);
-        }
-
         GenderPreference genderPref = request.getGenderPreference() != null
                 ? request.getGenderPreference()
                 : GenderPreference.ANY;
+
+        RoommatePostType postType = (room != null)
+                ? RoommatePostType.HAS_ROOM
+                : (request.getPostType() != null ? request.getPostType() : RoommatePostType.SEARCHING_ROOM);
 
         RoommatePost post = RoommatePost.builder()
                 .author(author)
                 .title(request.getTitle())
                 .description(request.getDescription())
-                .postType(RoommatePostType.HAS_ROOM)
+                .postType(postType)
                 .room(room)
-                .areaName(request.getRoomAddress() != null ? request.getRoomAddress()
-                        : (room != null && room.getBuilding() != null ? room.getBuilding().getAddressDetail() : null))
+                .areaName(areaName)
                 .district(request.getDistrict())
                 .city(request.getCity() != null ? request.getCity() : "Hà Nội")
                 .sharePrice(request.getSharePrice())
-                .totalRoomPrice(request.getTotalRoomPrice() != null ? request.getTotalRoomPrice()
-                        : request.getSharePrice().multiply(BigDecimal.valueOf(2)))
+                .totalRoomPrice(totalRoomPrice != null ? totalRoomPrice : request.getSharePrice().multiply(BigDecimal.valueOf(2)))
                 .neededRoommates(request.getNeededRoommates() != null ? request.getNeededRoommates() : 1)
                 .currentRoommates(1)
+                .latitude(lat)
+                .longitude(lng)
+                .radiusKm(radius)
                 .genderPreference(genderPref)
                 .isNoSmoking(request.getIsNoSmoking() != null ? request.getIsNoSmoking() : true)
                 .isPetFriendly(request.getIsPetFriendly() != null ? request.getIsPetFriendly() : false)
                 .isAutoApprove(Boolean.TRUE.equals(request.getIsAutoApprove()))
-                .expiresAt(java.time.LocalDateTime.now().plusDays(30))
+                .serviceDetails(serviceDetailsJson)
+                .expiresAt(LocalDateTime.now().plusDays(30))
                 .status(RoommatePostStatus.OPEN)
                 .build();
 
         RoommatePost saved = postRepository.save(post);
-        log.info("Tạo bài đăng ở ghép có phòng thành công: id={}", saved.getId());
+        if (request.getImageUrls() != null && !request.getImageUrls().isEmpty()) {
+            int order = 0;
+            for (String url : request.getImageUrls()) {
+                if (url != null && !url.isBlank()) {
+                    saved.addImage(url.trim(), order++);
+                }
+            }
+            saved = postRepository.save(saved);
+        }
+
+        log.info("Tạo bài đăng ở ghép thành công: id={}, postType={}, hasRoom={}",
+                saved.getId(), saved.getPostType(), saved.getRoom() != null);
         return mapToPostResponse(saved);
     }
 
     @Override
     @Transactional
-    public RoommatePostResponse createPostWithoutRoom(Long userId, RoommatePostRequest request) {
-        User author = userRepository.findById(userId)
-                .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
-
-        GenderPreference genderPref = request.getGenderPreference() != null
-                ? request.getGenderPreference()
-                : GenderPreference.ANY;
-
-        RoommatePost post = RoommatePost.builder()
-                .author(author)
-                .title(request.getTitle())
-                .description(request.getDescription())
-                .postType(RoommatePostType.SEARCHING_ROOM)
-                .areaName(request.getRoomAddress())
-                .district(request.getDistrict())
-                .city(request.getCity() != null ? request.getCity() : "Hà Nội")
-                .sharePrice(request.getSharePrice())
-                .neededRoommates(request.getNeededRoommates() != null ? request.getNeededRoommates() : 2)
-                .currentRoommates(1)
-                .latitude(request.getLatitude() != null ? request.getLatitude() : 21.0056)
-                .longitude(request.getLongitude() != null ? request.getLongitude() : 105.8433)
-                .radiusKm(request.getRadiusKm() != null ? request.getRadiusKm() : 3.0)
-                .genderPreference(genderPref)
-                .isNoSmoking(request.getIsNoSmoking() != null ? request.getIsNoSmoking() : true)
-                .isPetFriendly(request.getIsPetFriendly() != null ? request.getIsPetFriendly() : true)
-                .isAutoApprove(Boolean.TRUE.equals(request.getIsAutoApprove()))
-                .expiresAt(java.time.LocalDateTime.now().plusDays(30))
-                .status(RoommatePostStatus.OPEN)
-                .build();
-
-        RoommatePost saved = postRepository.save(post);
-        log.info("Tạo bài đăng ở ghép chưa có phòng thành công: id={}", saved.getId());
-        return mapToPostResponse(saved);
-    }
-
-    @Override
-    @Transactional
-    public void closePost(Long userId, Long postId) {
+    public void closePost(Long postId) {
+        Long userId = SecurityUtils.getCurrentUserId();
         RoommatePost post = postRepository.findById(postId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy bài đăng"));
         if (!post.getAuthor().getId().equals(userId)) {
@@ -244,25 +316,46 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
 
     @Override
     @Transactional
-    public void lockGroup(Long userId, Long postId) {
+    public void reopenPost(Long postId) {
+        Long userId = SecurityUtils.getCurrentUserId();
         RoommatePost post = postRepository.findById(postId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy bài đăng"));
         if (!post.getAuthor().getId().equals(userId)) {
-            throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền chốt nhóm của bài đăng này");
+            throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền mở lại bài đăng này");
         }
-        post.setStatus(RoommatePostStatus.COMPLETED);
+        if (post.getStatus() != RoommatePostStatus.CLOSED && post.getStatus() != RoommatePostStatus.COMPLETED) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Chỉ bài đăng đang đóng mới có thể mở lại");
+        }
+        post.setStatus(RoommatePostStatus.OPEN);
+        if (post.getExpiresAt() == null || post.getExpiresAt().isBefore(LocalDateTime.now())) {
+            post.setExpiresAt(LocalDateTime.now().plusDays(30));
+        }
         postRepository.save(post);
-        log.info("Chốt nhóm thành công cho bài đăng: id={}", post.getId());
+        log.info("Chủ bài đăng userId={} đã mở lại bài đăng postId={}", userId, postId);
     }
 
     @Override
     @Transactional
-    public RoommateApplicationResponse applyToGroup(Long userId, RoommateApplicationRequest request) {
+    public void lockGroup(Long postId) {
+        closePost(postId);
+    }
+
+    @Override
+    @Transactional
+    public RoommateApplicationResponse applyToGroup(RoommateApplicationRequest request) {
+        Long userId = SecurityUtils.getCurrentUserId();
         User applicant = userRepository.findById(userId)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
 
         RoommatePost post = postRepository.findById(request.getPostId())
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy bài đăng"));
+
+        if (post.getStatus() != RoommatePostStatus.OPEN) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    post.getStatus() == RoommatePostStatus.COMPLETED
+                            ? "Nhóm ở ghép đã chốt danh sách, không nhận thêm đơn ứng tuyển!"
+                            : "Bài đăng này đã đóng, không nhận thêm đơn ứng tuyển!");
+        }
 
         if (post.getAuthor().getId().equals(userId)) {
             throw new BaseException(ErrorCode.BAD_REQUEST,
@@ -280,17 +373,40 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
         boolean appHasPet = Boolean.TRUE.equals(request.getIsPet()) || Boolean.TRUE.equals(applicant.getHasPet());
 
         RoommateApplicationStatus initialStatus = RoommateApplicationStatus.PENDING;
-        if (Boolean.TRUE.equals(post.getIsAutoApprove())) {
-            if (post.getCurrentRoommates() >= post.getNeededRoommates() + 1) {
-                throw new BaseException(ErrorCode.BAD_REQUEST, "Nhóm ở ghép đã đủ số lượng thành viên");
-            }
+        int maxCapacity = (post.getNeededRoommates() != null ? post.getNeededRoommates() : 1) + 1;
+        boolean isFull = post.getCurrentRoommates() >= maxCapacity;
+
+        // Nếu nhóm chưa đủ người và bật tự động duyệt -> APPROVED ngay; Nếu nhóm đã đủ người -> Luôn giữ PENDING (đang chờ duyệt)
+        if (Boolean.TRUE.equals(post.getIsAutoApprove()) && !isFull) {
             initialStatus = RoommateApplicationStatus.APPROVED;
             post.setCurrentRoommates(post.getCurrentRoommates() + 1);
-            if (post.getCurrentRoommates() >= post.getNeededRoommates() + 1) {
+            if (post.getCurrentRoommates() >= maxCapacity) {
                 post.setStatus(RoommatePostStatus.COMPLETED);
             }
             postRepository.save(post);
             log.info("Tự động duyệt ứng viên userId={} vào bài đăng postId={}", userId, post.getId());
+        }
+
+        // Kiểm tra xem ứng viên đã từng nộp đơn trước đó chưa
+        var existingOpt = applicationRepository.findByPostIdAndApplicantId(post.getId(), userId);
+        if (existingOpt.isPresent()) {
+            RoommateApplication existing = existingOpt.get();
+            if (existing.getStatus() == RoommateApplicationStatus.APPROVED) {
+                throw new BaseException(ErrorCode.BAD_REQUEST, "Bạn đã là thành viên chính thức của nhóm ở ghép này");
+            }
+            if (existing.getStatus() == RoommateApplicationStatus.PENDING) {
+                throw new BaseException(ErrorCode.CONFLICT, "Bạn đã gửi đơn xin gia nhập trước đó, vui lòng chờ chủ phòng phản hồi");
+            }
+            // Nếu đã từng bị từ chối / kick trước đó, cập nhật lại đơn cũ để nộp lại
+            existing.setIntroMessage(request.getIntroMessage());
+            existing.setGender(appGender);
+            existing.setIsSmoking(appSmokes);
+            existing.setIsPet(appHasPet);
+            existing.setStatus(initialStatus);
+            existing.setRejectReason(null);
+            RoommateApplication saved = applicationRepository.save(existing);
+            log.info("Nộp lại đơn xin vào nhóm thành công: appId={}, postId={}", saved.getId(), post.getId());
+            return mapToApplicationResponse(saved);
         }
 
         RoommateApplication app = RoommateApplication.builder()
@@ -300,9 +416,6 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .gender(appGender)
                 .isSmoking(appSmokes)
                 .isPet(appHasPet)
-                .lifestyleVector(null)
-                .compatibilityScore(null)
-                .isCustomized(false)
                 .status(initialStatus)
                 .build();
 
@@ -315,11 +428,16 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RoommateApplicationResponse> getPostApplications(Long userId, Long postId) {
+    public List<RoommateApplicationResponse> getPostApplications(Long postId) {
+        Long userId = SecurityUtils.getCurrentUserId();
         RoommatePost post = postRepository.findById(postId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy bài đăng"));
-        if (!post.getAuthor().getId().equals(userId)) {
-            throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền xem danh sách ứng viên của bài đăng này");
+        boolean isAuthor = post.getAuthor().getId().equals(userId);
+        boolean isApprovedMember = applicationRepository.existsByPostIdAndApplicantIdAndStatus(
+                postId, userId, RoommateApplicationStatus.APPROVED);
+
+        if (!isAuthor && !isApprovedMember) {
+            throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền xem danh sách thành viên của bài đăng này");
         }
 
         return applicationRepository.findByPostIdOrderByCreatedAtDesc(postId).stream()
@@ -329,7 +447,8 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
 
     @Override
     @Transactional
-    public void approveApplication(Long userId, Long applicationId) {
+    public void approveApplication(Long applicationId) {
+        Long userId = SecurityUtils.getCurrentUserId();
         RoommateApplication app = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy đơn ứng tuyển"));
 
@@ -338,13 +457,27 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
             throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không phải chủ bài đăng để duyệt đơn này");
         }
 
+        if (post.getStatus() != RoommatePostStatus.OPEN) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Bài đăng đang đóng, vui lòng mở lại bài đăng trước khi duyệt đơn");
+        }
+
+        if (app.getStatus() == RoommateApplicationStatus.APPROVED) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Ứng viên này đã là thành viên chính thức của nhóm");
+        }
+
+        int maxCapacity = (post.getNeededRoommates() != null ? post.getNeededRoommates() : 1) + 1;
+        if (post.getCurrentRoommates() >= maxCapacity) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    "Nhóm ở ghép đã đủ số lượng thành viên (" + post.getCurrentRoommates() + "/" + maxCapacity + " người)! Bạn phải kick (mời ra) 1 thành viên hiện tại trước khi có thể duyệt thành viên mới.");
+        }
+
         app.setStatus(RoommateApplicationStatus.APPROVED);
         applicationRepository.save(app);
 
         // Tăng số người hiện tại trong nhóm
         post.setCurrentRoommates(post.getCurrentRoommates() + 1);
-        if (post.getCurrentRoommates() >= post.getNeededRoommates() + 1) {
-            post.setStatus(RoommatePostStatus.COMPLETED);
+        if (post.getCurrentRoommates() >= maxCapacity) {
+            post.setStatus(RoommatePostStatus.CLOSED);
         }
         postRepository.save(post);
         log.info("Duyệt ứng viên {} vào nhóm bài đăng {}", app.getApplicant().getFullName(), post.getId());
@@ -352,7 +485,8 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
 
     @Override
     @Transactional
-    public void rejectApplication(Long userId, Long applicationId, String reason) {
+    public void rejectApplication(Long applicationId, TenantRejectApplicationRequest request) {
+        Long userId = SecurityUtils.getCurrentUserId();
         RoommateApplication app = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy đơn ứng tuyển"));
 
@@ -360,6 +494,14 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
         if (!post.getAuthor().getId().equals(userId)) {
             throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không phải chủ bài đăng để từ chối đơn này");
         }
+
+        if (post.getStatus() != RoommatePostStatus.OPEN) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Bài đăng đang đóng, không thể từ chối đơn nữa");
+        }
+
+        String reason = (request != null && request.getReason() != null && !request.getReason().trim().isBlank())
+                ? request.getReason().trim()
+                : "Tiêu chí sinh hoạt chưa phù hợp";
 
         app.setStatus(RoommateApplicationStatus.REJECTED);
         app.setRejectReason(reason);
@@ -370,7 +512,8 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
 
     @Override
     @Transactional
-    public void leavePost(Long userId, Long postId) {
+    public void leavePost(Long postId) {
+        Long userId = SecurityUtils.getCurrentUserId();
         RoommatePost post = postRepository.findById(postId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy bài đăng ở ghép"));
 
@@ -386,9 +529,6 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
 
         if (app.getStatus() == RoommateApplicationStatus.APPROVED) {
             post.setCurrentRoommates(Math.max(1, post.getCurrentRoommates() - 1));
-            if (post.getStatus() == RoommatePostStatus.COMPLETED) {
-                post.setStatus(RoommatePostStatus.OPEN);
-            }
             postRepository.save(post);
         }
 
@@ -396,30 +536,72 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
         log.info("Người dùng userId={} đã hủy đơn/rời khỏi nhóm ở ghép postId={}", userId, postId);
     }
 
+    @Override
+    @Transactional
+    public void kickMember(Long postId, Long applicationId) {
+        Long authorId = SecurityUtils.getCurrentUserId();
+        RoommateApplication app = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy đơn ứng tuyển của thành viên"));
+
+        RoommatePost post = app.getPost();
+        if (!post.getId().equals(postId)) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Đơn ứng tuyển không thuộc bài đăng này");
+        }
+
+        if (!post.getAuthor().getId().equals(authorId)) {
+            throw new BaseException(ErrorCode.FORBIDDEN, "Chỉ chủ bài đăng mới có quyền kick thành viên khỏi nhóm");
+        }
+
+        if (post.getStatus() != RoommatePostStatus.OPEN) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Bài đăng đang đóng, không thể kick thành viên!");
+        }
+
+        if (app.getStatus() != RoommateApplicationStatus.APPROVED) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Ứng viên này chưa phải thành viên chính thức của nhóm");
+        }
+
+        if (app.getApplicant().getId().equals(authorId)) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Bạn là chủ bài đăng, không thể tự kick chính mình");
+        }
+
+        // Đổi trạng thái đơn thành REJECTED kèm lý do rõ ràng
+        app.setStatus(RoommateApplicationStatus.REJECTED);
+        app.setRejectReason("Chủ bài đăng đã mời bạn rời khỏi nhóm để nhường chỗ cho thành viên khác.");
+        applicationRepository.save(app);
+
+        // Giảm số người hiện tại trong nhóm (tối thiểu 1 người là chủ bài)
+        int updatedCount = Math.max(1, post.getCurrentRoommates() - 1);
+        post.setCurrentRoommates(updatedCount);
+        postRepository.save(post);
+
+        log.info("Chủ bài đăng authorId={} đã kick thành viên userId={} (appId={}) khỏi bài đăng postId={}",
+                authorId, app.getApplicant().getId(), applicationId, postId);
+    }
+
     private RoommatePostResponse mapToPostResponse(RoommatePost p) {
-        List<String> images = new ArrayList<>();
-        if (p.getRoom() != null) {
-            if (p.getRoom().getCoverImageUrl() != null && !p.getRoom().getCoverImageUrl().isBlank()) {
-                images.add(p.getRoom().getCoverImageUrl());
+        List<PostServiceDto> services = new ArrayList<>();
+        if (p.getServiceDetails() != null && !p.getServiceDetails().isBlank()) {
+            try {
+                services = objectMapper.readValue(p.getServiceDetails(), new TypeReference<List<PostServiceDto>>() {});
+            } catch (Exception e) {
+                log.warn("Lỗi parse service_details của bài đăng {}: {}", p.getId(), e.getMessage());
             }
-            if (p.getRoom().getImages() != null) {
-                p.getRoom().getImages().stream()
-                        .map(RoomImage::getImageUrl)
-                        .filter(url -> !images.contains(url))
-                        .forEach(images::add);
-            }
+        }
+
+        List<String> imageUrls = new ArrayList<>();
+        if (p.getImages() != null && !p.getImages().isEmpty()) {
+            imageUrls = p.getImages().stream().map(RoommatePostImage::getImageUrl).collect(Collectors.toList());
+        } else if (p.getRoom() != null && p.getRoom().getImages() != null) {
+            imageUrls = p.getRoom().getImages().stream().map(RoomImage::getImageUrl).collect(Collectors.toList());
         }
 
         return RoommatePostResponse.builder()
                 .id(p.getId())
                 .title(p.getTitle())
                 .description(p.getDescription())
-                .postType(p.getPostType())
-                .authorId(p.getAuthor() != null ? p.getAuthor().getId() : null)
-                .authorName(p.getAuthor() != null ? p.getAuthor().getFullName() : null)
-                .authorAvatar(p.getAuthor() != null ? p.getAuthor().getAvatarUrl() : null)
-                .roomId(p.getRoom() != null ? p.getRoom().getId() : null)
-                .roomName(p.getRoom() != null ? p.getRoom().getName() : null)
+                .postType(p.getPostType() != null ? p.getPostType() : (p.getRoom() != null ? RoommatePostType.HAS_ROOM : RoommatePostType.SEARCHING_ROOM))
+                .author(UserDto.fromEntity(p.getAuthor()))
+                .room(RoomResponse.fromEntity(p.getRoom()))
                 .areaName(p.getAreaName())
                 .district(p.getDistrict())
                 .city(p.getCity())
@@ -433,15 +615,32 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .genderPreference(p.getGenderPreference())
                 .isNoSmoking(p.getIsNoSmoking())
                 .isPetFriendly(p.getIsPetFriendly())
-                .lifestyleVector(null)
-                .lifestyleAnswers(Collections.emptyList())
-                .matchPercentage(null)
                 .status(p.getStatus())
                 .isAutoApprove(p.getIsAutoApprove())
-                .roomImages(images)
+                .services(services)
+                .imageUrls(imageUrls)
                 .expiresAt(p.getExpiresAt())
                 .createdAt(p.getCreatedAt())
                 .build();
+    }
+
+    private RoommatePostResponse mapToPostResponseWithUser(RoommatePost p, Long userId) {
+        RoommatePostResponse res = mapToPostResponse(p);
+        if (userId != null) {
+            boolean isAuthor = p.getAuthor() != null && p.getAuthor().getId().equals(userId);
+            if (isAuthor) {
+                res.setIsMember(true);
+            } else {
+                var appOpt = applicationRepository.findByPostIdAndApplicantId(p.getId(), userId);
+                if (appOpt.isPresent()) {
+                    res.setCurrentUserApplicationStatus(appOpt.get().getStatus());
+                    res.setIsMember(appOpt.get().getStatus() == RoommateApplicationStatus.APPROVED);
+                } else {
+                    res.setIsMember(false);
+                }
+            }
+        }
+        return res;
     }
 
     private RoommateApplicationResponse mapToApplicationResponse(RoommateApplication a) {
@@ -457,10 +656,6 @@ public class TenantRoommateServiceImpl implements TenantRoommateService {
                 .gender(a.getGender())
                 .isSmoking(a.getIsSmoking())
                 .isPet(a.getIsPet())
-                .lifestyleVector(null)
-                .isCustomized(false)
-                .lifestyleAnswers(Collections.emptyList())
-                .compatibilityScore(null)
                 .status(a.getStatus())
                 .rejectReason(a.getRejectReason())
                 .createdAt(a.getCreatedAt())
