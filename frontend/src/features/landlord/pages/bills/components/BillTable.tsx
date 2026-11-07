@@ -178,10 +178,6 @@ export const BillTable: React.FC<BillTableProps> = ({
               </Tooltip>
             </>
           )}
-
-          {r.status === 'PAID' && (
-            <span className="text-emerald-600 dark:text-emerald-400 font-semibold px-1">Đã thu đủ</span>
-          )}
         </div>
       ),
     },

@@ -11,7 +11,7 @@ import {
   Tag,
   message,
 } from 'antd';
-import { useCreatePost, useMyRoom, useUploadMultipleImages } from '@/shared/hooks';
+import { useCreatePost, useTenantContracts, useUploadMultipleImages } from '@/shared/hooks';
 import {
   Users,
   ShieldCheck,
@@ -210,8 +210,17 @@ const QUICK_TAGS = ['Sinh viên', 'Đi làm', 'Yên tĩnh', 'Sạch sẽ', 'Gi�
 export const CreatePostModal: React.FC<CreatePostModalProps> = ({ open, onCancel, onSuccess }) => {
   const [form] = Form.useForm();
   const { createPost, isCreating: isPending } = useCreatePost();
-  const { roomDetails } = useMyRoom();
-  const myRoom = roomDetails?.room;
+  const { pageInfo: activeContractsPage } = useTenantContracts({ status: 'ACTIVE' });
+  const activeContract = activeContractsPage?.items?.[0];
+  const myRoom = activeContract
+    ? {
+        id: String(activeContract.roomId || activeContract.id),
+        name: activeContract.roomName || 'Phòng thuê',
+        buildingName: activeContract.buildingName || '',
+        address: activeContract.buildingAddress || '',
+        monthlyRent: activeContract.monthlyRent,
+      }
+    : null;
 
   const [postSource, setPostSource] = useState<PostSource>('MY_ROOM');
   const [selectedPlatformRoom, setSelectedPlatformRoom] = useState<Room | null>(null);

@@ -247,6 +247,7 @@ export const landlordService = {
     const payload = {
       roomId: Number(dto.roomId),
       representativeTenantId: Number(dto.representativeTenantId),
+      tenantIds: dto.tenantIds ? dto.tenantIds.map(Number) : undefined,
       startDate: dto.startDate,
       durationMonths: Number(dto.durationMonths || 12),
       endDate: endDate,

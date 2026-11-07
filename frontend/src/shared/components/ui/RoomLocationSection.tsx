@@ -278,7 +278,6 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
           </span>
         ) : (
           <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-            ✓ Đã ghim vị trí
           </span>
         )}
       </div>
@@ -316,7 +315,7 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
           <p className="text-[11px] text-stay-text-muted mt-1.5">
             {disabled
               ? 'Vị trí này được kế thừa tự động và không thể chỉnh sửa trực tiếp.'
-              : 'Nhấp trực tiếp trên bản đồ hoặc kéo thả ghim đỏ để chọn vị trí phòng chính xác.'}
+              : ''}
           </p>
         </div>
 

@@ -349,18 +349,43 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
         {/* SECTION 4: DỊCH VỤ & CÔNG TƠ ĐỒNG HỒ */}
         <div className="space-y-3 pt-4 border-t border-stay-border-subtle">
           <div className="space-y-3">
-            <Form.Item
-              label={
-                <span className="text-stay-text font-medium">
-                  Dịch vụ áp dụng trong hợp đồng
-                </span>
-              }
-              name="serviceIds"
-              rules={[
-                { required: true, message: 'Vui lòng chọn ít nhất 1 dịch vụ áp dụng' },
-              ]}
-              className="mb-2"
-            >
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-stay-text font-medium text-sm">
+                  Dịch vụ áp dụng trong hợp đồng <span className="text-rose-500">*</span>
+                </label>
+                {availableServices.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        form.setFieldsValue({
+                          serviceIds: availableServices.map((s: any) => s.id),
+                        })
+                      }
+                      className="text-xs text-stay-primary hover:underline font-medium cursor-pointer"
+                    >
+                      Chọn tất cả
+                    </button>
+                    <span className="text-stay-border">|</span>
+                    <button
+                      type="button"
+                      onClick={() => form.setFieldsValue({ serviceIds: [] })}
+                      className="text-xs text-rose-500 hover:underline font-medium cursor-pointer"
+                    >
+                      Bỏ chọn hết
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <Form.Item
+                name="serviceIds"
+                rules={[
+                  { required: true, message: 'Vui lòng chọn ít nhất 1 dịch vụ áp dụng' },
+                ]}
+                className="mb-2"
+              >
               <Select
                 mode="multiple"
                 placeholder="Chọn các dịch vụ áp dụng..."
@@ -380,6 +405,7 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
                 })}
               />
             </Form.Item>
+          </div>
 
             {/* Khối nhập chỉ số công tơ ban đầu */}
             {meterServices.length > 0 && (

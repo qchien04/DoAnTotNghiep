@@ -1,12 +1,12 @@
 import React from 'react';
 import { Users, Zap, FileText } from 'lucide-react';
 import { Modal, Button, StatusBadge } from '@/shared/components';
-import { TenantContractHistory } from '@/shared/types/tenant';
+import { TenantContractResponse } from '@/shared/types/tenant';
 import { formatCurrency, formatDate, getBillingMethodShortLabel } from '@/shared/utils';
 
 interface TenantContractDetailModalProps {
   open: boolean;
-  contract: TenantContractHistory | null;
+  contract: TenantContractResponse | null;
   onCancel: () => void;
 }
 
@@ -78,7 +78,6 @@ export const TenantContractDetailModal: React.FC<TenantContractDetailModalProps>
             </span>
           </div>
 
-          {/* Căn hộ, Chủ trọ & Khách đại diện */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8">
             <div className="flex items-center gap-2">
               <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">
@@ -118,7 +117,6 @@ export const TenantContractDetailModal: React.FC<TenantContractDetailModalProps>
             </div>
           </div>
 
-          {/* Điều khoản tài chính & Thời hạn */}
           <div className="pt-3 border-t border-stay-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8">
             <div className="flex items-center gap-2">
               <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">

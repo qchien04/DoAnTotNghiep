@@ -1,10 +1,8 @@
 package com.doan.core;
 
-import com.doan.core.business.dto.tenant.TenantRoomResponse;
 import com.doan.core.business.enums.TenantLinkStatus;
 import com.doan.core.business.repository.RoommatePostRepository;
 import com.doan.core.business.repository.TenantRepository;
-import com.doan.core.business.service.TenantRoomService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,7 +20,7 @@ class CoreApplicationTests {
     private TenantRepository tenantRepository;
 
     @Autowired
-    private TenantRoomService tenantRoomService;
+    private com.doan.core.business.service.TenantContractService tenantContractService;
 
     @Test
     void contextLoads() {
@@ -45,7 +43,7 @@ class CoreApplicationTests {
     }
 
     @Test
-    void testGetMyRoomDetailsForUserWithMultipleTenancyRecords() {
+    void testGetMyContractsForUserWithMultipleTenancyRecords() {
         assertDoesNotThrow(() -> {
             var principal = com.doan.core.common.security.UserPrincipal.builder()
                     .id(3L)
@@ -56,10 +54,11 @@ class CoreApplicationTests {
                     principal, null, principal.getAuthorities());
             org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
             try {
-                TenantRoomResponse response = tenantRoomService.getMyRoomDetails();
+                var response = tenantContractService.getPendingRoomInvitation();
                 assertNotNull(response);
-                assertTrue(response.isHasLinkedRoom(), "User 3 should have an active linked room");
-                assertNotNull(response.getRoom());
+
+                var contracts = tenantContractService.getMyContracts(new com.doan.core.business.dto.tenant.TenantContractFilterRequest());
+                assertNotNull(contracts);
             } finally {
                 org.springframework.security.core.context.SecurityContextHolder.clearContext();
             }

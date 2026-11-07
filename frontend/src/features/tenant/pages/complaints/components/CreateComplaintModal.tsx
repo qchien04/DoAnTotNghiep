@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Modal, Form, Input, Select, Button, Upload } from '@/shared/components';
 import { message } from 'antd';
 import { CreateTenantComplaintDto } from '@/shared/types/tenant';
-import { useMyContracts } from '@/shared/hooks/tenant/useMyRoom';
+import { useTenantContracts } from '@/shared/hooks';
 
 interface CreateComplaintModalProps {
   open: boolean;
@@ -18,7 +18,7 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
   loading,
 }) => {
   const [form] = Form.useForm();
-  const { pageInfo: contractsPage, isLoading: isContractsLoading } = useMyContracts({
+  const { pageInfo: contractsPage, isLoading: isContractsLoading } = useTenantContracts({
     status: 'ACTIVE',
     size: 50,
   });

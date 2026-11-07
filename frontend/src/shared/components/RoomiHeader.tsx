@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { ThemeSwitcher } from './ThemeSwitcher';
+import { NotificationDropdown } from './ui/NotificationDropdown';
 
 export const RoomiHeader: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -134,16 +135,19 @@ export const RoomiHeader: React.FC = () => {
           <ThemeSwitcher />
 
           {isAuthenticated && user ? (
-            <Dropdown menu={{ items: userMenuItems }} trigger={['click']} placement="bottomRight">
-              <div className="flex items-center gap-2 cursor-pointer py-1.5 px-2 rounded-xl border border-stay-border hover:bg-stay-bg-app transition-colors">
-                <div className="w-7 h-7 rounded-lg bg-stay-primary text-white flex items-center justify-center font-bold select-none">
-                  {(user.fullName || user.username || 'U').charAt(0).toUpperCase()}
+            <>
+              <NotificationDropdown />
+              <Dropdown menu={{ items: userMenuItems }} trigger={['click']} placement="bottomRight">
+                <div className="flex items-center gap-2 cursor-pointer py-1.5 px-2 rounded-xl border border-stay-border hover:bg-stay-bg-app transition-colors">
+                  <div className="w-7 h-7 rounded-lg bg-stay-primary text-white flex items-center justify-center font-bold select-none">
+                    {(user.fullName || user.username || 'U').charAt(0).toUpperCase()}
+                  </div>
+                  <span className="font-semibold text-stay-text max-w-[120px] truncate">
+                    {user.fullName || user.username}
+                  </span>
                 </div>
-                <span className="font-semibold text-stay-text max-w-[120px] truncate">
-                  {user.fullName || user.username}
-                </span>
-              </div>
-            </Dropdown>
+              </Dropdown>
+            </>
           ) : (
             <Link
               to="/login"

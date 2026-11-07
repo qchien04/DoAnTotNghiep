@@ -43,13 +43,13 @@ export const tenantKeys = {
   applications: () => [...tenantKeys.all, 'applications'] as const,
   postApplications: (postId: string | number) => [...tenantKeys.applications(), 'post', String(postId)] as const,
 
-  myRoom: () => [...tenantKeys.all, 'my-room'] as const,
-  myContracts: () => [...tenantKeys.all, 'contracts'] as const,
-  contractList: (params?: any) => [...tenantKeys.myContracts(), 'list', params] as const,
-  contractDetail: (id: string | number) => [...tenantKeys.myContracts(), 'detail', String(id)] as const,
+  pendingInvitation: () => [...tenantKeys.all, 'room-links', 'pending'] as const,
+  contracts: () => [...tenantKeys.all, 'contracts'] as const,
+  contractList: (params?: any) => [...tenantKeys.contracts(), 'list', params] as const,
+  contractDetail: (id: string | number) => [...tenantKeys.contracts(), 'detail', String(id)] as const,
 
-  myBills: () => [...tenantKeys.all, 'my-bills'] as const,
-  billList: (params?: any) => [...tenantKeys.myBills(), 'list', params] as const,
+  invoices: () => [...tenantKeys.all, 'invoices'] as const,
+  invoiceList: (params?: any) => [...tenantKeys.invoices(), 'list', params] as const,
 
   myComplaints: () => [...tenantKeys.all, 'complaints'] as const,
   complaintList: (params?: any) => [...tenantKeys.myComplaints(), 'list', params] as const,
@@ -72,3 +72,11 @@ export const amenityKeys = {
   all: ['amenities'] as const,
   publicList: () => [...amenityKeys.all, 'public'] as const,
 };
+
+export const notificationKeys = {
+  all: ['notifications'] as const,
+  recent: () => [...notificationKeys.all, 'recent'] as const,
+  unreadCount: () => [...notificationKeys.all, 'unread-count'] as const,
+  list: (page: number, size: number) => [...notificationKeys.all, 'list', page, size] as const,
+};
+

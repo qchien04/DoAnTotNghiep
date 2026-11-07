@@ -337,19 +337,19 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
               <button
                 type="button"
                 onClick={handleSelectAllAmenities}
-                className="text-[11px] text-stay-text-secondary hover:text-stay-primary font-medium cursor-pointer transition"
+                className="text-xs text-stay-primary hover:underline font-medium cursor-pointer"
               >
-                Chọn hết
+                Chọn tất cả
               </button>
               {selectedAmenityCount > 0 && (
                 <>
-                  <span className="text-stay-border text-xs">•</span>
+                  <span className="text-stay-border text-xs">|</span>
                   <button
                     type="button"
                     onClick={handleClearAllAmenities}
-                    className="text-[11px] text-rose-500 hover:text-rose-600 font-medium cursor-pointer transition"
+                    className="text-xs text-rose-500 hover:underline font-medium cursor-pointer"
                   >
-                    Bỏ chọn
+                    Bỏ chọn hết
                   </button>
                 </>
               )}

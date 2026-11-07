@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useMyBills, useConfirmPaymentTransferred } from '@/shared/hooks';
+import { useTenantInvoices, useConfirmInvoiceTransferred } from '@/shared/hooks';
 import { Button, Table, Input, StatusBadge } from '@/shared/components';
 import { Tooltip, Select } from 'antd';
 import {
@@ -21,7 +21,7 @@ export const TenantBillsPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>('id');
   const sortDirection: 'desc' | 'asc' = 'desc';
 
-  const { pageInfo, isLoading } = useMyBills({
+  const { pageInfo, isLoading } = useTenantInvoices({
     page,
     size,
     status: statusFilter === 'ALL' ? undefined : statusFilter,
@@ -29,7 +29,7 @@ export const TenantBillsPage: React.FC = () => {
     sortBy,
     sortDirection,
   });
-  const { confirmTransferred, isConfirming } = useConfirmPaymentTransferred();
+  const { confirmTransferred, isConfirming } = useConfirmInvoiceTransferred();
 
   // Detail Modal State
   const [detailModalOpen, setDetailModalOpen] = useState(false);

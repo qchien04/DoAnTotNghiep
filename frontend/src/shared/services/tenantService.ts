@@ -11,8 +11,8 @@ import {
   CreateRoommatePostDto,
   RoommateApplication,
   ApplyRoommateDto,
-  MyRoomDetails,
-  TenantContractHistory,
+  TenantRoomInvitationResponse,
+  TenantContractResponse,
   CreateTenantComplaintDto,
   ChatMessage,
 } from '@/shared/types/tenant';
@@ -114,24 +114,24 @@ export const tenantService = {
     await apiClient.post<void>(`/api/v1/tenant/room-links/${invitationId}/reject`, { reason });
   },
 
-  getMyRoomDetails: async (): Promise<MyRoomDetails> => {
-    const res = await apiClient.get<MyRoomDetails>('/api/v1/tenant/my-room');
+  getPendingRoomInvitation: async (): Promise<TenantRoomInvitationResponse> => {
+    const res = await apiClient.get<TenantRoomInvitationResponse>('/api/v1/tenant/room-links/pending');
     return res.data;
   },
 
-  getMyContracts: async (params?: TenantContractFilterParams): Promise<PageResponse<TenantContractHistory>> => {
-    const res = await apiClient.get<PageResponse<TenantContractHistory>>('/api/v1/tenant/contracts', { params });
+  getMyContracts: async (params?: TenantContractFilterParams): Promise<PageResponse<TenantContractResponse>> => {
+    const res = await apiClient.get<PageResponse<TenantContractResponse>>('/api/v1/tenant/contracts', { params });
     return res.data;
   },
 
   // 4. Hóa đơn (UC 43 - 44)
-  getMyBills: async (params?: TenantInvoiceFilterParams): Promise<PageResponse<InvoiceResponse>> => {
-    const res = await apiClient.get<PageResponse<InvoiceResponse>>('/api/v1/tenant/my-bills', { params });
+  getMyInvoices: async (params?: TenantInvoiceFilterParams): Promise<PageResponse<InvoiceResponse>> => {
+    const res = await apiClient.get<PageResponse<InvoiceResponse>>('/api/v1/tenant/invoices', { params });
     return res.data;
   },
 
-  confirmPaymentTransferred: async (billId: string | number): Promise<void> => {
-    await apiClient.post<void>(`/api/v1/tenant/my-bills/${billId}/pay-completed`);
+  confirmInvoiceTransferred: async (invoiceId: string | number): Promise<void> => {
+    await apiClient.post<void>(`/api/v1/tenant/invoices/${invoiceId}/confirm-transferred`);
   },
 
   // 5. Báo hỏng sự cố (UC 45 - 46)

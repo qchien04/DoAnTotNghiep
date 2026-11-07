@@ -115,6 +115,9 @@ export const TenantListPage: React.FC = () => {
   const handleRemoveFromContract = async (tenantId: string | number, contractId?: string | number) => {
     try {
       await removeTenantFromContract(tenantId, contractId);
+      if (detailModalOpen) {
+        setDetailModalOpen(false);
+      }
     } catch {
       // Handled in mutation hook
     }
@@ -188,6 +191,7 @@ export const TenantListPage: React.FC = () => {
         onCancel={() => setDetailModalOpen(false)}
         onEdit={handleOpenEdit}
         onAssignContract={handleOpenAssignContract}
+        onRemoveFromContract={handleRemoveFromContract}
       />
 
       {/* Assign Contract Modal */}

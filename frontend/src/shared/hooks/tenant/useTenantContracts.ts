@@ -2,17 +2,16 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
 import { tenantService } from '@/shared/services/tenantService';
 import { tenantKeys } from '../queryKeys';
-
 import { TenantContractFilterParams } from '@/shared/types/tenant';
 
-export const useMyRoom = () => {
+export const usePendingRoomInvitation = () => {
   const query = useQuery({
-    queryKey: tenantKeys.myRoom(),
-    queryFn: () => tenantService.getMyRoomDetails(),
+    queryKey: tenantKeys.pendingInvitation(),
+    queryFn: () => tenantService.getPendingRoomInvitation(),
   });
 
   return {
-    roomDetails: query.data,
+    invitationData: query.data,
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error,
@@ -20,7 +19,7 @@ export const useMyRoom = () => {
   };
 };
 
-export const useMyContracts = (params?: TenantContractFilterParams) => {
+export const useTenantContracts = (params?: TenantContractFilterParams) => {
   const query = useQuery({
     queryKey: tenantKeys.contractList(params),
     queryFn: () => tenantService.getMyContracts(params),
@@ -41,8 +40,8 @@ export const useAcceptRoomLink = () => {
   const mutation = useMutation({
     mutationFn: (invitationId: string | number) => tenantService.acceptRoomLink(invitationId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tenantKeys.myRoom() });
-      queryClient.invalidateQueries({ queryKey: tenantKeys.myContracts() });
+      queryClient.invalidateQueries({ queryKey: tenantKeys.pendingInvitation() });
+      queryClient.invalidateQueries({ queryKey: tenantKeys.contracts() });
       message.success('Liên kết phòng thành công!');
     },
     onError: (err: any) => {
@@ -63,8 +62,8 @@ export const useRejectRoomLink = () => {
     mutationFn: ({ invitationId, reason }: { invitationId: string | number; reason?: string }) =>
       tenantService.rejectRoomLink(invitationId, reason),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tenantKeys.myRoom() });
-      queryClient.invalidateQueries({ queryKey: tenantKeys.myContracts() });
+      queryClient.invalidateQueries({ queryKey: tenantKeys.pendingInvitation() });
+      queryClient.invalidateQueries({ queryKey: tenantKeys.contracts() });
       message.success('Đã từ chối lời mời liên kết phòng!');
     },
     onError: (err: any) => {

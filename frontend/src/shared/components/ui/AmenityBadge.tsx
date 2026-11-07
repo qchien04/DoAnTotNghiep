@@ -81,43 +81,46 @@ export const AmenityBadge: React.FC<AmenityBadgeProps> = ({ item, className = ''
   );
 };
 
-interface AmenitySelectorGridProps {
-  selectedNames: string[];
-  onChange: (names: string[]) => void;
+export interface AmenitySelectorGridProps {
+  value?: string[];
+  selectedNames?: string[];
+  onChange?: (names: string[]) => void;
   disabled?: boolean;
 }
 
 export const AmenitySelectorGrid: React.FC<AmenitySelectorGridProps> = ({
+  value,
   selectedNames,
   onChange,
   disabled = false,
 }) => {
-  const isSelected = (name: string) => selectedNames.includes(name);
+  const currentSelected = value ?? selectedNames ?? [];
+  const isSelected = (name: string) => currentSelected.includes(name);
 
   const toggleAmenity = (name: string) => {
     if (disabled) return;
     if (isSelected(name)) {
-      onChange(selectedNames.filter((n) => n !== name));
+      onChange?.(currentSelected.filter((n) => n !== name));
     } else {
-      onChange([...selectedNames, name]);
+      onChange?.([...currentSelected, name]);
     }
   };
 
   const selectAll = () => {
     if (disabled) return;
-    onChange(ROOM_AMENITIES.map((a) => a.name));
+    onChange?.(ROOM_AMENITIES.map((a) => a.name));
   };
 
   const clearAll = () => {
     if (disabled) return;
-    onChange([]);
+    onChange?.([]);
   };
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-xs text-stay-text-secondary">
-        <span className="font-medium">
-          Đã chọn: <strong className="text-stay-primary">{selectedNames.length}</strong> / 16 tiện nghi
+        <span className="font-semibold text-stay-text text-sm">
+          Tiện nghi có sẵn trong phòng
         </span>
         {!disabled && (
           <div className="flex items-center gap-2">
@@ -149,11 +152,10 @@ export const AmenitySelectorGrid: React.FC<AmenitySelectorGridProps> = ({
               type="button"
               onClick={() => toggleAmenity(item.name)}
               disabled={disabled}
-              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 border text-left cursor-pointer ${
-                active
-                  ? 'bg-stay-primary-subtle border-stay-primary text-stay-primary shadow-xs'
-                  : 'bg-stay-card-bg border-stay-border text-stay-text-secondary hover:border-stay-primary/50 hover:text-stay-text'
-              } disabled:opacity-50 disabled:cursor-not-allowed`}
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 border text-left cursor-pointer ${active
+                ? 'bg-stay-primary-subtle border-stay-primary text-stay-primary shadow-xs'
+                : 'bg-stay-card-bg border-stay-border text-stay-text-secondary hover:border-stay-primary/50 hover:text-stay-text'
+                } disabled:opacity-50 disabled:cursor-not-allowed`}
             >
               <AmenityIcon
                 name={item.iconName}

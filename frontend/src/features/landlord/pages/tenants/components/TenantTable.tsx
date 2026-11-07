@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Edit2, Trash2, UserCheck, UserX, LogOut, UserPlus } from 'lucide-react';
+import { Eye, Edit2, Trash2, UserCheck, UserX } from 'lucide-react';
 import { Tooltip } from 'antd';
 import { Table, Popconfirm, StatusBadge } from '@/shared/components';
 import { Tenant, TenantLinkStatus } from '@/shared/types/landlord';
@@ -27,8 +27,6 @@ export const TenantTable: React.FC<TenantTableProps> = ({
   onView,
   onEdit,
   onDelete,
-  onRemoveFromContract,
-  onAssignContract,
   onInvite,
   onCancelInvite,
 }) => {
@@ -143,23 +141,6 @@ export const TenantTable: React.FC<TenantTableProps> = ({
       },
     },
     {
-      title: 'Vai trò',
-      dataIndex: 'isRepresentative',
-      key: 'isRepresentative',
-      width: 110,
-      ellipsis: { showTitle: true },
-      render: (isRep: boolean) =>
-        isRep ? (
-          <span className="font-semibold text-stay-text">
-            Đại diện
-          </span>
-        ) : (
-          <span className="font-semibold text-stay-text">
-            Thành viên
-          </span>
-        ),
-    },
-    {
       title: 'Tài khoản',
       key: 'linkStatus',
       width: 150,
@@ -216,37 +197,6 @@ export const TenantTable: React.FC<TenantTableProps> = ({
               <Edit2 className="w-4 h-4" />
             </button>
           </Tooltip>
-
-          {onAssignContract && (
-            <Tooltip title="Thêm vào hợp đồng phòng">
-              <button
-                type="button"
-                className="stay-action-btn text-stay-primary hover:bg-stay-primary-subtle"
-                onClick={() => onAssignContract(r)}
-              >
-                <UserPlus className="w-4 h-4" />
-              </button>
-            </Tooltip>
-          )}
-
-          {r.roomName && !r.isRepresentative && onRemoveFromContract && (
-            <Tooltip title="Chuyển khách ra khỏi phòng">
-              <Popconfirm
-                title="Chuyển khách ra khỏi phòng?"
-                description={`Bạn có chắc muốn chuyển ${r.fullName} ra khỏi ${r.roomName}? (Hồ sơ khách vẫn được lưu trong danh sách)`}
-                onConfirm={() => onRemoveFromContract(r.id, r.contractId)}
-                okText="Chuyển ra"
-                cancelText="Hủy"
-              >
-                <button
-                  type="button"
-                  className="stay-action-btn text-amber-600 hover:bg-amber-50"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </Popconfirm>
-            </Tooltip>
-          )}
 
           <Tooltip title="Xóa hồ sơ khách thuê">
             <Popconfirm

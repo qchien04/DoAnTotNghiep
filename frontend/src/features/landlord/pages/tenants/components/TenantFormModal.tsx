@@ -141,7 +141,6 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
               }
               name="contractId"
               className="mb-0"
-              help="Nếu chọn, khách thuê sẽ tự động được thêm vào danh sách thành viên của phòng này."
             >
               <Select
                 placeholder="-- Chưa gán hợp đồng (lưu hồ sơ chờ xếp phòng) --"
@@ -157,6 +156,6 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
           )}
         </div>
       </Form>
-    </Modal>
+    </Modal >
   );
 };

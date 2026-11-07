@@ -203,54 +203,12 @@ export interface RoomLinkInvitation {
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
 }
 
-export interface MyRoomDetails {
-  hasLinkedRoom: boolean;
+export interface TenantRoomInvitationResponse {
   hasPendingInvitation?: boolean;
   invitation?: RoomLinkInvitation;
-  room?: {
-    id: string;
-    name: string;
-    buildingName: string;
-    address: string;
-    monthlyRent: number;
-    deposit: number;
-    area: number;
-    roommates: {
-      name: string;
-      role: string;
-      phone: string;
-      avatar?: string;
-    }[];
-    amenities: string[];
-    landlord: {
-      name: string;
-      phone: string;
-      bankAccount?: {
-        bankName: string;
-        accountNumber: string;
-        accountHolder: string;
-      };
-    };
-  };
-  contract?: {
-    contractNumber: string;
-    startDate: string;
-    endDate: string;
-    monthlyRent: number;
-    depositAmount: number;
-    paymentCycleDay?: number;
-    services: {
-      id?: number;
-      serviceName: string;
-      appliedUnitPrice: number;
-      unit: string;
-      billingMethod?: string;
-      lastIndex?: number;
-    }[];
-  };
 }
 
-export interface TenantContractHistory {
+export interface TenantContractResponse {
   id: number;
   status: string; // ACTIVE, TERMINATED
   isCurrent: boolean;

@@ -15,7 +15,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TenantContractHistoryResponse {
+public class TenantContractResponse {
 
     private Long id;
     private ContractStatus status; // ACTIVE, TERMINATED
@@ -42,9 +42,9 @@ public class TenantContractHistoryResponse {
     private String landlordPhone;
 
     // Tenants in room
-    private com.doan.core.business.dto.landlord.tenant.TenantResponse representativeTenant;
-    private List<com.doan.core.business.dto.landlord.tenant.TenantResponse> tenants;
+    private TenantResponse representativeTenant;
+    private List<TenantResponse> tenants;
 
     // Contract Services
-    private List<TenantRoomResponse.ContractServiceDto> services;
+    private List<TenantContractServiceDto> services;
 }

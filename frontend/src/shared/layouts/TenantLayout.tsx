@@ -25,9 +25,9 @@ export const TenantLayout: React.FC = () => {
 
   const tenantMenuItems: MenuItemType[] = [
     {
-      key: '/tenant/my-room',
+      key: '/tenant/contracts',
       icon: <Home className="w-4 h-4 shrink-0" />,
-      label: <Link to="/tenant/my-room">Phòng & Hợp đồng</Link>,
+      label: <Link to="/tenant/contracts">Hợp đồng thuê</Link>,
     },
     {
       key: '/tenant/bills',
@@ -59,13 +59,13 @@ export const TenantLayout: React.FC = () => {
         'key' in item &&
         typeof item.key === 'string' &&
         location.pathname.startsWith(item.key)
-    )?.key as string || '/tenant/my-room';
+    )?.key as string || '/tenant/contracts';
 
   const getPageTitle = (path: string) => {
-    if (path.startsWith('/tenant/my-room')) return 'Phòng của tôi';
+    if (path.startsWith('/tenant/contracts')) return 'Hợp đồng thuê phòng';
     if (path.startsWith('/tenant/bills')) return 'Hóa đơn tiền phòng';
     if (path.startsWith('/tenant/complaints')) return 'Khiếu nại & Báo hỏng';
-    if (path.startsWith('/tenant/my-posts')) return 'Bài đăng ở ghép của tôi';
+    if (path.startsWith('/tenant/posts') || path.startsWith('/tenant/my-posts')) return 'Bài đăng ở ghép của tôi';
     if (path.startsWith('/tenant/profile')) return 'Hồ sơ cá nhân';
     return 'Không gian người thuê';
   };
@@ -119,7 +119,7 @@ export const TenantLayout: React.FC = () => {
             <ThemeSwitcher />
 
             <NotificationDropdown
-              viewAllLink="/tenant/my-room"
+              viewAllLink="/tenant/contracts"
               viewAllText="Xem tất cả thông báo người thuê"
             />
 

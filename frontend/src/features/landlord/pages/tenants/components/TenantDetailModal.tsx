@@ -1,6 +1,6 @@
 import React from 'react';
-import { Modal } from 'antd';
-import { FileText, UserPlus } from 'lucide-react';
+import { Modal, Popconfirm, Tooltip } from 'antd';
+import { FileText, UserPlus, LogOut } from 'lucide-react';
 import { Button, StatusBadge } from '@/shared/components';
 import { Tenant, TenantLinkStatus } from '@/shared/types/landlord';
 
@@ -10,6 +10,7 @@ interface TenantDetailModalProps {
   onCancel: () => void;
   onEdit?: (tenant: Tenant) => void;
   onAssignContract?: (tenant: Tenant) => void;
+  onRemoveFromContract?: (tenantId: string | number, contractId: string | number) => void;
 }
 
 export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
@@ -18,15 +19,16 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
   onCancel,
   onEdit,
   onAssignContract,
+  onRemoveFromContract,
 }) => {
   if (!tenant) return null;
 
-  const renderLinkStatus = (st?: TenantLinkStatus, linkedUserName?: string) => {
+  const renderLinkStatus = (st?: TenantLinkStatus) => {
     switch (st) {
       case 'LINKED':
-        return <StatusBadge status="LINKED" size="lg" label={`Đã liên kết (${linkedUserName || 'Người dùng'})`} />;
+        return <StatusBadge status="LINKED" size="lg" label={`Đã liên kết`} />;
       case 'PENDING':
-        return <StatusBadge status="PENDING" size="lg" label={`Chờ xác nhận (${linkedUserName || 'Chờ duyệt'})`} />;
+        return <StatusBadge status="PENDING" size="lg" label={`Chờ xác nhận`} />;
       default:
         return <StatusBadge status="UNLINKED" size="lg" label="Chưa liên kết" />;
     }
@@ -45,7 +47,7 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
           </span>
         </div>
       }
-      width={840}
+      width={940}
       centered
       destroyOnClose
       footer={
@@ -115,7 +117,7 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
 
           <div className="flex items-center gap-2 py-1.5 border-b border-stay-border-subtle sm:col-span-2">
             <span className="text-stay-text-secondary shrink-0">Trạng thái liên kết:</span>
-            <div>{renderLinkStatus(tenant.linkStatus, tenant.userEmail)}</div>
+            <div>{renderLinkStatus(tenant.linkStatus)}</div>
           </div>
         </div>
 
@@ -125,7 +127,7 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-stay-primary" />
               <span className="font-semibold text-stay-text text-[14px]">
-                Danh sách hợp đồng thuê ({contracts.length})
+                Danh sách hợp đồng thuê
               </span>
             </div>
             {onAssignContract && (
@@ -150,6 +152,7 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
                   <th className="py-2.5 px-3 text-right">Tiền thuê</th>
                   <th className="py-2.5 px-3 text-center">Vai trò</th>
                   <th className="py-2.5 px-3 text-center">Trạng thái</th>
+                  <th className="py-2.5 px-3 text-center w-20">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stay-border-subtle">
@@ -195,11 +198,38 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
                           </span>
                         )}
                       </td>
+                      <td className="py-2.5 px-3 text-center">
+                        {c.status === 'ACTIVE' ? (
+                          !c.isRepresentative && onRemoveFromContract ? (
+                            <Tooltip title="Chuyển khách ra khỏi phòng này">
+                              <Popconfirm
+                                title="Chuyển khách ra khỏi phòng?"
+                                onConfirm={() => onRemoveFromContract(tenant.id, c.contractId)}
+                                okText="Chuyển ra"
+                                cancelText="Hủy"
+                              >
+                                <button
+                                  type="button"
+                                  className="stay-action-btn text-amber-600 hover:bg-amber-50 mx-auto"
+                                >
+                                  <LogOut className="w-3.5 h-3.5" />
+                                </button>
+                              </Popconfirm>
+                            </Tooltip>
+                          ) : (
+                            <Tooltip title="Khách đại diện không thể chuyển khỏi phòng (cần đổi đại diện hoặc thanh lý hợp đồng)">
+                              <span className="text-stay-text-muted text-xs cursor-not-allowed">—</span>
+                            </Tooltip>
+                          )
+                        ) : (
+                          <span className="text-stay-text-muted text-xs">—</span>
+                        )}
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="py-4 text-center text-xs text-stay-text-muted">
+                    <td colSpan={7} className="py-4 text-center text-xs text-stay-text-muted">
                       Khách thuê chưa tham gia hợp đồng nào.
                     </td>
                   </tr>

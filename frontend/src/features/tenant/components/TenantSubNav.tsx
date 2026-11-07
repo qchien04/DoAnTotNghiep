@@ -10,10 +10,10 @@ interface TenantSubNavProps {
 export const TenantSubNav: React.FC<TenantSubNavProps> = () => {
   const navItems = [
     {
-      to: '/tenant/my-room',
-      label: 'Phòng & Hợp đồng',
+      to: '/tenant/contracts',
+      label: 'Hợp đồng thuê',
       icon: Home,
-      description: 'Phòng hiện tại & Lịch sử thuê',
+      description: 'Hợp đồng & Lời mời liên kết',
     },
     {
       to: '/tenant/bills',

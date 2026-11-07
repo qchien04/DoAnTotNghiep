@@ -4,28 +4,28 @@ import { tenantService } from '@/shared/services/tenantService';
 import { tenantKeys } from '../queryKeys';
 import { TenantInvoiceFilterParams } from '@/shared/types/tenant';
 
-export const useMyBills = (params?: TenantInvoiceFilterParams) => {
-  const billsQuery = useQuery({
-    queryKey: tenantKeys.billList(params),
-    queryFn: () => tenantService.getMyBills(params),
+export const useTenantInvoices = (params?: TenantInvoiceFilterParams) => {
+  const query = useQuery({
+    queryKey: tenantKeys.invoiceList(params),
+    queryFn: () => tenantService.getMyInvoices(params),
   });
 
   return {
-    pageInfo: billsQuery.data,
-    isLoading: billsQuery.isLoading,
-    isError: billsQuery.isError,
-    error: billsQuery.error,
-    refetch: billsQuery.refetch,
+    pageInfo: query.data,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
   };
 };
 
-export const useConfirmPaymentTransferred = () => {
+export const useConfirmInvoiceTransferred = () => {
   const queryClient = useQueryClient();
 
   const confirmTransferredMutation = useMutation({
-    mutationFn: (billId: string | number) => tenantService.confirmPaymentTransferred(billId),
+    mutationFn: (invoiceId: string | number) => tenantService.confirmInvoiceTransferred(invoiceId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tenantKeys.myBills() });
+      queryClient.invalidateQueries({ queryKey: tenantKeys.invoices() });
       message.success('Hệ thống đã ghi nhận thông báo chuyển khoản! Đang chờ chủ trọ xác nhận.');
     },
     onError: (err: any) => {

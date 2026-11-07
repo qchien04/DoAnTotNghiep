@@ -71,8 +71,8 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
           editingRoom.imageUrls && editingRoom.imageUrls.length > 0
             ? editingRoom.imageUrls
             : editingRoom.coverImageUrl
-            ? [editingRoom.coverImageUrl]
-            : [];
+              ? [editingRoom.coverImageUrl]
+              : [];
         setImageUrls(initialImages);
 
         const parsedAmenities = editingRoom.amenities || [];
@@ -242,7 +242,20 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
       width={940}
       centered
     >
-      <Form form={form} layout="vertical" className="mt-4 space-y-4">
+      <Form
+        form={form}
+        layout="vertical"
+        className="mt-4 space-y-4"
+        initialValues={{
+          floor: 1,
+          area: 25,
+          maxCapacity: 2,
+          listedPrice: 3500000,
+          standardDeposit: 3500000,
+          isPublic: true,
+          amenities: ['Điều hòa', 'Nóng lạnh', 'Wi-Fi tốc độ cao'],
+        }}
+      >
         {/* SECTION 1: TÒA NHÀ & VỊ TRÍ - ĐỊA CHỈ (2 CỘT TỶ LỆ 6:4) */}
         <div className="space-y-3">
 
@@ -401,18 +414,10 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
         <div className="space-y-3 pt-4 border-t border-stay-border-subtle">
           <div className="space-y-4">
             <Form.Item
-              label={
-                <span className="font-semibold text-stay-text text-sm">
-                  Tiện nghi có sẵn trong phòng (16 tiện ích chuẩn)
-                </span>
-              }
               name="amenities"
               className="mb-3"
             >
-              <AmenitySelectorGrid
-                selectedNames={form.getFieldValue('amenities') || []}
-                onChange={(names) => form.setFieldsValue({ amenities: names })}
-              />
+              <AmenitySelectorGrid />
             </Form.Item>
 
             <div>
@@ -425,25 +430,25 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
                     <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted hover:text-stay-primary cursor-pointer inline" />
                   </Tooltip>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="small"
-                    type="outline"
-                    className="p-0  text-stay-primary font-medium"
-                    onClick={() => form.setFieldsValue({ serviceIds: services.map((s) => s.id) })}
-                  >
-                    Chọn tất cả
-                  </Button>
-                  <span className="text-stay-border">|</span>
-                  <Button
-                    size="small"
-                    type="outline"
-                    className="p-0  text-rose-500 font-medium"
-                    onClick={() => form.setFieldsValue({ serviceIds: [] })}
-                  >
-                    Bỏ chọn hết
-                  </Button>
-                </div>
+                {services.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => form.setFieldsValue({ serviceIds: services.map((s) => s.id) })}
+                      className="text-xs text-stay-primary hover:underline font-medium cursor-pointer"
+                    >
+                      Chọn tất cả
+                    </button>
+                    <span className="text-stay-border">|</span>
+                    <button
+                      type="button"
+                      onClick={() => form.setFieldsValue({ serviceIds: [] })}
+                      className="text-xs text-rose-500 hover:underline font-medium cursor-pointer"
+                    >
+                      Bỏ chọn hết
+                    </button>
+                  </div>
+                )}
               </div>
 
               <Form.Item

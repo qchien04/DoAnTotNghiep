@@ -287,7 +287,7 @@ export const MyRoommatePostsPage: React.FC = () => {
       align: 'center' as const,
       render: (_: any, r: RoommatePost) => (
         <span className="text-[14px] text-stay-text">
-          {r.currentRoommates} / {r.neededRoommates + r.currentRoommates} người
+          {r.currentRoommates} / {r.neededRoommates + 1} người
         </span>
       ),
     },

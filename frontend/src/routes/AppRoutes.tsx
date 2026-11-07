@@ -42,7 +42,7 @@ import { RoommateSearchPage } from '@/features/tenant/pages/RoommateSearchPage';
 import { CreateRoommatePostPage } from '@/features/tenant/pages/CreateRoommatePostPage';
 import { MyRoommatePostsPage } from '@/features/tenant/pages/MyRoommatePostsPage';
 import { RoommatePostDetailPage } from '@/features/tenant/pages/RoommatePostDetailPage';
-import { MyRoomPage } from '@/features/tenant/pages/MyRoomPage';
+import { TenantContractsPage } from '@/features/tenant';
 import { MyComplaintsPage } from '@/features/tenant/pages/MyComplaintsPage';
 import { TenantBillsPage } from '@/features/tenant/pages/TenantBillsPage';
 
@@ -81,8 +81,9 @@ export const AppRoutes: React.FC = () => {
       {/* 2. Tenant Management Layout (Sidebar UI) */}
       <Route element={<ProtectedRoute allowedRoles={['ROLE_TENANT', 'ROLE_ADMIN']} />}>
         <Route path="/tenant" element={<TenantLayout />}>
-          <Route index element={<Navigate to="/tenant/my-room" replace />} />
-          <Route path="my-room" element={<MyRoomPage />} />
+          <Route index element={<Navigate to="/tenant/contracts" replace />} />
+          <Route path="contracts" element={<TenantContractsPage />} />
+          <Route path="my-room" element={<Navigate to="/tenant/contracts" replace />} />
           <Route path="bills" element={<TenantBillsPage />} />
           <Route path="my-bills" element={<Navigate to="/tenant/bills" replace />} />
           <Route path="complaints" element={<MyComplaintsPage />} />
