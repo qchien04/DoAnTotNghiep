@@ -24,6 +24,5 @@ export * from './tenant/useRoommateChat';
 
 // Admin hooks (UC 47 - 57)
 export * from './admin/useAdminUsers';
-export * from './admin/useMasterData';
 export * from './admin/useReports';
 export * from './admin/useAdminAnalytics';

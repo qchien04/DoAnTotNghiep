@@ -52,7 +52,6 @@ import { TenantBillsPage } from '@/features/tenant/pages/TenantBillsPage';
 // Admin Pages (UC 47 - 57)
 import { AdminDashboardPage } from '@/features/admin/pages/AdminDashboardPage';
 import { AdminUsersPage } from '@/features/admin/pages/AdminUsersPage';
-import { AdminMasterDataPage } from '@/features/admin/pages/AdminMasterDataPage';
 import { AdminReportsPage } from '@/features/admin/pages/AdminReportsPage';
 import { AdminVerificationsPage } from '@/features/admin/pages/AdminVerificationsPage';
 import { AdminRoomModerationPage } from '@/features/admin/pages/AdminRoomModerationPage';
@@ -131,7 +130,6 @@ export const AppRoutes: React.FC = () => {
           <Route path="rooms/moderation" element={<AdminRoomModerationPage />} />
           <Route path="verifications" element={<AdminVerificationsPage />} />
           <Route path="users" element={<AdminUsersPage />} />
-          <Route path="master-data" element={<AdminMasterDataPage />} />
           <Route path="reports" element={<AdminReportsPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>

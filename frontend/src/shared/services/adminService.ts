@@ -6,9 +6,6 @@ import {
   UpdateAdminUserDto,
   ToggleLockUserDto,
   AdminUserFilterParams,
-  LifestyleCriterion,
-  CreateLifestyleCriterionDto,
-  UpdateLifestyleCriterionDto,
   DisputeReport,
   EnforceReportDto,
   AdminAnalyticsData,
@@ -41,28 +38,7 @@ export const adminService = {
     return res.data;
   },
 
-  // 2. Master Data (UC 51 - 54)
-  getMasterData: async (): Promise<LifestyleCriterion[]> => {
-    const res = await apiClient.get<LifestyleCriterion[]>('/api/admin/master-data');
-    return res.data;
-  },
-
-  createCriterion: async (dto: CreateLifestyleCriterionDto): Promise<LifestyleCriterion> => {
-    const res = await apiClient.post<LifestyleCriterion>('/api/admin/master-data', dto);
-    return res.data;
-  },
-
-  updateCriterion: async (id: string, dto: UpdateLifestyleCriterionDto): Promise<LifestyleCriterion> => {
-    const res = await apiClient.put<LifestyleCriterion>(`/api/admin/master-data/${id}`, dto);
-    return res.data;
-  },
-
-  deleteCriterion: async (id: string): Promise<LifestyleCriterion> => {
-    const res = await apiClient.delete<LifestyleCriterion>(`/api/admin/master-data/${id}`);
-    return res.data;
-  },
-
-  // 3. Báo cáo vi phạm (UC 55 - 56)
+  // 2. Báo cáo vi phạm (UC 55 - 56)
   getDisputeReports: async (): Promise<DisputeReport[]> => {
     const res = await apiClient.get<DisputeReport[]>('/api/admin/reports');
     return res.data;

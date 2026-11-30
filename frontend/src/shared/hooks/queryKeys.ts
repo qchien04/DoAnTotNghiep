@@ -62,7 +62,6 @@ export const adminKeys = {
   userList: (params?: any) => [...adminKeys.users(), 'list', params] as const,
   userDetail: (id: string | number) => [...adminKeys.users(), 'detail', String(id)] as const,
 
-  masterData: () => [...adminKeys.all, 'master-data'] as const,
   reports: () => [...adminKeys.all, 'reports'] as const,
   reportDetail: (id: string | number) => [...adminKeys.reports(), 'detail', String(id)] as const,
   analytics: () => [...adminKeys.all, 'analytics'] as const,

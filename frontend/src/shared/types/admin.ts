@@ -47,47 +47,6 @@ export interface AdminUserFilterParams {
   size?: number;
 }
 
-// 2. Master Data (UC 51 - 54)
-export type MasterDataType = 'LIFESTYLE_CRITERIA' | 'ROOM_AMENITY' | 'DISTRICT';
-
-export interface LifestyleCriterion {
-  id: string;
-  code: string; // TC01, TC02...
-  name: string;
-  category: 'HABIT' | 'TIME' | 'SHARED_LIVING' | 'PRIVACY';
-  algorithmWeight: number; // 25% (tổng các tiêu chí = 100%)
-  options: string[];
-  status: 'ACTIVE' | 'DEACTIVATED';
-}
-
-export interface RoomAmenityMaster {
-  id: string;
-  code: string;
-  name: string;
-  iconName: string;
-  status: 'ACTIVE' | 'DEACTIVATED';
-}
-
-export interface DistrictMaster {
-  id: string;
-  code: string;
-  name: string;
-  city: string;
-  popular: boolean;
-}
-
-export interface CreateLifestyleCriterionDto {
-  code: string;
-  name: string;
-  category: 'HABIT' | 'TIME' | 'SHARED_LIVING' | 'PRIVACY';
-  algorithmWeight: number;
-  options: string[];
-}
-
-export interface UpdateLifestyleCriterionDto extends Partial<CreateLifestyleCriterionDto> {
-  status?: 'ACTIVE' | 'DEACTIVATED';
-}
-
 // 3. Quản lý Báo cáo vi phạm (UC 55 - 56)
 export type DisputeReportType = 'DEPOSIT_FRAUD' | 'FAKE_ROOM' | 'DEPOSIT_DISPUTE' | 'HARASSMENT' | 'OTHER';
 export type DisputeReportStatus = 'PENDING' | 'MEDIATING' | 'RESOLVED' | 'REJECTED';
