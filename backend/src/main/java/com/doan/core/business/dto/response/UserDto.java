@@ -67,6 +67,17 @@ public class UserDto {
     @Schema(description = "Trạng thái kích hoạt", example = "true")
     private Boolean enabled;
 
+    @Schema(description = "Chủ trọ đã xác minh giấy tờ chưa")
+    private Boolean landlordVerified;
+
+    @Schema(description = "Trạng thái xác minh chủ trọ (UNVERIFIED, PENDING, VERIFIED, REJECTED)")
+    private String landlordVerificationStatus;
+
+    @Schema(description = "Lý do từ chối xác minh (nếu có)")
+    private String landlordRejectionReason;
+
+    @Schema(description = "Thời gian xác minh")
+    private LocalDateTime landlordVerifiedAt;
     @Schema(description = "Thời điểm tạo tài khoản")
     private LocalDateTime createdAt;
 
@@ -86,6 +97,10 @@ public class UserDto {
                 .smokes(user.getSmokes())
                 .hasPet(user.getHasPet())
                 .bio(user.getBio())
+                .landlordVerified(user.getLandlordVerified())
+                .landlordVerificationStatus(user.getLandlordVerificationStatus())
+                .landlordRejectionReason(user.getLandlordRejectionReason())
+                .landlordVerifiedAt(user.getLandlordVerifiedAt())
                 .role(user.getRole())
                 .status(user.getStatus())
                 .enabled(user.getEnabled())

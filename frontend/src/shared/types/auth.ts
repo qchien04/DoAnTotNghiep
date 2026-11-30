@@ -12,6 +12,7 @@ export interface User {
   email: string;
   phone?: string;
   avatarUrl?: string;
+  idCardNumber?: string;
   dateOfBirth?: string;
   gender?: Gender | string;
   genderPreference?: GenderPreference | string;
@@ -21,6 +22,10 @@ export interface User {
   role: Role;
   status?: UserStatus | string;
   enabled: boolean;
+  landlordVerified?: boolean;
+  landlordVerificationStatus?: 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+  landlordRejectionReason?: string | null;
+  landlordVerifiedAt?: string | null;
   createdAt?: string;
 }
 

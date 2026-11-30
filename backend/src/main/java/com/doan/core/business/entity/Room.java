@@ -36,7 +36,7 @@ public class Room extends BaseEntity {
     @Column(name = "ward_id")
     private Integer wardId;
 
-    @Column(name = "amenities_mask", nullable = false)
+    @Column(name = "amenities_mask", nullable = false, columnDefinition = "INTEGER DEFAULT 0")
     @Builder.Default
     private Integer amenitiesMask = 0;
 
@@ -91,6 +91,33 @@ public class Room extends BaseEntity {
     @Column(name = "is_public", nullable = false, columnDefinition = "BOOLEAN DEFAULT TRUE")
     @Builder.Default
     private Boolean isPublic = true;
+
+    @Column(name = "electricity_price")
+    private Long electricityPrice;
+
+    @Column(name = "water_price")
+    private Long waterPrice;
+
+    @Column(name = "risk_score", nullable = false, columnDefinition = "INTEGER DEFAULT 0")
+    @Builder.Default
+    private Integer riskScore = 0;
+
+    @Column(name = "risk_evaluation_details", columnDefinition = "TEXT")
+    private String riskEvaluationDetails;
+
+    @Column(name = "moderation_status", nullable = false, length = 50, columnDefinition = "VARCHAR(50) DEFAULT 'APPROVED'")
+    @Builder.Default
+    private String moderationStatus = "APPROVED"; // APPROVED, PENDING_REVIEW, REJECTED, LOCKED_STOLEN_IMAGES
+
+    @Column(name = "moderation_reason", length = 500)
+    private String moderationReason;
+
+    @Column(name = "moderated_at")
+    private java.time.LocalDateTime moderatedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "moderated_by")
+    private User moderatedBy;
 
     @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 30)

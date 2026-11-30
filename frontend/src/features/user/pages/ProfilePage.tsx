@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Lock,
   Edit3,
   Camera,
   LogOut,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { fileService } from '@/shared/services/fileService';
@@ -237,6 +239,13 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              to="/kyc"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-stay-primary/30 bg-stay-primary-subtle text-stay-primary hover:bg-stay-primary hover:text-white text-xs font-semibold shadow-xs transition"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Xác thực CCCD</span>
+            </Link>
             <Button
               onClick={() => setIsEditModalOpen(true)}
               icon={<Edit3 className="w-3.5 h-3.5" />}

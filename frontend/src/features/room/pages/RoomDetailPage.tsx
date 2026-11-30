@@ -6,6 +6,7 @@ import {
   Phone,
   User,
   Check,
+  ShieldCheck,
   Copy,
   Zap,
   Droplets,
@@ -179,6 +180,21 @@ export const RoomDetailPage: React.FC = () => {
 
             {/* Room Title, Badges & Address */}
             <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
+                  Phòng trọ cho thuê
+                </span>
+                {room.landlordVerified ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-md border border-blue-500/20">
+                    <ShieldCheck className="w-3.5 h-3.5 text-blue-500" />
+                    <span>Chủ trọ đã xác minh</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stay-text-secondary bg-stay-bg-app px-2 py-0.5 rounded-md border border-stay-border">
+                    <span>Phòng công khai</span>
+                  </span>
+                )}
+              </div>
               <h1 className="text-xl sm:text-2xl font-bold text-stay-text tracking-tight m-0">
                 {room.title}
               </h1>

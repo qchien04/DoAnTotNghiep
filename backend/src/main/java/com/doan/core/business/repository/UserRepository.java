@@ -47,4 +47,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
                            @Param("status") UserStatus status,
                            @Param("keyword") String keyword,
                            Pageable pageable);
+
+    Optional<User> findByIdCardNumber(String idCardNumber);
+
+    boolean existsByIdCardNumber(String idCardNumber);
+
+    boolean existsByIdCardNumberAndIdNot(String idCardNumber, Long id);
 }

@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -45,6 +46,15 @@ public class LandlordRoomController {
     public ResponseEntity<RoomResponse> createRoom(@Valid @RequestBody RoomRequest request) {
         RoomResponse created = roomService.createRoom(request);
         return ResponseEntity.ok(created);
+    }
+
+    @PostMapping(value = "/upload-images", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Tải lên ảnh phòng trọ (Tự động tính dHash và phát hiện trùng lặp ảnh)", description = "Lưu trữ ảnh riêng tư an toàn, tính mã băm perceptual hash và kiểm tra đối soát ảnh trùng với chủ trọ khác")
+    public ResponseEntity<List<com.doan.core.business.dto.landlord.room.RoomImageUploadResponse>> uploadImages(
+            @RequestParam("files") org.springframework.web.multipart.MultipartFile[] files) {
+        Long landlordId = com.doan.core.common.security.SecurityUtils.getCurrentUserId();
+        List<com.doan.core.business.dto.landlord.room.RoomImageUploadResponse> responses = roomService.uploadRoomImages(landlordId, files);
+        return ResponseEntity.ok(responses);
     }
 
     @PutMapping("/{id}")
