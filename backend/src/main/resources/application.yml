@@ -16,12 +16,12 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/rental_room_management
     driverClassName: org.postgresql.Driver
-    username: bac
-    password: 123456
+    username: chien
+    password: 140704
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
