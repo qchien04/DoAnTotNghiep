@@ -125,7 +125,7 @@ public class KycController {
     public ResponseEntity<List<KycDocumentResponse>> getUserDocuments(
             @PathVariable Long userId) {
         Long currentUserId = SecurityUtils.getCurrentUserId();
-        com.doan.core.business.enums.Role role = SecurityUtils.getCurrentUserRole();
+        String role = SecurityUtils.getCurrentUserRole();
         List<KycDocumentResponse> documents = kycService.getUserDocuments(
                 currentUserId, role, userId
         );
@@ -139,7 +139,7 @@ public class KycController {
             @PathVariable String fileKey) {
 
         Long currentUserId = SecurityUtils.getCurrentUserId();
-        com.doan.core.business.enums.Role role = SecurityUtils.getCurrentUserRole();
+        String role = SecurityUtils.getCurrentUserRole();
         KycFileResource fileResource = kycService.loadKycFileForView(
                 currentUserId, role, fileKey
         );
@@ -168,7 +168,7 @@ public class KycController {
             @PathVariable String fileKey) {
 
         Long currentUserId = SecurityUtils.getCurrentUserId();
-        com.doan.core.business.enums.Role role = SecurityUtils.getCurrentUserRole();
+        String role = SecurityUtils.getCurrentUserRole();
         KycFileResource fileResource = kycService.loadKycFileForDownload(
                 currentUserId, role, fileKey
         );

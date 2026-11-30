@@ -91,8 +91,10 @@ public class AdminVerificationController {
     public ResponseEntity<Resource> viewDocument(
             @PathVariable String fileKey) {
 
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        String role = SecurityUtils.getCurrentUserRole();
         KycFileResource fileResource = verificationService.loadDocumentForView(
-                principal.getId(), principal.getRole(), fileKey
+                currentUserId, role, fileKey
         );
 
         MediaType mediaType;

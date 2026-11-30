@@ -47,4 +47,11 @@ public final class SecurityUtils {
         }
         throw new BaseException(ErrorCode.UNAUTHORIZED, "Người dùng chưa đăng nhập hoặc phiên xác thực không hợp lệ");
     }
+
+    /**
+     * Lấy Role dạng chuỗi (VD: ROLE_ADMIN, ROLE_LANDLORD, ROLE_TENANT) của người dùng hiện tại
+     */
+    public static String getCurrentUserRole() {
+        return getCurrentUser().getRole();
+    }
 }

@@ -148,12 +148,9 @@ public class LandlordRoomServiceImpl implements LandlordRoomService {
 
         VietnamLocationConstants.validateLocation(provinceId, wardId);
 
-        int amenitiesMask = 0;
-        if (request.getAmenitiesMask() != null) {
-            amenitiesMask = request.getAmenitiesMask();
-        } else if (request.getAmenities() != null && !request.getAmenities().isEmpty()) {
-            amenitiesMask = RoomAmenityConstants.encode(request.getAmenities());
-        }
+        int amenitiesMask = (request.getAmenities() != null && !request.getAmenities().isEmpty())
+                ? RoomAmenityConstants.encode(request.getAmenities())
+                : 0;
 
         List<UtilityService> services = new ArrayList<>();
         if (request.getServiceIds() != null && !request.getServiceIds().isEmpty()) {

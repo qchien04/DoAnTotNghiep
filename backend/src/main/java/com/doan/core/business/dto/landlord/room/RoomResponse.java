@@ -178,4 +178,23 @@ public class RoomResponse {
                 .createdAt(room.getCreatedAt())
                 .build();
     }
+
+    public static RoomResponse forContract(Room room) {
+        if (room == null)
+            return null;
+
+        return RoomResponse.builder()
+                .id(room.getId())
+                .buildingId(room.getBuilding() != null ? room.getBuilding().getId() : null)
+                .buildingName(room.getBuilding() != null ? room.getBuilding().getName() : null)
+                .name(room.getName())
+                .floor(room.getFloor())
+                .area(room.getArea())
+                .listedPrice(room.getListedPrice())
+                .standardDeposit(room.getStandardDeposit())
+                .maxCapacity(room.getMaxCapacity())
+                .currentOccupancy(room.getCurrentOccupancy())
+                .status(room.getStatus())
+                .build();
+    }
 }

@@ -70,7 +70,7 @@ public class LandlordVerificationController {
             @PathVariable String fileKey) {
 
         Long currentUserId = SecurityUtils.getCurrentUserId();
-        com.doan.core.business.enums.Role role = SecurityUtils.getCurrentUserRole();
+        String role = SecurityUtils.getCurrentUserRole();
         KycFileResource fileResource = verificationService.loadDocumentForView(
                 currentUserId, role, fileKey
         );
@@ -95,11 +95,12 @@ public class LandlordVerificationController {
     @GetMapping("/download/{fileKey}")
     @Operation(summary = "Tải xuống tệp tin tài liệu xác minh an toàn")
     public ResponseEntity<Resource> downloadDocument(
-            @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable String fileKey) {
 
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        String role = SecurityUtils.getCurrentUserRole();
         KycFileResource fileResource = verificationService.loadDocumentForDownload(
-                principal.getId(), principal.getRole(), fileKey
+                currentUserId, role, fileKey
         );
 
         String encodedFilename = URLEncoder.encode(fileResource.getOriginalFilename(), StandardCharsets.UTF_8)
