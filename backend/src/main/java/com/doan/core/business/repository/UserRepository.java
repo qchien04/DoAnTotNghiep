@@ -53,4 +53,30 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByIdCardNumber(String idCardNumber);
 
     boolean existsByIdCardNumberAndIdNot(String idCardNumber, Long id);
+
+    @Query(value = "SELECT u FROM User u " +
+            "WHERE u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
+            "AND u.enabled = true " +
+            "AND u.role IN (com.doan.core.business.entity.Role.ROLE_TENANT, com.doan.core.business.entity.Role.ROLE_USER) " +
+            "AND u.id <> :excludeUserId " +
+            "AND (" +
+            "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "     LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "     LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "     (u.phone IS NOT NULL AND LOWER(u.phone) LIKE LOWER(CONCAT('%', :keyword, '%')))" +
+            ")",
+            countQuery = "SELECT COUNT(u) FROM User u " +
+            "WHERE u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
+            "AND u.enabled = true " +
+            "AND u.role IN (com.doan.core.business.entity.Role.ROLE_TENANT, com.doan.core.business.entity.Role.ROLE_USER) " +
+            "AND u.id <> :excludeUserId " +
+            "AND (" +
+            "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "     LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "     LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "     (u.phone IS NOT NULL AND LOWER(u.phone) LIKE LOWER(CONCAT('%', :keyword, '%')))" +
+            ")")
+    Page<User> searchLinkableUsers(@Param("keyword") String keyword,
+                                   @Param("excludeUserId") Long excludeUserId,
+                                   Pageable pageable);
 }

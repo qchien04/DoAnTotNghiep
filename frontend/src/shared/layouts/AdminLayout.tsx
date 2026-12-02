@@ -115,8 +115,8 @@ export const AdminLayout: React.FC = () => {
                   {(user?.fullName || 'Admin').charAt(0).toUpperCase()}
                 </Avatar>
                 <div className="text-left hidden md:block leading-tight">
-                  <p className=" font-semibold text-stay-text">{user?.fullName || 'Quản Trị Viên'}</p>
-                  <p className="text-[10px] text-purple-600 font-bold">Quản trị viên</p>
+                  <p className="text-sm font-medium text-stay-text">{user?.fullName || 'Quản Trị Viên'}</p>
+                  <p className="text-xs text-purple-600 font-medium">Quản trị viên</p>
                 </div>
               </div>
             </Dropdown>

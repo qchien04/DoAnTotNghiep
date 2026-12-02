@@ -20,7 +20,7 @@ export const DashboardOverdueTable: React.FC<DashboardOverdueTableProps> = ({
       key: 'roomName',
       width: 120,
       ellipsis: { showTitle: true },
-      render: (val: string) => <span className="font-mono text-[14px] font-semibold text-stay-text">{val}</span>,
+      render: (val: string) => <span className="text-sm font-medium text-stay-text">{val}</span>,
     },
     {
       title: 'Tòa nhà',
@@ -31,7 +31,7 @@ export const DashboardOverdueTable: React.FC<DashboardOverdueTableProps> = ({
       render: (val: string) => <span className="text-[14px] text-stay-text-secondary truncate block">{val}</span>,
     },
     {
-      title: 'Khách đại diện',
+      title: 'Đại diện',
       dataIndex: 'tenantName',
       key: 'tenantName',
       ellipsis: { showTitle: true },
@@ -59,7 +59,7 @@ export const DashboardOverdueTable: React.FC<DashboardOverdueTableProps> = ({
       key: 'daysLate',
       width: 110,
       render: (val: number) => (
-        <span className="text-[13px] font-medium text-red-600 dark:text-red-400">
+        <span className="text-sm font-medium text-red-600 dark:text-red-400">
           {val} ngày
         </span>
       ),

@@ -146,7 +146,7 @@ export const LandlordLayout: React.FC = () => {
                   {(user?.fullName || 'T').charAt(0).toUpperCase()}
                 </Avatar>
                 <div className="text-left hidden md:block leading-tight">
-                  <p className=" font-semibold text-stay-text">{user?.fullName || 'Nguyễn Văn Thành'}</p>
+                  <p className="text-sm font-medium text-stay-text">{user?.fullName || 'Nguyễn Văn Thành'}</p>
                 </div>
               </div>
             </Dropdown>

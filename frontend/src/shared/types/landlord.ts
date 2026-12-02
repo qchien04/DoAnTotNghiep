@@ -205,6 +205,15 @@ export interface Tenant {
   contracts?: TenantContractSummary[];
 }
 
+export interface LinkableUser {
+  id: number | string;
+  fullName: string;
+  username: string;
+  phone?: string;
+  email?: string;
+  avatarUrl?: string;
+}
+
 // --- 4.B. REQUEST OBJECTS (Frontend gửi lên) ---
 export interface CreateTenantDto {
   fullName: string;
@@ -231,7 +240,7 @@ export interface TenantFilterParams extends PagingParams {
 // =========================================================================
 // 5. Hợp đồng thuê phòng (UC 18 - 21)
 // =========================================================================
-export type ContractStatus = 'ACTIVE' | 'TERMINATED';
+export type ContractStatus = 'ACTIVE' | 'SUPERSEDED' | 'TERMINATED';
 
 // --- 5.A. RESPONSE OBJECTS (Backend trả về) ---
 export interface ContractServiceItem {
@@ -256,6 +265,10 @@ export interface RentalContract {
   paymentCycleDay?: number;
   depositRefundAmount?: number;
   status: ContractStatus;
+  rootContractId?: number | string;
+  parentContractId?: number | string;
+  version?: number;
+  amendmentReason?: string;
   pdfFileUrl?: string;
   termsAndConditions?: string;
   services?: ContractServiceItem[];
@@ -302,11 +315,22 @@ export interface CreateContractDto {
   services?: CreateContractServiceRequestItem[];
 }
 
-export interface UpdateContractDto {
-  endDate?: string;
-  rentPrice?: number;
+export interface AmendContractServiceItem {
+  contractServiceId?: number | string;
+  serviceId?: number | string;
+  appliedUnitPrice?: number;
+  initialIndex?: number;
+}
+
+export interface AmendContractDto {
+  startDate?: string;
+  endDate: string;
+  rentPrice: number;
+  depositAmount?: number;
   paymentCycleDay?: number;
   termsAndConditions?: string;
+  amendmentReason: string;
+  services?: AmendContractServiceItem[];
 }
 
 export interface TerminateContractDto {

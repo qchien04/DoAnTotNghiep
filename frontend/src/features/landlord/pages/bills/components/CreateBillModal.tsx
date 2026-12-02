@@ -349,49 +349,49 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
 
         {/* THÔNG TIN HỢP ĐỒNG & KHÁCH THUÊ */}
         {isContractLoading ? (
-          <div className="p-3.5 rounded-xl bg-stay-card-bg border border-stay-border flex items-center justify-center gap-2 text-[13px] text-stay-text-secondary">
+          <div className="p-3.5 rounded-xl bg-stay-card-bg border border-stay-border flex items-center justify-center gap-2 text-sm text-stay-text-secondary">
             <Spin size="small" />
             <span>Đang tải chi tiết hợp đồng...</span>
           </div>
         ) : selectedContract ? (
-          <div className="p-3.5 rounded-xl bg-stay-card-bg border border-stay-border grid grid-cols-1 sm:grid-cols-4 gap-3 text-[14px]">
+          <div className="p-3.5 rounded-xl bg-stay-card-bg border border-stay-border grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
             <div>
-              <span className="text-stay-text-secondary text-[13px] block mb-0.5">Phòng & Khu trọ:</span>
-              <span className="font-semibold text-stay-text text-[14px]">
+              <span className="text-stay-text-secondary block mb-0.5">Phòng & Khu trọ:</span>
+              <span className="font-medium text-stay-text">
                 {selectedContract.room?.name || `Phòng #${selectedContract.id}`}
               </span>
               {selectedContract.room?.buildingName && (
-                <span className="font-normal text-stay-text-secondary text-[12px] block">
+                <span className="font-normal text-stay-text-secondary text-xs block">
                   {selectedContract.room.buildingName}
                 </span>
               )}
             </div>
             <div>
-              <span className="text-stay-text-secondary text-[13px] block mb-0.5">Khách đại diện:</span>
-              <span className="font-semibold text-stay-text text-[14px] block truncate">
+              <span className="text-stay-text-secondary block mb-0.5">Đại diện:</span>
+              <span className="font-medium text-stay-text block truncate">
                 {selectedContract.representativeTenant?.fullName || '—'}
               </span>
               {selectedContract.representativeTenant?.phone && (
-                <span className="text-stay-text-secondary text-[12px] block mt-0.5">
+                <span className="text-stay-text-secondary text-xs block mt-0.5">
                   {selectedContract.representativeTenant.phone}
                 </span>
               )}
             </div>
             <div>
-              <span className="text-stay-text-secondary text-[13px] block mb-0.5">Thời hạn hợp đồng:</span>
-              <span className="text-stay-text text-[14px] block">
+              <span className="text-stay-text-secondary block mb-0.5">Thời hạn hợp đồng:</span>
+              <span className="font-medium text-stay-text block">
                 {selectedContract.startDate} → {selectedContract.endDate}
               </span>
             </div>
             <div>
-              <span className="text-stay-text-secondary text-[13px] block mb-0.5">Tiền thuê phòng:</span>
-              <span className="text-[15px] font-bold text-stay-text">
+              <span className="text-stay-text-secondary block mb-0.5">Tiền thuê phòng:</span>
+              <span className="font-semibold text-stay-text">
                 {roomRentPrice.toLocaleString()} đ/tháng
               </span>
             </div>
           </div>
         ) : (
-          <div className="p-3.5 rounded-xl border border-dashed border-stay-border bg-stay-bg-app text-center text-[13px] text-stay-text-secondary">
+          <div className="p-3.5 rounded-xl border border-dashed border-stay-border bg-stay-bg-app text-center text-sm text-stay-text-secondary">
             Vui lòng chọn hợp đồng để nạp thông tin phòng và bảng dịch vụ.
           </div>
         )}
@@ -399,7 +399,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
         {/* SECTION 2: BẢNG DỊCH VỤ THEO HỢP ĐỒNG */}
         <div className="space-y-2 pt-4 border-t border-stay-border-subtle">
           <div className="flex items-center gap-1.5">
-            <span className="text-[13px] font-semibold text-stay-text-secondary block">
+            <span className="text-sm font-semibold text-stay-text block">
               Dịch vụ hợp đồng ({dynamicServices.length})
             </span>
             <Tooltip title="Chỉ số điện/nước và phí dịch vụ cố định được tải từ hợp đồng thuê phòng">
@@ -408,13 +408,13 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
           </div>
 
           {dynamicServices.length === 0 ? (
-            <div className="p-3.5 rounded-xl border border-dashed border-stay-border bg-stay-card-bg text-center text-stay-text-secondary text-[13px]">
+            <div className="p-3.5 rounded-xl border border-dashed border-stay-border bg-stay-card-bg text-center text-stay-text-secondary text-sm">
               Hợp đồng này không đăng ký dịch vụ tiện ích bổ sung.
             </div>
           ) : (
             <div className="rounded-xl border border-stay-border overflow-hidden bg-stay-card-bg">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-stay-bg-app text-stay-text-secondary border-b border-stay-border text-[13px] font-semibold">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead className="bg-stay-bg-app text-stay-text-secondary border-b border-stay-border text-sm font-semibold">
                   <tr>
                     <th className="p-2.5 pl-3">Dịch vụ</th>
                     <th className="p-2.5 text-right w-28">Đơn giá</th>
@@ -430,8 +430,8 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                     <tr key={svc.key} className="hover:bg-stay-bg-app/40 transition-colors">
                       {/* Tên dịch vụ & Cách tính */}
                       <td className="p-2.5 pl-3">
-                        <p className="font-semibold text-stay-text">{svc.serviceName}</p>
-                        <p className="text-[11px] text-stay-text-secondary">
+                        <p className="font-medium text-stay-text">{svc.serviceName}</p>
+                        <p className="text-xs text-stay-text-secondary">
                           {svc.billingMethod === 'METER_INDEX'
                             ? 'Theo công tơ'
                             : svc.billingMethod === 'FIXED_PER_PERSON'
@@ -553,8 +553,8 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
             </div>
           ) : (
             <div className="rounded-xl border border-stay-border overflow-hidden bg-stay-card-bg">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-stay-bg-app text-stay-text-secondary border-b border-stay-border text-[13px] font-semibold">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead className="bg-stay-bg-app text-stay-text-secondary border-b border-stay-border text-sm font-semibold">
                   <tr>
                     <th className="p-2.5 pl-3 w-28 text-center">Loại</th>
                     <th className="p-2.5">Nguyên nhân / Nội dung</th>
@@ -575,11 +575,10 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                         {/* Loại: Phụ thu hay Giảm trừ */}
                         <td className="p-2.5 pl-3 text-center">
                           <Tag
-                            className={`m-0 font-medium ${
-                              isSurcharge
+                            className={`m-0 font-medium ${isSurcharge
                                 ? 'border-amber-200 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
                                 : 'border-rose-200 text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
-                            }`}
+                              }`}
                           >
                             {isSurcharge ? 'Phụ thu' : 'Giảm trừ'}
                           </Tag>
@@ -635,9 +634,8 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
 
                         {/* Thành tiền */}
                         <td
-                          className={`p-2.5 text-right whitespace-nowrap font-bold ${
-                            isSurcharge ? 'text-stay-text' : 'text-rose-600'
-                          }`}
+                          className={`p-2.5 text-right whitespace-nowrap font-bold ${isSurcharge ? 'text-stay-text' : 'text-rose-600'
+                            }`}
                         >
                           {isSurcharge ? '+' : '-'} {rowTotal.toLocaleString()} đ
                         </td>

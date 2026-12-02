@@ -181,64 +181,64 @@ export const RoomDetailPage: React.FC = () => {
             {/* Room Title, Badges & Address */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
+                <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
                   Phòng trọ cho thuê
                 </span>
                 {room.landlordVerified ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-md border border-blue-500/20">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-md border border-blue-500/20">
                     <ShieldCheck className="w-3.5 h-3.5 text-blue-500" />
                     <span>Chủ trọ đã xác minh</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stay-text-secondary bg-stay-bg-app px-2 py-0.5 rounded-md border border-stay-border">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-stay-text-secondary bg-stay-bg-app px-2 py-0.5 rounded-md border border-stay-border">
                     <span>Phòng công khai</span>
                   </span>
                 )}
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-stay-text tracking-tight m-0">
+              <h1 className="text-xl sm:text-2xl font-semibold text-stay-text m-0">
                 {room.title}
               </h1>
             </div>
 
             {/* Quick Specs Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-stay-card-bg rounded-2xl border border-stay-border shadow-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-stay-card-bg rounded-2xl border border-stay-border shadow-xs text-sm">
               <div className="space-y-1">
-                <span className="text-stay-text-secondary flex items-center gap-1">
+                <span className="text-xs text-stay-text-secondary flex items-center gap-1">
                   <Home className="w-3.5 h-3.5 text-stay-primary" />
                   <span>Diện tích</span>
                 </span>
-                <p className="font-bold text-stay-text text-sm">{room.area} m²</p>
+                <p className="font-semibold text-stay-text text-sm">{room.area} m²</p>
               </div>
 
               <div className="space-y-1">
-                <span className="text-stay-text-secondary flex items-center gap-1">
+                <span className="text-xs text-stay-text-secondary flex items-center gap-1">
                   <Layers className="w-3.5 h-3.5 text-stay-primary" />
                   <span>Tiền đặt cọc</span>
                 </span>
-                <p className="font-bold text-stay-text text-sm">{room.deposit}</p>
+                <p className="font-semibold text-stay-text text-sm">{room.deposit}</p>
               </div>
 
               <div className="space-y-1">
-                <span className="text-stay-text-secondary flex items-center gap-1">
+                <span className="text-xs text-stay-text-secondary flex items-center gap-1">
                   <Zap className="w-3.5 h-3.5 text-amber-500" />
                   <span>Tiền điện</span>
                 </span>
-                <p className="font-bold text-stay-text text-sm">{room.electricity}</p>
+                <p className="font-semibold text-stay-text text-sm">{room.electricity}</p>
               </div>
 
               <div className="space-y-1">
-                <span className="text-stay-text-secondary flex items-center gap-1">
+                <span className="text-xs text-stay-text-secondary flex items-center gap-1">
                   <Droplets className="w-3.5 h-3.5 text-blue-500" />
                   <span>Tiền nước</span>
                 </span>
-                <p className="font-bold text-stay-text text-sm">{room.water}</p>
+                <p className="font-semibold text-stay-text text-sm">{room.water}</p>
               </div>
             </div>
 
             {/* Vị trí trên bản đồ */}
             <div className="p-5 bg-stay-card-bg rounded-2xl border border-stay-border shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-stay-text uppercase tracking-wider flex items-center gap-1.5 m-0">
+                <h2 className="text-sm font-semibold text-stay-text flex items-center gap-1.5 m-0">
                   <MapPin className="w-4 h-4 text-stay-primary" />
                   <span>Vị trí trên bản đồ</span>
                 </h2>
@@ -266,24 +266,24 @@ export const RoomDetailPage: React.FC = () => {
 
             {/* Description */}
             <div className="p-5 bg-stay-card-bg rounded-2xl border border-stay-border shadow-xs space-y-3">
-              <h2 className="text-sm font-bold text-stay-text uppercase tracking-wider">
+              <h2 className="text-sm font-semibold text-stay-text">
                 Mô tả chi tiết phòng trọ
               </h2>
-              <p className=" sm:text-sm text-stay-text leading-relaxed whitespace-pre-line">
+              <p className="text-sm text-stay-text leading-relaxed whitespace-pre-line">
                 {room.description}
               </p>
             </div>
 
             {/* Amenities */}
             <div className="p-5 bg-stay-card-bg rounded-2xl border border-stay-border shadow-xs space-y-3">
-              <h2 className="text-sm font-bold text-stay-text uppercase tracking-wider">
+              <h2 className="text-sm font-semibold text-stay-text">
                 Tiện nghi & dịch vụ có sẵn
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {room.amenities.map((item: string, idx: number) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-2 p-2.5 rounded-xl bg-stay-bg-app border border-stay-border  text-stay-text font-medium"
+                    className="flex items-center gap-2 p-2.5 rounded-xl bg-stay-bg-app border border-stay-border text-sm text-stay-text font-medium"
                   >
                     <Check className="w-3.5 h-3.5 text-stay-primary shrink-0" />
                     <span>{item}</span>
@@ -297,15 +297,15 @@ export const RoomDetailPage: React.FC = () => {
           <div className="lg:col-span-4 space-y-5">
             {/* Contact Landlord Card */}
             <div className="p-5 bg-stay-card-bg rounded-2xl border border-stay-border shadow-xs space-y-4 sticky top-20">
-              <h3 className="text-sm font-bold text-stay-text">Liên hệ chủ nhà</h3>
+              <h3 className="text-sm font-semibold text-stay-text">Liên hệ chủ nhà</h3>
 
               <div className="flex items-center gap-3 p-3 rounded-xl bg-stay-bg-app border border-stay-border">
-                <div className="w-10 h-10 rounded-xl bg-stay-primary text-white flex items-center justify-center font-bold text-sm shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-stay-primary text-white flex items-center justify-center font-semibold text-sm shrink-0">
                   <User className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-bold text-sm text-stay-text truncate">{room.landlordName}</p>
-                  <span className="text-[11px] text-emerald-600 font-medium">Chủ trọ Roomi</span>
+                  <p className="font-semibold text-sm text-stay-text truncate">{room.landlordName}</p>
+                  <span className="text-xs text-emerald-600 font-medium">Chủ trọ Roomi</span>
                 </div>
               </div>
 

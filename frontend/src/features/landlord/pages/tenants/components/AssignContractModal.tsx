@@ -84,13 +84,13 @@ export const AssignContractModal: React.FC<AssignContractModalProps> = ({
       <div className="space-y-4 pt-2">
         {/* Thông tin tóm tắt khách thuê */}
         <div className="bg-stay-bg-app border border-stay-border rounded-xl p-3.5 space-y-2">
-          <div className="text-xs font-semibold text-stay-text-secondary uppercase tracking-wider">
+          <div className="text-sm font-semibold text-stay-text">
             Thông tin khách thuê
           </div>
-          <div className="grid grid-cols-2 gap-2 text-[13px]">
+          <div className="grid grid-cols-2 gap-2 text-sm">
             <div>
               <span className="text-stay-text-secondary">Họ và tên: </span>
-              <span className="font-semibold text-stay-text">{tenant.fullName}</span>
+              <span className="font-medium text-stay-text">{tenant.fullName}</span>
             </div>
             <div>
               <span className="text-stay-text-secondary">Số điện thoại: </span>
@@ -102,7 +102,7 @@ export const AssignContractModal: React.FC<AssignContractModalProps> = ({
             </div>
             <div>
               <span className="text-stay-text-secondary">Quê quán: </span>
-              <span className="text-stay-text">{tenant.hometown || '—'}</span>
+              <span className="font-medium text-stay-text">{tenant.hometown || '—'}</span>
             </div>
           </div>
         </div>
@@ -120,7 +120,7 @@ export const AssignContractModal: React.FC<AssignContractModalProps> = ({
           <Form form={form} layout="vertical" className="space-y-3">
             <Form.Item
               label={
-                <span className="text-stay-text font-medium text-[13px]">
+                <span className="text-stay-text font-medium text-sm">
                   Chọn hợp đồng phòng đang thuê
                 </span>
               }

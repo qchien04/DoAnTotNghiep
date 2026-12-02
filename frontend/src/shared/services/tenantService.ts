@@ -120,7 +120,17 @@ export const tenantService = {
   },
 
   getMyContracts: async (params?: TenantContractFilterParams): Promise<PageResponse<TenantContractResponse>> => {
-    const res = await apiClient.get<PageResponse<TenantContractResponse>>('/api/v1/tenant/contracts', { params });
+    const res = await apiClient.get<PageResponse<TenantContractResponse>>('/api/v1/tenant/contracts', {
+      params: {
+        ...params,
+        status: params?.status === 'ALL' ? undefined : params?.status,
+      },
+    });
+    return res.data;
+  },
+
+  getMyContractHistory: async (id: string | number): Promise<TenantContractResponse[]> => {
+    const res = await apiClient.get<TenantContractResponse[]>(`/api/v1/tenant/contracts/${id}/history`);
     return res.data;
   },
 

@@ -60,7 +60,7 @@ export function Select<ValueType = any, OptionType extends Record<string, any> =
       className={`${label || error || helperText ? 'space-y-1.5' : ''} ${effectiveWrapperWidth}`.trim()}
     >
       {label && (
-        <label htmlFor={selectId} className="block text-[13.5px] font-semibold text-stay-text">
+        <label htmlFor={selectId} className="block text-sm font-medium text-stay-text">
           {label}
           {props.required && <span className="text-red-500 ml-1">*</span>}
         </label>
@@ -74,9 +74,9 @@ export function Select<ValueType = any, OptionType extends Record<string, any> =
       />
 
       {error ? (
-        <p className="text-[11px] text-red-500 font-medium">{error}</p>
+        <p className="text-xs text-red-500 font-medium">{error}</p>
       ) : helperText ? (
-        <p className="text-[11px] text-stay-text-muted">{helperText}</p>
+        <p className="text-xs text-stay-text-muted">{helperText}</p>
       ) : null}
     </div>
   );

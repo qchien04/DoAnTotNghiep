@@ -97,34 +97,34 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
         </div>
 
         {/* SECTION 2: ĐƠN GIÁ & HÌNH THỨC THU */}
-        <div className="pt-3.5 border-t border-stay-border-subtle">
-          <span className="text-[13px] font-semibold text-stay-text-secondary block mb-2.5">
+        <div className="pt-3.5 border-t border-stay-border-subtle text-sm">
+          <span className="text-sm font-semibold text-stay-text block mb-2.5">
             Đơn giá & Hình thức thu phí
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6">
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
+              <span className="text-stay-text-secondary w-36 shrink-0">
                 Đơn vị tính:
               </span>
-              <span className="text-stay-text text-[14px]">
+              <span className="text-stay-text font-medium">
                 {service.unit || '—'}
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
+              <span className="text-stay-text-secondary w-36 shrink-0">
                 Hình thức thu phí:
               </span>
-              <span className="text-stay-text text-[14px] font-medium">
+              <span className="text-stay-text font-medium">
                 {getBillingMethodShortLabel(service.billingMethod)}
               </span>
             </div>
 
             <div className="flex items-center gap-2 sm:col-span-2">
-              <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
+              <span className="text-stay-text-secondary w-36 shrink-0">
                 Đơn giá:
               </span>
-              <span className="text-stay-primary text-[15px] font-bold">
+              <span className="text-stay-primary font-semibold">
                 {price.toLocaleString()} đ / {service.unit || 'lần'}
               </span>
             </div>

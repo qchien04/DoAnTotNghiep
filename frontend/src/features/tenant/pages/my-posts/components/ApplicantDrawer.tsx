@@ -108,7 +108,7 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
       dataIndex: 'id',
       key: 'id',
       width: 75,
-      render: (id: any) => <span className="font-mono font-semibold text-stay-text">#{id}</span>,
+      render: (id: any) => <span className="text-sm font-medium text-stay-text">#{id}</span>,
     },
     {
       title: 'Ứng viên',

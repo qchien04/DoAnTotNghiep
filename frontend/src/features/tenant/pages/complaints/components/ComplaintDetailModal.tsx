@@ -36,12 +36,12 @@ export const ComplaintDetailModal: React.FC<ComplaintDetailModalProps> = ({
       centered
       destroyOnClose
     >
-      <div className="space-y-4 pt-2 text-[14px]">
+      <div className="space-y-4 pt-2 text-sm">
         {/* Tiêu đề & Ngày gửi & Trạng thái */}
         <div className="space-y-2">
           {complaint.contract && (
-            <div className="flex items-center gap-2 text-[13px] text-stay-text-secondary bg-stay-bg-app px-3 py-1.5 rounded-lg border border-stay-border-subtle">
-              <span className="font-semibold text-stay-text">
+            <div className="flex items-center gap-2 text-sm text-stay-text-secondary bg-stay-bg-app px-3 py-1.5 rounded-lg border border-stay-border-subtle">
+              <span className="font-medium text-stay-text">
                 {complaint.contract.room?.name || 'Phòng thuê'}
               </span>
               {complaint.contract.room?.buildingName && (
@@ -53,27 +53,27 @@ export const ComplaintDetailModal: React.FC<ComplaintDetailModalProps> = ({
             </div>
           )}
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <span className="font-semibold text-stay-text text-[15px]">
+            <span className="font-semibold text-stay-text text-base">
               {complaint.title}
             </span>
             <div className="flex items-center gap-2.5">
-              <span className="text-stay-text-secondary text-[13px]">
+              <span className="text-stay-text-secondary text-sm">
                 {complaint.createdAt ? new Date(complaint.createdAt).toLocaleDateString('vi-VN') : '—'}
               </span>
               <StatusBadge status={complaint.status} />
             </div>
           </div>
-          <p className="text-stay-text whitespace-pre-line leading-relaxed text-[14px]">
+          <p className="text-stay-text whitespace-pre-line leading-relaxed text-sm">
             {complaint.content}
           </p>
         </div>
 
         {/* Phản hồi từ chủ nhà */}
         <div className="space-y-1.5 pt-3.5 border-t border-stay-border-subtle">
-          <span className="text-[13px] font-semibold text-stay-text-secondary block">
+          <span className="text-sm font-semibold text-stay-text block">
             Phản hồi & Tiến độ từ chủ trọ:
           </span>
-          <div className="text-stay-text whitespace-pre-line leading-relaxed text-[14px]">
+          <div className="text-stay-text whitespace-pre-line leading-relaxed text-sm">
             {complaint.resolutionNote || 'Chủ trọ đã tiếp nhận sự cố và đang hẹn thợ kỹ thuật qua kiểm tra trực tiếp.'}
           </div>
         </div>

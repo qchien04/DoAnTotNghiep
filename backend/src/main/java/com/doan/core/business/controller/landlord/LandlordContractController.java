@@ -13,6 +13,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/landlord/contracts")
 @RequiredArgsConstructor
@@ -39,20 +41,27 @@ public class LandlordContractController {
         return ResponseEntity.ok(contract);
     }
 
+    @GetMapping("/{id}/history")
+    @Operation(summary = "Xem lịch sử các phiên bản hợp đồng (công khai)", description = "Lấy toàn bộ chuỗi lịch sử phiên bản hợp đồng từ bản gốc tới các bản điều chỉnh/gia hạn")
+    public ResponseEntity<List<ContractResponse>> getContractHistory(@PathVariable Long id) {
+        List<ContractResponse> history = contractService.getContractHistory(id);
+        return ResponseEntity.ok(history);
+    }
+
     @PostMapping
-    @Operation(summary = "UC 19: Tạo hợp đồng thuê phòng mới", description = "Tạo hợp đồng thuê phòng mới, tự động cập nhật phòng sang 'Đang thuê' và gán khách đại diện")
+    @Operation(summary = "UC 19: Tạo hợp đồng thuê phòng mới", description = "Tạo hợp đồng thuê phòng mới, tự động cập nhật phòng sang 'Đang thuê' và gán Đại diện")
     public ResponseEntity<ContractResponse> createContract(@Valid @RequestBody ContractCreateRequest request) {
         ContractResponse created = contractService.createContract(request);
         return ResponseEntity.ok(created);
     }
 
-    @PutMapping("/{id}")
-    @Operation(summary = "UC 20: Cập nhật điều khoản hoặc gia hạn hợp đồng", description = "Cập nhật thời hạn kết thúc hoặc điều chỉnh giá thuê thỏa thuận")
-    public ResponseEntity<ContractResponse> updateContract(
+    @PostMapping("/{id}/amend")
+    @Operation(summary = "UC 20: Điều chỉnh hoặc gia hạn hợp đồng (Clone phiên bản mới)", description = "Áp dụng ngay phiên bản hợp đồng mới (ACTIVE), chuyển bản cũ sang SUPERSEDED và tự động gửi thông báo tới khách thuê.")
+    public ResponseEntity<ContractResponse> amendContract(
             @PathVariable Long id,
-            @Valid @RequestBody ContractUpdateRequest request) {
-        ContractResponse updated = contractService.updateContract(id, request);
-        return ResponseEntity.ok(updated);
+            @Valid @RequestBody ContractAmendRequest request) {
+        ContractResponse amended = contractService.amendContract(id, request);
+        return ResponseEntity.ok(amended);
     }
 
     @PostMapping("/{id}/terminate")

@@ -60,12 +60,12 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
             <div className="flex items-center gap-2.5">
               <Receipt className="w-5 h-5 text-stay-primary" />
               <span className="font-semibold text-stay-text text-base">Hóa đơn tiền phòng</span>
-              <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-stay-bg-app border border-stay-border text-stay-text-secondary">
+              <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-stay-bg-app border border-stay-border text-stay-text-secondary">
                 #{bill.id}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[13px] text-stay-text-secondary font-medium">Trạng thái:</span>
+              <span className="text-sm text-stay-text-secondary font-normal">Trạng thái:</span>
               {renderStatusBadge(bill.status)}
             </div>
           </div>
@@ -150,89 +150,89 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
       }
     >
       {bill && (
-        <div className="mt-4 space-y-4 text-[14px]">
+        <div className="mt-4 space-y-4 text-sm">
           {/* SECTION 1: THÔNG TIN CHUNG HÓA ĐƠN */}
           <div className="bg-stay-bg-app/40 border border-stay-border rounded-xl p-4 space-y-3">
             <div className="flex items-center gap-2 pb-2 border-b border-stay-border-subtle">
               <Receipt className="w-4 h-4 text-stay-primary" />
-              <span className="text-[13px] font-semibold text-stay-text">
+              <span className="text-sm font-semibold text-stay-text">
                 Thông tin phòng thuê & Kỳ thanh toán
               </span>
             </div>
 
             {/* Dòng 1: Căn hộ & Khách thuê đại diện */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8 text-sm">
               <div className="flex items-center gap-2">
-                <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">
+                <span className="text-stay-text-secondary w-32 shrink-0">
                   Tòa nhà / Khu:
                 </span>
-                <span className="text-stay-text font-medium text-[14px]">
+                <span className="text-stay-text font-medium">
                   {bill.contract?.room?.buildingName || 'Phòng độc lập'}
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">
-                  Khách đại diện:
+                <span className="text-stay-text-secondary w-32 shrink-0">
+                  Đại diện:
                 </span>
-                <span className="text-stay-text font-medium text-[14px]">
+                <span className="text-stay-text font-medium">
                   {bill.contract?.representativeTenant?.fullName || 'Chưa cập nhật'}
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">
+                <span className="text-stay-text-secondary w-32 shrink-0">
                   Phòng trọ:
                 </span>
-                <span className="text-stay-text font-semibold text-[14px]">
+                <span className="text-stay-text font-medium">
                   {bill.contract?.room?.name || '---'}
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">
+                <span className="text-stay-text-secondary w-32 shrink-0">
                   Số điện thoại:
                 </span>
-                <span className="text-stay-text font-medium text-[14px]">
+                <span className="text-stay-text font-medium">
                   {bill.contract?.representativeTenant?.phone || '—'}
                 </span>
               </div>
             </div>
 
             {/* Dòng 2: Kỳ cước & Thời hạn */}
-            <div className="pt-3 border-t border-stay-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8">
+            <div className="pt-3 border-t border-stay-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8 text-sm">
               <div className="flex items-center gap-2">
-                <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">
+                <span className="text-stay-text-secondary w-32 shrink-0">
                   Kỳ cước:
                 </span>
-                <span className="text-stay-text font-semibold text-[14px]">
+                <span className="text-stay-text font-medium">
                   {bill.billingPeriod || '---'}
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">
+                <span className="text-stay-text-secondary w-32 shrink-0">
                   Ngày lập hóa đơn:
                 </span>
-                <span className="text-stay-text text-[14px]">
+                <span className="text-stay-text font-medium">
                   {bill.createdAt ? formatDate(bill.createdAt) : '---'}
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">
+                <span className="text-stay-text-secondary w-32 shrink-0">
                   Hạn nộp tiền:
                 </span>
-                <span className="text-stay-text text-[14px]">
+                <span className="text-stay-text font-medium">
                   {bill.dueDate ? formatDate(bill.dueDate) : 'Trong kỳ'}
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">
+                <span className="text-stay-text-secondary w-32 shrink-0">
                   Ngày thanh toán:
                 </span>
-                <span className="text-stay-text text-[14px]">
+                <span className="text-stay-text font-medium">
                   {bill.paidAt ? formatDate(bill.paidAt) : 'Chưa thanh toán'}
                 </span>
               </div>
@@ -243,14 +243,14 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
           <div className="space-y-2 pt-2 border-t border-stay-border-subtle">
             <div className="flex items-center gap-2">
               <Receipt className="w-4 h-4 text-stay-primary" />
-              <span className="text-[13px] font-semibold text-stay-text">
+              <span className="text-sm font-semibold text-stay-text">
                 Bảng chi phí & Dịch vụ phòng
               </span>
             </div>
 
             <div className="rounded-xl border border-stay-border overflow-hidden bg-stay-card-bg">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-stay-bg-app text-stay-text-secondary border-b border-stay-border text-[13px] font-semibold">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead className="bg-stay-bg-app text-stay-text-secondary border-b border-stay-border text-sm font-semibold">
                   <tr>
                     <th className="p-2.5 pl-3">Khoản mục</th>
                     <th className="p-2.5 text-right w-36">Đơn giá</th>
@@ -301,7 +301,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                         </td>
                         <td className="p-2.5 text-center">
                           {hasMeterIndex ? (
-                            <span className="px-2 py-0.5 rounded bg-stay-bg-app border border-stay-border font-semibold text-stay-text text-xs">
+                            <span >
                               {svc.previousIndex}
                             </span>
                           ) : (
@@ -310,7 +310,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                         </td>
                         <td className="p-2.5 text-center font-medium">
                           {hasMeterIndex ? (
-                            <span className="px-2 py-0.5 rounded bg-stay-bg-app border border-stay-border font-semibold text-stay-text text-xs">
+                            <span>
                               {svc.currentIndex}
                             </span>
                           ) : (
@@ -339,8 +339,8 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                           <div className="flex items-center gap-1.5">
                             <Tag
                               className={`m-0 font-medium ${isSurcharge
-                                  ? 'border-amber-200 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
-                                  : 'border-rose-200 text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
+                                ? 'border-amber-200 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
+                                : 'border-rose-200 text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
                                 }`}
                             >
                               {isSurcharge ? 'Phụ thu' : 'Giảm trừ'}
@@ -368,12 +368,12 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                 </tbody>
 
                 {/* TỔNG TIỀN NẰM NGAY CUỐI BẢNG (TFOOT) */}
-                <tfoot className="bg-stay-bg-app border-t border-stay-border text-[14px]">
+                <tfoot className="bg-stay-bg-app border-t border-stay-border text-sm">
                   <tr>
-                    <td colSpan={5} className="p-3 pl-3 text-right font-semibold text-stay-text uppercase text-[13px]">
+                    <td colSpan={5} className="p-3 pl-3 text-right font-semibold text-stay-text">
                       Tổng tiền hóa đơn:
                     </td>
-                    <td className="p-3 text-right font-bold text-[15px] text-stay-text pr-3">
+                    <td className="p-3 text-right font-semibold text-base text-stay-text pr-3">
                       {formatCurrency(bill.totalAmount)}
                     </td>
                   </tr>
@@ -381,18 +381,18 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                   {hasPaidAmount && (
                     <>
                       <tr className="border-t border-stay-border-subtle">
-                        <td colSpan={5} className="p-2.5 pl-3 text-right font-medium text-[13px] text-stay-text-secondary">
+                        <td colSpan={5} className="p-2.5 pl-3 text-right font-medium text-stay-text-secondary">
                           Đã thanh toán:
                         </td>
-                        <td className="p-2.5 text-right font-semibold text-[14px] text-stay-text pr-3">
+                        <td className="p-2.5 text-right font-medium text-stay-text pr-3">
                           {formatCurrency(bill.paidAmount || 0)}
                         </td>
                       </tr>
                       <tr className="border-t border-stay-border-subtle">
-                        <td colSpan={5} className="p-2.5 pl-3 text-right font-semibold text-[13px] uppercase text-stay-text">
+                        <td colSpan={5} className="p-2.5 pl-3 text-right font-semibold text-stay-text">
                           Còn lại cần thu:
                         </td>
-                        <td className="p-2.5 text-right font-bold text-[15px] text-stay-text pr-3">
+                        <td className="p-2.5 text-right font-semibold text-base text-stay-text pr-3">
                           {formatCurrency(
                             bill.remainingAmount ||
                             ((bill.totalAmount || 0) - (bill.paidAmount || 0))

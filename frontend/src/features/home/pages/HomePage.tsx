@@ -600,14 +600,14 @@ export const HomePage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-gradient-to-r from-stay-primary to-indigo-700 text-white p-8 sm:p-12 relative overflow-hidden shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-3 max-w-xl text-center md:text-left">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white  font-semibold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-medium">
               <Users className="w-3.5 h-3.5" />
               Cộng đồng hơn 50.000+ sinh viên & người đi làm
             </span>
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Bạn đang tìm phòng hay tìm bạn ở cùng?
             </h3>
-            <p className="text-white/80  sm:text-sm leading-relaxed">
+            <p className="text-white/80 text-sm leading-relaxed">
               Tạo bài đăng tìm bạn ở ghép nhanh chóng ngay hôm nay để kết nối cùng người bạn thuê phòng phù hợp nhất.
             </p>
           </div>
@@ -661,8 +661,8 @@ export const HomePage: React.FC = () => {
 
             {/* Room Title & Location */}
             <div className="space-y-2">
-              <h3 className="text-xl font-bold text-stay-text">{selectedRoom.title}</h3>
-              <p className=" text-stay-text-secondary flex items-center gap-1.5">
+              <h3 className="text-lg font-semibold text-stay-text">{selectedRoom.title}</h3>
+              <p className="text-sm text-stay-text-secondary flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 text-stay-primary shrink-0" />
                 <span>{selectedRoom.location}</span>
               </p>
@@ -671,39 +671,39 @@ export const HomePage: React.FC = () => {
             {/* Key Specs */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3 rounded-xl bg-stay-bg-app border border-stay-border text-center">
-                <span className="text-[10px] text-stay-text-muted block">Diện tích</span>
-                <span className="text-sm font-bold text-stay-text">{selectedRoom.area}</span>
+                <span className="text-xs text-stay-text-muted block">Diện tích</span>
+                <span className="text-sm font-semibold text-stay-text">{selectedRoom.area}</span>
               </div>
               <div className="p-3 rounded-xl bg-stay-bg-app border border-stay-border text-center">
-                <span className="text-[10px] text-stay-text-muted block">Tiền cọc</span>
-                <span className="text-sm font-bold text-stay-text">{selectedRoom.deposit}</span>
+                <span className="text-xs text-stay-text-muted block">Tiền cọc</span>
+                <span className="text-sm font-semibold text-stay-text">{selectedRoom.deposit}</span>
               </div>
               <div className="p-3 rounded-xl bg-stay-bg-app border border-stay-border text-center">
-                <span className="text-[10px] text-stay-text-muted block">Tiền điện</span>
-                <span className="text-sm font-bold text-stay-text">{selectedRoom.electricity}</span>
+                <span className="text-xs text-stay-text-muted block">Tiền điện</span>
+                <span className="text-sm font-semibold text-stay-text">{selectedRoom.electricity}</span>
               </div>
               <div className="p-3 rounded-xl bg-stay-bg-app border border-stay-border text-center">
-                <span className="text-[10px] text-stay-text-muted block">Tiền nước</span>
-                <span className="text-sm font-bold text-stay-text">{selectedRoom.water}</span>
+                <span className="text-xs text-stay-text-muted block">Tiền nước</span>
+                <span className="text-sm font-semibold text-stay-text">{selectedRoom.water}</span>
               </div>
             </div>
 
             {/* Description */}
             <div className="space-y-1.5">
-              <h4 className=" font-bold uppercase tracking-wider text-stay-text">Mô tả phòng</h4>
-              <p className=" text-stay-text-secondary leading-relaxed bg-stay-bg-app p-4 rounded-xl border border-stay-border">
+              <h4 className="text-sm font-semibold text-stay-text">Mô tả phòng</h4>
+              <p className="text-sm text-stay-text-secondary leading-relaxed bg-stay-bg-app p-4 rounded-xl border border-stay-border">
                 {selectedRoom.fullDescription}
               </p>
             </div>
 
             {/* Amenities */}
             <div className="space-y-2">
-              <h4 className=" font-bold uppercase tracking-wider text-stay-text">Tiện nghi có sẵn</h4>
+              <h4 className="text-sm font-semibold text-stay-text">Tiện nghi có sẵn</h4>
               <div className="flex flex-wrap gap-2">
                 {selectedRoom.amenities.map((a) => (
                   <span
                     key={a.key}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stay-primary-subtle text-stay-primary  font-semibold border border-stay-primary/20"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stay-primary-subtle text-stay-primary text-xs font-medium border border-stay-primary/20"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>{a.label}</span>

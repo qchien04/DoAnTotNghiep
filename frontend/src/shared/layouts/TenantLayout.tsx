@@ -132,10 +132,10 @@ export const TenantLayout: React.FC = () => {
                   {(user?.fullName || user?.username || 'T').charAt(0).toUpperCase()}
                 </Avatar>
                 <div className="text-left hidden md:block leading-tight">
-                  <p className=" font-semibold text-stay-text truncate max-w-[120px]">
+                  <p className="text-sm font-medium text-stay-text truncate max-w-[120px]">
                     {user?.fullName || user?.username || 'Người thuê'}
                   </p>
-                  <p className="text-[10px] text-stay-primary font-bold">Người thuê</p>
+                  <p className="text-xs text-stay-primary font-medium">Người thuê</p>
                 </div>
               </div>
             </Dropdown>

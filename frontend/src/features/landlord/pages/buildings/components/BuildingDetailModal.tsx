@@ -177,7 +177,7 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
         {/* 2. BẢN ĐỒ VỊ TRÍ & ĐỊA CHỈ */}
         <div className="space-y-3 pt-3.5 border-t border-stay-border-subtle">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-stay-text-secondary block">
+            <span className="text-sm font-semibold text-stay-text block">
               Vị trí trên bản đồ & địa chỉ tòa nhà
             </span>
             {building.latitude && building.longitude && (
@@ -205,30 +205,30 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
             </div>
 
             {/* CỘT 2: CÁC DÒNG ĐỊA CHỈ */}
-            <div className="lg:col-span-5 space-y-2.5">
+            <div className="lg:col-span-5 space-y-2.5 text-sm">
               <div className="flex flex-col gap-0.5">
-                <span className="text-stay-text-secondary text-[13px]">
+                <span className="text-stay-text-secondary">
                   Tỉnh / Thành phố
                 </span>
-                <span className="text-stay-text text-[14px] font-medium">
+                <span className="text-stay-text font-medium">
                   {building.provinceId ? getProvinceName(building.provinceId) : '—'}
                 </span>
               </div>
 
               <div className="flex flex-col gap-0.5">
-                <span className="text-stay-text-secondary text-[13px]">
+                <span className="text-stay-text-secondary">
                   Phường / Xã
                 </span>
-                <span className="text-stay-text text-[14px] font-medium">
+                <span className="text-stay-text font-medium">
                   {building.wardId ? getWardName(building.wardId) : '—'}
                 </span>
               </div>
 
               <div className="flex flex-col gap-0.5">
-                <span className="text-stay-text-secondary text-[13px]">
+                <span className="text-stay-text-secondary">
                   Địa chỉ chi tiết
                 </span>
-                <span className="text-stay-text text-[14px] font-medium leading-relaxed">
+                <span className="text-stay-text font-medium leading-relaxed">
                   {building.addressDetail || '—'}
                 </span>
               </div>
@@ -237,34 +237,34 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
         </div>
 
         {/* 3. THỐNG KÊ PHÒNG TRỌ */}
-        <div className="pt-3.5 border-t border-stay-border-subtle">
-          <span className="text-[13px] font-semibold text-stay-text-secondary block mb-2">
+        <div className="pt-3.5 border-t border-stay-border-subtle text-sm">
+          <span className="text-sm font-semibold text-stay-text block mb-2">
             Thống kê phòng trọ
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[14px] w-32 shrink-0">
+              <span className="text-stay-text-secondary w-32 shrink-0">
                 Tổng số phòng:
               </span>
-              <span className="text-stay-text text-[14px] font-semibold">
+              <span className="text-stay-text font-medium">
                 {building.totalRooms ?? 0} phòng
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[14px] w-32 shrink-0">
+              <span className="text-stay-text-secondary w-32 shrink-0">
                 Đang cho thuê:
               </span>
-              <span className="text-blue-600 dark:text-blue-400 text-[14px] font-semibold">
+              <span className="text-blue-600 dark:text-blue-400 font-medium">
                 {building.occupiedRooms ?? 0} phòng
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[14px] w-32 shrink-0">
+              <span className="text-stay-text-secondary w-32 shrink-0">
                 Phòng còn trống:
               </span>
-              <span className="text-emerald-600 dark:text-emerald-400 text-[14px] font-semibold">
+              <span className="text-emerald-600 dark:text-emerald-400 font-medium">
                 {building.availableRooms ?? 0} phòng
               </span>
             </div>
@@ -273,10 +273,10 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
 
         {/* 4. QUY ĐỊNH CHUNG */}
         <div className="pt-3.5 border-t border-stay-border-subtle">
-          <span className="text-[13px] font-semibold text-stay-text-secondary block mb-1.5">
+          <span className="text-sm font-semibold text-stay-text block mb-1.5">
             Quy định chung của tòa nhà
           </span>
-          <div className="text-stay-text whitespace-pre-line leading-relaxed text-[14px]">
+          <div className="text-stay-text whitespace-pre-line leading-relaxed text-sm">
             {building.generalRules || 'Chưa thiết lập quy định chung.'}
           </div>
         </div>

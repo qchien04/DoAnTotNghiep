@@ -81,13 +81,13 @@ export const RoomiHeader: React.FC = () => {
       key: 'user-info',
       label: (
         <div className="px-1 py-1 min-w-[160px]">
-          <p className="font-semibold text-stay-text truncate">
+          <p className="text-sm font-semibold text-stay-text truncate">
             {user?.fullName || user?.username || 'Người dùng'}
           </p>
-          <p className="text-[11px] text-stay-text-secondary truncate">
+          <p className="text-xs text-stay-text-secondary truncate">
             {user?.email || ''}
           </p>
-          <span className="inline-block mt-1 px-1.5 py-0.5 text-[10px] font-medium rounded bg-stay-primary-subtle text-stay-primary">
+          <span className="inline-block mt-1 px-1.5 py-0.5 text-xs font-medium rounded bg-stay-primary-subtle text-stay-primary">
             {role === 'ROLE_ADMIN'
               ? 'Quản trị viên'
               : role === 'ROLE_LANDLORD'
@@ -285,10 +285,10 @@ export const RoomiHeader: React.FC = () => {
         <div className="space-y-4">
           {isAuthenticated && user && (
             <div className="p-3 rounded-xl bg-stay-bg-app border border-stay-border">
-              <p className="font-semibold text-stay-text truncate">
+              <p className="text-sm font-semibold text-stay-text truncate">
                 {user.fullName || user.username}
               </p>
-              <p className="text-[11px] text-stay-text-secondary truncate">{user.email}</p>
+              <p className="text-xs text-stay-text-secondary truncate">{user.email}</p>
             </div>
           )}
 

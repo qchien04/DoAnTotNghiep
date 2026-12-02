@@ -150,7 +150,7 @@ export const RoomTable: React.FC<RoomTableProps> = ({
       render: (_: any, r: Room) => {
         const count = r?.amenities ? r.amenities.length : 0;
         return (
-          <span className="text-[13px] text-stay-text font-medium">
+          <span className="text-sm text-stay-text font-medium">
             {count > 0 ? `${count} tiện ích` : 'Cơ bản'}
           </span>
         );

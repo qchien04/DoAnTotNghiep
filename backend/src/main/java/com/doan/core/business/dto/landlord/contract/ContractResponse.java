@@ -38,6 +38,10 @@ public class ContractResponse {
         private Integer durationMonths;
         private Long depositRefundAmount;
         private ContractStatus status;
+        private Long rootContractId;
+        private Long parentContractId;
+        private Integer version;
+        private String amendmentReason;
         private String pdfFileUrl;
         private String termsAndConditions;
         private List<ContractServiceResponse> services;
@@ -107,6 +111,10 @@ public class ContractResponse {
                                 .paymentCycleDay(contract.getPaymentCycleDay())
                                 .depositRefundAmount(contract.getDepositRefundAmount())
                                 .status(contract.getStatus())
+                                .rootContractId(contract.getRootContractId() != null ? contract.getRootContractId() : contract.getId())
+                                .parentContractId(contract.getParentContractId())
+                                .version(contract.getVersion() != null ? contract.getVersion() : 1)
+                                .amendmentReason(contract.getAmendmentReason())
                                 .pdfFileUrl(contract.getPdfFileUrl())
                                 .termsAndConditions(contract.getTermsAndConditions())
                                 .services(sList)

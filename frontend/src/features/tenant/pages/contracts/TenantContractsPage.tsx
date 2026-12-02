@@ -83,7 +83,7 @@ export const TenantContractsPage: React.FC = () => {
       key: 'stt',
       width: 55,
       render: (_: any, __: any, index: number) => (
-        <span className="text-[14px] text-stay-text-secondary font-medium">
+        <span className="text-sm text-stay-text-secondary">
           {index + 1}
         </span>
       ),
@@ -93,7 +93,7 @@ export const TenantContractsPage: React.FC = () => {
       key: 'id',
       width: 95,
       render: (_: any, record: TenantContractResponse) => (
-        <span className="text-[14px] font-mono font-semibold text-stay-primary">
+        <span className="text-sm font-medium text-stay-primary">
           #HD{record.id}
         </span>
       ),
@@ -105,12 +105,12 @@ export const TenantContractsPage: React.FC = () => {
         <div>
           <span
             onClick={() => handleOpenDetail(record)}
-            className="font-medium text-[14px] text-stay-text block cursor-pointer hover:text-stay-primary hover:underline"
+            className="font-medium text-sm text-stay-text block cursor-pointer hover:text-stay-primary hover:underline"
           >
             {record.roomName ? `Phòng ${record.roomName}` : '—'}
           </span>
           {record.buildingName && (
-            <span className="text-[12px] text-stay-text-muted block">
+            <span className="text-xs text-stay-text-muted block">
               {record.buildingName}
             </span>
           )}
@@ -166,7 +166,7 @@ export const TenantContractsPage: React.FC = () => {
       render: (_: any, record: TenantContractResponse) => (
         record.isRepresentative ? (
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
-            Khách đại diện
+            Đại diện
           </span>
         ) : (
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-stay-text-muted bg-stay-bg-app border border-stay-border">
@@ -242,6 +242,7 @@ export const TenantContractsPage: React.FC = () => {
           options={[
             { label: 'Tất cả trạng thái', value: 'ALL' },
             { label: 'Đang thuê (Hiệu lực)', value: 'ACTIVE' },
+            { label: 'Đã thay thế (Bản cũ)', value: 'SUPERSEDED' },
             { label: 'Đã thanh lý (Kết thúc)', value: 'TERMINATED' },
           ]}
         />

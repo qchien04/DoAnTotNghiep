@@ -426,13 +426,13 @@ export const AdminRoomModerationPage: React.FC = () => {
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-stay-text-secondary">Chờ kiểm duyệt</span>
+            <span className="text-sm font-medium text-stay-text-secondary">Chờ kiểm duyệt</span>
             <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-black text-stay-text mt-2">{stats.pending}</p>
-          <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5">Điểm rủi ro 30 - 60 điểm</p>
+          <p className="text-2xl font-bold text-stay-text mt-2">{stats.pending}</p>
+          <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">Điểm rủi ro 30 - 60 điểm</p>
         </div>
 
         <div
@@ -444,13 +444,13 @@ export const AdminRoomModerationPage: React.FC = () => {
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-stay-text-secondary">Trộm ảnh vi phạm</span>
+            <span className="text-sm font-medium text-stay-text-secondary">Trộm ảnh vi phạm</span>
             <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
               <AlertOctagon className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-black text-stay-text mt-2">{stats.stolenLocked}</p>
-          <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-0.5">Khóa vĩnh viễn (100 điểm)</p>
+          <p className="text-2xl font-bold text-stay-text mt-2">{stats.stolenLocked}</p>
+          <p className="text-xs text-rose-600 dark:text-rose-400 mt-0.5">Khóa vĩnh viễn (100 điểm)</p>
         </div>
 
         <div
@@ -462,13 +462,13 @@ export const AdminRoomModerationPage: React.FC = () => {
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-stay-text-secondary">Bị từ chối</span>
+            <span className="text-sm font-medium text-stay-text-secondary">Bị từ chối</span>
             <div className="w-8 h-8 rounded-xl bg-red-500/10 text-red-600 flex items-center justify-center">
               <XCircle className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-black text-stay-text mt-2">{stats.rejected}</p>
-          <p className="text-[11px] text-red-600 dark:text-red-400 mt-0.5">Điểm rủi ro &gt; 60 điểm</p>
+          <p className="text-2xl font-bold text-stay-text mt-2">{stats.rejected}</p>
+          <p className="text-xs text-red-600 dark:text-red-400 mt-0.5">Điểm rủi ro &gt; 60 điểm</p>
         </div>
 
         <div
@@ -480,13 +480,13 @@ export const AdminRoomModerationPage: React.FC = () => {
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-stay-text-secondary">Đã phê duyệt</span>
+            <span className="text-sm font-medium text-stay-text-secondary">Đã phê duyệt</span>
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-black text-stay-text mt-2">{stats.approved}</p>
-          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">An toàn hiển thị trên sàn</p>
+          <p className="text-2xl font-bold text-stay-text mt-2">{stats.approved}</p>
+          <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">An toàn hiển thị trên sàn</p>
         </div>
       </div>
 
@@ -595,10 +595,10 @@ export const AdminRoomModerationPage: React.FC = () => {
                       {/* Risk Score Gauge */}
                       <div className="p-4 rounded-xl border border-stay-border bg-stay-bg-app">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-bold text-stay-text">
+                          <span className="text-sm font-semibold text-stay-text">
                             Tổng điểm rủi ro tính theo luật:
                           </span>
-                          <span className="text-sm font-black text-stay-primary">
+                          <span className="text-sm font-semibold text-stay-primary">
                             {moderationDetail.riskEvaluation?.totalRiskScore || moderationDetail.room.riskScore || 0} / 100 điểm
                           </span>
                         </div>
@@ -633,7 +633,7 @@ export const AdminRoomModerationPage: React.FC = () => {
 
                       {/* Triggered Rules List */}
                       <div>
-                        <h4 className="text-xs font-bold text-stay-text-secondary uppercase tracking-wider mb-2">
+                        <h4 className="text-sm font-semibold text-stay-text mb-2">
                           Các luật rủi ro bị kích hoạt:
                         </h4>
                         {moderationDetail.riskEvaluation?.triggeredRules &&
@@ -646,48 +646,48 @@ export const AdminRoomModerationPage: React.FC = () => {
                               >
                                 <div className="space-y-0.5">
                                   <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-xs text-stay-text">{rule.ruleName}</span>
-                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-stay-text-muted">
+                                    <span className="font-medium text-sm text-stay-text">{rule.ruleName}</span>
+                                    <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-stay-text-muted">
                                       {rule.ruleCode}
                                     </span>
                                   </div>
                                   <p className="text-xs text-stay-text-secondary">{rule.description}</p>
                                 </div>
-                                <span className="shrink-0 text-xs font-bold text-rose-600 bg-rose-500/10 px-2 py-1 rounded-lg">
+                                <span className="shrink-0 text-xs font-semibold text-rose-600 bg-rose-500/10 px-2 py-1 rounded-lg">
                                   +{rule.penaltyPoints}đ
                                 </span>
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <div className="p-3 rounded-xl border border-stay-border bg-stay-card-bg text-center text-xs text-stay-text-secondary">
+                          <div className="p-3 rounded-xl border border-stay-border bg-stay-card-bg text-center text-sm text-stay-text-secondary">
                             Không phát hiện dấu hiệu vi phạm nào. Tin đăng đạt tiêu chuẩn an toàn.
                           </div>
                         )}
                       </div>
 
                       {/* Thông tin phòng trọ */}
-                      <div className="grid grid-cols-2 gap-3 p-4 rounded-xl border border-stay-border bg-stay-bg-app text-xs">
+                      <div className="grid grid-cols-2 gap-3 p-4 rounded-xl border border-stay-border bg-stay-bg-app text-sm">
                         <div>
-                          <span className="text-stay-text-muted">Giá niêm yết:</span>
-                          <p className="font-bold text-stay-text mt-0.5">
+                          <span className="text-stay-text-secondary text-xs">Giá niêm yết:</span>
+                          <p className="font-medium text-stay-text mt-0.5">
                             {Number(moderationDetail.room.listedPrice || 0).toLocaleString('vi-VN')} đ/tháng
                           </p>
                         </div>
                         <div>
-                          <span className="text-stay-text-muted">Tiền cọc:</span>
-                          <p className="font-bold text-stay-text mt-0.5">
+                          <span className="text-stay-text-secondary text-xs">Tiền cọc:</span>
+                          <p className="font-medium text-stay-text mt-0.5">
                             {Number(moderationDetail.room.standardDeposit || 0).toLocaleString('vi-VN')} đ
                           </p>
                         </div>
                         <div>
-                          <span className="text-stay-text-muted">Giá điện:</span>
+                          <span className="text-stay-text-secondary text-xs">Giá điện:</span>
                           <p className="font-medium text-stay-text mt-0.5">
                             {Number(moderationDetail.room.electricityPrice || 0).toLocaleString('vi-VN')} đ/kWh
                           </p>
                         </div>
                         <div>
-                          <span className="text-stay-text-muted">Giá nước:</span>
+                          <span className="text-stay-text-secondary text-xs">Giá nước:</span>
                           <p className="font-medium text-stay-text mt-0.5">
                             {Number(moderationDetail.room.waterPrice || 0).toLocaleString('vi-VN')} đ
                           </p>
@@ -696,7 +696,7 @@ export const AdminRoomModerationPage: React.FC = () => {
 
                       {/* Watermarked Images Preview */}
                       <div>
-                        <h4 className="text-xs font-bold text-stay-text-secondary uppercase tracking-wider mb-2">
+                        <h4 className="text-sm font-semibold text-stay-text mb-2">
                           Ảnh phòng trọ (Đã đóng dấu Watermark tự động chống trộm):
                         </h4>
                         <div className="grid grid-cols-3 gap-2">
@@ -740,19 +740,19 @@ export const AdminRoomModerationPage: React.FC = () => {
                                 <div className="p-3 rounded-xl border border-stay-border bg-stay-bg-app mb-2 text-xs">
                                   <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
                                     <div className="flex items-center gap-1.5">
-                                      <span className="font-bold text-stay-text">{log.actorName || 'Người dùng'}</span>
-                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200 dark:bg-slate-700 text-stay-text">
+                                      <span className="font-semibold text-stay-text">{log.actorName || 'Người dùng'}</span>
+                                      <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-slate-200 dark:bg-slate-700 text-stay-text">
                                         {log.actorRole === 'ROLE_ADMIN' ? 'Quản trị viên' : 'Chủ trọ'}
                                       </span>
                                     </div>
-                                    <span className="text-[11px] text-stay-text-muted">{log.createdAt}</span>
+                                    <span className="text-xs text-stay-text-muted">{log.createdAt}</span>
                                   </div>
                                   <div className="flex items-center gap-2 my-1">
                                     <Tag color={isApproved ? 'green' : isRejected ? 'red' : 'blue'}>
                                       {log.action}
                                     </Tag>
                                     {log.riskScore !== undefined && log.riskScore > 0 && (
-                                      <span className="text-[10px] text-stay-text-muted">
+                                      <span className="text-xs text-stay-text-muted">
                                         Điểm rủi ro: {log.riskScore}đ
                                       </span>
                                     )}

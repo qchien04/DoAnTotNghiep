@@ -71,7 +71,7 @@ export const FormItem: React.FC<FormItemProps> = ({
   return (
     <AntForm.Item
       className={`mb-4 ${className}`}
-      extra={helperText ? <span className="text-[11px] text-stay-text-muted">{helperText}</span> : undefined}
+      extra={helperText ? <span className="text-xs text-stay-text-muted">{helperText}</span> : undefined}
       {...props}
     >
       {children}

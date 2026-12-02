@@ -81,7 +81,7 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="flex items-center gap-2 mb-1">
             <Badge variant="primary">Roomi Admin Center</Badge>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-stay-text tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-semibold text-stay-text">
             Thống Kê & Phân Tích Toàn Sàn
           </h1>
           <p className="text-sm text-stay-text-secondary mt-0.5">
@@ -97,7 +97,7 @@ export const AdminDashboardPage: React.FC = () => {
             variant="primary"
             icon={<FileSpreadsheet className="w-4 h-4" />}
             onClick={handleExport}
-            className="shadow-md shadow-stay-primary/20 font-semibold"
+            className="shadow-md shadow-stay-primary/20 font-medium"
           >
             Xuất Báo Cáo
           </Button>
@@ -109,17 +109,17 @@ export const AdminDashboardPage: React.FC = () => {
         {/* Total Users */}
         <div className="p-5 rounded-2xl bg-stay-card-bg border border-stay-border shadow-xs hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between mb-3">
-            <span className=" font-semibold text-stay-text-secondary uppercase tracking-wider">
+            <span className="text-sm font-medium text-stay-text-secondary">
               Tổng người dùng
             </span>
             <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600">
               <Users className="w-5 h-5" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-stay-text">
+          <p className="text-2xl font-bold text-stay-text">
             {analytics.totalUsers.toLocaleString()}
           </p>
-          <p className=" text-emerald-600 mt-2 flex items-center gap-1 font-medium">
+          <p className="text-xs text-emerald-600 mt-2 flex items-center gap-1 font-medium">
             <TrendingUp className="w-3.5 h-3.5" /> +{analytics.newUsersThisMonth} đăng ký tháng này
           </p>
         </div>
@@ -127,17 +127,17 @@ export const AdminDashboardPage: React.FC = () => {
         {/* Total Buildings */}
         <div className="p-5 rounded-2xl bg-stay-card-bg border border-stay-border shadow-xs hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between mb-3">
-            <span className=" font-semibold text-stay-text-secondary uppercase tracking-wider">
+            <span className="text-sm font-medium text-stay-text-secondary">
               Tòa nhà / Khu trọ
             </span>
             <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600">
               <Building2 className="w-5 h-5" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-stay-text">
+          <p className="text-2xl font-bold text-stay-text">
             {analytics.totalBuildings}
           </p>
-          <p className=" text-stay-text-secondary mt-2">
+          <p className="text-xs text-stay-text-secondary mt-2">
             Từ {analytics.totalLandlords} chủ nhà đã xác thực
           </p>
         </div>
@@ -145,17 +145,17 @@ export const AdminDashboardPage: React.FC = () => {
         {/* Roommate Posts */}
         <div className="p-5 rounded-2xl bg-stay-card-bg border border-stay-border shadow-xs hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between mb-3">
-            <span className=" font-semibold text-stay-text-secondary uppercase tracking-wider">
+            <span className="text-sm font-medium text-stay-text-secondary">
               Bài đăng ở ghép
             </span>
             <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600">
               <Home className="w-5 h-5" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-stay-text">
+          <p className="text-2xl font-bold text-stay-text">
             {analytics.totalRoommatePosts}
           </p>
-          <p className=" text-amber-600 mt-2 font-medium">
+          <p className="text-xs text-amber-600 mt-2 font-medium">
             +{analytics.newPostsThisMonth} bài đăng mới tháng này
           </p>
         </div>
@@ -163,17 +163,17 @@ export const AdminDashboardPage: React.FC = () => {
         {/* Matching Rate */}
         <div className="p-5 rounded-2xl bg-stay-card-bg border border-stay-border shadow-xs hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between mb-3">
-            <span className=" font-semibold text-stay-text-secondary uppercase tracking-wider">
+            <span className="text-sm font-medium text-stay-text-secondary">
               Tỷ lệ ghép thành công
             </span>
             <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-600">
               <Sparkles className="w-5 h-5" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-stay-secondary">
+          <p className="text-2xl font-bold text-stay-secondary">
             {analytics.successfulMatchRate}%
           </p>
-          <p className=" text-stay-text-secondary mt-2 flex items-center gap-1">
+          <p className="text-xs text-stay-text-secondary mt-2 flex items-center gap-1">
             <CheckCircle className="w-3.5 h-3.5 text-stay-secondary" /> {analytics.successfulGroupsCount} nhóm đã chốt thành công
           </p>
         </div>
@@ -181,7 +181,7 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* Growth Trend Bar Chart */}
       <div className="p-6 rounded-2xl bg-stay-card-bg border border-stay-border shadow-xs space-y-4">
-        <h2 className="text-base font-bold text-stay-text flex items-center gap-2">
+        <h2 className="text-base font-semibold text-stay-text flex items-center gap-2">
           <TrendingUp className="w-5 h-5 text-stay-primary" />
           Xu Hướng Tăng Trưởng Toàn Sàn (6 Tháng Gần Nhất)
         </h2>
@@ -192,7 +192,7 @@ export const AdminDashboardPage: React.FC = () => {
             const matchHeight = Math.round((item.successfulMatches / 350) * 100);
             return (
               <div key={item.month} className="flex-1 flex flex-col items-center gap-2 group">
-                <div className="text-[10px] font-semibold text-stay-text-secondary opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="text-xs font-medium text-stay-text-secondary opacity-0 group-hover:opacity-100 transition-opacity">
                   {item.users} users / {item.successfulMatches} ghép
                 </div>
                 <div className="flex items-end gap-1.5 w-full justify-center">

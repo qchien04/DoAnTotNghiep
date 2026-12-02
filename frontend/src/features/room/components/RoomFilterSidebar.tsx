@@ -4,8 +4,6 @@ import {
   Search,
   RotateCcw,
   Pencil,
-  SlidersHorizontal,
-  Sparkles,
   X,
   Check,
 } from 'lucide-react';
@@ -36,14 +34,6 @@ export interface RoomFilterSidebarProps {
   onReset: () => void;
   onOpenDrawModal: () => void;
 }
-
-const PRICE_PRESETS = [
-  { label: 'Tất cả', min: 0, max: 15000000 },
-  { label: '< 3 tr', min: 0, max: 3000000 },
-  { label: '3 - 5 tr', min: 3000000, max: 5000000 },
-  { label: '5 - 8 tr', min: 5000000, max: 8000000 },
-  { label: '8 - 12 tr', min: 8000000, max: 12000000 },
-];
 
 const POPULAR_PROVINCES = [
   { id: 1, name: 'Hà Nội' },
@@ -76,10 +66,6 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
     return count;
   }, [values]);
 
-  const selectedAmenityCount = useMemo(() => {
-    return values.amenities?.length || 0;
-  }, [values.amenities]);
-
   const handleToggleAmenity = (key: string) => {
     const currentList = values.amenities || [];
     const isChecked = currentList.includes(key);
@@ -89,13 +75,6 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
     onChange({ amenities: newList });
   };
 
-  const handleSelectAllAmenities = () => {
-    onChange({ amenities: ROOM_AMENITIES.map((a) => a.key) });
-  };
-
-  const handleClearAllAmenities = () => {
-    onChange({ amenities: [] });
-  };
 
   return (
     <div className="bg-stay-card-bg border border-stay-border rounded-2xl shadow-sm flex flex-col h-auto max-h-[calc(100vh-6rem)] overflow-hidden transition-colors">
@@ -103,17 +82,9 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
       <div className="p-4 sm:p-5 pb-3.5 border-b border-stay-border shrink-0 bg-stay-card-bg z-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-stay-primary-subtle text-stay-primary flex items-center justify-center">
-              <SlidersHorizontal className="w-4 h-4" />
-            </div>
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-stay-text m-0 flex items-center gap-2">
+              <h2 className="text-base font-semibold text-stay-text m-0 flex items-center gap-2">
                 Bộ Lọc Tìm Kiếm
-                {activeFilterCount > 0 && (
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
-                    {activeFilterCount}
-                  </span>
-                )}
               </h2>
             </div>
           </div>
@@ -233,7 +204,7 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
 
         {/* Khoảng giá thuê */}
         <div>
-          <label className="block text-xs font-bold text-stay-text mb-1.5">
+          <label className="block text-xs font-semibold text-stay-text mb-1.5">
             Khoảng giá thuê
           </label>
 
@@ -247,7 +218,7 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
               parser={(val) => (val ? Number(val.replace(/\$\s?|(,*)/g, '')) : 0)}
               onChange={(val) => onChange({ minPrice: val ?? 0 })}
               placeholder="Từ giá"
-              suffix={<span className="text-[11px] text-stay-text-muted">đ</span>}
+              suffix={<span className="text-xs text-stay-text-muted">đ</span>}
               className="w-full !rounded-lg h-8.5 text-xs border-stay-border"
             />
             <span className="text-stay-text-muted text-xs shrink-0">—</span>
@@ -259,36 +230,15 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
               parser={(val) => (val ? Number(val.replace(/\$\s?|(,*)/g, '')) : 15000000)}
               onChange={(val) => onChange({ maxPrice: val ?? 15000000 })}
               placeholder="Đến giá"
-              suffix={<span className="text-[11px] text-stay-text-muted">đ</span>}
+              suffix={<span className="text-xs text-stay-text-muted">đ</span>}
               className="w-full !rounded-lg h-8.5 text-xs border-stay-border"
             />
-          </div>
-
-          {/* Chips preset mức giá */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {PRICE_PRESETS.map((p, i) => {
-              const isSelected =
-                values.minPrice === p.min && values.maxPrice === p.max;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => onChange({ minPrice: p.min, maxPrice: p.max })}
-                  className={`text-[11px] px-2.5 py-1 rounded-lg border transition cursor-pointer font-medium ${isSelected
-                    ? 'bg-stay-primary text-white border-stay-primary shadow-xs'
-                    : 'bg-stay-bg-app text-stay-text-secondary border-stay-border hover:border-stay-primary/50'
-                    }`}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
           </div>
         </div>
 
         {/* Diện tích */}
         <div>
-          <label className="block text-xs font-bold text-stay-text mb-1.5">
+          <label className="block text-xs font-semibold text-stay-text mb-1.5">
             Diện tích phòng
           </label>
 
@@ -301,7 +251,7 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
               value={values.minArea > 15 ? values.minArea : undefined}
               onChange={(val) => onChange({ minArea: val ?? 15 })}
               placeholder="Từ diện tích"
-              suffix={<span className="text-[11px] text-stay-text-muted">m²</span>}
+              suffix={<span className="text-xs text-stay-text-muted">m²</span>}
               className="w-full !rounded-lg h-8.5 text-xs border-stay-border"
             />
             <span className="text-stay-text-muted text-xs shrink-0">—</span>
@@ -312,7 +262,7 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
               value={values.maxArea < 80 ? values.maxArea : undefined}
               onChange={(val) => onChange({ maxArea: val ?? 80 })}
               placeholder="Đến diện tích"
-              suffix={<span className="text-[11px] text-stay-text-muted">m²</span>}
+              suffix={<span className="text-xs text-stay-text-muted">m²</span>}
               className="w-full !rounded-lg h-8.5 text-xs border-stay-border"
             />
           </div>
@@ -322,37 +272,9 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
         <div>
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-stay-primary" />
-              <label className="text-xs font-bold text-stay-text">
+              <label className="text-xs font-semibold text-stay-text">
                 Tiện ích phòng
               </label>
-              {selectedAmenityCount > 0 && (
-                <span className="text-[11px] font-semibold text-stay-primary bg-stay-primary-subtle px-1.5 py-0.2 rounded border border-stay-primary/20">
-                  {selectedAmenityCount}/16
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleSelectAllAmenities}
-                className="text-xs text-stay-primary hover:underline font-medium cursor-pointer"
-              >
-                Chọn tất cả
-              </button>
-              {selectedAmenityCount > 0 && (
-                <>
-                  <span className="text-stay-border text-xs">|</span>
-                  <button
-                    type="button"
-                    onClick={handleClearAllAmenities}
-                    className="text-xs text-rose-500 hover:underline font-medium cursor-pointer"
-                  >
-                    Bỏ chọn hết
-                  </button>
-                </>
-              )}
             </div>
           </div>
 
@@ -375,7 +297,7 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
                       size={14}
                       className={isChecked ? 'text-white' : 'text-stay-text-muted'}
                     />
-                    <span className="truncate text-[11px]">{amenity.name}</span>
+                    <span className="truncate text-xs">{amenity.name}</span>
                   </div>
                   {isChecked && <Check className="w-3 h-3 text-white shrink-0" />}
                 </button>

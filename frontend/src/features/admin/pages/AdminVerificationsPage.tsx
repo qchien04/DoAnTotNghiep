@@ -461,32 +461,32 @@ export const AdminVerificationsPage: React.FC = () => {
 
             {/* Thông tin tài liệu nhà đất */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold text-stay-text-muted uppercase tracking-wider">
+              <h4 className="text-sm font-semibold text-stay-text">
                 Thông tin pháp lý tài liệu
               </h4>
-              <div className="p-4 rounded-xl bg-stay-card-bg border border-stay-border grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div className="p-4 rounded-xl bg-stay-card-bg border border-stay-border grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                 <div>
-                  <span className="text-stay-text-muted block">Loại tài liệu:</span>
-                  <span className="font-semibold text-stay-text text-sm">
+                  <span className="text-stay-text-secondary block">Loại tài liệu:</span>
+                  <span className="font-medium text-stay-text">
                     {selectedVerification.verificationTypeDisplay}
                   </span>
                 </div>
                 <div>
-                  <span className="text-stay-text-muted block">Số hiệu giấy tờ:</span>
-                  <span className="font-semibold text-stay-text text-sm">
+                  <span className="text-stay-text-secondary block">Số hiệu giấy tờ:</span>
+                  <span className="font-medium text-stay-text">
                     {selectedVerification.documentNumber || 'Chưa cung cấp'}
                   </span>
                 </div>
                 <div className="md:col-span-2">
-                  <span className="text-stay-text-muted block">Địa chỉ bất động sản / Cơ sở trọ:</span>
+                  <span className="text-stay-text-secondary block">Địa chỉ bất động sản / Cơ sở trọ:</span>
                   <span className="font-medium text-stay-text">
                     {selectedVerification.propertyAddress || 'Chưa cung cấp'}
                   </span>
                 </div>
                 {selectedVerification.notes && (
                   <div className="md:col-span-2 pt-2 border-t border-stay-border-subtle">
-                    <span className="text-stay-text-muted block">Ghi chú từ chủ trọ:</span>
-                    <span className="text-stay-text-secondary italic">"{selectedVerification.notes}"</span>
+                    <span className="text-stay-text-secondary block">Ghi chú từ chủ trọ:</span>
+                    <span className="text-stay-text">"{selectedVerification.notes}"</span>
                   </div>
                 )}
                 {selectedVerification.rejectionReason && (
@@ -501,10 +501,10 @@ export const AdminVerificationsPage: React.FC = () => {
             {/* BỘ ẢNH GIẤY TỜ & TÍNH NĂNG SOI ẢNH CHI TIẾT */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-stay-text-muted uppercase tracking-wider">
+                <h4 className="text-sm font-semibold text-stay-text">
                   Hình ảnh tài liệu đính kèm ({selectedVerification.documents?.length || 0} ảnh)
                 </h4>
-                <span className="text-[11px] text-stay-text-muted italic">
+                <span className="text-xs text-stay-text-muted">
                   * Nhấn vào ảnh để phóng to, xoay 90°, lật ảnh và soi con dấu
                 </span>
               </div>
@@ -520,7 +520,7 @@ export const AdminVerificationsPage: React.FC = () => {
                             alt={doc.originalFilename}
                             className="w-full h-36 object-cover cursor-zoom-in"
                           />
-                          <div className="p-2 bg-stay-card-bg border-t border-stay-border-subtle text-[11px] text-stay-text truncate">
+                          <div className="p-2 bg-stay-card-bg border-t border-stay-border-subtle text-xs text-stay-text truncate">
                             <span className="font-semibold text-stay-primary mr-1">#{idx + 1}</span>
                             {doc.originalFilename}
                           </div>

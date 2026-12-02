@@ -61,8 +61,8 @@ export const AdminReportsPage: React.FC = () => {
       key: 'reporterName',
       render: (val: string, r: DisputeReport) => (
         <div>
-          <p className="font-semibold text-stay-text  sm:text-sm">{val}</p>
-          <p className="text-[11px] text-slate-400">Mã UID: {r.reporterId}</p>
+          <p className="font-medium text-stay-text text-sm">{val}</p>
+          <p className="text-xs text-stay-text-muted">Mã UID: {r.reporterId}</p>
         </div>
       ),
     },
@@ -72,8 +72,8 @@ export const AdminReportsPage: React.FC = () => {
       key: 'targetName',
       render: (val: string, r: DisputeReport) => (
         <div>
-          <span className=" font-bold text-red-600 dark:text-red-400">{val}</span>
-          <span className="text-[10px] text-slate-400 block">Loại: {r.targetType === 'POST' ? 'Bài đăng' : 'Tài khoản'}</span>
+          <span className="text-sm font-medium text-red-600 dark:text-red-400">{val}</span>
+          <span className="text-xs text-stay-text-muted block">Loại: {r.targetType === 'POST' ? 'Bài đăng' : 'Tài khoản'}</span>
         </div>
       ),
     },
@@ -149,7 +149,7 @@ export const AdminReportsPage: React.FC = () => {
         <div className="flex items-center gap-2 mb-1">
           <Badge variant="primary">Kiểm Duyệt & Kỷ Luật Sàn</Badge>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-stay-text tracking-tight">
+        <h1 className="text-xl sm:text-2xl font-semibold text-stay-text">
           Quản Lý Tố Cáo & Tranh Chấp Vi Phạm
         </h1>
         <p className="text-sm text-stay-text-secondary mt-0.5">

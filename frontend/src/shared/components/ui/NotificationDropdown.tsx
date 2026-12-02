@@ -158,12 +158,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
       {/* Header */}
       <div className="px-4 py-3 border-b border-stay-border bg-stay-bg-app/40 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="font-bold text-sm text-stay-text">Thông báo</span>
-          {unreadCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600 border border-rose-500/20">
-              {unreadCount} mới
-            </span>
-          )}
+          <span className="font-semibold text-sm text-stay-text">Thông báo</span>
         </div>
 
         {unreadCount > 0 && (
@@ -176,7 +171,6 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
             <AppTooltip text="Đánh dấu đã đọc tất cả">
               <span className="flex items-center gap-1">
                 <CheckCheck className="w-4 h-4" />
-                <span className="text-[11px]">Đã đọc tất cả</span>
               </span>
             </AppTooltip>
           </button>
@@ -195,9 +189,8 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
             <div
               key={item.id}
               onClick={() => handleItemClick(item)}
-              className={`p-3.5 flex items-start gap-3 hover:bg-stay-bg-app/70 transition-colors cursor-pointer relative group ${
-                !item.isRead ? 'bg-stay-primary-subtle/30' : ''
-              }`}
+              className={`p-3.5 flex items-start gap-3 hover:bg-stay-bg-app/70 transition-colors cursor-pointer relative group ${!item.isRead ? 'bg-stay-primary-subtle/30' : ''
+                }`}
             >
               {/* Icon */}
               <div
@@ -212,11 +205,10 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
               <div className="flex-1 min-w-0 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <p
-                    className={`text-xs truncate ${
-                      !item.isRead
-                        ? 'font-bold text-stay-text'
-                        : 'font-medium text-stay-text-secondary'
-                    }`}
+                    className={`text-sm truncate ${!item.isRead
+                      ? 'font-semibold text-stay-text'
+                      : 'font-medium text-stay-text-secondary'
+                      }`}
                   >
                     {item.title}
                   </p>
@@ -225,11 +217,11 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
                   )}
                 </div>
 
-                <p className="text-[11px] text-stay-text-secondary line-clamp-2 leading-relaxed">
+                <p className="text-xs text-stay-text-secondary line-clamp-2 leading-relaxed">
                   {item.content}
                 </p>
 
-                <div className="flex items-center gap-1 text-[10px] text-stay-text-muted">
+                <div className="flex items-center gap-1 text-xs text-stay-text-muted">
                   <Clock className="w-3 h-3" />
                   <span>{formatRelativeTime(item.createdAt)}</span>
                 </div>

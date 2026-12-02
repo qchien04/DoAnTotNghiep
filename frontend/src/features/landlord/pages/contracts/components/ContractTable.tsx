@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, FileText } from 'lucide-react';
+import { Eye, FileText, FileEdit } from 'lucide-react';
 import { Table, StatusBadge } from '@/shared/components';
 import { Tooltip } from 'antd';
 import { RentalContract, ContractStatus } from '@/shared/types/landlord';
@@ -10,6 +10,7 @@ interface ContractTableProps {
   isLoading: boolean;
   onPageChange?: (page: number, size: number) => void;
   onOpenDetail: (contract: RentalContract) => void;
+  onOpenAmend: (contract: RentalContract) => void;
   onOpenTerminate: (contract: RentalContract) => void;
 }
 
@@ -18,6 +19,7 @@ export const ContractTable: React.FC<ContractTableProps> = ({
   isLoading,
   onPageChange,
   onOpenDetail,
+  onOpenAmend,
   onOpenTerminate,
 }) => {
   const renderStatus = (st: ContractStatus) => <StatusBadge status={st} />;
@@ -52,7 +54,7 @@ export const ContractTable: React.FC<ContractTableProps> = ({
       ),
     },
     {
-      title: 'Khách đại diện',
+      title: 'Đại diện',
       key: 'representativeTenant',
       width: 180,
       ellipsis: { showTitle: true },
@@ -115,11 +117,11 @@ export const ContractTable: React.FC<ContractTableProps> = ({
     {
       title: 'Thao tác',
       key: 'action',
-      width: 90,
+      width: 120,
       fixed: 'right' as const,
       render: (_: any, r: RentalContract) => (
         <div className="flex items-center justify-start gap-1.5">
-          <Tooltip title="Xem chi tiết">
+          <Tooltip title="Xem chi tiết & lịch sử">
             <button
               type="button"
               className="stay-action-btn"
@@ -130,15 +132,27 @@ export const ContractTable: React.FC<ContractTableProps> = ({
           </Tooltip>
 
           {r.status === 'ACTIVE' && (
-            <Tooltip title="Thanh lý hợp đồng">
-              <button
-                type="button"
-                className="stay-action-btn"
-                onClick={() => onOpenTerminate(r)}
-              >
-                <FileText className="w-4 h-4" />
-              </button>
-            </Tooltip>
+            <>
+              <Tooltip title="Điều chỉnh / Gia hạn hợp đồng">
+                <button
+                  type="button"
+                  className="stay-action-btn text-stay-primary"
+                  onClick={() => onOpenAmend(r)}
+                >
+                  <FileEdit className="w-4 h-4" />
+                </button>
+              </Tooltip>
+
+              <Tooltip title="Thanh lý hợp đồng">
+                <button
+                  type="button"
+                  className="stay-action-btn"
+                  onClick={() => onOpenTerminate(r)}
+                >
+                  <FileText className="w-4 h-4" />
+                </button>
+              </Tooltip>
+            </>
           )}
         </div>
       ),

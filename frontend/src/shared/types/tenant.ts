@@ -1,5 +1,5 @@
 import { PagingParams } from '@/shared/types/api';
-import { Room, Tenant } from '@/shared/types/landlord';
+import { ContractStatus, Room, Tenant } from '@/shared/types/landlord';
 
 /**
  * Định nghĩa kiểu dữ liệu cho Role: Người thuê (Tenant) - 17 Use Cases (UC 30 - 46)
@@ -118,7 +118,7 @@ export interface TenantMyRoommatePostFilterParams extends PagingParams {
 
 export interface TenantContractFilterParams extends PagingParams {
   keyword?: string;
-  status?: 'ACTIVE' | 'TERMINATED' | 'ALL' | string;
+  status?: ContractStatus | 'ALL' | string;
 }
 
 export interface TenantInvoiceFilterParams extends PagingParams {
@@ -210,7 +210,12 @@ export interface TenantRoomInvitationResponse {
 
 export interface TenantContractResponse {
   id: number;
-  status: string; // ACTIVE, TERMINATED
+  status: ContractStatus | string; // ACTIVE, SUPERSEDED, TERMINATED
+  rootContractId?: number;
+  parentContractId?: number;
+  version?: number;
+  amendmentReason?: string;
+  createdAt?: string;
   isCurrent: boolean;
   isRepresentative: boolean;
   startDate: string;

@@ -56,7 +56,7 @@ export const BillTable: React.FC<BillTableProps> = ({
       ),
     },
     {
-      title: 'Khách đại diện',
+      title: 'Đại diện',
       key: 'representativeTenant',
       width: 180,
       ellipsis: { showTitle: true },

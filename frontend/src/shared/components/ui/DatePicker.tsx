@@ -36,9 +36,9 @@ export const DatePicker: React.FC<DatePickerProps> & {
         />
 
         {error ? (
-          <p className="text-[11px] text-red-500 font-medium">{error}</p>
+          <p className="text-xs text-red-500 font-medium">{error}</p>
         ) : helperText ? (
-          <p className="text-[11px] text-slate-500">{helperText}</p>
+          <p className="text-xs text-slate-500">{helperText}</p>
         ) : null}
       </div>
     );
@@ -53,14 +53,14 @@ export const RangePicker: React.FC<RangePickerProps & { label?: string; error?: 
   return (
     <div className="w-full space-y-1.5">
       {label && (
-        <label className="block  font-semibold text-stay-text">{label}</label>
+        <label className="block text-sm font-medium text-stay-text">{label}</label>
       )}
       <AntDatePicker.RangePicker
         className={`w-full py-2 px-3 rounded-xl border-stay-border shadow-2xs hover:border-stay-primary focus:border-stay-primary transition-all ${error ? 'border-red-400 focus:border-red-500 bg-red-50/20' : ''
           } ${className}`}
         {...props}
       />
-      {error && <p className="text-[11px] text-red-500 font-medium">{error}</p>}
+      {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
     </div>
   );
 };

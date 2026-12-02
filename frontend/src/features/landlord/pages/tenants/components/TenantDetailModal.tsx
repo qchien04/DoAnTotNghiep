@@ -143,9 +143,9 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
           </div>
 
           <div className="border border-stay-border rounded-xl overflow-hidden bg-stay-card-bg">
-            <table className="w-full text-left border-collapse text-[13px]">
+            <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-stay-bg-app border-b border-stay-border text-stay-text-secondary font-semibold text-[13px]">
+                <tr className="bg-stay-bg-app border-b border-stay-border text-stay-text-secondary font-semibold text-sm">
                   <th className="py-2.5 px-3 w-12 text-center">STT</th>
                   <th className="py-2.5 px-3">Tòa nhà / Phòng</th>
                   <th className="py-2.5 px-3">Thời hạn hợp đồng</th>
@@ -161,11 +161,11 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
                     <tr key={c.contractId || idx} className="hover:bg-stay-bg-app/50 transition">
                       <td className="py-2.5 px-3 text-center text-stay-text-muted">{idx + 1}</td>
                       <td className="py-2.5 px-3">
-                        <span className="font-semibold text-stay-text block">
+                        <span className="font-medium text-stay-text block">
                           {c.roomName || '—'}
                         </span>
                         {c.buildingName && (
-                          <span className="text-[11px] text-stay-text-muted block">
+                          <span className="text-xs text-stay-text-muted block">
                             {c.buildingName}
                           </span>
                         )}
@@ -217,7 +217,7 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
                               </Popconfirm>
                             </Tooltip>
                           ) : (
-                            <Tooltip title="Khách đại diện không thể chuyển khỏi phòng (cần đổi đại diện hoặc thanh lý hợp đồng)">
+                            <Tooltip title="Đại diện không thể chuyển khỏi phòng (cần đổi đại diện hoặc thanh lý hợp đồng)">
                               <span className="text-stay-text-muted text-xs cursor-not-allowed">—</span>
                             </Tooltip>
                           )

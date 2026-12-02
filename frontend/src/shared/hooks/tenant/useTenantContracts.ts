@@ -34,6 +34,22 @@ export const useTenantContracts = (params?: TenantContractFilterParams) => {
   };
 };
 
+export const useTenantContractHistory = (id?: string | number | null) => {
+  const query = useQuery({
+    queryKey: [...tenantKeys.contractDetail(id ? String(id) : ''), 'history'] as const,
+    queryFn: () => tenantService.getMyContractHistory(id!),
+    enabled: !!id,
+  });
+
+  return {
+    history: query.data ?? [],
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
+  };
+};
+
 export const useAcceptRoomLink = () => {
   const queryClient = useQueryClient();
 

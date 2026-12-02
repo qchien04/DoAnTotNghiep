@@ -25,7 +25,7 @@ export const Checkbox: React.FC<CheckboxProps> & {
       <AntCheckbox className="mt-0.5" {...props}>
         {content}
       </AntCheckbox>
-      {description && <p className="text-[11px] text-slate-500 pl-6 -mt-1">{description}</p>}
+      {description && <p className="text-xs text-slate-500 pl-6 -mt-1">{description}</p>}
     </div>
   );
 };

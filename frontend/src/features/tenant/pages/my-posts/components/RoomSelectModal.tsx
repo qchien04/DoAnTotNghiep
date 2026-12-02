@@ -159,11 +159,11 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-1">
-                            <h4 className="font-bold text-stay-text text-sm truncate">
+                            <h4 className="font-semibold text-stay-text text-sm truncate">
                               {room.name}
                             </h4>
                             {isSelected && (
-                              <Tag color="indigo" className="m-0 text-[11px] font-semibold">
+                              <Tag color="indigo" className="m-0 text-xs font-medium">
                                 Đang chọn
                               </Tag>
                             )}
@@ -173,7 +173,7 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
                               {room.buildingName}
                             </p>
                           )}
-                          <p className="text-[11px] text-stay-text-muted truncate flex items-center gap-1 mt-1">
+                          <p className="text-xs text-stay-text-muted truncate flex items-center gap-1 mt-1">
                             <MapPin className="w-3 h-3 shrink-0 text-stay-primary" />
                             <span>{room.addressDetail || 'Hà Nội'}</span>
                           </p>
@@ -183,14 +183,14 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
                       {/* Chi phí & diện tích */}
                       <div className="flex items-center justify-between pt-2 border-t border-stay-border-subtle text-xs">
                         <div>
-                          <span className="text-stay-text-muted block text-[10px]">Giá phòng</span>
-                          <span className="font-bold text-stay-primary text-sm">
+                          <span className="text-stay-text-muted block">Giá phòng</span>
+                          <span className="font-semibold text-stay-primary text-sm">
                             {Number(room.listedPrice || 0).toLocaleString()} đ
                           </span>
                         </div>
 
                         <div className="text-right">
-                          <span className="text-stay-text-muted block text-[10px]">Diện tích / Sức chứa</span>
+                          <span className="text-stay-text-muted block">Diện tích / Sức chứa</span>
                           <span className="font-medium text-stay-text">
                             {room.area}m² • {room.maxCapacity || 2} người
                           </span>
@@ -203,13 +203,13 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
                           {room.services?.slice(0, 3).map((srv: any, idx: number) => (
                             <span
                               key={idx}
-                              className="text-[10px] px-1.5 py-0.5 rounded bg-stay-bg-app border border-stay-border text-stay-text-secondary"
+                              className="text-xs px-1.5 py-0.5 rounded bg-stay-bg-app border border-stay-border text-stay-text-secondary"
                             >
                               {srv.name}: {Number(srv.unitPrice || 0).toLocaleString()}đ/{srv.unit || 'tháng'}
                             </span>
                           ))}
                           {serviceCount > 3 && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-stay-bg-app border border-stay-border text-stay-text-muted">
+                            <span className="text-xs px-1.5 py-0.5 rounded bg-stay-bg-app border border-stay-border text-stay-text-muted">
                               +{serviceCount - 3} dịch vụ khác
                             </span>
                           )}

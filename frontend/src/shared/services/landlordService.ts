@@ -13,12 +13,13 @@ import {
   CreateServiceDto,
   UpdateServiceDto,
   Tenant,
+  LinkableUser,
   CreateTenantDto,
   UpdateTenantDto,
   TenantFilterParams,
   RentalContract,
   CreateContractDto,
-  UpdateContractDto,
+  AmendContractDto,
   TerminateContractDto,
   TerminateContractResult,
   ContractFilterParams,
@@ -199,12 +200,18 @@ export const landlordService = {
     await apiClient.post<void>(`/api/v1/landlord/tenants/${tenantId}/contracts/${contractId}`);
   },
 
-  inviteTenantLink: async (tenantId: string | number, searchKeyword: string): Promise<Tenant> => {
-    const res = await apiClient.post<Tenant>(
-      `/api/v1/landlord/tenants/${tenantId}/invite-link`,
-      { searchKeyword }
-    );
+  searchLinkableUsers: async (keyword: string, page = 0, size = 8): Promise<PageResponse<LinkableUser>> => {
+    const res = await apiClient.get<PageResponse<LinkableUser>>('/api/v1/landlord/tenants/linkable-users', {
+      params: { keyword, page, size },
+    });
     return res.data;
+  },
+
+  inviteTenantLink: async (
+    tenantId: string | number,
+    payload: { userId?: string | number; searchKeyword?: string }
+  ): Promise<void> => {
+    await apiClient.post<void>(`/api/v1/landlord/tenants/${tenantId}/invite-link`, payload);
   },
 
   cancelTenantInvitation: async (tenantId: string | number): Promise<void> => {
@@ -231,6 +238,11 @@ export const landlordService = {
 
   getContractById: async (id: string | number): Promise<RentalContract> => {
     const res = await apiClient.get<RentalContract>(`/api/v1/landlord/contracts/${id}`);
+    return res.data;
+  },
+
+  getContractHistory: async (id: string | number): Promise<RentalContract[]> => {
+    const res = await apiClient.get<RentalContract[]>(`/api/v1/landlord/contracts/${id}/history`);
     return res.data;
   },
 
@@ -264,14 +276,23 @@ export const landlordService = {
     return res.data;
   },
 
-  updateContract: async (id: string | number, dto: UpdateContractDto): Promise<RentalContract> => {
+  amendContract: async (id: string | number, dto: AmendContractDto): Promise<RentalContract> => {
     const payload = {
+      startDate: dto.startDate,
       endDate: dto.endDate,
-      rentPrice: dto.rentPrice !== undefined ? Number(dto.rentPrice) : undefined,
-      paymentCycleDay: dto.paymentCycleDay ? Number(dto.paymentCycleDay) : undefined,
+      rentPrice: Number(dto.rentPrice),
+      depositAmount: dto.depositAmount !== undefined ? Number(dto.depositAmount) : undefined,
+      paymentCycleDay: dto.paymentCycleDay !== undefined ? Number(dto.paymentCycleDay) : undefined,
       termsAndConditions: dto.termsAndConditions,
+      amendmentReason: dto.amendmentReason,
+      services: dto.services?.map((s) => ({
+        contractServiceId: s.contractServiceId !== undefined ? Number(s.contractServiceId) : undefined,
+        serviceId: s.serviceId !== undefined ? Number(s.serviceId) : undefined,
+        appliedUnitPrice: s.appliedUnitPrice !== undefined ? Number(s.appliedUnitPrice) : undefined,
+        initialIndex: s.initialIndex !== undefined ? Number(s.initialIndex) : undefined,
+      })),
     };
-    const res = await apiClient.put<RentalContract>(`/api/v1/landlord/contracts/${id}`, payload);
+    const res = await apiClient.post<RentalContract>(`/api/v1/landlord/contracts/${id}/amend`, payload);
     return res.data;
   },
 

@@ -46,7 +46,7 @@ export function Table<T extends object>({
       showSizeChanger: true,
       pageSizeOptions: ['10', '20', '50', '100'],
       showTotal: (totalCount: number, range: [number, number]) => (
-        <span className="text-[13px] text-stay-text-secondary">
+        <span className="text-sm text-stay-text-secondary">
           Hiển thị {range[0]} - {range[1]} trên <strong className="text-stay-text font-semibold">{totalCount}</strong> bản ghi
         </span>
       ),

@@ -130,12 +130,33 @@ export const useAddTenantToContract = () => {
   };
 };
 
+export const useSearchLinkableUsers = (keyword: string, enabled = true) => {
+  const trimmed = keyword.trim();
+  const query = useQuery({
+    queryKey: landlordKeys.linkableUsers(trimmed),
+    queryFn: () => landlordService.searchLinkableUsers(trimmed),
+    enabled: enabled && trimmed.length > 0,
+  });
+
+  return {
+    users: query.data?.items ?? [],
+    isLoading: query.isFetching,
+  };
+};
+
 export const useInviteTenantLink = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: ({ tenantId, keyword }: { tenantId: string | number; keyword: string }) =>
-      landlordService.inviteTenantLink(tenantId, keyword),
+    mutationFn: ({
+      tenantId,
+      userId,
+      searchKeyword,
+    }: {
+      tenantId: string | number;
+      userId?: string | number;
+      searchKeyword?: string;
+    }) => landlordService.inviteTenantLink(tenantId, { userId, searchKeyword }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: landlordKeys.tenants() });
       message.success('Đã gửi lời mời liên kết tài khoản!');

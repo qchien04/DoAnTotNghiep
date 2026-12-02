@@ -123,34 +123,34 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
         onValuesChange={handleValuesChange}
       >
         {/* Tóm tắt hợp đồng */}
-        <div className="bg-stay-bg-app/40 border border-stay-border rounded-xl p-4 text-[14px]">
+        <div className="bg-stay-bg-app/40 border border-stay-border rounded-xl p-4 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8">
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">Hợp đồng:</span>
-              <span className="text-stay-text font-semibold text-[14px]">{`HĐ #${contract?.id}`}</span>
+              <span className="text-stay-text-secondary w-32 shrink-0">Hợp đồng:</span>
+              <span className="text-stay-text font-medium">{`HĐ #${contract?.id}`}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">Tiền cọc ban đầu:</span>
-              <span className="text-stay-text font-semibold text-[14px]">{(contract?.depositAmount ?? 0).toLocaleString()} VNĐ</span>
+              <span className="text-stay-text-secondary w-32 shrink-0">Tiền cọc ban đầu:</span>
+              <span className="text-stay-text font-medium">{(contract?.depositAmount ?? 0).toLocaleString()} VNĐ</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">Phòng thuê:</span>
-              <span className="text-stay-text font-medium text-[14px]">{contract?.room?.name || '—'}</span>
+              <span className="text-stay-text-secondary w-32 shrink-0">Phòng thuê:</span>
+              <span className="text-stay-text font-medium">{contract?.room?.name || '—'}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[13px] w-32 shrink-0">Khách đại diện:</span>
-              <span className="text-stay-text font-medium text-[14px]">{contract?.representativeTenant?.fullName || '—'}</span>
+              <span className="text-stay-text-secondary w-32 shrink-0">Đại diện:</span>
+              <span className="text-stay-text font-medium">{contract?.representativeTenant?.fullName || '—'}</span>
             </div>
           </div>
         </div>
 
         {/* Khối chỉ số công tơ chốt */}
         <div className="space-y-3 pt-3.5 border-t border-stay-border-subtle">
-          <span className="text-[13px] font-semibold text-stay-text-secondary block">
+          <span className="text-sm font-semibold text-stay-text block">
             1. Chỉ số tiêu thụ các dịch vụ tính theo công tơ (METER_INDEX)
           </span>
           {meterServices.length === 0 ? (
-            <p className="text-stay-text-secondary italic text-sm">
+            <p className="text-stay-text-secondary text-sm">
               Hợp đồng này không có dịch vụ nào tính theo công tơ (chỉ có dịch vụ cố định / theo đầu người).
             </p>
           ) : (
@@ -177,7 +177,7 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
                   >
                     <InputNumber
                       min={service.lastIndex ?? 0}
-                      className="w-full h-10 font-mono font-medium"
+                      className="w-full h-10 font-medium"
                     />
                   </Form.Item>
                 );
@@ -188,12 +188,12 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
 
         {/* Khối khấu trừ hư hại */}
         <div className="space-y-3 pt-3.5 border-t border-stay-border-subtle">
-          <span className="text-[13px] font-semibold text-stay-text-secondary block">
+          <span className="text-sm font-semibold text-stay-text block">
             2. Khấu trừ hư hại / bồi hoàn tài sản
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Form.Item
-              label={<span className="text-stay-text font-medium text-[14px]">Chi phí sửa chữa hỏng hóc (VNĐ)</span>}
+              label={<span className="text-stay-text font-medium">Chi phí sửa chữa hỏng hóc (VNĐ)</span>}
               name="repairDoorFee"
               className="mb-0"
             >

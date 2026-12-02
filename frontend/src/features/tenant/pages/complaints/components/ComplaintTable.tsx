@@ -126,7 +126,7 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
       width: 200,
       ellipsis: { showTitle: true },
       render: (val: string) => (
-        <span className="text-[13px] text-stay-text-secondary italic">
+        <span className="text-sm text-stay-text-secondary">
           {val || '—'}
         </span>
       ),

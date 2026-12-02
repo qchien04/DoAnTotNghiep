@@ -18,11 +18,11 @@ public class ContractCreateRequest {
     @Schema(description = "ID phòng thuê (phòng phải ở trạng thái AVAILABLE)", example = "1")
     private Long roomId;
 
-    @NotNull(message = "Khách đại diện không được để trống")
+    @NotNull(message = "Đại diện không được để trống")
     @Schema(description = "ID khách thuê làm người đại diện hợp đồng", example = "1")
     private Long representativeTenantId;
 
-    @Schema(description = "Danh sách ID các khách thuê ở trong phòng (bao gồm cả khách đại diện và thành viên)", example = "[1, 2]")
+    @Schema(description = "Danh sách ID các khách thuê ở trong phòng (bao gồm cả Đại diện và thành viên)", example = "[1, 2]")
     private List<Long> tenantIds;
 
     @NotNull(message = "Ngày bắt đầu hợp đồng không được để trống")

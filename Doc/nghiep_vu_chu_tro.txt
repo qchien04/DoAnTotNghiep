@@ -418,7 +418,7 @@ Kịch bản chính:
   1. Chủ trọ chọn mục 'Quản lý hợp đồng'.
   2. Hệ thống hiển thị: bộ lọc Tòa nhà, bộ lọc Trạng thái (Tất cả / Đang hiệu lực ACTIVE / Đã thanh lý TERMINATED), ô từ khóa (tên phòng, tên tòa, họ tên/SĐT khách, mã HD+id); sắp xếp theo id, ngày bắt đầu, ngày kết thúc, tiền thuê, tiền cọc, trạng thái; nút 'Tạo hợp đồng mới'.
   3. Bảng danh sách hợp đồng:
-  Mã HĐ | Phòng & Tòa nhà | Khách đại diện | Tiền thuê (đ/tháng) | Tiền cọc (đ) | Ngày bắt đầu | Ngày kết thúc | Ngày thu tiền | Trạng thái | Thao tác
+  Mã HĐ | Phòng & Tòa nhà | Đại diện | Tiền thuê (đ/tháng) | Tiền cọc (đ) | Ngày bắt đầu | Ngày kết thúc | Ngày thu tiền | Trạng thái | Thao tác
   --- | --- | --- | --- | --- | --- | --- | --- | --- | ---
   HD1 | Phòng 101 (Ánh Dương) | Nguyễn Văn An | 3.500.000 | 3.500.000 | 01/05/2026 | 31/10/2026 | Ngày 5 | Đang hiệu lực | Sửa | Thanh lý
   HD2 | Phòng 102 (Ánh Dương) | Phạm Minh Đức | 3.800.000 | 3.800.000 | 01/10/2026 | 30/09/2027 | Ngày 5 | Đang hiệu lực | Sửa | Thanh lý
@@ -434,20 +434,20 @@ Header 2: 19. Chức năng tạo hợp đồng thuê phòng
 ------------------------------------------------------------
 Use case: Create Rental Contract (Tạo hợp đồng thuê phòng mới)
 Actor: Chủ trọ
-Tiền điều kiện: Phòng ở trạng thái AVAILABLE; khách đại diện (và các khách ở cùng) đã có hồ sơ khách thuê của chủ trọ.
-Hậu điều kiện: Hợp đồng được tạo ở trạng thái ACTIVE; danh sách khách được gắn vào hợp đồng (khách đại diện đánh dấu isRepresentative); dịch vụ được chọn được lưu kèm chỉ số ban đầu; phòng chuyển sang OCCUPIED với currentOccupancy = số khách trong hợp đồng.
+Tiền điều kiện: Phòng ở trạng thái AVAILABLE; Đại diện (và các khách ở cùng) đã có hồ sơ khách thuê của chủ trọ.
+Hậu điều kiện: Hợp đồng được tạo ở trạng thái ACTIVE; danh sách khách được gắn vào hợp đồng (Đại diện đánh dấu isRepresentative); dịch vụ được chọn được lưu kèm chỉ số ban đầu; phòng chuyển sang OCCUPIED với currentOccupancy = số khách trong hợp đồng.
 Kịch bản chính:
   1. Chủ trọ bấm 'Tạo hợp đồng mới'.
   2. Hệ thống hiển thị biểu mẫu:
      - Phòng thuê (bắt buộc): chọn phòng đang AVAILABLE.
-     - Khách đại diện (bắt buộc): chọn một khách thuê của chủ trọ.
+     - Đại diện (bắt buộc): chọn một khách thuê của chủ trọ.
      - Các khách ở cùng (tenantIds, tùy chọn): các khách còn lại ở trong phòng.
      - Ngày bắt đầu (bắt buộc), Ngày kết thúc (bắt buộc, phải sau ngày bắt đầu).
      - Tiền thuê thỏa thuận VNĐ/tháng (bắt buộc, >= 1), Tiền đặt cọc VNĐ (bắt buộc, >= 0).
      - Ngày thu tiền hàng tháng (paymentCycleDay, 1-31, mặc định 5).
      - Điều khoản & quy định (termsAndConditions): văn bản tự do.
      - Danh sách dịch vụ áp dụng: chủ trọ TỰ CHỌN từng dịch vụ từ danh mục; với dịch vụ METER_INDEX nhập chỉ số ban đầu (initialIndex), ví dụ điện 1420, nước 85.
-  3. Chủ trọ điền thông tin hợp đồng cho phòng 102, khách đại diện Phạm Minh Đức, khách ở cùng Trần Thị Mai; chọn dịch vụ Điện (chỉ số đầu 1420), Nước (85), Internet, Vệ sinh.
+  3. Chủ trọ điền thông tin hợp đồng cho phòng 102, Đại diện Phạm Minh Đức, khách ở cùng Trần Thị Mai; chọn dịch vụ Điện (chỉ số đầu 1420), Nước (85), Internet, Vệ sinh.
   4. Chủ trọ bấm 'Tạo hợp đồng'.
   5. Hệ thống kiểm tra:
      - Ngày kết thúc phải sau ngày bắt đầu.
@@ -499,7 +499,7 @@ Hậu điều kiện: Hợp đồng chuyển sang TERMINATED và lưu số tiề
 Kịch bản chính:
   1. Chủ trọ bấm 'Thanh lý' tại hợp đồng của phòng trả (ví dụ phòng 202).
   2. Hệ thống hiển thị biểu mẫu thanh lý:
-     - Tóm tắt hợp đồng: phòng, khách đại diện, tiền cọc ban đầu 3.500.000.
+     - Tóm tắt hợp đồng: phòng, Đại diện, tiền cọc ban đầu 3.500.000.
      - Chỉ số chốt ngày trả: một dòng nhập cho MỖI dịch vụ của hợp đồng có billingMethod = METER_INDEX (không giả định chỉ có điện và nước). Hiển thị chỉ số trước đó (lastIndex) của từng dịch vụ.
      - Chi phí hư hỏng / bồi thường (damageCost, không âm) và ghi chú (damageNote).
      - Bảng quyết toán xem trước.
@@ -532,7 +532,7 @@ Kịch bản chính:
   1. Chủ trọ chọn mục 'Quản lý hóa đơn & Thu tiền'.
   2. Hệ thống hiển thị: bộ lọc Kỳ cước (MM/yyyy), Tòa nhà, Trạng thái (DRAFT, UNPAID, PARTIALLY_PAID, PAID, OVERDUE, CANCELLED), ô từ khóa (tên phòng, tên tòa, họ tên/SĐT khách, mã INV+id); sắp xếp theo id, kỳ cước, tổng tiền, hạn nộp, trạng thái; nút 'Lập hóa đơn'.
   3. Bảng danh sách (mỗi hóa đơn gồm phòng, tòa nhà, các dòng khoản mục InvoiceItem, tiền phòng, tiền dịch vụ):
-  Mã HĐ | Phòng & Tòa nhà | Khách đại diện | Kỳ cước | Tiền phòng | Tiền dịch vụ | Tổng tiền | Đã thu | Còn nợ | Hạn nộp | Trạng thái | Thao tác
+  Mã HĐ | Phòng & Tòa nhà | Đại diện | Kỳ cước | Tiền phòng | Tiền dịch vụ | Tổng tiền | Đã thu | Còn nợ | Hạn nộp | Trạng thái | Thao tác
   --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---
   INV101 | P101 (Ánh Dương) | Nguyễn Văn An | 10/2026 | 3.500.000 | 896.000 | 4.396.000 | 4.396.000 | 0 | 10/10/2026 | Đã thanh toán | Xem
   INV102 | P102 (Ánh Dương) | Phạm Minh Đức | 10/2026 | 3.800.000 | 907.000 | 4.707.000 | 0 | 4.707.000 | 15/10/2026 | Chờ thanh toán | Sửa | Thu tiền | Hủy
@@ -549,7 +549,7 @@ Header 2: 23. Chức năng ghi chỉ số công tơ và lập hóa đơn
 Use case: Monthly Meter Reading & Create Invoice (Ghi chỉ số, lập hóa đơn nháp hoặc phát hành)
 Actor: Chủ trọ
 Tiền điều kiện: Hợp đồng đang ACTIVE.
-Hậu điều kiện: Hóa đơn được tạo với trạng thái DRAFT hoặc UNPAID; chỉ số công tơ mới được ghi vào dịch vụ hợp đồng; nếu phát hành chính thức, khách đại diện (đã liên kết tài khoản) nhận thông báo loại INVOICE.
+Hậu điều kiện: Hóa đơn được tạo với trạng thái DRAFT hoặc UNPAID; chỉ số công tơ mới được ghi vào dịch vụ hợp đồng; nếu phát hành chính thức, Đại diện (đã liên kết tài khoản) nhận thông báo loại INVOICE.
 Kịch bản chính:
   1. Chủ trọ bấm 'Lập hóa đơn'.
   2. Hệ thống hiển thị biểu mẫu:
@@ -570,7 +570,7 @@ Kịch bản chính:
      - Mỗi dịch vụ phải thuộc hợp đồng; đơn giá và billingMethod luôn lấy từ dịch vụ hợp đồng trong DB (không nhận từ client).
      - METER_INDEX: chỉ số mới >= chỉ số cũ; bắt buộc nhập khi phát hành; với bản nháp nếu chưa nhập thì số lượng = 0.
   6. Hệ thống tính: thành tiền dịch vụ = số lượng x đơn giá; với METER_INDEX số lượng = chỉ số mới - chỉ số cũ và cập nhật lastIndex của dịch vụ hợp đồng bằng chỉ số mới; tổng tiền = max(0, tiền thuê phòng + tổng dịch vụ + phụ thu - giảm trừ).
-  7. Hệ thống lưu hóa đơn (paidAmount = 0, status = DRAFT hoặc UNPAID) cùng toàn bộ khoản mục; nếu phát hành chính thức và khách đại diện đã liên kết tài khoản thì gửi thông báo "Hóa đơn tiền phòng kỳ ... đã phát hành" kèm tổng tiền và hạn nộp.
+  7. Hệ thống lưu hóa đơn (paidAmount = 0, status = DRAFT hoặc UNPAID) cùng toàn bộ khoản mục; nếu phát hành chính thức và Đại diện đã liên kết tài khoản thì gửi thông báo "Hóa đơn tiền phòng kỳ ... đã phát hành" kèm tổng tiền và hạn nộp.
   8. Hệ thống đóng biểu mẫu và hiển thị hóa đơn trong danh sách.
 Ví dụ: Phòng 102: Tiền thuê 3.800.000; Điện cũ 1420 -> mới 1535 = 115 kWh x 3.800 = 437.000; Nước 85 -> 94 = 9 m³ x 30.000 = 270.000; Internet FIXED_PER_ROOM 100.000; Vệ sinh FIXED_PER_PERSON 2 người x 50.000 = 100.000; Tổng = 4.707.000.
 Ngoại lệ:
@@ -588,7 +588,7 @@ Header 2: 24. Chức năng điều chỉnh hóa đơn và phát hành hóa đơn
 Use case: Update & Publish Invoice (Chỉnh sửa hóa đơn chưa thanh toán đủ, phát hành hóa đơn nháp)
 Actor: Chủ trọ
 Tiền điều kiện: Hóa đơn thuộc chủ trọ và không ở trạng thái PAID hoặc CANCELLED. Phát hành chỉ áp dụng cho hóa đơn DRAFT.
-Hậu điều kiện: Khoản mục và tổng tiền được tính lại; hóa đơn DRAFT được chuyển sang UNPAID kèm thông báo cho khách đại diện.
+Hậu điều kiện: Khoản mục và tổng tiền được tính lại; hóa đơn DRAFT được chuyển sang UNPAID kèm thông báo cho Đại diện.
 Kịch bản chính:
   1. Do ghi nhầm chỉ số nước, chủ trọ bấm 'Sửa' tại hóa đơn INV102.
   2. Hệ thống hiển thị biểu mẫu với hạn nộp, các dịch vụ và phụ thu/giảm trừ hiện tại.
@@ -596,7 +596,7 @@ Kịch bản chính:
   4. Chủ trọ bấm 'Lưu thay đổi'.
   5. Hệ thống xóa toàn bộ dòng khoản mục cũ, tạo lại dòng tiền thuê phòng (theo giá phòng lưu trên hóa đơn), các dòng dịch vụ (đơn giá, billingMethod lấy từ dịch vụ hợp đồng) và các dòng phụ thu/giảm trừ; kiểm tra chỉ số mới >= chỉ số cũ; cập nhật lại servicesAmount và totalAmount = max(0, tiền phòng + dịch vụ + phụ thu - giảm trừ).
   6. Hệ thống thông báo thành công và làm mới danh sách.
-  7. Phát hành hóa đơn nháp: chủ trọ bấm 'Phát hành' tại hóa đơn DRAFT; hệ thống kiểm tra hóa đơn đang DRAFT, kiểm tra mọi dòng dịch vụ METER_INDEX đã có chỉ số cũ và chỉ số mới và chỉ số mới >= chỉ số cũ; đặt trạng thái UNPAID; gửi thông báo INVOICE cho khách đại diện đã liên kết tài khoản.
+  7. Phát hành hóa đơn nháp: chủ trọ bấm 'Phát hành' tại hóa đơn DRAFT; hệ thống kiểm tra hóa đơn đang DRAFT, kiểm tra mọi dòng dịch vụ METER_INDEX đã có chỉ số cũ và chỉ số mới và chỉ số mới >= chỉ số cũ; đặt trạng thái UNPAID; gửi thông báo INVOICE cho Đại diện đã liên kết tài khoản.
 Ngoại lệ:
   1. Hóa đơn đã PAID: lỗi INVOICE_ALREADY_PAID. Hóa đơn đã CANCELLED: "Hóa đơn đã bị hủy, không thể chỉnh sửa".
   3. Dòng dịch vụ không chọn dịch vụ hợp đồng: "Vui lòng chọn dịch vụ hợp đồng".
@@ -710,7 +710,7 @@ Kịch bản chính:
          + Số khiếu nại chờ xử lý: số khiếu nại trạng thái PENDING.
      - Biểu đồ doanh thu 6 tháng gần nhất (nhãn T<tháng>, giá trị tổng paidAmount từng kỳ).
      - Bảng công nợ quá hạn (tối đa 10 dòng): các hóa đơn chưa PAID, chưa CANCELLED, hạn nộp trước ngày hôm nay và còn nợ > 0:
-  Phòng | Tòa nhà (hoặc 'Phòng độc lập') | Khách đại diện | SĐT | Số tiền nợ | Số ngày quá hạn
+  Phòng | Tòa nhà (hoặc 'Phòng độc lập') | Đại diện | SĐT | Số tiền nợ | Số ngày quá hạn
   --- | --- | --- | --- | --- | ---
   Phòng 201 | Tòa nhà Ánh Dương | Trần Quang Chế | 0966333444 | 3.910.000 | 5
   Phòng 302 | Tòa nhà Bách Khoa | Vũ Hoàng Nam | 0955222111 | 5.504.000 | 7

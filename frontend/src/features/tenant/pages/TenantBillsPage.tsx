@@ -58,7 +58,7 @@ export const TenantBillsPage: React.FC = () => {
       key: 'stt',
       width: 55,
       render: (_: any, __: any, index: number) => (
-        <span className="text-[14px] text-stay-text-secondary font-medium">
+        <span className="text-sm text-stay-text-secondary">
           {index + 1}
         </span>
       ),
@@ -68,7 +68,7 @@ export const TenantBillsPage: React.FC = () => {
       key: 'billingPeriod',
       width: 110,
       render: (_: any, r: InvoiceResponse) => (
-        <span className="text-[14px] text-stay-text font-medium">
+        <span className="text-sm text-stay-text font-medium">
           {r.billingPeriod || '—'}
         </span>
       ),
@@ -81,12 +81,12 @@ export const TenantBillsPage: React.FC = () => {
         <div>
           <span
             onClick={() => handleOpenDetail(r)}
-            className="font-medium text-[14px] text-stay-text block cursor-pointer hover:text-stay-primary hover:underline"
+            className="font-medium text-sm text-stay-text block cursor-pointer hover:text-stay-primary hover:underline"
           >
             {r.contract?.room?.name || 'Phòng thuê'}
           </span>
           {r.contract?.room?.buildingName && (
-            <span className="text-[12px] text-stay-text-muted block truncate">
+            <span className="text-xs text-stay-text-muted block truncate">
               {r.contract.room.buildingName}
             </span>
           )}
@@ -98,7 +98,7 @@ export const TenantBillsPage: React.FC = () => {
       key: 'dueDate',
       width: 110,
       render: (_: any, r: InvoiceResponse) => (
-        <span className="text-[14px] text-stay-text-secondary">
+        <span className="text-sm text-stay-text-secondary">
           {r.dueDate || '—'}
         </span>
       ),
@@ -109,11 +109,11 @@ export const TenantBillsPage: React.FC = () => {
       width: 150,
       render: (_: any, r: InvoiceResponse) => (
         <div>
-          <span className="font-semibold text-stay-text text-[14px] block">
+          <span className="font-medium text-stay-text text-sm block">
             {formatCurrency(r.totalAmount ?? 0)}
           </span>
           {r.remainingAmount !== undefined && r.remainingAmount > 0 && r.status !== 'PAID' && (
-            <span className="text-[12px] text-stay-text block">
+            <span className="text-xs text-stay-text-secondary block">
               Còn nợ: {formatCurrency(r.remainingAmount)}
             </span>
           )}

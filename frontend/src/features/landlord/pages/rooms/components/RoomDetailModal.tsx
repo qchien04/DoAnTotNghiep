@@ -131,7 +131,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
     <Modal
       open={open}
       onCancel={onCancel}
-      title={`Chi tiết phòng: ${room.name}`}
+      title={`Chi tiết phòng`}
       width={880}
       centered
       destroyOnClose
@@ -163,12 +163,12 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
         </div>
       }
     >
-      <div className="mt-4 space-y-4 text-[14px]">
+      <div className="mt-4 space-y-4 text-sm">
         {/* Hình ảnh phòng */}
         {images.length > 0 && (
           <div className="space-y-1.5">
-            <span className="text-[13px] font-semibold text-stay-text-secondary block">
-              Hình ảnh phòng trọ ({images.length} ảnh)
+            <span className="text-sm font-semibold text-stay-text block">
+              Hình ảnh phòng trọ
             </span>
             <div className="flex gap-2 overflow-x-auto pb-1">
               {images.map((img, i) => (
@@ -184,64 +184,64 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
         )}
 
         {/* 1. THÔNG TIN CƠ BẢN & GIÁ THUÊ */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6 text-sm">
           <div className="flex items-center gap-2">
-            <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
+            <span className="text-stay-text-secondary w-36 shrink-0">
               Tên phòng:
             </span>
-            <span className="text-stay-text text-[14px] font-semibold">
+            <span className="text-stay-text font-medium">
               {room.name}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
+            <span className="text-stay-text-secondary w-36 shrink-0">
               Trạng thái:
             </span>
             <StatusBadge status={room.status} size="lg" />
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
+            <span className="text-stay-text-secondary w-36 shrink-0">
               Tầng bố trí:
             </span>
-            <span className="text-stay-text text-[14px] font-medium">
+            <span className="text-stay-text font-medium">
               Tầng {room.floor ?? 1}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
+            <span className="text-stay-text-secondary w-36 shrink-0">
               Diện tích:
             </span>
-            <span className="text-stay-text text-[14px] font-medium">
+            <span className="text-stay-text font-medium">
               {room.area ?? 0} m²
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
+            <span className="text-stay-text-secondary w-36 shrink-0">
               Sức chứa tối đa:
             </span>
-            <span className="text-stay-text text-[14px] font-medium">
+            <span className="text-stay-text font-medium">
               {room.maxCapacity ?? 1} người
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
+            <span className="text-stay-text-secondary w-36 shrink-0">
               Tiền cọc tiêu chuẩn:
             </span>
-            <span className="text-stay-text text-[14px] font-bold">
+            <span className="text-stay-text font-medium">
               {Number(room.standardDeposit || 0).toLocaleString()} đ
             </span>
           </div>
 
           <div className="flex items-center gap-2 sm:col-span-2">
-            <span className="text-stay-text-secondary text-[14px] w-36 shrink-0">
+            <span className="text-stay-text-secondary w-36 shrink-0">
               Giá thuê niêm yết:
             </span>
-            <span className="text-stay-text text-[15px] font-bold">
+            <span className="text-stay-text font-semibold">
               {Number(room.listedPrice || 0).toLocaleString()} đ/tháng
             </span>
           </div>
@@ -250,7 +250,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
         {/* 2. BẢN ĐỒ VỊ TRÍ & ĐỊA CHỈ PHÒNG TRỌ (GIỐNG BÊN TÒA NHÀ) */}
         <div className="space-y-3 pt-3.5 border-t border-stay-border-subtle">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-stay-text-secondary block">
+            <span className="text-sm font-semibold text-stay-text block">
               Vị trí trên bản đồ & địa chỉ phòng trọ
             </span>
             {room.latitude && room.longitude && (
@@ -278,39 +278,39 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
             </div>
 
             {/* CỘT 2: CÁC DÒNG ĐỊA CHỈ */}
-            <div className="lg:col-span-5 space-y-2.5">
+            <div className="lg:col-span-5 space-y-2.5 text-sm">
               <div className="flex flex-col gap-0.5">
-                <span className="text-stay-text-secondary text-[13px]">
+                <span className="text-stay-text-secondary">
                   Thuộc tòa nhà / Khu trọ
                 </span>
-                <span className="text-stay-text text-[14px] font-medium">
+                <span className="text-stay-text font-medium">
                   {room.buildingName ? `Tòa nhà: ${room.buildingName}` : 'Phòng trọ độc lập (không thuộc tòa nhà)'}
                 </span>
               </div>
 
               <div className="flex flex-col gap-0.5">
-                <span className="text-stay-text-secondary text-[13px]">
+                <span className="text-stay-text-secondary">
                   Tỉnh / Thành phố
                 </span>
-                <span className="text-stay-text text-[14px] font-medium">
+                <span className="text-stay-text font-medium">
                   {room.provinceId ? getProvinceName(room.provinceId) : '—'}
                 </span>
               </div>
 
               <div className="flex flex-col gap-0.5">
-                <span className="text-stay-text-secondary text-[13px]">
+                <span className="text-stay-text-secondary">
                   Phường / Xã
                 </span>
-                <span className="text-stay-text text-[14px] font-medium">
+                <span className="text-stay-text font-medium">
                   {room.wardId ? getWardName(room.wardId) : '—'}
                 </span>
               </div>
 
               <div className="flex flex-col gap-0.5">
-                <span className="text-stay-text-secondary text-[13px]">
+                <span className="text-stay-text-secondary">
                   Địa chỉ chi tiết
                 </span>
-                <span className="text-stay-text text-[14px] font-medium leading-relaxed">
+                <span className="text-stay-text font-medium leading-relaxed">
                   {room.addressDetail || '—'}
                 </span>
               </div>
@@ -321,7 +321,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
         {/* 3. TIỆN NGHI */}
         {detailedAmenities.length > 0 && (
           <div className="space-y-2 pt-3.5 border-t border-stay-border-subtle">
-            <span className="text-[13px] font-semibold text-stay-text-secondary block">
+            <span className="text-sm font-semibold text-stay-text block">
               Tiện nghi phòng trọ ({detailedAmenities.length} tiện ích)
             </span>
             <div className="flex flex-wrap gap-2">
@@ -335,10 +335,10 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
         {/* 4. MÔ TẢ CHI TIẾT */}
         {room.description && (
           <div className="space-y-1.5 pt-3.5 border-t border-stay-border-subtle">
-            <span className="text-[13px] font-semibold text-stay-text-secondary block">
+            <span className="text-sm font-semibold text-stay-text block">
               Mô tả chi tiết phòng
             </span>
-            <div className="text-stay-text whitespace-pre-line leading-relaxed text-[14px]">
+            <div className="text-stay-text whitespace-pre-line leading-relaxed text-sm">
               {room.description}
             </div>
           </div>

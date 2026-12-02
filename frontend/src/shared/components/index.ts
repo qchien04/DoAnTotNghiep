@@ -51,6 +51,7 @@ export * from './VerifiedRoomCard';
 export * from './LandlordDashboardPromoCard';
 export * from './ThemeSwitcher';
 export * from './VerifiedLandlordBadge';
+export * from './ContractVersionTimeline';
 
 // Base Layout Components
 export * from './Header';

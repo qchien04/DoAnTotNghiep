@@ -16,7 +16,6 @@ import {
   Clock,
   PawPrint,
   Layers,
-  Check,
 } from 'lucide-react';
 import { ROOM_AMENITIES, RoomAmenityItem } from '@/shared/constants/roomAmenities';
 
@@ -106,41 +105,12 @@ export const AmenitySelectorGrid: React.FC<AmenitySelectorGridProps> = ({
     }
   };
 
-  const selectAll = () => {
-    if (disabled) return;
-    onChange?.(ROOM_AMENITIES.map((a) => a.name));
-  };
-
-  const clearAll = () => {
-    if (disabled) return;
-    onChange?.([]);
-  };
-
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-xs text-stay-text-secondary">
         <span className="font-semibold text-stay-text text-sm">
           Tiện nghi có sẵn trong phòng
         </span>
-        {!disabled && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={selectAll}
-              className="text-xs text-stay-primary hover:underline font-medium cursor-pointer"
-            >
-              Chọn tất cả
-            </button>
-            <span className="text-stay-border">|</span>
-            <button
-              type="button"
-              onClick={clearAll}
-              className="text-xs text-rose-500 hover:underline font-medium cursor-pointer"
-            >
-              Bỏ chọn hết
-            </button>
-          </div>
-        )}
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -163,7 +133,6 @@ export const AmenitySelectorGrid: React.FC<AmenitySelectorGridProps> = ({
                 className={active ? 'text-stay-primary shrink-0' : 'text-stay-text-muted shrink-0'}
               />
               <span className="truncate flex-1">{item.name}</span>
-              {active && <Check size={14} className="text-stay-primary shrink-0" />}
             </button>
           );
         })}

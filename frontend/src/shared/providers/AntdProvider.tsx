@@ -27,8 +27,8 @@ export const AntdProvider: React.FC<AntdProviderProps> = ({ children }) => {
           colorError: '#EF4444',
           colorInfo: colors.primary,
 
-          // Typography & Layout (Slightly larger, crisp enterprise feel)
-          fontSize: 14.5,
+          // Typography & Layout
+          fontSize: 14,
           controlHeight: 40,
           borderRadius: 8,
           borderRadiusLG: 12,
@@ -50,23 +50,23 @@ export const AntdProvider: React.FC<AntdProviderProps> = ({ children }) => {
             controlHeight: 40,
             borderRadius: 8,
             fontWeight: 500,
-            fontSize: 14.5,
+            fontSize: 14,
           },
           Input: {
             controlHeight: 40,
             borderRadius: 8,
             colorBorder: colors.isDark ? '#334155' : '#D7D7DB',
-            fontSize: 14.5,
+            fontSize: 14,
           },
           Select: {
             controlHeight: 40,
             borderRadius: 8,
             colorBorder: colors.isDark ? '#334155' : '#D7D7DB',
-            fontSize: 14.5,
+            fontSize: 14,
           },
           Tabs: {
             colorPrimary: colors.primary,
-            titleFontSize: 14.5,
+            titleFontSize: 14,
             horizontalItemPadding: '10px 16px',
           },
           Modal: {

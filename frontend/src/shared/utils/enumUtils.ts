@@ -89,6 +89,8 @@ export const getContractStatusLabel = (status?: string | null): string => {
   switch (status) {
     case 'ACTIVE':
       return 'Đang hiệu lực';
+    case 'SUPERSEDED':
+      return 'Đã thay thế';
     case 'TERMINATED':
       return 'Đã thanh lý';
     default:
@@ -247,7 +249,7 @@ export const getInvitationStatusLabel = (status?: string | null): string => {
 export const getTenantRoleInRoomLabel = (role?: string | null): string => {
   switch (role) {
     case 'REPRESENTATIVE':
-      return 'Khách đại diện';
+      return 'Đại diện';
     case 'MEMBER':
       return 'Thành viên cùng phòng';
     default:

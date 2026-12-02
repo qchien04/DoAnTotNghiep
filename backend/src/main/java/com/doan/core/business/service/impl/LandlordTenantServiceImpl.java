@@ -1,6 +1,7 @@
 package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.landlord.tenant.LandlordTenantFilterRequest;
+import com.doan.core.business.dto.landlord.tenant.LinkableUserResponse;
 import com.doan.core.business.dto.landlord.tenant.TenantLinkInviteRequest;
 import com.doan.core.business.dto.landlord.tenant.TenantRequest;
 import com.doan.core.business.dto.landlord.tenant.TenantResponse;
@@ -51,7 +52,8 @@ public class LandlordTenantServiceImpl implements LandlordTenantService {
         log.info("Tìm kiếm khách thuê của chủ trọ id: {}, tòa: {}, phòng: {}, keyword: {}, pageable: {}",
                 landlordId, filter.getBuildingId(), filter.getRoomId(), kw, pageable);
 
-        Page<Tenant> tenantsPage = tenantRepository.filterTenants(landlordId, filter.getBuildingId(), filter.getRoomId(), kw, pageable);
+        Page<Tenant> tenantsPage = tenantRepository.filterTenants(landlordId, filter.getBuildingId(),
+                filter.getRoomId(), kw, pageable);
         Page<TenantResponse> dtoPage = tenantsPage.map(TenantResponse::fromEntity);
         return PageResponse.from(dtoPage);
     }
@@ -166,7 +168,7 @@ public class LandlordTenantServiceImpl implements LandlordTenantService {
         if (!activeCts.isEmpty()) {
             throw new BaseException(ErrorCode.BAD_REQUEST,
                     "Không thể xóa khách thuê vì đang tham gia vào " + activeCts.size() +
-                    " hợp đồng thuê phòng đang có hiệu lực! Vui lòng chuyển khách ra khỏi hợp đồng hoặc thanh lý hợp đồng trước khi xóa hồ sơ.");
+                            " hợp đồng thuê phòng đang có hiệu lực! Vui lòng chuyển khách ra khỏi hợp đồng hoặc thanh lý hợp đồng trước khi xóa hồ sơ.");
         }
 
         List<TenantLinkInvitation> invitations = invitationRepository.findByTenantId(tenantId);
@@ -201,15 +203,18 @@ public class LandlordTenantServiceImpl implements LandlordTenantService {
         ContractTenant ct;
         if (contractId != null) {
             ct = contractTenantRepository.findByContractIdAndTenantId(contractId, tenantId)
-                    .orElseThrow(() -> new BaseException(ErrorCode.BAD_REQUEST, "Khách thuê không thuộc hợp đồng được chỉ định"));
+                    .orElseThrow(() -> new BaseException(ErrorCode.BAD_REQUEST,
+                            "Khách thuê không thuộc hợp đồng được chỉ định"));
         } else {
             List<ContractTenant> activeList = contractTenantRepository.findActiveByTenantId(tenantId);
             if (activeList.isEmpty()) {
-                throw new BaseException(ErrorCode.BAD_REQUEST, "Khách thuê này hiện không ở trong phòng nào có hợp đồng hiệu lực.");
+                throw new BaseException(ErrorCode.BAD_REQUEST,
+                        "Khách thuê này hiện không ở trong phòng nào có hợp đồng hiệu lực.");
             }
             if (activeList.size() > 1) {
                 throw new BaseException(ErrorCode.BAD_REQUEST,
-                        "Khách thuê đang tham gia vào " + activeList.size() + " hợp đồng hiệu lực. Vui lòng chỉ định rõ hợp đồng cần chuyển khách ra!");
+                        "Khách thuê đang tham gia vào " + activeList.size()
+                                + " hợp đồng hiệu lực. Vui lòng chỉ định rõ hợp đồng cần chuyển khách ra!");
             }
             ct = activeList.get(0);
         }
@@ -244,7 +249,8 @@ public class LandlordTenantServiceImpl implements LandlordTenantService {
                 .orElseThrow(() -> new BaseException(ErrorCode.CONTRACT_NOT_FOUND));
 
         if (contract.getStatus() != ContractStatus.ACTIVE) {
-            throw new BaseException(ErrorCode.CONTRACT_ALREADY_TERMINATED, "Chỉ có thể thêm thành viên vào hợp đồng đang có hiệu lực");
+            throw new BaseException(ErrorCode.CONTRACT_ALREADY_TERMINATED,
+                    "Chỉ có thể thêm thành viên vào hợp đồng đang có hiệu lực");
         }
 
         boolean alreadyInContract = contractTenantRepository.existsByContractIdAndTenantId(contractId, tenantId);
@@ -283,11 +289,26 @@ public class LandlordTenantServiceImpl implements LandlordTenantService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public PageResponse<LinkableUserResponse> searchLinkableUsers(String keyword, int page, int size) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
+        String trimmed = keyword != null ? keyword.trim() : "";
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 20);
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.ASC, "fullName"));
+
+        if (trimmed.isEmpty()) {
+            return PageResponse.from(Page.empty(pageable));
+        }
+
+        Page<User> users = userRepository.searchLinkableUsers(trimmed, landlordId, pageable);
+        return PageResponse.from(users.map(LinkableUserResponse::fromEntity));
+    }
+
+    @Override
     @Transactional
     public void inviteUserLink(Long tenantId, TenantLinkInviteRequest request) {
         Long landlordId = SecurityUtils.getCurrentUserId();
-        log.info("Mời liên kết tài khoản cho khách thuê id: {} với từ khóa: {}", tenantId, request.getSearchKeyword());
-
         Tenant tenant = tenantRepository.findByIdAndLandlordId(tenantId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.TENANT_NOT_FOUND));
 
@@ -295,11 +316,13 @@ public class LandlordTenantServiceImpl implements LandlordTenantService {
             throw new BaseException(ErrorCode.TENANT_ALREADY_LINKED);
         }
 
-        String keyword = request.getSearchKeyword().trim();
-        User targetUser = userRepository.findByPhone(keyword)
-                .or(() -> userRepository.findByEmail(keyword))
-                .or(() -> userRepository.findByUsername(keyword))
+        User targetUser = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
+        if (targetUser.getStatus() != UserStatus.ACTIVE
+                || !Boolean.TRUE.equals(targetUser.getEnabled())
+                || (targetUser.getRole() != Role.ROLE_TENANT && targetUser.getRole() != Role.ROLE_USER)) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Tài khoản được chọn không hợp lệ để liên kết khách thuê");
+        }
 
         User landlord = userRepository.findById(landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));

@@ -60,32 +60,32 @@ export const ConfirmPaymentModal: React.FC<ConfirmPaymentModalProps> = ({
     >
       <Form form={form} layout="vertical" className="mt-4 space-y-4">
         {/* TỔNG QUAN HÓA ĐƠN */}
-        <div className="bg-stay-bg-app/40 border border-stay-border rounded-xl p-4 space-y-3 text-[14px]">
+        <div className="bg-stay-bg-app/40 border border-stay-border rounded-xl p-4 space-y-3 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6">
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[13px] w-28 shrink-0">Hóa đơn:</span>
-              <span className="text-stay-text font-semibold text-[14px]">
+              <span className="text-stay-text-secondary w-28 shrink-0">Hóa đơn:</span>
+              <span className="text-stay-text font-medium">
                 Kỳ {bill?.billingPeriod} (#{bill?.id})
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[13px] w-28 shrink-0">Phòng thuê:</span>
-              <span className="text-stay-text font-semibold text-[14px]">
+              <span className="text-stay-text-secondary w-28 shrink-0">Phòng thuê:</span>
+              <span className="text-stay-text font-medium">
                 {bill?.contract?.room?.name || '—'}
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[13px] w-28 shrink-0">Khách đại diện:</span>
-              <span className="text-stay-text font-medium text-[14px]">
+              <span className="text-stay-text-secondary w-28 shrink-0">Đại diện:</span>
+              <span className="text-stay-text font-medium">
                 {bill?.contract?.representativeTenant?.fullName || '—'}
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary text-[13px] w-28 shrink-0">Phải thu:</span>
-              <span className="font-bold text-stay-text text-[15px]">
+              <span className="text-stay-text-secondary w-28 shrink-0">Phải thu:</span>
+              <span className="font-semibold text-stay-text">
                 {(bill?.remainingAmount || bill?.totalAmount || 0).toLocaleString()} VNĐ
               </span>
             </div>
@@ -98,31 +98,31 @@ export const ConfirmPaymentModal: React.FC<ConfirmPaymentModalProps> = ({
             name="paymentAmount"
             rules={[{ required: true, message: 'Vui lòng nhập số tiền đã nhận' }]}
           >
-          <InputNumber
-            className="w-full h-10 pt-1 font-bold text-stay-text"
-            step={100000}
-            formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-            parser={(val) => (val ? Number(val.replace(/,/g, '')) : 0) as any}
-          />
-        </Form.Item>
+            <InputNumber
+              className="w-full h-10 pt-1 font-bold text-stay-text"
+              step={100000}
+              formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+              parser={(val) => (val ? Number(val.replace(/,/g, '')) : 0) as any}
+            />
+          </Form.Item>
 
-        <Form.Item
-          label={<span className="text-stay-text font-medium ">Hình thức thanh toán</span>}
-          name="paymentMethod"
-          initialValue="BANK_TRANSFER"
-        >
-          <Radio.Group className="flex gap-4">
-            <Radio value="BANK_TRANSFER">Chuyển khoản</Radio>
-            <Radio value="CASH">Tiền mặt</Radio>
-          </Radio.Group>
-        </Form.Item>
+          <Form.Item
+            label={<span className="text-stay-text font-medium ">Hình thức thanh toán</span>}
+            name="paymentMethod"
+            initialValue="BANK_TRANSFER"
+          >
+            <Radio.Group className="flex gap-4">
+              <Radio value="BANK_TRANSFER">Chuyển khoản</Radio>
+              <Radio value="CASH">Tiền mặt</Radio>
+            </Radio.Group>
+          </Form.Item>
 
-        <Form.Item
-          label={<span className="text-stay-text font-medium">Ghi chú xác nhận</span>}
-          name="paymentNote"
-        >
-          <Input placeholder="Ví dụ: Đã nhận qua MB Bank, khách nộp tiền mặt..." className="h-10" />
-        </Form.Item>
+          <Form.Item
+            label={<span className="text-stay-text font-medium">Ghi chú xác nhận</span>}
+            name="paymentNote"
+          >
+            <Input placeholder="Ví dụ: Đã nhận qua MB Bank, khách nộp tiền mặt..." className="h-10" />
+          </Form.Item>
         </div>
       </Form>
     </Modal>

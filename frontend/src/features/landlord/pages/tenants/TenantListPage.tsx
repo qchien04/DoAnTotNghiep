@@ -10,7 +10,7 @@ import {
   useCancelTenantInvitation,
   useBuildings,
 } from '@/shared/hooks';
-import { Tenant, CreateTenantDto } from '@/shared/types/landlord';
+import { Tenant, LinkableUser, CreateTenantDto } from '@/shared/types/landlord';
 import { TenantFilter } from './components/TenantFilter';
 import { TenantTable } from './components/TenantTable';
 import { TenantFormModal } from './components/TenantFormModal';
@@ -55,7 +55,6 @@ export const TenantListPage: React.FC = () => {
   // Invite Modal State
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null);
-  const [searchAccountKeyword, setSearchAccountKeyword] = useState('');
 
   const handleOpenDetail = (tnt: Tenant) => {
     setViewingTenant(tnt);
@@ -125,7 +124,6 @@ export const TenantListPage: React.FC = () => {
 
   const handleOpenInvite = (tnt: Tenant) => {
     setSelectedTenant(tnt);
-    setSearchAccountKeyword(tnt.phone);
     setInviteModalOpen(true);
   };
 
@@ -137,10 +135,10 @@ export const TenantListPage: React.FC = () => {
     }
   };
 
-  const handleSendInvite = async () => {
+  const handleSendInvite = async (user: LinkableUser) => {
     if (!selectedTenant) return;
     try {
-      await inviteTenantLink({ tenantId: selectedTenant.id, keyword: searchAccountKeyword });
+      await inviteTenantLink({ tenantId: selectedTenant.id, userId: user.id });
       setInviteModalOpen(false);
     } catch {
       // Handled in mutation hook
@@ -216,8 +214,6 @@ export const TenantListPage: React.FC = () => {
       <TenantInviteModal
         open={inviteModalOpen}
         tenant={selectedTenant}
-        keyword={searchAccountKeyword}
-        onKeywordChange={setSearchAccountKeyword}
         confirmLoading={isInviting}
         onCancel={() => setInviteModalOpen(false)}
         onSubmit={handleSendInvite}

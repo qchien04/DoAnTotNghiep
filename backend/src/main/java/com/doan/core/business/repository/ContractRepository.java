@@ -32,6 +32,22 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
 
        boolean existsByRoomIdAndStatus(Long roomId, ContractStatus status);
 
+       @Query("SELECT c FROM Contract c " +
+              "JOIN FETCH c.room r " +
+              "LEFT JOIN FETCH r.building b " +
+              "WHERE c.rootContractId = :rootId OR c.id = :rootId " +
+              "ORDER BY COALESCE(c.version, 1) ASC, c.id ASC")
+       List<Contract> findHistoryByRootId(@Param("rootId") Long rootId);
+
+       @Query("SELECT DISTINCT c FROM Contract c " +
+              "JOIN FETCH c.room r " +
+              "LEFT JOIN FETCH r.building b " +
+              "LEFT JOIN FETCH c.contractTenants ct " +
+              "LEFT JOIN FETCH ct.tenant t " +
+              "LEFT JOIN FETCH t.user u " +
+              "WHERE c.id = :id")
+       Optional<Contract> findByIdWithDetails(@Param("id") Long id);
+
        @Query(value = "SELECT DISTINCT c FROM Contract c " +
                      "JOIN FETCH c.room r " +
                      "LEFT JOIN FETCH r.building b " +

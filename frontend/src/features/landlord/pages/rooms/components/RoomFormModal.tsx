@@ -430,25 +430,6 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
                     <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted hover:text-stay-primary cursor-pointer inline" />
                   </Tooltip>
                 </div>
-                {services.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => form.setFieldsValue({ serviceIds: services.map((s) => s.id) })}
-                      className="text-xs text-stay-primary hover:underline font-medium cursor-pointer"
-                    >
-                      Chọn tất cả
-                    </button>
-                    <span className="text-stay-border">|</span>
-                    <button
-                      type="button"
-                      onClick={() => form.setFieldsValue({ serviceIds: [] })}
-                      className="text-xs text-rose-500 hover:underline font-medium cursor-pointer"
-                    >
-                      Bỏ chọn hết
-                    </button>
-                  </div>
-                )}
               </div>
 
               <Form.Item

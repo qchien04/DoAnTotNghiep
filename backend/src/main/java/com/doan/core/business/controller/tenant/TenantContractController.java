@@ -14,6 +14,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/tenant")
 @RequiredArgsConstructor
@@ -30,6 +32,13 @@ public class TenantContractController {
             @ModelAttribute TenantContractFilterRequest filter) {
         PageResponse<TenantContractResponse> list = tenantContractService.getMyContracts(filter);
         return ResponseEntity.ok(list);
+    }
+
+    @GetMapping("/contracts/{id}/history")
+    @Operation(summary = "Xem lịch sử các phiên bản hợp đồng thuê", description = "Lấy toàn bộ chuỗi phiên bản hợp đồng (từ bản gốc đến các bản điều chỉnh) để đối chiếu minh bạch")
+    public ResponseEntity<List<TenantContractResponse>> getMyContractHistory(@PathVariable Long id) {
+        List<TenantContractResponse> history = tenantContractService.getMyContractHistory(id);
+        return ResponseEntity.ok(history);
     }
 
     @GetMapping("/room-links/pending")

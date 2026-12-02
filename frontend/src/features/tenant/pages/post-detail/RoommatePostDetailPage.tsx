@@ -242,18 +242,18 @@ export const RoommatePostDetailPage: React.FC = () => {
             {/* Hộp chi phí & Hành động */}
             <div className="p-5 rounded-xl bg-stay-card-bg border border-stay-border shadow-xs space-y-4">
               <div>
-                <span className="text-[11px] text-stay-text-muted uppercase tracking-wider block font-medium">
+                <span className="text-xs text-stay-text-secondary block font-medium">
                   Chi phí chia sẻ dự kiến
                 </span>
                 <div className="flex items-baseline gap-1.5 mt-1">
                   <span className="text-2xl font-bold text-stay-primary">
                     {post.sharePrice.toLocaleString()} đ
                   </span>
-                  <span className=" text-stay-text-secondary">/ người / tháng</span>
+                  <span className="text-sm text-stay-text-secondary">/ người / tháng</span>
                 </div>
 
                 {post.totalRoomPrice && post.totalRoomPrice > 0 && (
-                  <p className=" text-stay-text-muted mt-1">
+                  <p className="text-xs text-stay-text-muted mt-1">
                     Tổng tiền phòng: {post.totalRoomPrice.toLocaleString()} đ/tháng
                   </p>
                 )}
@@ -322,7 +322,7 @@ export const RoommatePostDetailPage: React.FC = () => {
                     <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400 text-xs space-y-1">
                       <span className="font-semibold block">Đơn ứng tuyển chưa được chấp thuận</span>
                       {post.rejectReason && (
-                        <p className="text-[11px] italic">"{post.rejectReason}"</p>
+                        <p className="text-xs italic">"{post.rejectReason}"</p>
                       )}
                     </div>
                     <button
@@ -343,7 +343,7 @@ export const RoommatePostDetailPage: React.FC = () => {
                       <span>Ứng tuyển vào nhóm ở ghép</span>
                     </button>
                     {isGroupFull && (
-                      <p className="text-[11px] text-stay-text-muted text-center px-1">
+                      <p className="text-xs text-stay-text-muted text-center px-1">
                         * Nhóm hiện đã đủ người. Đơn của bạn sẽ được lưu ở trạng thái chờ duyệt.
                       </p>
                     )}
@@ -464,8 +464,8 @@ export const RoommatePostDetailPage: React.FC = () => {
                           {m.fullName?.charAt(0)?.toUpperCase() || 'U'}
                         </Avatar>
                         <div className="min-w-0">
-                          <span className="font-semibold text-stay-text truncate block">{m.fullName}</span>
-                          <span className="text-[11px] text-stay-text-secondary">
+                          <span className="text-sm font-medium text-stay-text truncate block">{m.fullName}</span>
+                          <span className="text-xs text-stay-text-secondary">
                             {m.isAuthor ? 'Chủ bài đăng' : 'Thành viên chính thức'}
                           </span>
                         </div>
@@ -485,11 +485,11 @@ export const RoommatePostDetailPage: React.FC = () => {
 
             {/* Lưu ý an toàn */}
             <div className="p-4 rounded-xl bg-stay-card-bg border border-stay-border space-y-2">
-              <h3 className=" font-bold text-stay-text flex items-center gap-1.5">
+              <h3 className="text-sm font-semibold text-stay-text flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                 <span>Lưu ý an toàn khi ở ghép</span>
               </h3>
-              <ul className="text-[11px] text-stay-text-secondary space-y-1.5 list-disc pl-4 leading-relaxed">
+              <ul className="text-xs text-stay-text-secondary space-y-1.5 list-disc pl-4 leading-relaxed">
                 <li>Gặp mặt trực tiếp và trao đổi kỹ thói quen sinh hoạt trước khi dọn vào.</li>
                 <li>Thống nhất rõ ràng cách chia hóa đơn điện nước và quy định tiền cọc.</li>
               </ul>

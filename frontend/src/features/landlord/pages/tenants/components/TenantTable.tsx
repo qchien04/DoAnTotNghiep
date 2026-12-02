@@ -116,7 +116,7 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                     </div>
                   }
                 >
-                  <span className="px-1.5 py-0.5 text-[11px] rounded bg-stay-primary-subtle text-stay-primary font-semibold cursor-pointer shrink-0">
+                  <span className="px-1.5 py-0.5 text-xs rounded bg-stay-primary-subtle text-stay-primary font-medium cursor-pointer shrink-0">
                     +{activeContracts.length - 1}
                   </span>
                 </Tooltip>

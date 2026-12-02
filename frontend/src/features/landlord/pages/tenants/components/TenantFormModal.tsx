@@ -95,7 +95,7 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
               rules={[{ required: true, message: 'Nhập số CCCD' }]}
               className="mb-0"
             >
-              <Input placeholder="Ví dụ: 001200009999..." className="h-10 font-mono" />
+              <Input placeholder="Ví dụ: 001200009999..." className="h-10" />
             </Form.Item>
 
             <Form.Item

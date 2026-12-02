@@ -20,6 +20,7 @@
 | `TASK-ROOM-MODERATION-02` | Bảng kiểm duyệt Admin: Điểm rủi ro từng dấu hiệu, Duyệt/Từ chối & Lịch sử chỉnh sửa Audit Log | Admin / Moderation | `implement-backend-module`, `implement-frontend-module` | `COMPLETED` | 2026-11-07 |
 | `TASK-CHAT-REALTIME-01` | Giao diện Chat Realtime, SafeChat AI lọc nội dung & Banner cảnh báo tin nhắn bị chặn | Tenant / Landlord / Chat | `implement-frontend-module` | `COMPLETED` | 2026-11-07 |
 | `TASK-KYC-07-AI-UPGRADE` | Nâng cấp eKYC AI: ArcFace + RetinaFace, Tiền xử lý CCCD, Liveness 3 tầng & Bảo mật Vector 512 chiều | Toàn sàn / eKYC | `implement-backend-module`, `implement-frontend-module` | `COMPLETED` | 2026-11-07 |
+| `TASK-CONTRACT-VERSIONING-01` | Điều chỉnh / Gia hạn hợp đồng bằng Clone phiên bản, Tự động áp dụng + Thông báo & Lịch sử công khai | Landlord / Tenant / Contract | `implement-backend-module`, `implement-frontend-module` | `COMPLETED` | 2026-12-01 |
 
 
 *Quy ước trạng thái*:  
@@ -381,6 +382,23 @@
   - [x] Toàn bộ ảnh CCCD và Selfie được bảo mật an toàn qua `SecureStorageService`.
   - [x] Backend `mvn test-compile` -> **BUILD SUCCESS** (0 lỗi).
   - [x] Frontend `npm run build` -> **SUCCESS** (`built in 23.61s`, 0 lỗi TypeScript).
+- **Trạng thái**: `COMPLETED`
+
+---
+
+### 🟢 [TASK-CONTRACT-VERSIONING-01] Điều chỉnh / Gia hạn hợp đồng bằng Clone phiên bản & Lịch sử công khai
+- **Thời gian**: 2026-12-01 | **Actor/Phân hệ**: Landlord, Tenant / Contract
+- **Mục tiêu**: Cho phép chủ trọ điều chỉnh hoặc gia hạn hợp đồng đang hiệu lực theo cơ chế clone phiên bản (`root_contract_id`, `parent_contract_id`, `version`, `amendment_reason`), áp dụng ngay phiên bản mới (`ACTIVE`), đánh dấu bản cũ `SUPERSEDED`, tự động gửi `Notification` tới khách thuê và hiển thị Timeline lịch sử công khai trên cả Landlord và Tenant.
+- **Tài liệu tham chiếu**: [2026-12-01-contract-clone-versioning.md](file:///E:/DoAnTotNgiep/docs/superpowers/plans/2026-12-01-contract-clone-versioning.md)
+- **Tệp thay đổi chính**:
+  - Backend: `Contract.java`, `ContractStatus.java`, `ContractRepository.java`, `ContractAmendRequest.java`, `ContractResponse.java`, `TenantContractResponse.java`, `LandlordContractServiceImpl.java`, `LandlordContractController.java`, `TenantContractServiceImpl.java`, `TenantContractController.java`, `schema.sql`, `V6__add_contract_versioning.sql`.
+  - Frontend: `ContractVersionTimeline.tsx`, `AmendContractModal.tsx`, `ContractDetailModal.tsx`, `ContractTable.tsx`, `ContractFilter.tsx`, `ContractListPage.tsx`, `TenantContractsPage.tsx`, `TenantContractDetailModal.tsx`, `StatusBadge.tsx`, `enumUtils.ts`, `landlordService.ts`, `tenantService.ts`, `useContracts.ts`, `useTenantContracts.ts`.
+- **Definition of Done (DOD)**:
+  - [x] Clone `Contract`, `ContractTenant`, `ContractService` (kế thừa chỉ số công tơ `METER_INDEX`) sang phiên bản mới và đánh dấu bản cũ `SUPERSEDED`.
+  - [x] Tự động gửi thông báo `NotificationType.CONTRACT` tới các khách thuê đã liên kết tài khoản (`LINKED`).
+  - [x] Timeline lịch sử công khai so sánh diff trực quan qua từng phiên bản ở cả Chủ trọ và Người thuê.
+  - [x] Backend `mvn test-compile -DskipTests` -> **BUILD SUCCESS** (0 lỗi).
+  - [x] Frontend `npm run build` -> **BUILD SUCCESS** (`built in 28.07s`, 0 lỗi TypeScript).
 - **Trạng thái**: `COMPLETED`
 
 ---

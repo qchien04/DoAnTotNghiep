@@ -53,7 +53,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
           <span className="font-medium">{opt.label}</span>
         </div>
         {opt.badge && (
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-stay-primary-subtle text-stay-primary border border-stay-border-subtle">
+          <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-stay-primary-subtle text-stay-primary border border-stay-border-subtle">
             {opt.badge}
           </span>
         )}
@@ -66,7 +66,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   return (
     <div className={`space-y-1.5 ${fullWidth ? 'w-full' : ''}`}>
       {label && (
-        <label className="block  font-semibold text-stay-text">
+        <label className="block text-sm font-medium text-stay-text">
           {label}
           {props.required && <span className="text-red-500 ml-1">*</span>}
         </label>
@@ -92,7 +92,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
         tagRender={({ label: tagLabel, closable, onClose, value: tagVal }) => {
           const opt = options.find((o) => o.value === tagVal);
           return (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-stay-primary-subtle border border-stay-border text-stay-primary  font-semibold m-0.5 shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-stay-primary-subtle border border-stay-border text-stay-primary text-xs font-medium m-0.5 shadow-2xs">
               {opt?.emoji && <span>{opt.emoji}</span>}
               <span>{opt?.label || tagLabel}</span>
               {closable && (
@@ -112,8 +112,8 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
         {...props}
       />
 
-      {error && <p className="text-[11px] text-red-500 font-medium">{error}</p>}
-      {helperText && !error && <p className="text-[11px] text-stay-text-muted">{helperText}</p>}
+      {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
+      {helperText && !error && <p className="text-xs text-stay-text-muted">{helperText}</p>}
     </div>
   );
 };

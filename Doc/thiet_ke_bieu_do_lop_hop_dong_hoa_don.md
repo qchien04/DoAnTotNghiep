@@ -177,7 +177,7 @@ Hệ thống Roomi được thiết kế theo mô hình kiến trúc 4 tầng (L
 | :--- | :--- | :---: | :--- | :--- |
 | `contract` | `Contract` | `-` | Cột: `contract_id`, `BIGINT`, `@ManyToOne(fetch = FetchType.LAZY)`, `nullable = false` | Tham chiếu Hợp đồng |
 | `tenant` | `Tenant` | `-` | Cột: `tenant_id`, `BIGINT`, `@ManyToOne(fetch = FetchType.LAZY)`, `nullable = false` | Tham chiếu Hồ sơ khách thuê |
-| `isRepresentative` | `Boolean` | `-` | Cột: `is_representative`, `BOOLEAN`, `nullable = false`, default = false | `true`: Khách đại diện ký HĐ & nhận thông báo |
+| `isRepresentative` | `Boolean` | `-` | Cột: `is_representative`, `BOOLEAN`, `nullable = false`, default = false | `true`: Đại diện ký HĐ & nhận thông báo |
 | `+ getContract(): Contract` | `Contract` | `+` | Method Getter | Lấy hợp đồng liên kết |
 | `+ setContract(c: Contract): void` | `void` | `+` | Method Setter | Gán hợp đồng |
 | `+ getTenant(): Tenant` | `Tenant` | `+` | Method Getter | Lấy thông tin khách |
@@ -1018,7 +1018,7 @@ public interface LandlordInvoiceService {
    - `DISCOUNT`: `adjustmentTotal -= (qty * unitPrice)`.
 6. **Tổng kết và Trạng thái**:
    - `totalAmount = max(0, rentPrice + servicesAmount + adjustmentTotal)`.
-   - Nếu `request.getIsDraft() == true` $\to$ `status = DRAFT`; ngược lại $\to$ `status = UNPAID` và bắn `Notification` cho khách đại diện.
+   - Nếu `request.getIsDraft() == true` $\to$ `status = DRAFT`; ngược lại $\to$ `status = UNPAID` và bắn `Notification` cho Đại diện.
 
 #### Thuật toán Hủy Hóa Đơn và Rollback Công tơ (`cancelInvoice`):
 1. Kiểm tra hóa đơn không ở trạng thái `PAID` hoặc `CANCELLED`.
@@ -1228,7 +1228,7 @@ sequenceDiagram
     IIR-->>S: ok
     
     alt Nếu không phải DRAFT
-        S->>NR: save(Notification cho khách đại diện)
+        S->>NR: save(Notification cho Đại diện)
     end
     
     S-->>C: InvoiceResponse.fromEntity(savedInvoice)

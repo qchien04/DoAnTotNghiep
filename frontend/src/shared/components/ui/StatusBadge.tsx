@@ -49,6 +49,11 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
     className:
       'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
   },
+  SUPERSEDED: {
+    label: 'Đã thay thế',
+    className:
+      'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-800',
+  },
   TERMINATED: {
     label: 'Đã thanh lý',
     className:
@@ -184,10 +189,10 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
   const sizeClasses =
     size === 'lg'
-      ? 'px-3.5 py-1 text-[13px] font-bold shadow-xs'
+      ? 'px-3 py-1 text-xs font-semibold'
       : size === 'sm'
-        ? 'px-2 py-0.5 text-[11px] font-medium'
-        : 'px-2.5 py-0.5 text-xs font-semibold';
+        ? 'px-2 py-0.5 text-xs font-medium'
+        : 'px-2.5 py-0.5 text-xs font-medium';
 
   return (
     <span

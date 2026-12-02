@@ -52,7 +52,20 @@ public class Contract extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
-    private ContractStatus status = ContractStatus.ACTIVE; // ACTIVE, TERMINATED
+    private ContractStatus status = ContractStatus.ACTIVE; // ACTIVE, SUPERSEDED, TERMINATED
+
+    @Column(name = "root_contract_id")
+    private Long rootContractId;
+
+    @Column(name = "parent_contract_id")
+    private Long parentContractId;
+
+    @Column(name = "version", nullable = false, columnDefinition = "INTEGER DEFAULT 1")
+    @Builder.Default
+    private Integer version = 1;
+
+    @Column(name = "amendment_reason", length = 500)
+    private String amendmentReason;
 
     @Column(name = "pdf_file_url", length = 500)
     private String pdfFileUrl;

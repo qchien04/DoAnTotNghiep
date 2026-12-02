@@ -1,6 +1,7 @@
 package com.doan.core.business.controller.landlord;
 
 import com.doan.core.business.dto.landlord.tenant.LandlordTenantFilterRequest;
+import com.doan.core.business.dto.landlord.tenant.LinkableUserResponse;
 import com.doan.core.business.dto.landlord.tenant.TenantLinkInviteRequest;
 import com.doan.core.business.dto.landlord.tenant.TenantRequest;
 import com.doan.core.business.dto.landlord.tenant.TenantResponse;
@@ -88,6 +89,15 @@ public class LandlordTenantController {
             @PathVariable Long contractId) {
         tenantService.addTenantToContract(id, contractId);
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/linkable-users")
+    @Operation(summary = "Tìm kiếm tài khoản người dùng để mời liên kết", description = "Tìm các tài khoản khớp với tên, SĐT, email hoặc username để chọn mời liên kết")
+    public ResponseEntity<PageResponse<LinkableUserResponse>> searchLinkableUsers(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "8") int size) {
+        return ResponseEntity.ok(tenantService.searchLinkableUsers(keyword, page, size));
     }
 
     @PostMapping("/{id}/invite-link")

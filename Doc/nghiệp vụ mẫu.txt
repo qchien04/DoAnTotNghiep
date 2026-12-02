@@ -463,7 +463,7 @@ Kịch bản chính:
   2. Frontend gửi yêu cầu GET /api/v1/landlord/contracts lên backend.
   3. Backend lọc danh sách hợp đồng thuộc các phòng của chủ trọ (filterContracts), ánh xạ sang ContractResponse.
   4. Hệ thống hiển thị giao diện gồm: Bộ lọc Tòa nhà, Bộ lọc Trạng thái (Tất cả, Đang hiệu lực - ACTIVE, Sắp hết hạn - EXPIRING_SOON, Đã thanh lý - TERMINATED), nút 'Tạo hợp đồng mới' và bảng danh sách hợp đồng:
-  Mã HĐ | Phòng | Khách đại diện | Thời hạn hợp đồng | Tiền thuê (đ/tháng) | Tiền cọc (đ) | Ngày nộp cước | Trạng thái | Thao tác
+  Mã HĐ | Phòng | Đại diện | Thời hạn hợp đồng | Tiền thuê (đ/tháng) | Tiền cọc (đ) | Ngày nộp cước | Trạng thái | Thao tác
   --- | --- | --- | --- | --- | --- | --- | --- | ---
   #HĐ-1 | Phòng 101 | Nguyễn Văn An (0912345678) | 01/01/2026 - 31/12/2026 | 3.500.000 đ | 3.500.000 đ | Ngày 05 | Đang hiệu lực (Xanh) | Sửa | Thanh lý
   #HĐ-2 | Phòng 102 | Phạm Minh Đức (0977888999) | 01/10/2026 - 30/09/2027 | 3.800.000 đ | 3.800.000 đ | Ngày 05 | Đang hiệu lực (Xanh) | Sửa | Thanh lý
@@ -485,7 +485,7 @@ Kịch bản chính:
   1. Tại trang Quản lý hợp đồng, chủ trọ bấm nút 'Tạo hợp đồng mới'.
   2. Hệ thống hiển thị Modal 'Tạo hợp đồng thuê phòng' (CreateContractModal) gồm các phần:
      - Chọn phòng trọ : Dropdown danh sách các phòng đang còn trống. Khi chọn phòng (ví dụ Phòng 102), hệ thống tự động điền giá thuê niêm yết (3.800.000 đ), tiền cọc tiêu chuẩn (3.800.000 đ) và tải danh sách dịch vụ của phòng.
-     - Chọn khách đại diện : Dropdown chọn khách thuê đại diện ký hợp đồng (Ví dụ: Phạm Minh Đức).
+     - Chọn Đại diện : Dropdown chọn khách thuê đại diện ký hợp đồng (Ví dụ: Phạm Minh Đức).
      - Ngày bắt đầu : DatePicker chọn ngày nhận phòng (Ví dụ: 01/10/2026).
      - Thời hạn thuê : Dropdown chọn 6 tháng / 12 tháng / 24 tháng hoặc chọn ngày kết thúc cụ thể (Mặc định 12 tháng: 30/09/2027).
      - Tiền thuê phòng thỏa thuận : Ô nhập số tiền (Ví dụ: 3.800.000 đ/tháng).
@@ -501,10 +501,10 @@ Kịch bản chính:
   5. Backend thực hiện kiểm tra nghiệp vụ nghiêm ngặt:
      - Kiểm tra ngày kết thúc sau ngày bắt đầu: if (!endDate.isAfter(startDate)) throw new BaseException(ErrorCode.INVALID_CONTRACT_DATES);
      - Kiểm tra trạng thái phòng: if (!"AVAILABLE".equalsIgnoreCase(room.getStatus())) throw new BaseException(ErrorCode.ROOM_NOT_AVAILABLE);
-     - Kiểm tra sự tồn tại của phòng, khách đại diện và chủ trọ.
+     - Kiểm tra sự tồn tại của phòng, Đại diện và chủ trọ.
   6. Backend tạo bản ghi Contract với status = "ACTIVE", lưu danh sách ContractService (lưu chỉ số chốt ban đầu lastIndex = 1420 điện, 85 nước).
   7. Backend tự động cập nhật trạng thái phòng sang Đang thuê: room.setStatus("OCCUPIED"); roomRepository.save(room);
-  8. Backend cập nhật khách đại diện: tenant.setContract(savedContract); tenant.setIsRepresentative(true); tenantRepository.save(tenant);
+  8. Backend cập nhật Đại diện: tenant.setContract(savedContract); tenant.setIsRepresentative(true); tenantRepository.save(tenant);
   9. Backend trả về ResponseData.success("Tạo hợp đồng thành công!", created). Hệ thống đóng modal, thông báo thành công và hiển thị hợp đồng mới trên bảng danh sách:
   Mã HĐ | Phòng | Đại diện thuê | Thời hạn | Tiền thuê | Tiền cọc | Trạng thái
   --- | --- | --- | --- | --- | --- | ---
@@ -513,7 +513,7 @@ Ngoại lệ:
   2. Bấm 'Hủy', hệ thống đóng modal và không lưu hợp đồng.
   5. Phòng được chọn không ở trạng thái Còn trống (đang có người ở), backend ném lỗi BaseException(ErrorCode.ROOM_NOT_AVAILABLE). Hệ thống cảnh báo: "Phòng hiện tại không ở trạng thái Còn trống! Vui lòng chọn phòng khác".
   5. Ngày kết thúc trước hoặc bằng ngày bắt đầu thuê, backend ném ErrorCode.INVALID_CONTRACT_DATES. Hệ thống cảnh báo: "Thời hạn hợp đồng không hợp lệ! Ngày kết thúc phải sau ngày bắt đầu".
-  5. Khách đại diện không tồn tại trong hệ thống, backend ném ErrorCode.TENANT_NOT_FOUND.
+  5. Đại diện không tồn tại trong hệ thống, backend ném ErrorCode.TENANT_NOT_FOUND.
 
 ============================================================
 
@@ -546,7 +546,7 @@ Hậu điều kiện: Hợp đồng chuyển sang trạng thái 'Đã thanh lý'
 Kịch bản chính:
   1. Tại danh sách hợp đồng, chủ trọ bấm nút 'Thanh lý' tại hàng hợp đồng của phòng trả (ví dụ hợp đồng #HĐ-4 của Phòng 202 - khách Hoàng Văn Tuấn).
   2. Hệ thống hiển thị Modal 'Thanh lý hợp đồng' (TerminateContractModal) gồm các khu vực:
-     - Banner tóm tắt hợp đồng: Mã HĐ (#4), Phòng (Phòng 202), Khách đại diện (Hoàng Văn Tuấn), Tiền cọc ban đầu (3.500.000 VNĐ).
+     - Banner tóm tắt hợp đồng: Mã HĐ (#4), Phòng (Phòng 202), Đại diện (Hoàng Văn Tuấn), Tiền cọc ban đầu (3.500.000 VNĐ).
      - Phần 1: Chỉ số tiêu thụ điện nước chốt ngày bàn giao cuối:
        + Chỉ số điện chốt cuối (kWh): Tự hiển thị số cũ đầu kỳ (1025). Chủ trọ nhập số mới ngày trả phòng: 1050 (tiêu thụ 25 kWh).
        + Chỉ số nước chốt cuối (m³): Tự hiển thị số cũ đầu kỳ (66). Chủ trọ nhập số mới ngày trả phòng: 68 (tiêu thụ 2 m³).
@@ -591,7 +591,7 @@ Kịch bản chính:
   2. Frontend gửi yêu cầu GET /api/v1/landlord/invoices kèm tham số lọc kỳ cước (ví dụ billingPeriod=10/2026).
   3. Backend truy vấn danh sách hóa đơn thuộc quyền quản lý của chủ trọ (filterInvoices), ánh xạ sang InvoiceResponse.
   4. Hệ thống hiển thị giao diện gồm: Bộ lọc Kỳ cước (Dropdown chọn tháng/năm), Bộ lọc Tòa nhà, Bộ lọc Trạng thái hóa đơn (Tất cả, Bản nháp - DRAFT, Chờ thanh toán - UNPAID, Thanh toán một phần - PARTIALLY_PAID, Đã thanh toán - PAID, Quá hạn - OVERDUE, Đã hủy - CANCELLED), nút 'Tính tiền phòng & Lập hóa đơn' và bảng danh sách hóa đơn:
-  Hóa đơn | Phòng | Khách đại diện | Tiền phòng | Dịch vụ | Tổng tiền | Đã thu | Còn nợ | Hạn nộp | Trạng thái | Thao tác
+  Hóa đơn | Phòng | Đại diện | Tiền phòng | Dịch vụ | Tổng tiền | Đã thu | Còn nợ | Hạn nộp | Trạng thái | Thao tác
   --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---
   #HD-101 (Kỳ 10/2026) | Phòng 101 | Nguyễn Văn An | 3.500.000 đ | 1.154.000 đ | 4.654.000 đ | 4.654.000 đ | 0 đ | 05/11/2026 | Đã thanh toán (Xanh) | Xem chi tiết
   #HD-102 (Kỳ 10/2026) | Phòng 102 | Phạm Minh Đức | 3.800.000 đ | 907.000 đ | 4.707.000 đ | 0 đ | 4.707.000 đ | 05/11/2026 | Chờ thanh toán (Cam) | Thu tiền | Sửa | Hủy
@@ -615,7 +615,7 @@ Kịch bản chính:
      - Chọn phòng trọ : Dropdown danh sách các phòng đang cho thuê.
      - Kỳ cước : Chọn tháng thu tiền (Ví dụ: Tháng 10/2026 - 10/2026).
      - Hạn nộp tiền : DatePicker chọn ngày hết hạn (Mặc định cộng 10 ngày từ ngày tạo).
-  3. Chủ trọ chọn Phòng 102 (Ánh Dương). Hệ thống tự động liên kết hợp đồng hoạt động (#HĐ-2), điền tên khách đại diện Phạm Minh Đức, nạp giá tiền thuê phòng (3.800.000 đ), và hiển thị danh sách các dịch vụ tính cước:
+  3. Chủ trọ chọn Phòng 102 (Ánh Dương). Hệ thống tự động liên kết hợp đồng hoạt động (#HĐ-2), điền tên Đại diện Phạm Minh Đức, nạp giá tiền thuê phòng (3.800.000 đ), và hiển thị danh sách các dịch vụ tính cước:
      - Điện sinh hoạt: Hiển thị chỉ số cũ (1420 kWh). Ô nhập chỉ số mới: Chủ trọ nhập 1535 (tiêu thụ 115 kWh).
      - Nước sinh hoạt: Hiển thị chỉ số cũ (85 m³). Ô nhập chỉ số mới: Chủ trọ nhập 94 (tiêu thụ 9 m³).
      - Internet Wifi: Cố định 1 phòng: 100.000 đ.
@@ -784,7 +784,7 @@ Kịch bản chính:
      - Khiếu nại chờ xử lý: 1 vụ.
   5. Hệ thống hiển thị biểu đồ cột xu hướng doanh thu 6 tháng (T5, T6, T7, T8, T9, T10).
   6. Hệ thống hiển thị bảng danh sách các phòng đang nợ tiền cước quá hạn cần đôn đốc:
-  Phòng | Tòa nhà | Khách đại diện | Số điện thoại | Số tiền nợ (VNĐ) | Số ngày trễ hạn | Thao tác
+  Phòng | Tòa nhà | Đại diện | Số điện thoại | Số tiền nợ (VNĐ) | Số ngày trễ hạn | Thao tác
   --- | --- | --- | --- | --- | --- | ---
   Phòng 202 | Tòa nhà Ánh Dương | Hoàng Văn Tuấn | 0904333222 | 3.950.000 đ | Trễ 3 ngày | Nhắc nợ SMS / App
   Phòng 304 | Tòa nhà Bách Khoa | Vũ Đình Trọng | 0981999888 | 4.707.000 đ | Trễ 5 ngày | Nhắc nợ SMS / App

@@ -369,7 +369,7 @@ export const AdminUsersPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <User className="w-5 h-5 text-stay-primary" />
             <span className="text-base font-semibold text-stay-text">Thông tin chi tiết người dùng</span>
-            <span className="ml-2  font-mono font-normal text-stay-text-muted px-2 py-0.5 rounded bg-stay-bg-app border border-stay-border">
+            <span className="ml-2 text-xs font-medium text-stay-text-muted px-2 py-0.5 rounded bg-stay-bg-app border border-stay-border">
               #{viewingUser?.id}
             </span>
           </div>

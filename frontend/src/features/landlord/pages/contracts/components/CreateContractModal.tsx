@@ -112,7 +112,7 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
             : 0,
       }));
 
-      // Đảm bảo khách đại diện luôn có tên trong danh sách khách ở phòng
+      // Đảm bảo Đại diện luôn có tên trong danh sách khách ở phòng
       const selectedTenants: (number | string)[] = values.tenantIds || [];
       if (
         values.representativeTenantId &&
@@ -200,14 +200,14 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
             </Form.Item>
 
             <Form.Item
-              label={<span className="text-stay-text font-medium">Khách đại diện hợp đồng</span>}
+              label={<span className="text-stay-text font-medium">Đại diện hợp đồng</span>}
               name="representativeTenantId"
               rules={[{ required: true, message: 'Vui lòng chọn người thuê đại diện' }]}
               className="mb-0"
             >
               <Select.Infinite
                 useQueryHook={useTenants}
-                placeholder="Chọn khách đại diện..."
+                placeholder="Chọn Đại diện..."
                 className="w-full h-11"
                 mapOption={(t: any) => ({
                   label: `${t.fullName} (${t.phone || '—'}) - CCCD: ${t.idCardNumber || '—'}`,
@@ -222,11 +222,10 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
                   <span className="text-stay-text font-medium">Khách thuê ở trong phòng</span>
                   {detailedRoom?.maxCapacity && (
                     <span
-                      className={`text-xs ${
-                        watchedTenantIds.length > detailedRoom.maxCapacity
-                          ? 'text-red-500 font-semibold'
-                          : 'text-stay-text-secondary'
-                      } font-normal`}
+                      className={`text-xs ${watchedTenantIds.length > detailedRoom.maxCapacity
+                        ? 'text-red-500 font-semibold'
+                        : 'text-stay-text-secondary'
+                        } font-normal`}
                     >
                       Sức chứa phòng: {detailedRoom.maxCapacity} người (Đã chọn:{' '}
                       {watchedTenantIds.length})
@@ -236,7 +235,7 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
               }
               name="tenantIds"
               className="mb-0 md:col-span-2"
-              tooltip="Chọn tất cả khách thuê sẽ sinh sống trong phòng (bao gồm khách đại diện và các thành viên)"
+              tooltip="Chọn tất cả khách thuê sẽ sinh sống trong phòng"
             >
               <Select.Infinite
                 mode="multiple"
@@ -354,29 +353,6 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
                 <label className="text-stay-text font-medium text-sm">
                   Dịch vụ áp dụng trong hợp đồng <span className="text-rose-500">*</span>
                 </label>
-                {availableServices.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        form.setFieldsValue({
-                          serviceIds: availableServices.map((s: any) => s.id),
-                        })
-                      }
-                      className="text-xs text-stay-primary hover:underline font-medium cursor-pointer"
-                    >
-                      Chọn tất cả
-                    </button>
-                    <span className="text-stay-border">|</span>
-                    <button
-                      type="button"
-                      onClick={() => form.setFieldsValue({ serviceIds: [] })}
-                      className="text-xs text-rose-500 hover:underline font-medium cursor-pointer"
-                    >
-                      Bỏ chọn hết
-                    </button>
-                  </div>
-                )}
               </div>
 
               <Form.Item
@@ -386,26 +362,26 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
                 ]}
                 className="mb-2"
               >
-              <Select
-                mode="multiple"
-                placeholder="Chọn các dịch vụ áp dụng..."
-                className="w-full min-h-[40px]"
-                options={availableServices.map((s: any) => {
-                  const info = getBillingMethodInfo(
-                    s.billingMethod,
-                    s.chargingType,
-                    s.serviceName || s.name,
-                    s.category
-                  );
-                  const priceFormatted = formatServicePriceWithUnit(s);
-                  return {
-                    label: `${s.serviceName || s.name} - ${priceFormatted} [Cách tính: ${info.shortLabel}]`,
-                    value: s.id,
-                  };
-                })}
-              />
-            </Form.Item>
-          </div>
+                <Select
+                  mode="multiple"
+                  placeholder="Chọn các dịch vụ áp dụng..."
+                  className="w-full min-h-[40px]"
+                  options={availableServices.map((s: any) => {
+                    const info = getBillingMethodInfo(
+                      s.billingMethod,
+                      s.chargingType,
+                      s.serviceName || s.name,
+                      s.category
+                    );
+                    const priceFormatted = formatServicePriceWithUnit(s);
+                    return {
+                      label: `${s.serviceName || s.name} - ${priceFormatted} [Cách tính: ${info.shortLabel}]`,
+                      value: s.id,
+                    };
+                  })}
+                />
+              </Form.Item>
+            </div>
 
             {/* Khối nhập chỉ số công tơ ban đầu */}
             {meterServices.length > 0 && (
@@ -433,7 +409,7 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
                       >
                         <InputNumber
                           min={0}
-                          className="w-full h-10 font-mono font-medium"
+                          className="w-full h-10 font-medium"
                           placeholder={`Nhập chỉ số ban đầu (${sUnit})...`}
                         />
                       </Form.Item>

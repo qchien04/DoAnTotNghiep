@@ -2,12 +2,20 @@ import React, { useState } from 'react';
 import {
   useContracts,
   useCreateContract,
+  useAmendContract,
   useTerminateContract,
 } from '@/shared/hooks';
-import { RentalContract, CreateContractDto, TerminateContractDto, ContractStatus } from '@/shared/types/landlord';
+import {
+  RentalContract,
+  CreateContractDto,
+  AmendContractDto,
+  TerminateContractDto,
+  ContractStatus,
+} from '@/shared/types/landlord';
 import { ContractFilter } from './components/ContractFilter';
 import { ContractTable } from './components/ContractTable';
 import { CreateContractModal } from './components/CreateContractModal';
+import { AmendContractModal } from './components/AmendContractModal';
 import { TerminateContractModal } from './components/TerminateContractModal';
 import { ContractDetailModal } from './components/ContractDetailModal';
 
@@ -24,10 +32,12 @@ export const ContractListPage: React.FC = () => {
     keyword,
   });
   const { createContract, isCreating } = useCreateContract();
+  const { amendContract, isAmending } = useAmendContract();
   const { terminateContract, isTerminating } = useTerminateContract();
 
   // Modals state
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [amendModalOpen, setAmendModalOpen] = useState(false);
   const [terminateModalOpen, setTerminateModalOpen] = useState(false);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedContract, setSelectedContract] = useState<RentalContract | null>(null);
@@ -35,6 +45,11 @@ export const ContractListPage: React.FC = () => {
   const handleOpenDetail = (contract: RentalContract) => {
     setSelectedContract(contract);
     setDetailModalOpen(true);
+  };
+
+  const handleOpenAmend = (contract: RentalContract) => {
+    setSelectedContract(contract);
+    setAmendModalOpen(true);
   };
 
   const handleOpenTerminate = (contract: RentalContract) => {
@@ -46,6 +61,15 @@ export const ContractListPage: React.FC = () => {
     try {
       await createContract(values);
       setCreateModalOpen(false);
+    } catch {
+      // Handled in mutation hook
+    }
+  };
+
+  const handleAmendSubmit = async (contractId: number | string, dto: AmendContractDto) => {
+    try {
+      await amendContract({ id: contractId, dto });
+      setAmendModalOpen(false);
     } catch {
       // Handled in mutation hook
     }
@@ -87,6 +111,7 @@ export const ContractListPage: React.FC = () => {
           setSize(s);
         }}
         onOpenDetail={handleOpenDetail}
+        onOpenAmend={handleOpenAmend}
         onOpenTerminate={handleOpenTerminate}
       />
 
@@ -96,6 +121,15 @@ export const ContractListPage: React.FC = () => {
         confirmLoading={isCreating}
         onCancel={() => setCreateModalOpen(false)}
         onSubmit={handleCreateSubmit}
+      />
+
+      {/* Amend / Clone Version Modal */}
+      <AmendContractModal
+        open={amendModalOpen}
+        contract={selectedContract}
+        confirmLoading={isAmending}
+        onCancel={() => setAmendModalOpen(false)}
+        onSubmit={handleAmendSubmit}
       />
 
       {/* Terminate Modal */}
@@ -112,6 +146,7 @@ export const ContractListPage: React.FC = () => {
         open={detailModalOpen}
         contract={selectedContract}
         onCancel={() => setDetailModalOpen(false)}
+        onOpenAmend={handleOpenAmend}
         onOpenTerminate={handleOpenTerminate}
       />
     </div>

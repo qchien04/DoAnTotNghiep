@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -18,7 +19,12 @@ import java.util.List;
 public class TenantContractResponse {
 
     private Long id;
-    private ContractStatus status; // ACTIVE, TERMINATED
+    private ContractStatus status; // ACTIVE, SUPERSEDED, TERMINATED
+    private Long rootContractId;
+    private Long parentContractId;
+    private Integer version;
+    private String amendmentReason;
+    private LocalDateTime createdAt;
     private Boolean isCurrent;
     private Boolean isRepresentative;
     private LocalDate startDate;

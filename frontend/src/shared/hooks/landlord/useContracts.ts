@@ -4,7 +4,7 @@ import { landlordService } from '@/shared/services/landlordService';
 import { landlordKeys } from '../queryKeys';
 import {
   CreateContractDto,
-  UpdateContractDto,
+  AmendContractDto,
   TerminateContractDto,
   ContractFilterParams,
 } from '@/shared/types/landlord';
@@ -43,6 +43,22 @@ export const useContractDetail = (id?: string | number | null) => {
   };
 };
 
+export const useContractHistory = (id?: string | number | null) => {
+  const query = useQuery({
+    queryKey: [...landlordKeys.contractDetail(id ? String(id) : ''), 'history'] as const,
+    queryFn: () => landlordService.getContractHistory(id!),
+    enabled: !!id,
+  });
+
+  return {
+    history: query.data ?? [],
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
+  };
+};
+
 export const useCreateContract = () => {
   const queryClient = useQueryClient();
 
@@ -66,24 +82,26 @@ export const useCreateContract = () => {
   };
 };
 
-export const useUpdateContract = () => {
+export const useAmendContract = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: ({ id, dto }: { id: string | number; dto: UpdateContractDto }) =>
-      landlordService.updateContract(id, dto),
+    mutationFn: ({ id, dto }: { id: string | number; dto: AmendContractDto }) =>
+      landlordService.amendContract(id, dto),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: landlordKeys.contracts() });
-      message.success('Cập nhật hợp đồng thành công!');
+      queryClient.invalidateQueries({ queryKey: landlordKeys.tenants() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.dashboard() });
+      message.success('Đã cập nhật phiên bản hợp đồng mới và gửi thông báo tới khách thuê!');
     },
     onError: (err: any) => {
-      message.error(err?.response?.data?.message || err?.message || 'Không thể cập nhật hợp đồng');
+      message.error(err?.response?.data?.message || err?.message || 'Không thể điều chỉnh hợp đồng');
     },
   });
 
   return {
-    updateContract: mutation.mutateAsync,
-    isUpdating: mutation.isPending,
+    amendContract: mutation.mutateAsync,
+    isAmending: mutation.isPending,
   };
 };
 
