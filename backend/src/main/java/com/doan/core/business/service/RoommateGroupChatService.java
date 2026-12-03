@@ -1,6 +1,6 @@
 package com.doan.core.business.service;
 
-import com.doan.core.business.dto.tenant.ChatMessageResponse;
+import com.doan.core.business.dto.roommate.ChatMessageResponse;
 
 import java.util.List;
 

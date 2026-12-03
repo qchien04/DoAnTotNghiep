@@ -18,6 +18,7 @@ DROP TABLE IF EXISTS roommate_chat_messages CASCADE;
 DROP TABLE IF EXISTS roommate_applications CASCADE;
 DROP TABLE IF EXISTS roommate_post_images CASCADE;
 DROP TABLE IF EXISTS roommate_posts CASCADE;
+DROP TABLE IF EXISTS reports CASCADE;
 DROP TABLE IF EXISTS landlord_verification_documents CASCADE;
 DROP TABLE IF EXISTS landlord_verifications CASCADE;
 DROP TABLE IF EXISTS kyc_documents CASCADE;
@@ -128,8 +129,6 @@ CREATE TABLE IF NOT EXISTS rooms (
     latitude NUMERIC(10, 8),
     longitude NUMERIC(11, 8),
     is_public BOOLEAN NOT NULL DEFAULT TRUE,
-    electricity_price BIGINT,
-    water_price BIGINT,
     risk_score INT NOT NULL DEFAULT 0,
     risk_evaluation_details TEXT,
     moderation_status VARCHAR(50) NOT NULL DEFAULT 'APPROVED',
@@ -210,8 +209,6 @@ CREATE TABLE IF NOT EXISTS tenants (
     gender VARCHAR(20) CHECK (gender IS NULL OR gender IN ('MALE', 'FEMALE', 'OTHER')),
     date_of_birth DATE,
     hometown VARCHAR(150),
-    id_card_photo_front VARCHAR(500),
-    id_card_photo_back VARCHAR(500),
     link_status VARCHAR(30) NOT NULL DEFAULT 'NOT_LINKED' CHECK (link_status IN ('NOT_LINKED', 'PENDING', 'LINKED', 'REJECTED', 'UNLINKED')),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -230,12 +227,12 @@ CREATE TABLE IF NOT EXISTS contracts (
     deposit_amount BIGINT NOT NULL,
     payment_cycle_day INT NOT NULL DEFAULT 5,
     deposit_refund_amount BIGINT,
+    terminated_at TIMESTAMP WITH TIME ZONE,
     status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE' CONSTRAINT contracts_status_check CHECK (status IN ('ACTIVE', 'SUPERSEDED', 'TERMINATED')),
     root_contract_id BIGINT,
     parent_contract_id BIGINT,
     version INT NOT NULL DEFAULT 1,
     amendment_reason VARCHAR(500),
-    pdf_file_url VARCHAR(500),
     terms_and_conditions TEXT,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -249,6 +246,7 @@ CREATE TABLE IF NOT EXISTS contract_tenants (
     contract_id BIGINT NOT NULL,
     tenant_id BIGINT NOT NULL,
     is_representative BOOLEAN NOT NULL DEFAULT FALSE,
+    is_resident BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_contract_tenant UNIQUE (contract_id, tenant_id),
@@ -292,13 +290,16 @@ CREATE TABLE IF NOT EXISTS tenant_link_invitations (
 CREATE TABLE IF NOT EXISTS invoices (
     id BIGSERIAL PRIMARY KEY,
     contract_id BIGINT NOT NULL,
+    invoice_type VARCHAR(20) NOT NULL DEFAULT 'MONTHLY' CHECK (invoice_type IN ('MONTHLY', 'TERMINATION')),
     billing_period VARCHAR(20) NOT NULL,
     due_date DATE NOT NULL,
     room_price BIGINT NOT NULL,
     services_amount BIGINT NOT NULL DEFAULT 0,
     total_amount BIGINT NOT NULL,
     paid_amount BIGINT NOT NULL DEFAULT 0,
-    status VARCHAR(30) NOT NULL DEFAULT 'UNPAID' CHECK (status IN ('DRAFT', 'UNPAID', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'CANCELLED')),
+    deposit_applied BIGINT NOT NULL DEFAULT 0,
+    refund_amount BIGINT NOT NULL DEFAULT 0,
+    status VARCHAR(30) NOT NULL DEFAULT 'UNPAID' CHECK (status IN ('DRAFT', 'UNPAID', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'PENDING_REFUND', 'REFUND', 'CANCELLED')),
     payment_method VARCHAR(30),
     paid_at TIMESTAMP WITH TIME ZONE,
     cancel_reason VARCHAR(255),
@@ -489,6 +490,30 @@ CREATE TABLE IF NOT EXISTS roommate_chat_messages (
     CONSTRAINT fk_rcm_sender FOREIGN KEY (sender_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
+-- 25. Báo xấu chủ trọ (Reports - gắn chủ trọ bắt buộc, phòng tham chiếu tùy chọn)
+CREATE TABLE IF NOT EXISTS reports (
+    id BIGSERIAL PRIMARY KEY,
+    code VARCHAR(30) NOT NULL UNIQUE,
+    reporter_id BIGINT NOT NULL,
+    landlord_id BIGINT NOT NULL,
+    room_id BIGINT,
+    room_snapshot TEXT,
+    violation_type VARCHAR(40) NOT NULL CHECK (violation_type IN ('DEPOSIT_FRAUD', 'FAKE_INFO', 'HARASSMENT', 'OTHER')),
+    description TEXT NOT NULL,
+    evidence_images TEXT,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'RESOLVED', 'REJECTED')),
+    admin_action VARCHAR(40) CHECK (admin_action IS NULL OR admin_action IN ('DISMISS', 'WARN_USER', 'HIDE_ROOM', 'BAN_USER')),
+    conclusion_note TEXT,
+    handled_by BIGINT,
+    handled_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_reports_landlord FOREIGN KEY (landlord_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_reports_room FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE SET NULL,
+    CONSTRAINT fk_reports_handler FOREIGN KEY (handled_by) REFERENCES users (id) ON DELETE SET NULL
+);
+
 -- =============================================================================
 -- PHẦN 3: HỆ THỐNG CHỈ MỤC (PERFORMANCE INDEXES)
 -- =============================================================================
@@ -556,6 +581,10 @@ CREATE INDEX IF NOT EXISTS idx_rma_applicant_id ON roommate_applications (applic
 CREATE INDEX IF NOT EXISTS idx_rma_status ON roommate_applications (status);
 CREATE INDEX IF NOT EXISTS idx_rcm_post_id ON roommate_chat_messages (post_id);
 CREATE INDEX IF NOT EXISTS idx_rcm_sender_id ON roommate_chat_messages (sender_id);
+CREATE INDEX IF NOT EXISTS idx_reports_landlord_status ON reports (landlord_id, status);
+CREATE INDEX IF NOT EXISTS idx_reports_reporter_landlord ON reports (reporter_id, landlord_id, status);
+CREATE INDEX IF NOT EXISTS idx_reports_room_id ON reports (room_id);
+CREATE INDEX IF NOT EXISTS idx_reports_status_created ON reports (status, created_at DESC);
 
 -- =============================================================================
 -- PHẦN 4: DỮ LIỆU MẪU KHỞI TẠO CHUẨN (Mật khẩu mặc định tất cả tài khoản: 123456)
@@ -587,13 +616,13 @@ VALUES
     (4, 2, 'Vệ sinh hành lang & rác', 'CLEANING', 'người/tháng', 50000, 'FIXED_PER_PERSON', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- 4.4. Phòng trọ (Rooms)
-INSERT INTO rooms (id, building_id, landlord_id, name, province_id, ward_id, amenities_mask, address_detail, floor, area, listed_price, standard_deposit, max_capacity, current_occupancy, furnishing_level, description, status, cover_image_url, electricity_price, water_price, risk_score, moderation_status, latitude, longitude, is_public, created_at, updated_at)
+INSERT INTO rooms (id, building_id, landlord_id, name, province_id, ward_id, amenities_mask, address_detail, floor, area, listed_price, standard_deposit, max_capacity, current_occupancy, furnishing_level, description, status, cover_image_url, risk_score, moderation_status, latitude, longitude, is_public, created_at, updated_at)
 VALUES
-    (1, 1, 2, 'Phòng 101 - Ban công thoáng', 1, 116, 183, 'Số 15 ngõ 68 Triều Khúc', 1, 28.50, 3500000, 3500000, 2, 0, 'FULL', 'Phòng tầng 1 thoáng mát có ban công, cửa sổ đón gió tự nhiên.', 'AVAILABLE', 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800', 3800, 30000, 0, 'APPROVED', 20.98520000, 105.79810000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (2, 1, 2, 'Phòng 102 - Khép kín cao cấp', 1, 116, 783, 'Số 15 ngõ 68 Triều Khúc', 1, 32.00, 3800000, 3800000, 3, 2, 'FULL', 'Phòng tầng 1 khép kín, có gác xép kiên cố, để xe miễn phí.', 'OCCUPIED', 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800', 3800, 30000, 0, 'APPROVED', 20.98525000, 105.79820000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (3, 1, 2, 'Phòng 201 - View phố thoáng đãng', 1, 116, 71, 'Số 15 ngõ 68 Triều Khúc', 2, 35.00, 4200000, 4200000, 3, 0, 'FULL', 'Phòng tầng 2 view thoáng mát, bếp nấu ăn riêng biệt.', 'AVAILABLE', 'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800', 3800, 30000, 0, 'APPROVED', 20.98530000, 105.79830000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (4, 2, 2, 'Phòng 302 - Studio Xuân Thủy', 1, 101, 6149, 'Ngõ 175 Xuân Thủy', 3, 30.00, 4400000, 4400000, 2, 1, 'FULL', 'Gần ĐH Sư Phạm, ĐH Quốc Gia, full nội thất cao cấp.', 'OCCUPIED', 'https://images.unsplash.com/photo-1502005229762-ee1b2da94088?w=800', 4000, 35000, 0, 'APPROVED', 21.03710000, 105.78320000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (5, NULL, 2, 'Nhà trọ độc lập Bách Khoa', 1, 111, 67, 'Số 25 ngõ 40 Tạ Quang Bửu', 1, 25.00, 3200000, 3200000, 2, 0, 'BASIC', 'Nhà trọ riêng độc lập không chung chủ, giờ giấc tự do, gần ĐHBK Hà Nội.', 'AVAILABLE', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800', 3500, 25000, 0, 'APPROVED', 21.00560000, 105.84330000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (1, 1, 2, 'Phòng 101 - Ban công thoáng', 1, 116, 183, 'Số 15 ngõ 68 Triều Khúc', 1, 28.50, 3500000, 3500000, 2, 0, 'FULL', 'Phòng tầng 1 thoáng mát có ban công, cửa sổ đón gió tự nhiên.', 'AVAILABLE', 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800', 0, 'APPROVED', 20.98520000, 105.79810000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (2, 1, 2, 'Phòng 102 - Khép kín cao cấp', 1, 116, 783, 'Số 15 ngõ 68 Triều Khúc', 1, 32.00, 3800000, 3800000, 3, 2, 'FULL', 'Phòng tầng 1 khép kín, có gác xép kiên cố, để xe miễn phí.', 'OCCUPIED', 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800', 0, 'APPROVED', 20.98525000, 105.79820000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (3, 1, 2, 'Phòng 201 - View phố thoáng đãng', 1, 116, 71, 'Số 15 ngõ 68 Triều Khúc', 2, 35.00, 4200000, 4200000, 3, 0, 'FULL', 'Phòng tầng 2 view thoáng mát, bếp nấu ăn riêng biệt.', 'AVAILABLE', 'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800', 0, 'APPROVED', 20.98530000, 105.79830000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (4, 2, 2, 'Phòng 302 - Studio Xuân Thủy', 1, 101, 6149, 'Ngõ 175 Xuân Thủy', 3, 30.00, 4400000, 4400000, 2, 1, 'FULL', 'Gần ĐH Sư Phạm, ĐH Quốc Gia, full nội thất cao cấp.', 'OCCUPIED', 'https://images.unsplash.com/photo-1502005229762-ee1b2da94088?w=800', 0, 'APPROVED', 21.03710000, 105.78320000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (5, NULL, 2, 'Nhà trọ độc lập Bách Khoa', 1, 111, 67, 'Số 25 ngõ 40 Tạ Quang Bửu', 1, 25.00, 3200000, 3200000, 2, 0, 'BASIC', 'Nhà trọ riêng độc lập không chung chủ, giờ giấc tự do, gần ĐHBK Hà Nội.', 'AVAILABLE', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800', 0, 'APPROVED', 21.00560000, 105.84330000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- 4.5. Ảnh phòng trọ (Room Images)
 INSERT INTO room_images (id, room_id, image_url, display_order, image_hash, created_at)
@@ -737,3 +766,4 @@ SELECT setval('roommate_posts_id_seq', COALESCE((SELECT MAX(id) FROM roommate_po
 SELECT setval('roommate_post_images_id_seq', COALESCE((SELECT MAX(id) FROM roommate_post_images), 1));
 SELECT setval('roommate_applications_id_seq', COALESCE((SELECT MAX(id) FROM roommate_applications), 1));
 SELECT setval('roommate_chat_messages_id_seq', COALESCE((SELECT MAX(id) FROM roommate_chat_messages), 1));
+SELECT setval('reports_id_seq', COALESCE((SELECT MAX(id) FROM reports), 1));

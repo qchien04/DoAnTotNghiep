@@ -1,8 +1,8 @@
 package com.doan.core.business.controller.landlord;
 
-import com.doan.core.business.dto.landlord.dashboard.LandlordDashboardFilterRequest;
-import com.doan.core.business.dto.landlord.dashboard.LandlordDashboardResponse;
-import com.doan.core.business.service.LandlordDashboardService;
+import com.doan.core.business.dto.dashboard.LandlordDashboardFilterRequest;
+import com.doan.core.business.dto.dashboard.LandlordDashboardResponse;
+import com.doan.core.business.service.DashboardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "9. Chủ trọ - Dashboard Thống kê (UC 29)", description = "Theo dõi doanh thu, tỷ lệ lấp đầy phòng, số phòng trống và hóa đơn nợ cước")
 public class LandlordDashboardController {
 
-    private final LandlordDashboardService dashboardService;
+    private final DashboardService dashboardService;
 
     @GetMapping
     @Operation(summary = "UC 29: Xem Dashboard thống kê chủ trọ", description = "Lấy các chỉ số KPI: Doanh thu tháng, tỷ lệ lấp đầy, số phòng trống, số khách thuê và sự cố chờ xử lý")

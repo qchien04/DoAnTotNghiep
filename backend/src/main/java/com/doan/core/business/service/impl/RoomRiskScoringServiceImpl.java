@@ -1,6 +1,6 @@
 package com.doan.core.business.service.impl;
 
-import com.doan.core.business.dto.landlord.room.RoomRequest;
+import com.doan.core.business.dto.room.RoomRequest;
 import com.doan.core.business.dto.room.RoomRiskEvaluationResult;
 import com.doan.core.business.entity.RoomImage;
 import com.doan.core.business.enums.RoomStatus;
@@ -35,18 +35,11 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
         log.info("Bắt đầu đánh giá điểm rủi ro tin đăng phòng trọ: '{}', landlordId: {}, currentRoomId: {}",
                 request.getName(), landlordId, currentRoomId);
 
-        // 1. Kiểm tra xác thực phía máy chủ (Server-side validation bắt buộc)
-        if (request.getImageUrls() == null || request.getImageUrls().size() < 3) {
-            log.warn("Tin đăng vi phạm số lượng ảnh tối thiểu: {}", request.getImageUrls() != null ? request.getImageUrls().size() : 0);
+        // 1. Kiểm tra xác thực phía máy chủ (khi công khai phòng yêu cầu tối thiểu 3 ảnh)
+        boolean wantsPublic = request.getIsPublic() == null || Boolean.TRUE.equals(request.getIsPublic());
+        if (wantsPublic && (request.getImageUrls() == null || request.getImageUrls().size() < 3)) {
+            log.warn("Tin đăng công khai vi phạm số lượng ảnh tối thiểu: {}", request.getImageUrls() != null ? request.getImageUrls().size() : 0);
             throw new BaseException(ErrorCode.ROOM_MIN_IMAGES_REQUIRED);
-        }
-
-        if (request.getElectricityPrice() == null || request.getElectricityPrice() < 1000) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Giá điện tiêu thụ bắt buộc tối thiểu 1.000 VNĐ/kWh");
-        }
-
-        if (request.getWaterPrice() == null || request.getWaterPrice() < 1000) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Giá nước sinh hoạt bắt buộc tối thiểu 1.000 VNĐ");
         }
 
         if (request.getStandardDeposit() == null || request.getStandardDeposit() < 0) {
@@ -106,11 +99,9 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
                     .build());
         }
 
-        // 3. Quét bất thường về đơn giá, tiền cọc, giá điện/nước
+        // 3. Quét bất thường về giá phòng và tiền cọc
         Long listedPrice = request.getListedPrice() != null ? request.getListedPrice() : 0L;
         Long deposit = request.getStandardDeposit() != null ? request.getStandardDeposit() : 0L;
-        Long elec = request.getElectricityPrice() != null ? request.getElectricityPrice() : 0L;
-        Long water = request.getWaterPrice() != null ? request.getWaterPrice() : 0L;
 
         // 3.1 Giá niêm yết quá rẻ bất thường (< 500k VNĐ/tháng) (+30 điểm)
         if (listedPrice > 0 && listedPrice < 500000L) {
@@ -142,44 +133,6 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
                     .ruleName("Không yêu cầu tiền cọc")
                     .penaltyPoints(10)
                     .description("Tin đăng không yêu cầu tiền cọc (thường là tin ảo hoặc dịch vụ quảng cáo ngoài)")
-                    .build());
-        }
-
-        // 3.4 Giá điện bất thường (< 1.500 hoặc > 6.000 VNĐ/kWh) (+15 điểm)
-        if (elec < 1500L) {
-            totalRiskScore += 15;
-            triggeredRules.add(RoomRiskEvaluationResult.RuleViolationDetail.builder()
-                    .ruleCode("RISK_ELEC_TOO_LOW")
-                    .ruleName("Giá điện thấp bất thường")
-                    .penaltyPoints(15)
-                    .description("Giá điện " + elec + " VNĐ/kWh thấp hơn khung giá nhà nước quy định")
-                    .build());
-        } else if (elec > 6000L) {
-            totalRiskScore += 15;
-            triggeredRules.add(RoomRiskEvaluationResult.RuleViolationDetail.builder()
-                    .ruleCode("RISK_ELEC_TOO_HIGH")
-                    .ruleName("Giá điện cao bất thường")
-                    .penaltyPoints(15)
-                    .description("Giá điện " + elec + " VNĐ/kWh cao vượt ngưỡng thông thường")
-                    .build());
-        }
-
-        // 3.5 Giá nước bất thường (< 5.000 hoặc > 60.000 VNĐ) (+15 điểm)
-        if (water < 5000L) {
-            totalRiskScore += 15;
-            triggeredRules.add(RoomRiskEvaluationResult.RuleViolationDetail.builder()
-                    .ruleCode("RISK_WATER_TOO_LOW")
-                    .ruleName("Giá nước thấp bất thường")
-                    .penaltyPoints(15)
-                    .description("Giá nước " + water + " VNĐ/tháng thấp bất thường")
-                    .build());
-        } else if (water > 60000L) {
-            totalRiskScore += 15;
-            triggeredRules.add(RoomRiskEvaluationResult.RuleViolationDetail.builder()
-                    .ruleCode("RISK_WATER_TOO_HIGH")
-                    .ruleName("Giá nước cao bất thường")
-                    .penaltyPoints(15)
-                    .description("Giá nước " + water + " VNĐ/tháng cao vượt ngưỡng quy định")
                     .build());
         }
 

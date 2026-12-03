@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -41,4 +42,7 @@ public interface BuildingRepository extends JpaRepository<Building, Long> {
            "SUM(CASE WHEN r.status = 'AVAILABLE' THEN 1L ELSE 0L END) " +
            "FROM Room r WHERE r.building.landlord.id = :landlordId GROUP BY r.building.id")
     List<Object[]> getBuildingRoomStats(@Param("landlordId") Long landlordId);
+
+    @Query("SELECT b.landlord.id, b.provinceId, b.wardId FROM Building b WHERE b.landlord.id IN :landlordIds")
+    List<Object[]> findBuildingAreasByLandlordIds(@Param("landlordIds") Collection<Long> landlordIds);
 }

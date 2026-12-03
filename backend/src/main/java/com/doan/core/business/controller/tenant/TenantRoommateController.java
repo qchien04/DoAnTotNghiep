@@ -1,10 +1,10 @@
 package com.doan.core.business.controller.tenant;
 
-import com.doan.core.business.dto.tenant.*;
+import com.doan.core.business.dto.roommate.*;
 import com.doan.core.business.enums.GenderPreference;
 import com.doan.core.business.enums.RoommatePostStatus;
 import com.doan.core.business.service.RoommateGroupChatService;
-import com.doan.core.business.service.TenantRoommateService;
+import com.doan.core.business.service.RoommateService;
 import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -26,7 +26,7 @@ import java.util.List;
 @Tag(name = "11. Người thuê - Tìm kiếm & Ghép phòng (UC 11 - 15)", description = "Tìm kiếm phòng, đăng bài ở ghép, nộp đơn ứng tuyển, duyệt thành viên nhóm")
 public class TenantRoommateController {
 
-    private final TenantRoommateService roommateService;
+    private final RoommateService roommateService;
     private final RoommateGroupChatService chatService;
 
     @GetMapping("/posts/search")

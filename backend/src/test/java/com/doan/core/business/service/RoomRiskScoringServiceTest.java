@@ -1,10 +1,11 @@
 package com.doan.core.business.service;
 
-import com.doan.core.business.dto.landlord.room.RoomRequest;
+import com.doan.core.business.dto.room.RoomRequest;
 import com.doan.core.business.dto.room.RoomRiskEvaluationResult;
 import com.doan.core.business.entity.Room;
 import com.doan.core.business.entity.RoomImage;
 import com.doan.core.business.entity.User;
+import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.repository.RoomImageRepository;
 import com.doan.core.business.service.impl.RoomRiskScoringServiceImpl;
 import com.doan.core.common.exception.BaseException;
@@ -56,8 +57,6 @@ class RoomRiskScoringServiceTest {
         baseRequest.setMaxCapacity(2);
         baseRequest.setListedPrice(3500000L);
         baseRequest.setStandardDeposit(3500000L);
-        baseRequest.setElectricityPrice(3500L);
-        baseRequest.setWaterPrice(25000L);
         baseRequest.setIsPublic(true);
         baseRequest.setImageUrls(List.of(
                 "https://stayconnect.vn/images/1.jpg",
@@ -81,19 +80,8 @@ class RoomRiskScoringServiceTest {
     }
 
     @Test
-    @DisplayName("BE-01: Validate giá điện, nước, cọc bắt buộc phía server")
+    @DisplayName("BE-01: Tiền cọc không được âm hoặc để trống")
     void testServerSideValidationPrices() {
-        // Giá điện null hoặc < 1000
-        baseRequest.setElectricityPrice(null);
-        assertThrows(BaseException.class, () ->
-                scoringService.evaluateRoomRisk(2L, null, baseRequest));
-
-        baseRequest.setElectricityPrice(3500L);
-        baseRequest.setWaterPrice(500L); // Dưới 1000
-        assertThrows(BaseException.class, () ->
-                scoringService.evaluateRoomRisk(2L, null, baseRequest));
-
-        baseRequest.setWaterPrice(25000L);
         baseRequest.setStandardDeposit(-100000L); // Cọc âm
         assertThrows(BaseException.class, () ->
                 scoringService.evaluateRoomRisk(2L, null, baseRequest));
@@ -108,7 +96,7 @@ class RoomRiskScoringServiceTest {
 
         assertEquals(0, result.getTotalRiskScore());
         assertEquals("APPROVED", result.getModerationAction());
-        assertEquals("AVAILABLE", result.getRoomStatus());
+        assertEquals(RoomStatus.AVAILABLE, result.getRoomStatus());
         assertTrue(result.isPublic());
         assertFalse(result.isHasStolenImages());
     }
@@ -152,7 +140,7 @@ class RoomRiskScoringServiceTest {
         // Có cả SĐT (+25), Link MXH (+30), STK & giục cọc (+40) -> Tổng điểm > 60
         assertTrue(result.getTotalRiskScore() > 60);
         assertEquals("REJECTED", result.getModerationAction());
-        assertEquals("STOPPED", result.getRoomStatus());
+        assertEquals(RoomStatus.STOPPED, result.getRoomStatus());
         assertFalse(result.isPublic());
     }
 
@@ -185,7 +173,7 @@ class RoomRiskScoringServiceTest {
         assertTrue(result.isHasStolenImages());
         assertEquals(100, result.getTotalRiskScore());
         assertEquals("LOCKED_STOLEN_IMAGES", result.getModerationAction());
-        assertEquals("STOPPED", result.getRoomStatus());
+        assertEquals(RoomStatus.STOPPED, result.getRoomStatus());
         assertFalse(result.isPublic());
         assertNotNull(result.getStolenFromRoomInfo());
         assertTrue(result.getStolenFromRoomInfo().contains("Chủ trọ Nguyễn Văn A"));

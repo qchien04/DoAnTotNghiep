@@ -55,12 +55,6 @@ public class Tenant extends BaseEntity {
     @Column(name = "hometown", length = 150)
     private String hometown;
 
-    @Column(name = "id_card_photo_front", length = 500)
-    private String idCardPhotoFront;
-
-    @Column(name = "id_card_photo_back", length = 500)
-    private String idCardPhotoBack;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "link_status", nullable = false, length = 30)
     @Builder.Default

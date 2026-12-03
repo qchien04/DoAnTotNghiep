@@ -14,7 +14,7 @@ public interface ContractTenantRepository extends JpaRepository<ContractTenant, 
 
     List<ContractTenant> findByContractId(Long contractId);
 
-    long countByContractId(Long contractId);
+    long countByContractIdAndIsResidentTrue(Long contractId);
 
     Optional<ContractTenant> findByContractIdAndIsRepresentativeTrue(Long contractId);
 

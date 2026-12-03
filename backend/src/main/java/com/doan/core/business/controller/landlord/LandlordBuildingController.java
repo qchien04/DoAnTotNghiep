@@ -1,9 +1,9 @@
 package com.doan.core.business.controller.landlord;
 
-import com.doan.core.business.dto.landlord.building.BuildingFilterRequest;
-import com.doan.core.business.dto.landlord.building.BuildingRequest;
-import com.doan.core.business.dto.landlord.building.BuildingResponse;
-import com.doan.core.business.service.LandlordBuildingService;
+import com.doan.core.business.dto.building.BuildingFilterRequest;
+import com.doan.core.business.dto.building.BuildingRequest;
+import com.doan.core.business.dto.building.BuildingResponse;
+import com.doan.core.business.service.BuildingService;
 import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "2. Chủ trọ - Quản lý Tòa nhà (UC 01 - 04)", description = "Danh sách, thêm mới, sửa, xóa tòa nhà và thống kê số phòng")
 public class LandlordBuildingController {
 
-    private final LandlordBuildingService buildingService;
+    private final BuildingService buildingService;
 
     @GetMapping
     @Operation(summary = "UC 01: Xem danh sách tòa nhà / khu trọ", description = "Lấy danh sách các tòa nhà kèm số lượng phòng trống/đang ở và tìm kiếm")

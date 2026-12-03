@@ -1,6 +1,6 @@
 package com.doan.core.business.controller;
 
-import com.doan.core.business.dto.response.NotificationResponse;
+import com.doan.core.business.dto.notification.NotificationResponse;
 import com.doan.core.business.service.NotificationService;
 import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;

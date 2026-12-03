@@ -1,8 +1,9 @@
 package com.doan.core.business.controller.landlord;
 
-import com.doan.core.business.dto.landlord.contract.*;
-import com.doan.core.business.service.LandlordContractService;
-import com.doan.core.business.service.LandlordTenantService;
+import com.doan.core.business.dto.contract.*;
+import com.doan.core.business.dto.invoice.InvoiceResponse;
+import com.doan.core.business.service.ContractService;
+import com.doan.core.business.service.TenantService;
 import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -23,8 +24,8 @@ import java.util.List;
 @Tag(name = "6. Chủ trọ - Quản lý Hợp đồng (UC 18 - 21)", description = "Xem danh sách hợp đồng, tạo mới, gia hạn điều khoản, nghiệm thu trả phòng thanh lý cọc")
 public class LandlordContractController {
 
-    private final LandlordContractService contractService;
-    private final LandlordTenantService tenantService;
+    private final ContractService contractService;
+    private final TenantService tenantService;
 
     @GetMapping
     @Operation(summary = "UC 18: Xem danh sách hợp đồng thuê phòng", description = "Lấy danh sách hợp đồng, lọc theo từ khóa, tòa nhà, trạng thái (ACTIVE, TERMINATED) và sắp xếp")
@@ -64,13 +65,19 @@ public class LandlordContractController {
         return ResponseEntity.ok(amended);
     }
 
+    @GetMapping("/{id}/termination-preview")
+    @Operation(summary = "Xem trước dữ liệu thanh lý hợp đồng", description = "Kiểm tra hóa đơn chưa thanh toán, dịch vụ hợp đồng và tiền cọc trước khi thanh lý")
+    public ResponseEntity<TerminationPreviewResponse> getTerminationPreview(@PathVariable Long id) {
+        return ResponseEntity.ok(contractService.getTerminationPreview(id));
+    }
+
     @PostMapping("/{id}/terminate")
-    @Operation(summary = "UC 21: Thanh lý hợp đồng và xử lý trả phòng", description = "Nghiệm thu điện nước ngày trả phòng, kiểm kê đền bù hư hỏng, hoàn cọc và chuyển phòng về Còn trống")
-    public ResponseEntity<CheckoutCalculationResponse> terminateContract(
+    @Operation(summary = "UC 21: Thanh lý hợp đồng và xử lý trả phòng", description = "Lập hóa đơn thanh lý dịch vụ + phụ thu/giảm trừ, cấn trừ tiền cọc và chuyển phòng về Còn trống")
+    public ResponseEntity<InvoiceResponse> terminateContract(
             @PathVariable Long id,
             @Valid @RequestBody ContractTerminateRequest request) {
-        CheckoutCalculationResponse calculation = contractService.terminateContract(id, request);
-        return ResponseEntity.ok(calculation);
+        InvoiceResponse settlementInvoice = contractService.terminateContract(id, request);
+        return ResponseEntity.ok(settlementInvoice);
     }
 
     @DeleteMapping("/{contractId}/tenants/{tenantId}")

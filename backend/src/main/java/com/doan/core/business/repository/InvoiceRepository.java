@@ -2,6 +2,7 @@ package com.doan.core.business.repository;
 
 import com.doan.core.business.entity.Invoice;
 import com.doan.core.business.enums.InvoiceStatus;
+import com.doan.core.business.enums.InvoiceType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,7 +19,12 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
     Optional<Invoice> findByIdAndContractLandlordId(Long id, Long landlordId);
 
-    boolean existsByContractIdAndBillingPeriodAndStatusNot(Long contractId, String billingPeriod, InvoiceStatus status);
+    boolean existsByContractRootContractIdAndBillingPeriodAndInvoiceTypeAndStatusNot(
+            Long rootContractId, String billingPeriod, InvoiceType invoiceType, InvoiceStatus status);
+
+    List<Invoice> findByContractRootContractIdAndStatusInOrderByIdDesc(Long rootContractId, List<InvoiceStatus> statuses);
+
+    Optional<Invoice> findFirstByContractIdAndInvoiceTypeOrderByIdDesc(Long contractId, InvoiceType invoiceType);
 
     @Query(value = "SELECT DISTINCT i FROM Invoice i " +
            "JOIN FETCH i.contract c " +
@@ -28,6 +35,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
            "WHERE c.landlord.id = :landlordId " +
            "AND (:buildingId IS NULL OR (b IS NOT NULL AND b.id = :buildingId)) " +
            "AND (:billingPeriod IS NULL OR i.billingPeriod = :billingPeriod) " +
+           "AND (:invoiceType IS NULL OR i.invoiceType = :invoiceType) " +
            "AND (:status IS NULL OR i.status = :status) " +
            "AND (:keyword IS NULL OR :keyword = '' OR " +
            "     LOWER(r.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
@@ -43,6 +51,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
            "WHERE c.landlord.id = :landlordId " +
            "AND (:buildingId IS NULL OR (b IS NOT NULL AND b.id = :buildingId)) " +
            "AND (:billingPeriod IS NULL OR i.billingPeriod = :billingPeriod) " +
+           "AND (:invoiceType IS NULL OR i.invoiceType = :invoiceType) " +
            "AND (:status IS NULL OR i.status = :status) " +
            "AND (:keyword IS NULL OR :keyword = '' OR " +
            "     LOWER(r.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
@@ -52,6 +61,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     Page<Invoice> filterInvoices(@Param("landlordId") Long landlordId,
                                  @Param("buildingId") Long buildingId,
                                  @Param("billingPeriod") String billingPeriod,
+                                 @Param("invoiceType") InvoiceType invoiceType,
                                  @Param("status") InvoiceStatus status,
                                  @Param("keyword") String keyword,
                                  Pageable pageable);
@@ -106,6 +116,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     List<Invoice> findLatestByContractId(@Param("contractId") Long contractId);
 
     long countByContractLandlordIdAndStatus(Long landlordId, InvoiceStatus status);
+
+    long countByContractLandlordIdAndStatusIn(Long landlordId, Collection<InvoiceStatus> statuses);
 
     @Query("SELECT COALESCE(SUM(i.paidAmount), 0) FROM Invoice i WHERE i.contract.landlord.id = :landlordId AND i.billingPeriod = :billingPeriod")
     Long sumRevenueByLandlordAndPeriod(@Param("landlordId") Long landlordId,

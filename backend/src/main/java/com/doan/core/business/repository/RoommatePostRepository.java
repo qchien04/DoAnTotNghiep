@@ -18,6 +18,8 @@ public interface RoommatePostRepository extends JpaRepository<RoommatePost, Long
 
        List<RoommatePost> findByAuthorIdOrderByCreatedAtDesc(Long authorId);
 
+       List<RoommatePost> findByRoomIdAndStatus(Long roomId, RoommatePostStatus status);
+
        List<RoommatePost> findByStatusAndExpiresAtBefore(RoommatePostStatus status, java.time.LocalDateTime expiresAt);
 
        @Query(value = "SELECT DISTINCT p FROM RoommatePost p WHERE (p.author.id = :userId OR EXISTS (SELECT 1 FROM RoommateApplication a WHERE a.post = p AND a.applicant.id = :userId AND a.status = com.doan.core.business.enums.RoommateApplicationStatus.APPROVED)) " +

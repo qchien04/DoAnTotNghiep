@@ -1,7 +1,7 @@
 package com.doan.core.business.controller;
 
-import com.doan.core.business.dto.landlord.room.RoomResponse;
-import com.doan.core.business.dto.response.HomeStatsResponse;
+import com.doan.core.business.dto.room.RoomResponse;
+import com.doan.core.business.dto.dashboard.HomeStatsResponse;
 import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.service.UserService;
@@ -62,7 +62,7 @@ public class HomeController {
     public ResponseEntity<List<RoomResponse>> getPublicRooms() {
         List<RoomResponse> list = roomRepository.findPublicRooms(RoomStatus.AVAILABLE)
                 .stream()
-                .map(RoomResponse::fromEntity)
+                .map(RoomResponse::publicView)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(list);
     }

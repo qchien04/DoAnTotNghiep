@@ -35,8 +35,8 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
        @Query("SELECT c FROM Contract c " +
               "JOIN FETCH c.room r " +
               "LEFT JOIN FETCH r.building b " +
-              "WHERE c.rootContractId = :rootId OR c.id = :rootId " +
-              "ORDER BY COALESCE(c.version, 1) ASC, c.id ASC")
+              "WHERE c.rootContractId = :rootId " +
+              "ORDER BY c.version ASC, c.id ASC")
        List<Contract> findHistoryByRootId(@Param("rootId") Long rootId);
 
        @Query("SELECT DISTINCT c FROM Contract c " +

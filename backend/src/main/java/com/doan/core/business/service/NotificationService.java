@@ -1,6 +1,6 @@
 package com.doan.core.business.service;
 
-import com.doan.core.business.dto.response.NotificationResponse;
+import com.doan.core.business.dto.notification.NotificationResponse;
 import com.doan.core.common.data.PageResponse;
 
 import java.util.List;

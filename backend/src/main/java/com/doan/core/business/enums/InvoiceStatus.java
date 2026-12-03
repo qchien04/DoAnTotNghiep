@@ -6,5 +6,7 @@ public enum InvoiceStatus {
     PARTIALLY_PAID,
     PAID,
     OVERDUE,
+    PENDING_REFUND,
+    REFUND,
     CANCELLED
 }

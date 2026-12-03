@@ -19,10 +19,7 @@ public interface TenantRepository extends JpaRepository<Tenant, Long> {
        @Query("SELECT DISTINCT t FROM Tenant t JOIN t.contractTenants ct JOIN ct.contract c JOIN c.room r WHERE r.id = :roomId AND c.status = 'ACTIVE'")
        List<Tenant> findByRoomId(@Param("roomId") Long roomId);
 
-       @Query("SELECT COUNT(ct) FROM ContractTenant ct WHERE ct.contract.id = :contractId")
-       long countByContractId(@Param("contractId") Long contractId);
-
-       @Query("SELECT COUNT(DISTINCT ct.tenant.id) FROM ContractTenant ct JOIN ct.contract c WHERE c.landlord.id = :landlordId AND c.status = 'ACTIVE'")
+       @Query("SELECT COUNT(DISTINCT ct.tenant.id) FROM ContractTenant ct JOIN ct.contract c WHERE c.landlord.id = :landlordId AND c.status = 'ACTIVE' AND ct.isResident = true")
        long countActiveTenantsByLandlordId(@Param("landlordId") Long landlordId);
 
        List<Tenant> findAllByUserIdAndLinkStatus(Long userId, TenantLinkStatus linkStatus);

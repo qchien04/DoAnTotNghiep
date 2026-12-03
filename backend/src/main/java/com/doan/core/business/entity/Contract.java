@@ -49,6 +49,9 @@ public class Contract extends BaseEntity {
     @Column(name = "deposit_refund_amount")
     private Long depositRefundAmount;
 
+    @Column(name = "terminated_at")
+    private java.time.Instant terminatedAt;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
@@ -66,9 +69,6 @@ public class Contract extends BaseEntity {
 
     @Column(name = "amendment_reason", length = 500)
     private String amendmentReason;
-
-    @Column(name = "pdf_file_url", length = 500)
-    private String pdfFileUrl;
 
     @Column(name = "terms_and_conditions", columnDefinition = "TEXT")
     private String termsAndConditions;

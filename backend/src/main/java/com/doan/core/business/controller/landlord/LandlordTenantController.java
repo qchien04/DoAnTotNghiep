@@ -1,11 +1,11 @@
 package com.doan.core.business.controller.landlord;
 
-import com.doan.core.business.dto.landlord.tenant.LandlordTenantFilterRequest;
-import com.doan.core.business.dto.landlord.tenant.LinkableUserResponse;
-import com.doan.core.business.dto.landlord.tenant.TenantLinkInviteRequest;
-import com.doan.core.business.dto.landlord.tenant.TenantRequest;
-import com.doan.core.business.dto.landlord.tenant.TenantResponse;
-import com.doan.core.business.service.LandlordTenantService;
+import com.doan.core.business.dto.tenant.LandlordTenantFilterRequest;
+import com.doan.core.business.dto.user.LinkableUserResponse;
+import com.doan.core.business.dto.tenant.TenantLinkInviteRequest;
+import com.doan.core.business.dto.tenant.TenantRequest;
+import com.doan.core.business.dto.tenant.TenantResponse;
+import com.doan.core.business.service.TenantService;
 import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -26,7 +26,7 @@ import java.util.List;
 @Tag(name = "5. Chủ trọ - Quản lý Khách thuê (UC 13 - 17)", description = "Xem danh sách khách thuê, thêm vào phòng, sửa thông tin, rời phòng, mời liên kết tài khoản")
 public class LandlordTenantController {
 
-    private final LandlordTenantService tenantService;
+    private final TenantService tenantService;
 
     @GetMapping
     @Operation(summary = "UC 13: Xem danh sách khách đang thuê phòng", description = "Lấy danh sách khách thuê tại các phòng, lọc theo tòa/phòng và tìm kiếm theo họ tên/SĐT/CCCD")

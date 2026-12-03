@@ -1,6 +1,6 @@
 package com.doan.core.business.service.impl;
 
-import com.doan.core.business.dto.tenant.ChatMessageResponse;
+import com.doan.core.business.dto.roommate.ChatMessageResponse;
 import com.doan.core.business.entity.RoommateChatMessage;
 import com.doan.core.business.entity.RoommatePost;
 import com.doan.core.business.entity.User;

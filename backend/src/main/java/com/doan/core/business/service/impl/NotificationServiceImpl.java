@@ -1,6 +1,6 @@
 package com.doan.core.business.service.impl;
 
-import com.doan.core.business.dto.response.NotificationResponse;
+import com.doan.core.business.dto.notification.NotificationResponse;
 import com.doan.core.business.entity.Notification;
 import com.doan.core.business.repository.NotificationRepository;
 import com.doan.core.business.service.NotificationService;

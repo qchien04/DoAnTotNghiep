@@ -20,7 +20,7 @@ class CoreApplicationTests {
     private TenantRepository tenantRepository;
 
     @Autowired
-    private com.doan.core.business.service.TenantContractService tenantContractService;
+    private com.doan.core.business.service.ContractService contractService;
 
     @Test
     void contextLoads() {
@@ -54,10 +54,10 @@ class CoreApplicationTests {
                     principal, null, principal.getAuthorities());
             org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
             try {
-                var response = tenantContractService.getPendingRoomInvitation();
+                var response = contractService.getPendingRoomInvitation();
                 assertNotNull(response);
 
-                var contracts = tenantContractService.getMyContracts(new com.doan.core.business.dto.tenant.TenantContractFilterRequest());
+                var contracts = contractService.getMyContracts(new com.doan.core.business.dto.contract.TenantContractFilterRequest());
                 assertNotNull(contracts);
             } finally {
                 org.springframework.security.core.context.SecurityContextHolder.clearContext();

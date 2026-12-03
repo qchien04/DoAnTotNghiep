@@ -79,4 +79,30 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Page<User> searchLinkableUsers(@Param("keyword") String keyword,
                                    @Param("excludeUserId") Long excludeUserId,
                                    Pageable pageable);
+
+    @Query(value = "SELECT u FROM User u " +
+            "WHERE u.role = com.doan.core.business.entity.Role.ROLE_LANDLORD " +
+            "AND u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
+            "AND u.enabled = true " +
+            "AND (:verifiedOnly IS NULL OR :verifiedOnly = false OR u.landlordVerified = true) " +
+            "AND (:keyword IS NULL OR :keyword = '' OR " +
+            "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "     (u.phone IS NOT NULL AND LOWER(u.phone) LIKE LOWER(CONCAT('%', :keyword, '%'))))",
+            countQuery = "SELECT COUNT(u) FROM User u " +
+            "WHERE u.role = com.doan.core.business.entity.Role.ROLE_LANDLORD " +
+            "AND u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
+            "AND u.enabled = true " +
+            "AND (:verifiedOnly IS NULL OR :verifiedOnly = false OR u.landlordVerified = true) " +
+            "AND (:keyword IS NULL OR :keyword = '' OR " +
+            "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "     (u.phone IS NOT NULL AND LOWER(u.phone) LIKE LOWER(CONCAT('%', :keyword, '%'))))")
+    Page<User> filterPublicLandlords(@Param("keyword") String keyword,
+                                     @Param("verifiedOnly") Boolean verifiedOnly,
+                                     Pageable pageable);
+
+    @Query("SELECT u FROM User u WHERE u.id = :id " +
+           "AND u.role = com.doan.core.business.entity.Role.ROLE_LANDLORD " +
+           "AND u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
+           "AND u.enabled = true")
+    Optional<User> findPublicLandlordById(@Param("id") Long id);
 }

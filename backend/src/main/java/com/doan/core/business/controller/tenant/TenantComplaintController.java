@@ -1,9 +1,9 @@
 package com.doan.core.business.controller.tenant;
 
-import com.doan.core.business.dto.landlord.complaint.ComplaintResponse;
-import com.doan.core.business.dto.tenant.TenantComplaintFilterRequest;
-import com.doan.core.business.dto.tenant.TenantComplaintRequest;
-import com.doan.core.business.service.TenantComplaintService;
+import com.doan.core.business.dto.complaint.ComplaintResponse;
+import com.doan.core.business.dto.complaint.TenantComplaintFilterRequest;
+import com.doan.core.business.dto.complaint.TenantComplaintRequest;
+import com.doan.core.business.service.ComplaintService;
 import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "13. Người thuê - Khiếu nại & Báo hỏng (UC 18)", description = "Gửi phản ánh sự cố điện nước, điều hòa tới chủ nhà")
 public class TenantComplaintController {
 
-    private final TenantComplaintService complaintService;
+    private final ComplaintService complaintService;
 
     @GetMapping
     @Operation(summary = "UC 18: Xem danh sách khiếu nại của tôi", description = "Lịch sử các phản ánh sự cố và tiến độ xử lý từ chủ trọ kèm tìm kiếm và sắp xếp")
@@ -44,7 +44,7 @@ public class TenantComplaintController {
     @Operation(summary = "Xem chi tiết khiếu nại", description = "Lấy chi tiết phản ánh sự cố và ghi chú từ chủ trọ")
     public ResponseEntity<ComplaintResponse> getComplaintById(
             @PathVariable Long id) {
-        ComplaintResponse response = complaintService.getComplaintById(id);
+        ComplaintResponse response = complaintService.getComplaintForTenant(id);
         return ResponseEntity.ok(response);
     }
 }

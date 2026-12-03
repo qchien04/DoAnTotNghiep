@@ -87,6 +87,12 @@ public enum ErrorCode {
     // Lỗi Nghiệp Vụ - Khiếu nại (Complaint)
     COMPLAINT_NOT_FOUND("CMP_001", "Không tìm thấy thông tin khiếu nại báo hỏng", HttpStatus.NOT_FOUND),
 
+    // Lỗi Nghiệp Vụ - Báo xấu Chủ trọ (Report)
+    REPORT_NOT_FOUND("RPT_001", "Không tìm thấy hồ sơ báo xấu", HttpStatus.NOT_FOUND),
+    REPORT_ALREADY_HANDLED("RPT_002", "Báo cáo này đã được xử lý trước đó", HttpStatus.BAD_REQUEST),
+    REPORT_SELF_FORBIDDEN("RPT_003", "Không thể tự báo xấu tài khoản của chính mình", HttpStatus.BAD_REQUEST),
+    REPORT_DUPLICATE_PENDING("RPT_004", "Bạn đã gửi báo xấu cho chủ trọ này và đang chờ quản trị viên xử lý", HttpStatus.CONFLICT),
+
     // Lỗi Nghiệp Vụ - File & Secure Storage
     FILE_NOT_FOUND("FILE_001", "Không tìm thấy tệp tin yêu cầu", HttpStatus.NOT_FOUND),
     FILE_STORAGE_ERROR("FILE_002", "Lỗi trong quá trình lưu trữ tệp tin an toàn", HttpStatus.INTERNAL_SERVER_ERROR),

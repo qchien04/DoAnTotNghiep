@@ -1,6 +1,6 @@
 package com.doan.core.business.dto.room;
 
-import com.doan.core.business.dto.landlord.room.RoomResponse;
+import com.doan.core.business.dto.room.RoomResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

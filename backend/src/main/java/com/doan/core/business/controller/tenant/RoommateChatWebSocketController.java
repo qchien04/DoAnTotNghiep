@@ -1,6 +1,6 @@
 package com.doan.core.business.controller.tenant;
 
-import com.doan.core.business.dto.tenant.SendChatMessageRequest;
+import com.doan.core.business.dto.roommate.SendChatMessageRequest;
 import com.doan.core.business.service.RoommateGroupChatService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

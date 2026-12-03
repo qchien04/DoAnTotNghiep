@@ -1,8 +1,8 @@
 package com.doan.core.business.service;
 
 import com.doan.core.business.dto.kyc.KycFileResource;
-import com.doan.core.business.dto.landlord.verification.LandlordVerificationOverviewStats;
-import com.doan.core.business.dto.landlord.verification.LandlordVerificationResponse;
+import com.doan.core.business.dto.verification.LandlordVerificationOverviewStats;
+import com.doan.core.business.dto.verification.LandlordVerificationResponse;
 import com.doan.core.business.entity.LandlordVerificationStatus;
 import com.doan.core.business.entity.LandlordVerificationType;
 import com.doan.core.common.data.PageResponse;

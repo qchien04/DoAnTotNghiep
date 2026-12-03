@@ -253,8 +253,6 @@ export interface Tenant {
   gender?: string;
   dateOfBirth?: string;
   hometown?: string;
-  idCardPhotoFront?: string;
-  idCardPhotoBack?: string;
   isRepresentative?: boolean;
   linkStatus: TenantLinkStatus;
   createdAt?: string;
@@ -278,8 +276,6 @@ export interface CreateTenantDto {
   gender?: string;
   dateOfBirth?: string;
   hometown?: string;
-  idCardPhotoFront?: string;
-  idCardPhotoBack?: string;
   contractId?: number | string;
 }
 

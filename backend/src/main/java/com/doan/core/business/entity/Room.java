@@ -92,12 +92,6 @@ public class Room extends BaseEntity {
     @Builder.Default
     private Boolean isPublic = true;
 
-    @Column(name = "electricity_price")
-    private Long electricityPrice;
-
-    @Column(name = "water_price")
-    private Long waterPrice;
-
     @Column(name = "risk_score", nullable = false, columnDefinition = "INTEGER DEFAULT 0")
     @Builder.Default
     private Integer riskScore = 0;

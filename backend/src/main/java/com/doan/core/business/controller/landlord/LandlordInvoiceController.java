@@ -1,7 +1,7 @@
 package com.doan.core.business.controller.landlord;
 
-import com.doan.core.business.dto.landlord.invoice.*;
-import com.doan.core.business.service.LandlordInvoiceService;
+import com.doan.core.business.dto.invoice.*;
+import com.doan.core.business.service.InvoiceService;
 import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "7. Chủ trọ - Quản lý Hóa đơn & Thu tiền (UC 22 - 26)", description = "Xem hóa đơn, ghi chỉ số điện nước, điều chỉnh, hủy và xác nhận thanh toán")
 public class LandlordInvoiceController {
 
-    private final LandlordInvoiceService invoiceService;
+    private final InvoiceService invoiceService;
 
     @GetMapping
     @Operation(summary = "UC 22: Xem danh sách hóa đơn tháng", description = "Lấy danh sách hóa đơn theo kỳ cước, tòa nhà, trạng thái, từ khóa và sắp xếp")
@@ -79,5 +79,14 @@ public class LandlordInvoiceController {
             @Valid @RequestBody InvoicePaymentRequest request) {
         InvoiceResponse paid = invoiceService.confirmPayment(id, request);
         return ResponseEntity.ok(paid);
+    }
+
+    @PostMapping("/{id}/confirm-refund")
+    @Operation(summary = "Xác nhận đã hoàn tiền cọc dư cho khách thuê", description = "Chuyển hóa đơn thanh lý từ trạng thái chủ còn nợ (PENDING_REFUND) sang đã hoàn tiền (REFUND)")
+    public ResponseEntity<InvoiceResponse> confirmRefund(
+            @PathVariable Long id,
+            @RequestBody(required = false) InvoiceRefundRequest request) {
+        InvoiceResponse refunded = invoiceService.confirmRefund(id, request != null ? request : new InvoiceRefundRequest());
+        return ResponseEntity.ok(refunded);
     }
 }

@@ -29,4 +29,8 @@ public class ContractTenant extends BaseEntity {
     @Column(name = "is_representative", nullable = false)
     @Builder.Default
     private Boolean isRepresentative = false;
+
+    @Column(name = "is_resident", nullable = false, columnDefinition = "BOOLEAN DEFAULT TRUE")
+    @Builder.Default
+    private Boolean isResident = true;
 }

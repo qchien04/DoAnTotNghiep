@@ -1,6 +1,6 @@
 package com.doan.core.business.service;
 
-import com.doan.core.business.dto.landlord.room.RoomRequest;
+import com.doan.core.business.dto.room.RoomRequest;
 import com.doan.core.business.dto.room.RoomRiskEvaluationResult;
 
 public interface RoomRiskScoringService {

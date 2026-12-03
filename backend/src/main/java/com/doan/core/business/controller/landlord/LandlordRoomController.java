@@ -1,10 +1,10 @@
 package com.doan.core.business.controller.landlord;
 
-import com.doan.core.business.dto.landlord.room.RoomFilterRequest;
-import com.doan.core.business.dto.landlord.room.RoomRequest;
-import com.doan.core.business.dto.landlord.room.RoomResponse;
+import com.doan.core.business.dto.room.RoomFilterRequest;
+import com.doan.core.business.dto.room.RoomRequest;
+import com.doan.core.business.dto.room.RoomResponse;
 import com.doan.core.business.enums.RoomStatus;
-import com.doan.core.business.service.LandlordRoomService;
+import com.doan.core.business.service.RoomService;
 import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "3. Chủ trọ - Quản lý Phòng trọ (UC 05 - 08)", description = "Xem danh sách phòng, lọc theo tòa/tầng/trạng thái, thêm, sửa, xóa phòng")
 public class LandlordRoomController {
 
-    private final LandlordRoomService roomService;
+    private final RoomService roomService;
 
     @GetMapping
     @Operation(summary = "UC 05: Xem danh sách và trạng thái phòng trọ", description = "Lấy danh sách phòng theo tòa nhà, tầng, hoặc trạng thái (AVAILABLE, OCCUPIED, UNDER_MAINTENANCE) kèm tìm kiếm và sắp xếp")
@@ -50,10 +50,10 @@ public class LandlordRoomController {
 
     @PostMapping(value = "/upload-images", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Tải lên ảnh phòng trọ (Tự động tính dHash và phát hiện trùng lặp ảnh)", description = "Lưu trữ ảnh riêng tư an toàn, tính mã băm perceptual hash và kiểm tra đối soát ảnh trùng với chủ trọ khác")
-    public ResponseEntity<List<com.doan.core.business.dto.landlord.room.RoomImageUploadResponse>> uploadImages(
+    public ResponseEntity<List<com.doan.core.business.dto.room.RoomImageUploadResponse>> uploadImages(
             @RequestParam("files") org.springframework.web.multipart.MultipartFile[] files) {
         Long landlordId = com.doan.core.common.security.SecurityUtils.getCurrentUserId();
-        List<com.doan.core.business.dto.landlord.room.RoomImageUploadResponse> responses = roomService.uploadRoomImages(landlordId, files);
+        List<com.doan.core.business.dto.room.RoomImageUploadResponse> responses = roomService.uploadRoomImages(landlordId, files);
         return ResponseEntity.ok(responses);
     }
 

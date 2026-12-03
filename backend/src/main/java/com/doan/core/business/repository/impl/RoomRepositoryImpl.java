@@ -1,7 +1,7 @@
 package com.doan.core.business.repository.impl;
 
-import com.doan.core.business.dto.publicdto.CircleZoneDto;
-import com.doan.core.business.dto.publicdto.PublicRoomSearchRequest;
+import com.doan.core.business.dto.room.CircleZoneDto;
+import com.doan.core.business.dto.room.PublicRoomSearchRequest;
 import com.doan.core.business.entity.Room;
 import com.doan.core.business.repository.RoomRepositoryCustom;
 import com.doan.core.common.constant.RoomAmenityConstants;
@@ -28,7 +28,9 @@ public class RoomRepositoryImpl implements RoomRepositoryCustom {
         StringBuilder fromAndWhere = new StringBuilder();
         fromAndWhere.append("FROM rooms r ")
                 .append("LEFT JOIN buildings b ON r.building_id = b.id ")
-                .append("WHERE r.status = 'AVAILABLE' AND r.is_public = true ");
+                .append("LEFT JOIN users ll ON ll.id = COALESCE(b.landlord_id, r.landlord_id) ")
+                .append("WHERE r.status = 'AVAILABLE' AND r.is_public = true ")
+                .append("AND (ll.id IS NULL OR (ll.status = 'ACTIVE' AND ll.enabled = true)) ");
 
         Map<String, Object> parameters = new HashMap<>();
 

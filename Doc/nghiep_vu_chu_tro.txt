@@ -331,7 +331,6 @@ Kịch bản chính:
   2. Hệ thống hiển thị biểu mẫu:
      - Họ và tên (bắt buộc), Số điện thoại (bắt buộc), Số CCCD/CMND (bắt buộc).
      - Giới tính (MALE / FEMALE), Ngày sinh, Quê quán.
-     - Ảnh CCCD mặt trước, ảnh CCCD mặt sau (đường dẫn ảnh đã tải lên).
   3. Chủ trọ nhập: 'Lê Văn Cường', SĐT '0905111222', CCCD '001202008899', Nam, Quê quán 'Nam Định'.
   4. Chủ trọ bấm 'Lưu khách thuê'.
   5. Hệ thống kiểm tra các trường bắt buộc không trống và số CCCD chưa thuộc khách nào của cùng chủ trọ đang nằm trong một hợp đồng ACTIVE.
@@ -356,7 +355,7 @@ Kịch bản chính:
   3. Chủ trọ sửa số điện thoại thành '0905111333' và số CCCD chính xác.
   4. Chủ trọ bấm 'Lưu thay đổi'.
   5. Hệ thống kiểm tra họ tên/SĐT/CCCD không trống; nếu đổi CCCD thì không được trùng với khách khác đang thuộc hợp đồng ACTIVE.
-  6. Hệ thống cập nhật họ tên, SĐT, CCCD, giới tính (nếu gửi), ngày sinh, quê quán, ảnh CCCD.
+  6. Hệ thống cập nhật họ tên, SĐT, CCCD, giới tính (nếu gửi), ngày sinh, quê quán.
   7. Nếu khách đang thuộc một hợp đồng ACTIVE và request có isRepresentative (hoặc roleInRoom = REPRESENTATIVE/MEMBER), hệ thống cập nhật cờ đại diện hợp đồng trên bảng contract_tenants.
   8. Hệ thống thông báo thành công và làm mới danh sách.
 Ngoại lệ:

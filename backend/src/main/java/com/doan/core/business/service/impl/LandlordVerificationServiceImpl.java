@@ -2,8 +2,9 @@ package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.kyc.KycFileResource;
 import com.doan.core.business.dto.kyc.StoredFileInfo;
-import com.doan.core.business.dto.landlord.verification.LandlordVerificationOverviewStats;
-import com.doan.core.business.dto.landlord.verification.LandlordVerificationResponse;
+import com.doan.core.business.dto.verification.LandlordVerificationOverviewStats;
+import com.doan.core.business.dto.verification.LandlordVerificationResponse;
+import com.doan.core.business.dto.user.UserSummary;
 import com.doan.core.business.entity.*;
 import com.doan.core.business.repository.LandlordVerificationDocumentRepository;
 import com.doan.core.business.repository.LandlordVerificationRepository;
@@ -117,11 +118,7 @@ public class LandlordVerificationServiceImpl implements LandlordVerificationServ
                     .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
 
             return LandlordVerificationResponse.builder()
-                    .userId(landlord.getId())
-                    .landlordName(landlord.getFullName())
-                    .landlordEmail(landlord.getEmail())
-                    .landlordPhone(landlord.getPhone())
-                    .landlordAvatarUrl(landlord.getAvatarUrl())
+                    .landlord(UserSummary.withVerificationContact(landlord))
                     .status(Boolean.TRUE.equals(landlord.getLandlordVerified()) ? LandlordVerificationStatus.VERIFIED : LandlordVerificationStatus.UNVERIFIED)
                     .rejectionReason(landlord.getLandlordRejectionReason())
                     .verifiedAt(landlord.getLandlordVerifiedAt())

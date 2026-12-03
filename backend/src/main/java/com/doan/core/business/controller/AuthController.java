@@ -1,13 +1,13 @@
 package com.doan.core.business.controller;
 
-import com.doan.core.business.dto.request.ChangePasswordRequest;
-import com.doan.core.business.dto.request.LoginRequest;
-import com.doan.core.business.dto.request.RefreshTokenRequest;
-import com.doan.core.business.dto.request.RegisterRequest;
-import com.doan.core.business.dto.request.ResetPasswordRequest;
-import com.doan.core.business.dto.request.SendOtpRequest;
-import com.doan.core.business.dto.response.AuthResponse;
-import com.doan.core.business.dto.response.UserDto;
+import com.doan.core.business.dto.auth.ChangePasswordRequest;
+import com.doan.core.business.dto.auth.LoginRequest;
+import com.doan.core.business.dto.auth.RefreshTokenRequest;
+import com.doan.core.business.dto.auth.RegisterRequest;
+import com.doan.core.business.dto.auth.ResetPasswordRequest;
+import com.doan.core.business.dto.auth.SendOtpRequest;
+import com.doan.core.business.dto.auth.AuthResponse;
+import com.doan.core.business.dto.user.UserDto;
 import com.doan.core.business.service.AuthService;
 import com.doan.core.business.service.OtpService;
 import com.doan.core.common.exception.BaseException;

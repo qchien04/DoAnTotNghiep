@@ -1,8 +1,8 @@
 package com.doan.core.business.controller.landlord;
 
-import com.doan.core.business.dto.landlord.service.UtilityServiceRequest;
-import com.doan.core.business.dto.landlord.service.UtilityServiceResponse;
-import com.doan.core.business.service.LandlordUtilityService;
+import com.doan.core.business.dto.service.UtilityServiceRequest;
+import com.doan.core.business.dto.service.UtilityServiceResponse;
+import com.doan.core.business.service.UtilityService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,7 +22,7 @@ import java.util.List;
 @Tag(name = "4. Chủ trọ - Cấu hình Dịch vụ Tiện ích (UC 09 - 12)", description = "Xem bảng giá, thêm mới, sửa đơn giá, xóa dịch vụ tiện ích")
 public class LandlordUtilityServiceController {
 
-    private final LandlordUtilityService utilityService;
+    private final UtilityService utilityService;
 
     @GetMapping
     @Operation(summary = "UC 09: Xem danh mục dịch vụ tiện ích", description = "Lấy danh sách các dịch vụ đang cung cấp (Điện, nước, internet, rác, xe...)")

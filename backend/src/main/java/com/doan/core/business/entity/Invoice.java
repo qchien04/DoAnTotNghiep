@@ -1,6 +1,7 @@
 package com.doan.core.business.entity;
 
 import com.doan.core.business.enums.InvoiceStatus;
+import com.doan.core.business.enums.InvoiceType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -26,6 +27,11 @@ public class Invoice extends BaseEntity {
     @JoinColumn(name = "contract_id", nullable = false)
     private Contract contract;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "invoice_type", nullable = false, length = 20)
+    @Builder.Default
+    private InvoiceType invoiceType = InvoiceType.MONTHLY;
+
     @Column(name = "billing_period", nullable = false, length = 20)
     private String billingPeriod; // Ví dụ: "10/2026"
 
@@ -46,10 +52,18 @@ public class Invoice extends BaseEntity {
     @Builder.Default
     private Long paidAmount = 0L;
 
+    @Column(name = "deposit_applied", nullable = false)
+    @Builder.Default
+    private Long depositApplied = 0L;
+
+    @Column(name = "refund_amount", nullable = false)
+    @Builder.Default
+    private Long refundAmount = 0L;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
-    private InvoiceStatus status = InvoiceStatus.UNPAID; // UNPAID, PARTIALLY_PAID, PAID, OVERDUE, CANCELLED
+    private InvoiceStatus status = InvoiceStatus.UNPAID; // DRAFT, UNPAID, PARTIALLY_PAID, PAID, OVERDUE, PENDING_REFUND, REFUND, CANCELLED
 
     @Column(name = "payment_method", length = 30)
     private String paymentMethod; // CASH, BANK_TRANSFER

@@ -1,6 +1,6 @@
 package com.doan.core.business.controller.admin;
 
-import com.doan.core.business.dto.landlord.room.RoomResponse;
+import com.doan.core.business.dto.room.RoomResponse;
 import com.doan.core.business.dto.room.RoomAuditLogResponse;
 import com.doan.core.business.dto.room.RoomModerationDetailResponse;
 import com.doan.core.business.dto.room.RoomRiskEvaluationResult;
