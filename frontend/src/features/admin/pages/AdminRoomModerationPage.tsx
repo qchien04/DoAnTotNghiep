@@ -14,8 +14,6 @@ import {
   History,
   Unlock,
   AlertOctagon,
-  Zap,
-  Droplets,
 } from 'lucide-react';
 import { Table, Modal, Input, message, Tag, Tabs, Tooltip, Progress, Timeline } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -156,8 +154,8 @@ export const AdminRoomModerationPage: React.FC = () => {
       if (searchKeyword.trim()) {
         const kw = searchKeyword.toLowerCase().trim();
         const matchName = r.name?.toLowerCase().includes(kw);
-        const matchLandlord = r.landlordName?.toLowerCase().includes(kw);
-        const matchPhone = r.landlordPhone?.includes(kw);
+        const matchLandlord = r.landlord?.fullName?.toLowerCase().includes(kw);
+        const matchPhone = r.landlord?.phone?.includes(kw);
         const matchId = String(r.id).includes(kw);
         if (!matchName && !matchLandlord && !matchPhone && !matchId) {
           return false;
@@ -288,12 +286,12 @@ export const AdminRoomModerationPage: React.FC = () => {
       render: (_, record) => (
         <div>
           <div className="flex items-center gap-1.5">
-            <span className="text-sm font-medium text-stay-text">{record.landlordName || 'Chủ trọ'}</span>
-            {record.landlordVerified && <VerifiedLandlordBadge size="sm" showText={false} />}
+            <span className="text-sm font-medium text-stay-text">{record.landlord?.fullName || 'Chủ trọ'}</span>
+            {record.landlord?.verified && <VerifiedLandlordBadge size="sm" showText={false} />}
           </div>
-          {record.landlordPhone && (
+          {record.landlord?.phone && (
             <p className="text-xs text-stay-text-secondary flex items-center gap-1 mt-0.5">
-              <Phone className="w-3 h-3 text-stay-text-muted" /> {record.landlordPhone}
+              <Phone className="w-3 h-3 text-stay-text-muted" /> {record.landlord.phone}
             </p>
           )}
         </div>
@@ -311,15 +309,6 @@ export const AdminRoomModerationPage: React.FC = () => {
           <p className="text-stay-text-secondary">
             Cọc: {record.standardDeposit ? Number(record.standardDeposit).toLocaleString('vi-VN') : '0'} đ
           </p>
-          <div className="flex items-center gap-2 text-[11px] text-stay-text-muted pt-0.5">
-            <span className="flex items-center gap-0.5">
-              <Zap className="w-2.5 h-2.5 text-amber-500" /> {record.electricityPrice || 0}đ
-            </span>
-            <span>•</span>
-            <span className="flex items-center gap-0.5">
-              <Droplets className="w-2.5 h-2.5 text-blue-500" /> {record.waterPrice || 0}đ
-            </span>
-          </div>
         </div>
       ),
     },
@@ -678,18 +667,6 @@ export const AdminRoomModerationPage: React.FC = () => {
                           <span className="text-stay-text-secondary text-xs">Tiền cọc:</span>
                           <p className="font-medium text-stay-text mt-0.5">
                             {Number(moderationDetail.room.standardDeposit || 0).toLocaleString('vi-VN')} đ
-                          </p>
-                        </div>
-                        <div>
-                          <span className="text-stay-text-secondary text-xs">Giá điện:</span>
-                          <p className="font-medium text-stay-text mt-0.5">
-                            {Number(moderationDetail.room.electricityPrice || 0).toLocaleString('vi-VN')} đ/kWh
-                          </p>
-                        </div>
-                        <div>
-                          <span className="text-stay-text-secondary text-xs">Giá nước:</span>
-                          <p className="font-medium text-stay-text mt-0.5">
-                            {Number(moderationDetail.room.waterPrice || 0).toLocaleString('vi-VN')} đ
                           </p>
                         </div>
                       </div>

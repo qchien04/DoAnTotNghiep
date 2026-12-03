@@ -1,6 +1,13 @@
 import React from 'react';
 import { Users, Zap, FileText, Info } from 'lucide-react';
-import { Modal, Button, StatusBadge, ContractVersionTimeline } from '@/shared/components';
+import {
+  Modal,
+  Button,
+  StatusBadge,
+  ContractVersionTimeline,
+  TerminationSettlementSection,
+} from '@/shared/components';
+import { TenantSummary } from '@/shared/types/landlord';
 import { TenantContractResponse } from '@/shared/types/tenant';
 import { formatCurrency, formatDate, getBillingMethodShortLabel } from '@/shared/utils';
 import { useTenantContractHistory } from '@/shared/hooks';
@@ -22,7 +29,7 @@ export const TenantContractDetailModal: React.FC<TenantContractDetailModalProps>
 
   if (!contract) return null;
 
-  const tenants =
+  const tenants: TenantSummary[] =
     contract.tenants && contract.tenants.length > 0
       ? contract.tenants
       : contract.representativeTenant
@@ -99,7 +106,7 @@ export const TenantContractDetailModal: React.FC<TenantContractDetailModalProps>
                 Tòa nhà / Khu:
               </span>
               <span className="text-stay-text font-medium">
-                {contract.buildingName || 'Phòng độc lập'}
+                {contract.room?.buildingName || 'Phòng độc lập'}
               </span>
             </div>
 
@@ -108,7 +115,7 @@ export const TenantContractDetailModal: React.FC<TenantContractDetailModalProps>
                 Chủ trọ:
               </span>
               <span className="text-stay-text font-medium">
-                {contract.landlordName || '—'}{contract.landlordPhone ? ` (${contract.landlordPhone})` : ''}
+                {contract.landlord?.fullName || '—'}{contract.landlord?.phone ? ` (${contract.landlord.phone})` : ''}
               </span>
             </div>
 
@@ -117,7 +124,7 @@ export const TenantContractDetailModal: React.FC<TenantContractDetailModalProps>
                 Phòng thuê:
               </span>
               <span className="text-stay-text font-medium">
-                {contract.roomName || '—'}
+                {contract.room?.name || '—'}
               </span>
             </div>
 
@@ -128,6 +135,11 @@ export const TenantContractDetailModal: React.FC<TenantContractDetailModalProps>
               <span className="text-stay-text font-medium">
                 {contract.representativeTenant?.fullName || (contract.isRepresentative ? 'Bạn (Đại diện)' : 'Chưa cập nhật')}
                 {contract.representativeTenant?.phone ? ` - ${contract.representativeTenant.phone}` : ''}
+                {contract.representativeTenant && !contract.representativeTenant.isResident && (
+                  <span className="text-xs text-stay-text-secondary font-normal ml-1.5">
+                    (Không cư trú tại phòng)
+                  </span>
+                )}
               </span>
             </div>
           </div>
@@ -138,7 +150,7 @@ export const TenantContractDetailModal: React.FC<TenantContractDetailModalProps>
                 Tiền thuê phòng:
               </span>
               <span className="font-semibold text-stay-text">
-                {formatCurrency(contract.monthlyRent)}/tháng
+                {formatCurrency(contract.rentPrice)}/tháng
               </span>
             </div>
 
@@ -168,19 +180,17 @@ export const TenantContractDetailModal: React.FC<TenantContractDetailModalProps>
                 Ngày {contract.paymentCycleDay || 5} hàng tháng
               </span>
             </div>
-
-            {contract.depositRefundAmount !== null && contract.depositRefundAmount !== undefined && (
-              <div className="flex items-center gap-2 col-span-1 sm:col-span-2">
-                <span className="text-stay-text-secondary w-32 shrink-0">
-                  Tiền cọc hoàn trả:
-                </span>
-                <span className="text-emerald-600 font-semibold">
-                  {formatCurrency(contract.depositRefundAmount)}
-                </span>
-              </div>
-            )}
           </div>
         </div>
+
+        {contract.status === 'TERMINATED' && (
+          <TerminationSettlementSection
+            invoice={contract.terminationInvoice}
+            terminatedAt={contract.terminatedAt}
+            depositAmount={contract.depositAmount}
+            depositRefundAmount={contract.depositRefundAmount}
+          />
+        )}
 
         {/* SECTION 2: BẢNG DANH SÁCH KHÁCH THUÊ TRONG PHÒNG */}
         <div className="space-y-2 pt-2 border-t border-stay-border-subtle">
@@ -215,13 +225,17 @@ export const TenantContractDetailModal: React.FC<TenantContractDetailModalProps>
                       <td className="py-2.5 px-3 text-stay-text-secondary">{t.idCardNumber || '—'}</td>
                       <td className="py-2.5 px-3 text-stay-text-secondary">{t.hometown || '—'}</td>
                       <td className="py-2.5 px-3 text-center">
-                        {t.isRepresentative ? (
+                        {t.isRepresentative && !t.isResident ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                            Đại diện (Không cư trú)
+                          </span>
+                        ) : t.isRepresentative ? (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
-                            Đại diện
+                            Đại diện · Cư trú
                           </span>
                         ) : (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-stay-text-muted bg-stay-bg-app border border-stay-border">
-                            Thành viên
+                            Thành viên ở
                           </span>
                         )}
                       </td>
@@ -315,7 +329,7 @@ export const TenantContractDetailModal: React.FC<TenantContractDetailModalProps>
             status: h.status,
             startDate: h.startDate,
             endDate: h.endDate,
-            rentPrice: h.monthlyRent,
+            rentPrice: h.rentPrice,
             depositAmount: h.depositAmount,
             paymentCycleDay: h.paymentCycleDay,
             termsAndConditions: h.termsAndConditions,

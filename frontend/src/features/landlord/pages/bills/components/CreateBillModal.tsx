@@ -10,89 +10,196 @@ import { InputNumber, message, Tooltip, Spin } from 'antd';
 import { useContracts, useContractDetail } from '@/shared/hooks';
 import {
   CreateInvoiceRequest,
+  UpdateInvoiceRequest,
   InvoiceAdjustmentRequest,
   ContractServiceItem,
+  InvoiceResponse,
 } from '@/shared/types/landlord';
 import { DynamicServiceItem, BillAdjustmentItem } from '../types';
 
 interface CreateBillModalProps {
   open: boolean;
   confirmLoading: boolean;
+  editingBill?: InvoiceResponse | null;
   onCancel: () => void;
   onSubmit: (dto: CreateInvoiceRequest) => Promise<void>;
+  onUpdate?: (
+    id: string | number,
+    dto: UpdateInvoiceRequest,
+    alsoPublish?: boolean
+  ) => Promise<void>;
 }
+
+const formatLocalIsoDate = (date: Date): string => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
 
 export const CreateBillModal: React.FC<CreateBillModalProps> = ({
   open,
   confirmLoading,
+  editingBill,
   onCancel,
   onSubmit,
+  onUpdate,
 }) => {
   const [form] = Form.useForm();
+  const isEditMode = Boolean(editingBill);
+
   const [selectedContractId, setSelectedContractId] = useState<number | string | null>(null);
   const [dynamicServices, setDynamicServices] = useState<DynamicServiceItem[]>([]);
   const [roomRentPrice, setRoomRentPrice] = useState<number>(0);
   const [adjustments, setAdjustments] = useState<BillAdjustmentItem[]>([]);
 
-  // Dùng trực tiếp hook TanStack Query useContractDetail - quản lý cache chuẩn mực
-  const { contract: selectedContract, isLoading: isContractLoading } = useContractDetail(selectedContractId);
+  const { contract: selectedContract, isLoading: isContractLoading } =
+    useContractDetail(selectedContractId);
 
-  // Đồng bộ giá phòng và danh mục dịch vụ theo hợp đồng lấy từ TanStack Query
+  const buildDefaultDynamicItem = (
+    cs: ContractServiceItem,
+    idx: number,
+    tenantCount: number
+  ): DynamicServiceItem => {
+    const method = cs.billingMethod || 'FIXED_PER_ROOM';
+    const price = Number(cs.appliedUnitPrice || 0);
+    const prevIdx = cs.lastIndex !== undefined && cs.lastIndex !== null ? Number(cs.lastIndex) : 0;
+    let qty = 1;
+
+    if (method === 'METER_INDEX') {
+      qty = 0;
+    } else if (method === 'FIXED_PER_PERSON') {
+      qty = tenantCount > 0 ? tenantCount : 1;
+    } else {
+      qty = 1;
+    }
+
+    return {
+      key: `service-${cs.id || idx}-${Date.now()}`,
+      contractServiceId: cs.id,
+      serviceName: cs.serviceName,
+      billingMethod: method,
+      unit: cs.unit || (method === 'METER_INDEX' ? 'số' : 'tháng'),
+      unitPrice: price,
+      previousIndex: method === 'METER_INDEX' ? prevIdx : undefined,
+      currentIndex: method === 'METER_INDEX' ? prevIdx : undefined,
+      quantity: qty,
+      amount: qty * price,
+      note: cs.unit,
+    };
+  };
+
+  // Nạp dữ liệu bảng dịch vụ theo hợp đồng (hoặc merge với dữ liệu cũ khi ở chế độ Chỉnh sửa)
   useEffect(() => {
+    if (!open) return;
+
+    if (isEditMode && editingBill) {
+      setRoomRentPrice(Number(editingBill.roomPrice ?? selectedContract?.rentPrice ?? 0));
+
+      const billServiceItems = (editingBill.items || []).filter(
+        (it) => it.itemType === 'SERVICE' || (!it.itemType && it.contractServiceId != null)
+      );
+      const contractServices = selectedContract?.services || [];
+      const csById = new Map<string, ContractServiceItem>();
+      contractServices.forEach((cs) => {
+        if (cs.id !== undefined && cs.id !== null) {
+          csById.set(String(cs.id), cs);
+        }
+      });
+
+      const merged: DynamicServiceItem[] = billServiceItems.map((it, idx) => {
+        const cs = it.contractServiceId != null ? csById.get(String(it.contractServiceId)) : undefined;
+        const method =
+          cs?.billingMethod ||
+          (it.previousIndex !== undefined && it.previousIndex !== null
+            ? 'METER_INDEX'
+            : 'FIXED_PER_ROOM');
+        const price = Number(cs?.appliedUnitPrice ?? it.unitPrice ?? 0);
+        const prevIdx =
+          it.previousIndex !== undefined && it.previousIndex !== null
+            ? Number(it.previousIndex)
+            : Number(cs?.lastIndex ?? 0);
+        const curIdx =
+          it.currentIndex !== undefined && it.currentIndex !== null
+            ? Number(it.currentIndex)
+            : undefined;
+        const qty =
+          method === 'METER_INDEX'
+            ? curIdx !== undefined
+              ? Math.max(0, curIdx - prevIdx)
+              : 0
+            : Number(it.quantity ?? 1);
+
+        return {
+          key: `edit-service-${it.contractServiceId || idx}-${editingBill.id}`,
+          contractServiceId: it.contractServiceId,
+          serviceName: cs?.serviceName || it.itemName,
+          billingMethod: method,
+          unit: cs?.unit || (method === 'METER_INDEX' ? 'số' : 'tháng'),
+          unitPrice: price,
+          previousIndex: method === 'METER_INDEX' ? prevIdx : undefined,
+          currentIndex: method === 'METER_INDEX' ? curIdx : undefined,
+          quantity: qty,
+          amount: qty * price,
+          note: it.note,
+        };
+      });
+
+      setDynamicServices(merged);
+      return;
+    }
+
     if (selectedContract) {
       const rent = Number(selectedContract.rentPrice || 0);
       setRoomRentPrice(rent);
 
       const contractServices: ContractServiceItem[] = selectedContract.services || [];
-      const items: DynamicServiceItem[] = contractServices.map((cs, idx) => {
-        const method = cs.billingMethod || 'FIXED_PER_ROOM';
-        const price = Number(cs.appliedUnitPrice || 0);
-        const prevIdx =
-          cs.lastIndex !== undefined && cs.lastIndex !== null ? Number(cs.lastIndex) : 0;
-        const curIdx = prevIdx;
-        let qty = 1;
-
-        if (method === 'METER_INDEX') {
-          qty = 0;
-        } else if (method === 'FIXED_PER_PERSON') {
-          const tenantCount = selectedContract.tenants?.length || 0;
-          qty = tenantCount > 0 ? tenantCount : 1;
-        } else {
-          qty = 1;
-        }
-
-        const amt = qty * price;
-
-        return {
-          key: `service-${cs.id || idx}-${Date.now()}`,
-          contractServiceId: cs.id,
-          serviceName: cs.serviceName,
-          billingMethod: method,
-          unit: cs.unit || (method === 'METER_INDEX' ? 'số' : 'tháng'),
-          unitPrice: price,
-          previousIndex: method === 'METER_INDEX' ? prevIdx : undefined,
-          currentIndex: method === 'METER_INDEX' ? curIdx : undefined,
-          quantity: qty,
-          amount: amt,
-          note: cs.unit,
-        };
-      });
-
-      setDynamicServices(items);
+      const tenantCount = (selectedContract.tenants || []).filter(
+        (t) => Boolean(t.isResident)
+      ).length;
+      setDynamicServices(
+        contractServices.map((cs, idx) => buildDefaultDynamicItem(cs, idx, tenantCount))
+      );
     } else {
       setRoomRentPrice(0);
       setDynamicServices([]);
     }
-  }, [selectedContract]);
+  }, [open, isEditMode, editingBill, selectedContract]);
 
+  // Khởi tạo form khi mở Modal
   useEffect(() => {
-    if (open) {
-      form.resetFields();
+    if (!open) return;
+
+    form.resetFields();
+
+    if (editingBill) {
+      const billAdjustments: BillAdjustmentItem[] = (editingBill.items || [])
+        .filter((it) => it.itemType === 'SURCHARGE' || it.itemType === 'DISCOUNT')
+        .map((it, idx) => ({
+          id: `edit-adj-${it.id || idx}-${Date.now()}`,
+          type: it.itemType === 'DISCOUNT' ? 'DISCOUNT' : 'SURCHARGE',
+          reason: it.itemName,
+          quantity: Number(it.quantity || 1),
+          unitCost:
+            Number(it.unitPrice || 0) > 0
+              ? Number(it.unitPrice)
+              : Number(it.amount || 0),
+          unit: 'lần',
+        }));
+
+      setSelectedContractId(editingBill.contract?.id ?? null);
+      setAdjustments(billAdjustments);
+
+      form.setFieldsValue({
+        contractId: editingBill.contract?.id,
+        billingPeriod: editingBill.billingPeriod,
+        dueDate: editingBill.dueDate,
+      });
+    } else {
       const today = new Date();
       const defaultPeriod = `${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
-      const due = new Date();
-      due.setDate(due.getDate() + 10);
-      const defaultDueDate = due.toISOString().split('T')[0];
+      const due = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 10);
+      const defaultDueDate = formatLocalIsoDate(due);
 
       setSelectedContractId(null);
       setAdjustments([]);
@@ -102,33 +209,34 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
         dueDate: defaultDueDate,
       });
     }
-  }, [open]);
+  }, [open, editingBill, form]);
 
   const handleContractSelectChange = (contractId: number | string) => {
     setSelectedContractId(contractId);
   };
 
-  const handleServiceChange = (
-    key: string,
-    field: 'currentIndex' | 'quantity' | 'unitPrice' | 'serviceName',
-    value: any
-  ) => {
+  const handleServiceChange = (key: string, value: any) => {
     setDynamicServices((prev) =>
       prev.map((item) => {
         if (item.key !== key) return item;
-        const updated = { ...item, [field]: value };
+        const updated = { ...item };
 
         if (item.billingMethod === 'METER_INDEX') {
-          const cur = field === 'currentIndex' ? Number(value || 0) : Number(item.currentIndex || 0);
-          const prevIdx = Number(item.previousIndex || 0);
-          const qty = Math.max(0, cur - prevIdx);
+          if (value === null || value === undefined || value === '') {
+            updated.currentIndex = undefined;
+            updated.quantity = 0;
+            updated.amount = 0;
+          } else {
+            const cur = Number(value);
+            const prevIdx = Number(item.previousIndex || 0);
+            updated.currentIndex = cur;
+            updated.quantity = Math.max(0, cur - prevIdx);
+            updated.amount = updated.quantity * Number(updated.unitPrice || 0);
+          }
+        } else {
+          const qty = value !== null && value !== undefined ? Number(value) : 0;
           updated.quantity = qty;
           updated.amount = qty * Number(updated.unitPrice || 0);
-        } else {
-          const qty = field === 'quantity' ? Number(value || 0) : Number(item.quantity || 1);
-          const price = field === 'unitPrice' ? Number(value || 0) : Number(item.unitPrice || 0);
-          updated.quantity = qty;
-          updated.amount = qty * price;
         }
 
         return updated;
@@ -140,7 +248,27 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
     setDynamicServices((prev) => prev.filter((s) => s.key !== key));
   };
 
-  // Quản lý danh sách các khoản Phụ thu & Giảm trừ linh hoạt
+  // Danh sách dịch vụ của hợp đồng đang bị bỏ bớt (có thể thêm lại dễ dàng)
+  const removedContractServices = useMemo(() => {
+    if (!selectedContract?.services) return [];
+    const activeIds = new Set(
+      dynamicServices.map((d) => String(d.contractServiceId))
+    );
+    return selectedContract.services.filter((cs) => !activeIds.has(String(cs.id)));
+  }, [selectedContract, dynamicServices]);
+
+  const handleRestoreService = (csId: number | string) => {
+    const cs = selectedContract?.services?.find((s) => String(s.id) === String(csId));
+    if (!cs) return;
+    const tenantCount = (selectedContract?.tenants || []).filter(
+      (t) => Boolean(t.isResident)
+    ).length;
+    setDynamicServices((prev) => [
+      ...prev,
+      buildDefaultDynamicItem(cs, prev.length, tenantCount),
+    ]);
+  };
+
   const handleAddAdjustment = (type: 'SURCHARGE' | 'DISCOUNT') => {
     const newItem: BillAdjustmentItem = {
       id: `adj-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -187,7 +315,61 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
     return Math.max(0, roomRentPrice + servicesTotal + totalSurcharge - totalDiscount);
   }, [roomRentPrice, servicesTotal, totalSurcharge, totalDiscount]);
 
-  const handleFinish = async (isDraft: boolean = false) => {
+  const buildAdjustmentsPayload = (): InvoiceAdjustmentRequest[] | null => {
+    for (let i = 0; i < adjustments.length; i++) {
+      const adj = adjustments[i];
+      const label = adj.type === 'SURCHARGE' ? 'phụ thu' : 'giảm tiền';
+      if (!adj.reason || !adj.reason.trim()) {
+        message.warning(`Vui lòng nhập nguyên nhân cho khoản ${label} thứ ${i + 1}!`);
+        return null;
+      }
+      if (!adj.unitCost || adj.unitCost <= 0) {
+        message.warning(`Vui lòng nhập đơn giá lớn hơn 0 cho khoản ${label}: "${adj.reason}"!`);
+        return null;
+      }
+    }
+
+    return adjustments.map((adj) => {
+      const qty = Number(adj.quantity || 1);
+      const cost = Math.abs(Number(adj.unitCost || 0));
+      const unit = adj.unit?.trim() || 'lần';
+
+      return {
+        type: adj.type,
+        reason: adj.reason.trim(),
+        quantity: qty,
+        unitPrice: cost,
+        amount: qty * cost,
+        unit,
+        note: `${qty} ${unit} x ${cost.toLocaleString()} đ`,
+      };
+    });
+  };
+
+  const validateMeterServicesIfFinalizing = (mustHaveReadings: boolean): boolean => {
+    for (const item of dynamicServices) {
+      if (item.billingMethod === 'METER_INDEX') {
+        if (mustHaveReadings && (item.currentIndex === undefined || item.currentIndex === null)) {
+          message.warning(`Vui lòng nhập chỉ số mới cho dịch vụ: ${item.serviceName}`);
+          return false;
+        }
+        if (
+          item.currentIndex !== undefined &&
+          item.currentIndex !== null &&
+          item.previousIndex !== undefined &&
+          item.currentIndex < item.previousIndex
+        ) {
+          message.warning(
+            `Chỉ số mới của ${item.serviceName} (${item.currentIndex}) không được nhỏ hơn chỉ số cũ (${item.previousIndex})`
+          );
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+
+  const handleCreateFinish = async (isDraft: boolean) => {
     try {
       const values = await form.validateFields();
       if (!selectedContractId || !selectedContract) {
@@ -195,47 +377,18 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
         return;
       }
 
-      // Kiểm tra tính hợp lệ của các khoản phụ thu / giảm trừ
-      for (let i = 0; i < adjustments.length; i++) {
-        const adj = adjustments[i];
-        const isSurch = adj.type === 'SURCHARGE';
-        const label = isSurch ? 'phụ thu' : 'giảm tiền';
-        if (!adj.reason || !adj.reason.trim()) {
-          message.warning(`Vui lòng nhập nguyên nhân cho khoản ${label} thứ ${i + 1}!`);
-          return;
-        }
-        if (!adj.unitCost || adj.unitCost <= 0) {
-          message.warning(`Vui lòng nhập đơn giá lớn hơn 0 cho khoản ${label}: "${adj.reason}"!`);
-          return;
-        }
+      if (!validateMeterServicesIfFinalizing(!isDraft)) {
+        return;
       }
 
-      // Đóng gói các dòng phụ thu / giảm trừ thành đối tượng InvoiceAdjustmentRequest chuẩn
-      const adjustmentDtos: InvoiceAdjustmentRequest[] = adjustments.map((adj) => {
-        const isSurcharge = adj.type === 'SURCHARGE';
-        const reason = adj.reason.trim() || (isSurcharge ? 'Phụ thu phát sinh' : 'Giảm trừ chi phí');
-        const qty = Number(adj.quantity || 1);
-        const cost = Math.abs(Number(adj.unitCost || 0));
-        const amount = qty * cost;
-        const unit = adj.unit?.trim() || 'lần';
-
-        return {
-          type: adj.type,
-          reason: reason,
-          quantity: qty,
-          unitPrice: cost,
-          amount: amount,
-          unit: unit,
-          note: `${qty} ${unit} x ${cost.toLocaleString()} đ`,
-        };
-      });
+      const adjustmentDtos = buildAdjustmentsPayload();
+      if (!adjustmentDtos) return;
 
       const payload: CreateInvoiceRequest = {
         contractId: Number(selectedContract.id),
-        billingPeriod: values.billingPeriod,
+        billingPeriod: values.billingPeriod.trim(),
         dueDate: values.dueDate,
-        isDraft: isDraft,
-        // Dịch vụ tiện ích theo hợp đồng: Server chỉ đọc Chỉ số mới (currentIndex) / SL (quantity)
+        isDraft,
         items: dynamicServices.map((item) => ({
           contractServiceId: Number(item.contractServiceId),
           currentIndex:
@@ -247,7 +400,6 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
               ? Number(item.quantity)
               : undefined,
         })),
-        // Khoản phụ thu & giảm trừ phát sinh riêng biệt
         adjustments: adjustmentDtos,
       };
 
@@ -259,37 +411,113 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
     }
   };
 
+  const handleUpdateFinish = async (alsoPublish: boolean) => {
+    if (!editingBill || !onUpdate) return;
+    try {
+      const values = await form.validateFields();
+      const willBeFinal = editingBill.status !== 'DRAFT' || alsoPublish;
+
+      if (!validateMeterServicesIfFinalizing(willBeFinal)) {
+        return;
+      }
+
+      const adjustmentDtos = buildAdjustmentsPayload();
+      if (!adjustmentDtos) return;
+
+      const dto: UpdateInvoiceRequest = {
+        dueDate: values.dueDate,
+        items: dynamicServices.map((item) => ({
+          contractServiceId: Number(item.contractServiceId),
+          currentIndex:
+            item.billingMethod === 'METER_INDEX' && item.currentIndex !== undefined
+              ? Number(item.currentIndex)
+              : undefined,
+          quantity:
+            item.billingMethod !== 'METER_INDEX' && item.quantity !== undefined
+              ? Number(item.quantity)
+              : undefined,
+        })),
+        adjustments: adjustmentDtos,
+      };
+
+      await onUpdate(editingBill.id, dto, alsoPublish);
+    } catch (err: any) {
+      if (err && !err.isAxiosError && !err.errorFields && err.message) {
+        message.warning(err.message);
+      }
+    }
+  };
+
   return (
     <Modal
-      title="Lập hóa đơn thu tiền"
+      title={
+        isEditMode && editingBill
+          ? editingBill.status === 'DRAFT'
+            ? `Chỉnh sửa bản nháp hóa đơn #${editingBill.id}`
+            : `Điều chỉnh hóa đơn #${editingBill.id}`
+          : 'Lập hóa đơn thu tiền'
+      }
       open={open}
       onCancel={onCancel}
       width={960}
       footer={
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-          <div className="text-stay-text-secondary flex items-center gap-1.5">
-          </div>
+          <div className="text-stay-text-secondary flex items-center gap-1.5" />
           <div className="flex items-center gap-2">
             <Button onClick={onCancel} disabled={confirmLoading}>
               Đóng
             </Button>
-            <Tooltip title="Lưu nháp để chỉnh sửa sau, khách thuê chưa nhận được thông báo cước">
-              <Button
-                className="border-amber-500 text-amber-600 hover:text-amber-500 hover:border-amber-400 "
-                loading={confirmLoading}
-                onClick={() => handleFinish(true)}
-              >
-                Lưu bản nháp
-              </Button>
-            </Tooltip>
-            <Button
-              type="primary"
-              loading={confirmLoading}
-              onClick={() => handleFinish(false)}
-              className="bg-stay-primary hover:bg-stay-primary-hover "
-            >
-              Lập hóa đơn
-            </Button>
+
+            {isEditMode && editingBill ? (
+              editingBill.status === 'DRAFT' ? (
+                <>
+                  <Button
+                    className="border-amber-500 text-amber-600 hover:text-amber-500 hover:border-amber-400"
+                    loading={confirmLoading}
+                    onClick={() => handleUpdateFinish(false)}
+                  >
+                    Lưu bản nháp
+                  </Button>
+                  <Button
+                    type="primary"
+                    loading={confirmLoading}
+                    onClick={() => handleUpdateFinish(true)}
+                    className="bg-stay-primary hover:bg-stay-primary-hover"
+                  >
+                    Lưu &amp; Ban hành
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  type="primary"
+                  loading={confirmLoading}
+                  onClick={() => handleUpdateFinish(false)}
+                  className="bg-stay-primary hover:bg-stay-primary-hover"
+                >
+                  Lưu thay đổi
+                </Button>
+              )
+            ) : (
+              <>
+                <Tooltip title="Lưu nháp để chỉnh sửa sau, khách thuê chưa nhận được thông báo cước">
+                  <Button
+                    className="border-amber-500 text-amber-600 hover:text-amber-500 hover:border-amber-400"
+                    loading={confirmLoading}
+                    onClick={() => handleCreateFinish(true)}
+                  >
+                    Lưu bản nháp
+                  </Button>
+                </Tooltip>
+                <Button
+                  type="primary"
+                  loading={confirmLoading}
+                  onClick={() => handleCreateFinish(false)}
+                  className="bg-stay-primary hover:bg-stay-primary-hover"
+                >
+                  Lập hóa đơn
+                </Button>
+              </>
+            )}
           </div>
         </div>
       }
@@ -299,7 +527,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
         layout="vertical"
         className="mt-4 space-y-4"
         onValuesChange={(changed) => {
-          if (changed.contractId) {
+          if (changed.contractId && !isEditMode) {
             handleContractSelectChange(changed.contractId);
           }
         }}
@@ -307,37 +535,50 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
         {/* SECTION 1: HỢP ĐỒNG & THỜI HẠN */}
         <div className="space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <Form.Item
-              label={<span className="text-stay-text ">Hợp đồng thuê phòng</span>}
-              name="contractId"
-              rules={[{ required: true, message: 'Vui lòng chọn hợp đồng thuê' }]}
-              className="mb-0"
-            >
-              <Select.Infinite
-                useQueryHook={useContracts}
-                params={{ status: 'ACTIVE' }}
-                pageSize={10}
-                showSearch
-                placeholder="Chọn hợp đồng thuê..."
-                className="w-full h-9"
-                mapOption={(c: any) => ({
-                  label: `HĐ #${c.id} - ${c.room?.name || 'Phòng #' + c.id}${c.room?.buildingName ? ` (${c.room.buildingName})` : ''} • ${c.representativeTenant?.fullName || 'Khách thuê'} • ${(c.rentPrice || 0).toLocaleString()} đ`,
-                  value: c.id,
-                })}
-              />
-            </Form.Item>
+            {isEditMode && editingBill ? (
+              <Form.Item
+                label={<span className="text-stay-text">Hợp đồng &amp; Phòng</span>}
+                className="mb-0"
+              >
+                <Input
+                  value={`HĐ #${editingBill.contract?.id || '—'} - ${editingBill.room?.name || 'Phòng'}`}
+                  disabled
+                  className="h-9"
+                />
+              </Form.Item>
+            ) : (
+              <Form.Item
+                label={<span className="text-stay-text">Hợp đồng thuê phòng</span>}
+                name="contractId"
+                rules={[{ required: true, message: 'Vui lòng chọn hợp đồng thuê' }]}
+                className="mb-0"
+              >
+                <Select.Infinite
+                  useQueryHook={useContracts}
+                  params={{ status: 'ACTIVE' }}
+                  pageSize={10}
+                  showSearch
+                  placeholder="Chọn hợp đồng thuê..."
+                  className="w-full h-9"
+                  mapOption={(c: any) => ({
+                    label: `HĐ #${c.id} - ${c.room?.name || 'Phòng #' + c.id}${c.room?.buildingName ? ` (${c.room.buildingName})` : ''} • ${c.representativeTenant?.fullName || 'Khách thuê'} • ${(c.rentPrice || 0).toLocaleString()} đ`,
+                    value: c.id,
+                  })}
+                />
+              </Form.Item>
+            )}
 
             <Form.Item
-              label={<span className="text-stay-text ">Kỳ cước hóa đơn</span>}
+              label={<span className="text-stay-text">Kỳ cước hóa đơn</span>}
               name="billingPeriod"
               rules={[{ required: true, message: 'Nhập kỳ cước (MM/YYYY)' }]}
               className="mb-0"
             >
-              <Input placeholder="10/2026..." className="h-9" />
+              <Input placeholder="12/2026..." disabled={isEditMode} className="h-9" />
             </Form.Item>
 
             <Form.Item
-              label={<span className="text-stay-text ">Hạn nộp tiền</span>}
+              label={<span className="text-stay-text">Hạn nộp tiền</span>}
               name="dueDate"
               rules={[{ required: true, message: 'Chọn hạn nộp' }]}
               className="mb-0"
@@ -356,7 +597,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
         ) : selectedContract ? (
           <div className="p-3.5 rounded-xl bg-stay-card-bg border border-stay-border grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
             <div>
-              <span className="text-stay-text-secondary block mb-0.5">Phòng & Khu trọ:</span>
+              <span className="text-stay-text-secondary block mb-0.5">Phòng &amp; Khu trọ:</span>
               <span className="font-medium text-stay-text">
                 {selectedContract.room?.name || `Phòng #${selectedContract.id}`}
               </span>
@@ -390,26 +631,47 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
               </span>
             </div>
           </div>
-        ) : (
+        ) : !isEditMode ? (
           <div className="p-3.5 rounded-xl border border-dashed border-stay-border bg-stay-bg-app text-center text-sm text-stay-text-secondary">
             Vui lòng chọn hợp đồng để nạp thông tin phòng và bảng dịch vụ.
           </div>
-        )}
+        ) : null}
 
         {/* SECTION 2: BẢNG DỊCH VỤ THEO HỢP ĐỒNG */}
         <div className="space-y-2 pt-4 border-t border-stay-border-subtle">
-          <div className="flex items-center gap-1.5">
-            <span className="text-sm font-semibold text-stay-text block">
-              Dịch vụ hợp đồng ({dynamicServices.length})
-            </span>
-            <Tooltip title="Chỉ số điện/nước và phí dịch vụ cố định được tải từ hợp đồng thuê phòng">
-              <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted hover:text-stay-primary cursor-pointer inline" />
-            </Tooltip>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm font-semibold text-stay-text block">
+                Dịch vụ hợp đồng ({dynamicServices.length})
+              </span>
+              <Tooltip title="Chỉ số điện/nước và phí dịch vụ cố định được tải từ hợp đồng thuê phòng">
+                <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted hover:text-stay-primary cursor-pointer inline" />
+              </Tooltip>
+            </div>
+
+            {removedContractServices.length > 0 && (
+              <Select
+                value={undefined}
+                placeholder="+ Thêm lại dịch vụ hợp đồng"
+                onChange={(val) => {
+                  if (val !== undefined && val !== null) {
+                    handleRestoreService(val as string | number);
+                  }
+                }}
+                className="w-56 h-8"
+                options={removedContractServices
+                  .filter((cs) => cs.id !== undefined)
+                  .map((cs) => ({
+                    label: cs.serviceName,
+                    value: cs.id as string | number,
+                  }))}
+              />
+            )}
           </div>
 
           {dynamicServices.length === 0 ? (
             <div className="p-3.5 rounded-xl border border-dashed border-stay-border bg-stay-card-bg text-center text-stay-text-secondary text-sm">
-              Hợp đồng này không đăng ký dịch vụ tiện ích bổ sung.
+              Hợp đồng này không có dịch vụ tiện ích nào được áp dụng trong kỳ hóa đơn.
             </div>
           ) : (
             <div className="rounded-xl border border-stay-border overflow-hidden bg-stay-card-bg">
@@ -428,24 +690,23 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                 <tbody className="divide-y divide-stay-border text-stay-text">
                   {dynamicServices.map((svc) => (
                     <tr key={svc.key} className="hover:bg-stay-bg-app/40 transition-colors">
-                      {/* Tên dịch vụ & Cách tính */}
                       <td className="p-2.5 pl-3">
-                        <p className="font-medium text-stay-text">{svc.serviceName}</p>
-                        <p className="text-xs text-stay-text-secondary">
+                        <p className="font-medium text-stay-text m-0">{svc.serviceName}</p>
+                        <p className="text-xs text-stay-text-secondary m-0">
                           {svc.billingMethod === 'METER_INDEX'
                             ? 'Theo công tơ'
                             : svc.billingMethod === 'FIXED_PER_PERSON'
                               ? 'Theo người'
-                              : 'Cố định'}
+                              : svc.billingMethod === 'FIXED_PER_UNIT'
+                                ? 'Theo số lượng'
+                                : 'Cố định / phòng'}
                         </p>
                       </td>
 
-                      {/* Đơn giá */}
                       <td className="p-2.5 text-right whitespace-nowrap text-stay-text-secondary">
                         {svc.unitPrice.toLocaleString()} đ/{svc.unit}
                       </td>
 
-                      {/* Chỉ số cũ */}
                       <td className="p-2.5 text-center whitespace-nowrap">
                         {svc.billingMethod === 'METER_INDEX' ? (
                           <span className="px-2 py-0.5 rounded bg-stay-bg-app border border-stay-border font-semibold text-stay-text">
@@ -456,44 +717,35 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                         )}
                       </td>
 
-                      {/* Chỉ số mới hoặc số lượng nhập */}
                       <td className="p-2.5 text-center">
                         {svc.billingMethod === 'METER_INDEX' ? (
                           <InputNumber
                             min={svc.previousIndex ?? 0}
                             value={svc.currentIndex}
-                            onChange={(val) => handleServiceChange(svc.key, 'currentIndex', val)}
+                            onChange={(val) => handleServiceChange(svc.key, val)}
                             className="w-full h-8 font-bold text-center"
                             placeholder="Số mới"
                           />
-                        ) : svc.billingMethod === 'FIXED_PER_PERSON' ? (
-                          <InputNumber
-                            min={1}
-                            value={svc.quantity}
-                            onChange={(val) => handleServiceChange(svc.key, 'quantity', val)}
-                            className="w-full h-8 font-bold text-center"
-                          />
+                        ) : svc.billingMethod === 'FIXED_PER_ROOM' ? (
+                          <span className="text-xs text-stay-text-secondary">1 phòng</span>
                         ) : (
                           <InputNumber
-                            min={1}
+                            min={svc.billingMethod === 'FIXED_PER_UNIT' ? 0 : 1}
                             value={svc.quantity}
-                            onChange={(val) => handleServiceChange(svc.key, 'quantity', val)}
+                            onChange={(val) => handleServiceChange(svc.key, val)}
                             className="w-full h-8 font-bold text-center"
                           />
                         )}
                       </td>
 
-                      {/* Sản lượng sử dụng */}
-                      <td className="p-2.5 text-center whitespace-nowrap  text-stay-text">
+                      <td className="p-2.5 text-center whitespace-nowrap text-stay-text tabular-nums">
                         {svc.quantity}
                       </td>
 
-                      {/* Thành tiền */}
-                      <td className="p-2.5 text-right whitespace-nowrap font-bold text-stay-text">
+                      <td className="p-2.5 text-right whitespace-nowrap font-bold text-stay-text tabular-nums">
                         {svc.amount.toLocaleString()} đ
                       </td>
 
-                      {/* Xóa dòng nếu cần */}
                       <td className="p-2.5 text-center pr-3">
                         <Button
                           size="small"
@@ -517,8 +769,8 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
         <div className="space-y-2 pt-4 border-t border-stay-border-subtle">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <h3 className="text-sm font-semibold text-stay-text">
-                Phụ thu & giảm trừ ({adjustments.length})
+              <h3 className="text-sm font-semibold text-stay-text m-0">
+                Phụ thu &amp; giảm trừ ({adjustments.length})
               </h3>
               <Tooltip title="Thêm khoản phát sinh ngoài hợp đồng như tiền thẻ xe, làm chìa khóa hoặc chiết khấu">
                 <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted hover:text-stay-primary cursor-pointer inline" />
@@ -531,7 +783,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                 type="outline"
                 icon={<Plus className="w-3.5 h-3.5" />}
                 onClick={() => handleAddAdjustment('SURCHARGE')}
-                className=" rounded-lg"
+                className="rounded-lg"
               >
                 Phụ thu
               </Button>
@@ -540,7 +792,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                 type="outline"
                 icon={<Minus className="w-3.5 h-3.5" />}
                 onClick={() => handleAddAdjustment('DISCOUNT')}
-                className=" rounded-lg"
+                className="rounded-lg"
               >
                 Giảm trừ
               </Button>
@@ -572,7 +824,6 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
 
                     return (
                       <tr key={adj.id} className="hover:bg-stay-bg-app/40 transition-colors">
-                        {/* Loại: Phụ thu hay Giảm trừ */}
                         <td className="p-2.5 pl-3 text-center">
                           <Tag
                             className={`m-0 font-medium ${isSurcharge
@@ -584,7 +835,6 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                           </Tag>
                         </td>
 
-                        {/* Nguyên nhân */}
                         <td className="p-2.5">
                           <Input
                             placeholder={
@@ -598,7 +848,6 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                           />
                         </td>
 
-                        {/* Số lượng */}
                         <td className="p-2.5 text-center">
                           <InputNumber
                             min={1}
@@ -608,7 +857,6 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                           />
                         </td>
 
-                        {/* Đơn vị */}
                         <td className="p-2.5 text-center">
                           <Input
                             placeholder="lần"
@@ -618,7 +866,6 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                           />
                         </td>
 
-                        {/* Đơn giá */}
                         <td className="p-2.5 text-right">
                           <InputNumber
                             min={0}
@@ -632,7 +879,6 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                           />
                         </td>
 
-                        {/* Thành tiền */}
                         <td
                           className={`p-2.5 text-right whitespace-nowrap font-bold ${isSurcharge ? 'text-stay-text' : 'text-rose-600'
                             }`}
@@ -640,7 +886,6 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                           {isSurcharge ? '+' : '-'} {rowTotal.toLocaleString()} đ
                         </td>
 
-                        {/* Xóa */}
                         <td className="p-2.5 text-center pr-3">
                           <Button
                             size="small"
@@ -687,7 +932,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
           )}
           <div className="pt-2.5 border-t border-stay-border flex justify-between items-center">
             <span className="font-bold text-stay-text text-[14px]">TỔNG TIỀN HÓA ĐƠN:</span>
-            <span className="text-[16px] font-bold text-stay-text">
+            <span className="text-[16px] font-bold text-stay-text tabular-nums">
               {grandTotal.toLocaleString()} VNĐ
             </span>
           </div>

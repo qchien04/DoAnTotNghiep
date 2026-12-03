@@ -1,75 +1,120 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   MapPin,
   Phone,
-  User,
-  Check,
-  ShieldCheck,
   Copy,
-  Zap,
-  Droplets,
+  Flag,
   Home,
-  Layers,
 } from 'lucide-react';
-import { message } from 'antd';
+import { Avatar, Image, message } from 'antd';
 import { authService } from '@/shared/services/authService';
 import { LeafletMap } from '@/shared/components/ui/LeafletMap';
+import { Button, Skeleton } from '@/shared/components';
 import { PublicRoomItem } from './RoomSearchPage';
 import { formatFullAddress, getProvinceName, getWardName } from '@/shared/constants/vietnamLocations';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { ReportLandlordModal } from '../components/ReportLandlordModal';
+
+const DEFAULT_ROOM_IMG =
+  'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1200&q=80';
+
+const formatCurrency = (amount?: number | null) => {
+  if (amount === undefined || amount === null || Number.isNaN(Number(amount))) return 'Thỏa thuận';
+  return `${Number(amount).toLocaleString('vi-VN')} đ`;
+};
+
+const getFurnishingLabel = (level?: string) => {
+  if (!level) return 'Chưa cập nhật';
+  const map: Record<string, string> = {
+    FULL: 'Đầy đủ nội thất',
+    BASIC: 'Nội thất cơ bản',
+    EMPTY: 'Phòng trống',
+    NONE: 'Không nội thất',
+  };
+  return map[level.toUpperCase()] || level;
+};
+
+const getRoomStatusLabel = (status?: string) => {
+  if (!status) return 'Còn trống';
+  const map: Record<string, string> = {
+    AVAILABLE: 'Còn trống',
+    OCCUPIED: 'Đang có người thuê',
+    UNDER_MAINTENANCE: 'Đang bảo trì',
+    STOPPED: 'Ngừng cho thuê',
+  };
+  return map[status.toUpperCase()] || status;
+};
 
 export const RoomDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuthStore();
+
   const [room, setRoom] = useState<PublicRoomItem | null>(null);
-  const [activeImage, setActiveImage] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      setIsLoading(false);
+      return;
+    }
 
+    let cancelled = false;
+    setIsLoading(true);
+    setActiveIndex(0);
 
     const mapFoundToItem = (found: any): PublicRoomItem => {
-      const priceNum = Number(found.listedPrice || found.price || 3500000);
-      const priceTxt = `${(priceNum / 1000000).toFixed(1)} tr/tháng`;
+      const priceNum = Number(found.listedPrice || found.price || 0);
+      const priceTxt = priceNum > 0 ? `${priceNum.toLocaleString('vi-VN')} đ/tháng` : 'Thỏa thuận';
       const loc =
+        found.fullAddress ||
         formatFullAddress(found.addressDetail, found.wardId, found.provinceId) ||
         found.addressDetail ||
         'Chưa cập nhật địa chỉ';
-      const defaultImg =
-        'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1200&q=80';
-      const img =
-        found.imageUrls && found.imageUrls.length > 0
-          ? found.imageUrls[0]
-          : found.coverImageUrl || defaultImg;
+
+      const images: string[] =
+        Array.isArray(found.imageUrls) && found.imageUrls.length > 0
+          ? found.imageUrls
+          : found.coverImageUrl
+            ? [found.coverImageUrl]
+            : [DEFAULT_ROOM_IMG];
 
       return {
         id: found.id,
         title: found.name
-          ? `${found.name} - ${found.buildingName || 'Phòng trọ tiện nghi'}`
+          ? `${found.name}${found.buildingName ? ` - ${found.buildingName}` : ''}`
           : `Phòng #${found.id}`,
+        buildingName: found.buildingName,
+        status: found.status,
+        floor: found.floor != null ? Number(found.floor) : undefined,
+        maxCapacity: found.maxCapacity != null ? Number(found.maxCapacity) : undefined,
+        furnishingLevel: found.furnishingLevel,
         price: priceNum,
         priceDisplay: priceTxt,
         location: loc,
-        district: getWardName(found.wardId) || getProvinceName(found.provinceId) || 'Hà Nội',
+        district: found.ward || getWardName(found.wardId) || found.province || getProvinceName(found.provinceId) || '',
         latitude: found.latitude ? Number(found.latitude) : 21.0285,
         longitude: found.longitude ? Number(found.longitude) : 105.8048,
-        area: Number(found.area || 25),
-        imageUrl: img,
-        gallery: found.imageUrls && found.imageUrls.length > 0 ? found.imageUrls : [img],
-        amenities: found.amenities && found.amenities.length > 0 ? found.amenities : ['Điều hòa', 'Nóng lạnh', 'Wifi', 'Khép kín'],
-        description:
-          found.description ||
-          'Phòng trọ tiện nghi, sạch sẽ, an ninh đảm bảo, giờ giấc tự do không chung chủ.',
-        deposit: found.standardDeposit
-          ? `${Number(found.standardDeposit).toLocaleString()} đ`
-          : priceTxt,
-        electricity: '3.800 đ/kWh',
-        water: '30.000 đ/m³',
-        internet: '100.000 đ/phòng/tháng',
-        landlordName: found.landlordName || 'Chủ trọ Roomi',
-        landlordPhone: found.landlordPhone || '0988.888.999',
+        area: Number(found.area || 0),
+        imageUrl: images[0],
+        gallery: images,
+        amenities: Array.isArray(found.amenities) ? found.amenities : [],
+        description: found.description || '',
+        deposit:
+          found.standardDeposit != null && Number(found.standardDeposit) > 0
+            ? `${Number(found.standardDeposit).toLocaleString('vi-VN')} đ`
+            : 'Thỏa thuận',
+        services: Array.isArray(found.services) ? found.services : [],
+        landlordId: found.landlord?.id ? Number(found.landlord.id) : undefined,
+        landlordName: found.landlord?.fullName || 'Chủ trọ Roomi',
+        landlordPhone: found.landlord?.phone || '',
+        landlordAvatarUrl: found.landlord?.avatarUrl,
+        landlordVerified: Boolean(found.landlord?.verified),
+        createdAt: found.createdAt,
       };
     };
 
@@ -77,282 +122,400 @@ export const RoomDetailPage: React.FC = () => {
       authService
         .getPublicRooms()
         .then((res) => {
+          if (cancelled) return;
           if (res && Array.isArray(res)) {
             const found = res.find((r: any) => String(r.id) === String(id));
-            if (found) {
-              const mapped = mapFoundToItem(found);
-              setRoom(mapped);
-              setActiveImage(mapped.imageUrl);
-              return;
-            }
+            setRoom(found ? mapFoundToItem(found) : null);
+          } else {
+            setRoom(null);
           }
         })
         .catch(() => {
+          if (!cancelled) setRoom(null);
+        })
+        .finally(() => {
+          if (!cancelled) setIsLoading(false);
         });
     };
 
-    // If numeric ID, fetch single room detail first
     if (/^\d+$/.test(id)) {
       authService
         .getPublicRoomDetail(id)
         .then((res) => {
+          if (cancelled) return;
           if (res) {
-            const mapped = mapFoundToItem(res);
-            setRoom(mapped);
-            setActiveImage(mapped.imageUrl);
+            setRoom(mapFoundToItem(res));
+            setIsLoading(false);
           } else {
             fallbackGetPublicRooms();
           }
         })
         .catch(() => {
-          fallbackGetPublicRooms();
+          if (!cancelled) fallbackGetPublicRooms();
         });
     } else {
       fallbackGetPublicRooms();
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   const handleCopyPhone = () => {
-    if (!room) return;
+    if (!room?.landlordPhone) return;
     navigator.clipboard.writeText(room.landlordPhone.replace(/\D/g, ''));
     setCopied(true);
     message.success('Đã sao chép số điện thoại chủ nhà!');
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleOpenReport = () => {
+    if (!room) return;
+    if (!isAuthenticated || !user) {
+      message.info('Vui lòng đăng nhập để gửi báo xấu chủ trọ.');
+      navigate('/login');
+      return;
+    }
+    if (!room.landlordId) {
+      message.warning('Không xác định được thông tin chủ trọ của phòng này.');
+      return;
+    }
+    if (Number(user.id) === Number(room.landlordId)) {
+      message.warning('Không thể tự báo xấu tài khoản của chính mình.');
+      return;
+    }
+    setReportModalOpen(true);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-[85vh] bg-stay-bg-app py-6 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto bg-stay-card-bg rounded-2xl border border-stay-border p-6 sm:p-8">
+          <Skeleton active paragraph={{ rows: 10 }} />
+        </div>
+      </div>
+    );
+  }
+
   if (!room) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-stay-bg-app">
-        <p className="text-sm text-stay-text-secondary">Đang tải thông tin phòng trọ...</p>
+      <div className="min-h-[75vh] bg-stay-bg-app flex items-center justify-center px-4">
+        <div className="max-w-md w-full p-6 rounded-2xl bg-stay-card-bg border border-stay-border text-center space-y-4">
+          <Home className="w-8 h-8 text-stay-text-muted mx-auto" />
+          <div className="space-y-1">
+            <h1 className="text-base font-semibold text-stay-text m-0">
+              Không tìm thấy thông tin phòng trọ
+            </h1>
+            <p className="text-[14px] text-stay-text-secondary m-0">
+              Phòng này có thể đã được cho thuê hoặc tạm ngừng hiển thị.
+            </p>
+          </div>
+          <Button variant="primary" size="sm" onClick={() => navigate('/rooms')}>
+            Quay lại danh sách phòng
+          </Button>
+        </div>
       </div>
     );
   }
 
   const galleryImages = room.gallery && room.gallery.length > 0 ? room.gallery : [room.imageUrl];
+  const currentImage = galleryImages[activeIndex] || galleryImages[0];
+  const canReportLandlord = Boolean(room.landlordId && Number(user?.id) !== Number(room.landlordId));
+
+  // Gom toàn bộ chi phí thuê & dịch vụ vào 1 bảng thống nhất từ services của phòng
+  const costRows: { label: string; value: string }[] = [
+    {
+      label: 'Tiền thuê phòng',
+      value: room.price > 0 ? `${formatCurrency(room.price)} / tháng` : 'Thỏa thuận',
+    },
+    {
+      label: 'Tiền đặt cọc',
+      value: room.deposit,
+    },
+  ];
+
+  if (room.services && room.services.length > 0) {
+    room.services.forEach((srv) => {
+      if (srv.unitPrice != null) {
+        costRows.push({
+          label: srv.name,
+          value: `${Number(srv.unitPrice).toLocaleString('vi-VN')} đ${srv.unit ? ` / ${srv.unit}` : ''}`,
+        });
+      }
+    });
+  }
 
   return (
-    <div className="min-h-[85vh] bg-stay-bg-app py-6 px-4 sm:px-6 lg:px-8 transition-colors">
-      <div className="max-w-6xl mx-auto space-y-6">
-        {/* Back Link */}
-        <div>
-          <button
-            type="button"
-            onClick={() => navigate('/rooms')}
-            className="inline-flex items-center gap-1.5  font-semibold text-stay-text-secondary hover:text-stay-primary transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Quay lại danh sách phòng</span>
-          </button>
-        </div>
-
-        {/* Main Content Layout: 2 Columns */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left Column (8 cols): Gallery + Title/Address + Specs + Map + Description + Amenities */}
-          <div className="lg:col-span-8 space-y-6">
-            {/* Gallery */}
-            <div className="space-y-3">
-              <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden bg-stay-card-bg border border-stay-border shadow-xs">
-                <img
-                  src={activeImage || room.imageUrl}
-                  alt={room.title}
-                  className="w-full h-full object-cover transition-all duration-300"
-                />
-              </div>
+    <div className="min-h-[85vh] bg-stay-bg-app py-6 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto">
+        {/* MASTER CARD THỐNG NHẤT */}
+        <div className="bg-stay-card-bg rounded-2xl border border-stay-border p-5 sm:p-8 space-y-8 shadow-xs">
+          {/* TẦNG 1 (7 / 5 cân đối): Ảnh bên trái & Thông tin chính + Liên hệ bên phải */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start pb-8 border-b border-stay-border">
+            {/* Ảnh phòng (7 cols) */}
+            <div className="lg:col-span-7 space-y-2.5">
+              <Image.PreviewGroup items={galleryImages}>
+                <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden border border-stay-border bg-stay-bg-app">
+                  <Image
+                    src={currentImage}
+                    alt={room.title}
+                    width="100%"
+                    height="100%"
+                    fallback={DEFAULT_ROOM_IMG}
+                    className="w-full h-full object-cover"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  {galleryImages.length > 1 && (
+                    <span className="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded-md bg-black/60 text-white text-xs font-medium">
+                      {activeIndex + 1} / {galleryImages.length}
+                    </span>
+                  )}
+                </div>
+              </Image.PreviewGroup>
 
               {galleryImages.length > 1 && (
-                <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
-                  {galleryImages.map((img: string, idx: number) => (
+                <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+                  {galleryImages.map((img, idx) => (
                     <button
-                      key={idx}
+                      key={`${img}-${idx}`}
                       type="button"
-                      onClick={() => setActiveImage(img)}
-                      className={`relative w-20 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all cursor-pointer ${activeImage === img
-                        ? 'border-stay-primary shadow-xs'
-                        : 'border-stay-border opacity-70 hover:opacity-100'
+                      onClick={() => setActiveIndex(idx)}
+                      className={`w-16 h-12 rounded-lg overflow-hidden border shrink-0 transition-opacity cursor-pointer ${activeIndex === idx
+                          ? 'border-stay-primary ring-1 ring-stay-primary opacity-100'
+                          : 'border-stay-border opacity-60 hover:opacity-100'
                         }`}
                     >
-                      <img src={img} alt="" className="w-full h-full object-cover" />
+                      <img src={img} alt={`Ảnh ${idx + 1}`} className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Room Title, Badges & Address */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
-                  Phòng trọ cho thuê
+            {/* Thông tin tổng quan & Liên hệ (5 cols) */}
+            <div className="lg:col-span-5 flex flex-col space-y-5">
+              {/* Tiêu đề & Địa chỉ (hiển thị duy nhất tại đây) */}
+              <div className="space-y-1.5">
+                <h1 className="text-xl sm:text-2xl font-semibold text-stay-text leading-snug m-0">
+                  {room.title}
+                </h1>
+                <p className="text-[14px] text-stay-text-secondary flex items-start gap-1.5 m-0">
+                  <MapPin className="w-4 h-4 text-stay-text-muted shrink-0 mt-0.5" />
+                  <span>{room.location}</span>
+                </p>
+              </div>
+
+              {/* Giá thuê nổi bật */}
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-semibold text-stay-primary tabular-nums">
+                  {formatCurrency(room.price)}
                 </span>
-                {room.landlordVerified ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-md border border-blue-500/20">
-                    <ShieldCheck className="w-3.5 h-3.5 text-blue-500" />
-                    <span>Chủ trọ đã xác minh</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-stay-text-secondary bg-stay-bg-app px-2 py-0.5 rounded-md border border-stay-border">
-                    <span>Phòng công khai</span>
-                  </span>
+                {room.price > 0 && (
+                  <span className="text-[14px] text-stay-text-secondary">/ tháng</span>
                 )}
               </div>
-              <h1 className="text-xl sm:text-2xl font-semibold text-stay-text m-0">
-                {room.title}
-              </h1>
+
+              {/* Thông số cơ bản kiểu Key-Value đồng bộ */}
+              <div className="grid grid-cols-2 gap-x-6 text-[14px]">
+                <div className="flex items-center justify-between py-2 border-b border-stay-border-subtle">
+                  <span className="text-stay-text-secondary">Diện tích</span>
+                  <span className="text-stay-text font-medium">
+                    {room.area > 0 ? `${room.area} m²` : '—'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-stay-border-subtle">
+                  <span className="text-stay-text-secondary">Vị trí tầng</span>
+                  <span className="text-stay-text font-medium">
+                    {room.floor != null ? `Tầng ${room.floor}` : '—'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-stay-border-subtle">
+                  <span className="text-stay-text-secondary">Sức chứa</span>
+                  <span className="text-stay-text font-medium">
+                    {room.maxCapacity != null ? `${room.maxCapacity} người` : '—'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-stay-border-subtle">
+                  <span className="text-stay-text-secondary">Tình trạng</span>
+                  <span className="text-stay-text font-medium">{getRoomStatusLabel(room.status)}</span>
+                </div>
+                <div className="col-span-2 flex items-center justify-between py-2 border-b border-stay-border-subtle">
+                  <span className="text-stay-text-secondary">Nội thất</span>
+                  <span className="text-stay-text font-medium">{getFurnishingLabel(room.furnishingLevel)}</span>
+                </div>
+              </div>
+
+              {/* Chủ trọ & Liên hệ */}
+              <div className="pt-1 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  {room.landlordId ? (
+                    <Link
+                      to={`/landlords/${room.landlordId}`}
+                      className="flex items-center gap-3 min-w-0 group"
+                    >
+                      <Avatar
+                        src={room.landlordAvatarUrl}
+                        size={38}
+                        className="bg-stay-primary-subtle text-stay-primary font-medium shrink-0"
+                      >
+                        {room.landlordName?.charAt(0)?.toUpperCase() || 'C'}
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-medium text-stay-text group-hover:text-stay-primary transition-colors truncate m-0">
+                          {room.landlordName}
+                        </p>
+                        <p className="text-xs text-stay-text-secondary m-0">Xem hồ sơ chủ trọ</p>
+                      </div>
+                    </Link>
+                  ) : (
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar
+                        src={room.landlordAvatarUrl}
+                        size={38}
+                        className="bg-stay-primary-subtle text-stay-primary font-medium shrink-0"
+                      >
+                        {room.landlordName?.charAt(0)?.toUpperCase() || 'C'}
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-medium text-stay-text truncate m-0">
+                          {room.landlordName}
+                        </p>
+                        <p className="text-xs text-stay-text-secondary m-0">Chủ trọ</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {canReportLandlord && (
+                    <button
+                      type="button"
+                      onClick={handleOpenReport}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-stay-border bg-stay-card-bg text-stay-text-secondary hover:text-rose-600 hover:border-rose-300 transition-colors cursor-pointer shrink-0"
+                    >
+                      <Flag className="w-3.5 h-3.5" />
+                      <span>Báo xấu</span>
+                    </button>
+                  )}
+                </div>
+
+                {room.landlordPhone ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <a
+                      href={`tel:${room.landlordPhone.replace(/\D/g, '')}`}
+                      className="h-10 px-4 rounded-lg text-[14px] font-medium bg-stay-primary hover:bg-stay-primary-hover text-white transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <Phone className="w-4 h-4" />
+                      <span>{room.landlordPhone}</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyPhone}
+                      className="h-10 px-4 rounded-lg text-[14px] font-medium border border-stay-border bg-stay-card-bg text-stay-text hover:bg-stay-bg-app transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{copied ? 'Đã sao chép' : 'Sao chép SĐT'}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-xs text-stay-text-muted m-0">
+                    Chủ nhà chưa cập nhật số điện thoại liên hệ.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* TẦNG 2 (7 / 5 cân đối): Mô tả + Tiện nghi bên trái & Bảng Chi phí đầy đủ bên phải */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start pb-8 border-b border-stay-border">
+            {/* Mô tả & Tiện nghi (7 cols) */}
+            <div className="lg:col-span-7 space-y-6">
+              <div>
+                <span className="text-xs font-semibold text-stay-text-secondary uppercase tracking-wider block mb-2.5">
+                  Mô tả phòng trọ
+                </span>
+                <p className="text-[14px] text-stay-text leading-relaxed whitespace-pre-line m-0">
+                  {room.description || 'Chủ nhà chưa cập nhật mô tả chi tiết cho phòng này.'}
+                </p>
+              </div>
+
+              {room.amenities.length > 0 && (
+                <div className="pt-2">
+                  <span className="text-xs font-semibold text-stay-text-secondary uppercase tracking-wider block mb-3">
+                    Tiện nghi có sẵn
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {room.amenities.map((item, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center px-3 py-1.5 rounded-lg bg-stay-bg-app border border-stay-border text-[13px] font-medium text-stay-text"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Quick Specs Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-stay-card-bg rounded-2xl border border-stay-border shadow-xs text-sm">
-              <div className="space-y-1">
-                <span className="text-xs text-stay-text-secondary flex items-center gap-1">
-                  <Home className="w-3.5 h-3.5 text-stay-primary" />
-                  <span>Diện tích</span>
-                </span>
-                <p className="font-semibold text-stay-text text-sm">{room.area} m²</p>
-              </div>
-
-              <div className="space-y-1">
-                <span className="text-xs text-stay-text-secondary flex items-center gap-1">
-                  <Layers className="w-3.5 h-3.5 text-stay-primary" />
-                  <span>Tiền đặt cọc</span>
-                </span>
-                <p className="font-semibold text-stay-text text-sm">{room.deposit}</p>
-              </div>
-
-              <div className="space-y-1">
-                <span className="text-xs text-stay-text-secondary flex items-center gap-1">
-                  <Zap className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Tiền điện</span>
-                </span>
-                <p className="font-semibold text-stay-text text-sm">{room.electricity}</p>
-              </div>
-
-              <div className="space-y-1">
-                <span className="text-xs text-stay-text-secondary flex items-center gap-1">
-                  <Droplets className="w-3.5 h-3.5 text-blue-500" />
-                  <span>Tiền nước</span>
-                </span>
-                <p className="font-semibold text-stay-text text-sm">{room.water}</p>
-              </div>
-            </div>
-
-            {/* Vị trí trên bản đồ */}
-            <div className="p-5 bg-stay-card-bg rounded-2xl border border-stay-border shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-stay-text flex items-center gap-1.5 m-0">
-                  <MapPin className="w-4 h-4 text-stay-primary" />
-                  <span>Vị trí trên bản đồ</span>
-                </h2>
-                <span className="text-xs text-stay-text-secondary font-medium">{room.district}</span>
-              </div>
-              <p className="text-xs text-stay-text-secondary m-0">{room.location}</p>
-              <div className="rounded-xl overflow-hidden border border-stay-border h-[280px] w-full">
-                <LeafletMap
-                  center={[room.latitude || 21.0285, room.longitude || 105.8048]}
-                  zoom={15}
-                  height="280px"
-                  markers={[
-                    {
-                      id: room.id,
-                      position: [room.latitude || 21.0285, room.longitude || 105.8048],
-                      title: room.title,
-                      address: room.location,
-                      price: room.priceDisplay,
-                    },
-                  ]}
-                  showCurrentLocation={false}
-                />
-              </div>
-            </div>
-
-            {/* Description */}
-            <div className="p-5 bg-stay-card-bg rounded-2xl border border-stay-border shadow-xs space-y-3">
-              <h2 className="text-sm font-semibold text-stay-text">
-                Mô tả chi tiết phòng trọ
-              </h2>
-              <p className="text-sm text-stay-text leading-relaxed whitespace-pre-line">
-                {room.description}
-              </p>
-            </div>
-
-            {/* Amenities */}
-            <div className="p-5 bg-stay-card-bg rounded-2xl border border-stay-border shadow-xs space-y-3">
-              <h2 className="text-sm font-semibold text-stay-text">
-                Tiện nghi & dịch vụ có sẵn
-              </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {room.amenities.map((item: string, idx: number) => (
+            {/* Bảng Chi phí thuê & dịch vụ thống nhất (5 cols) */}
+            <div className="lg:col-span-5">
+              <span className="text-xs font-semibold text-stay-text-secondary uppercase tracking-wider block mb-2">
+                Chi phí thuê & dịch vụ
+              </span>
+              <div className="text-[14px]">
+                {costRows.map((row, idx) => (
                   <div
-                    key={idx}
-                    className="flex items-center gap-2 p-2.5 rounded-xl bg-stay-bg-app border border-stay-border text-sm text-stay-text font-medium"
+                    key={`${row.label}-${idx}`}
+                    className="flex items-center justify-between gap-4 py-2.5 border-b border-stay-border-subtle"
                   >
-                    <Check className="w-3.5 h-3.5 text-stay-primary shrink-0" />
-                    <span>{item}</span>
+                    <span className="text-stay-text-secondary">{row.label}</span>
+                    <span className="text-stay-text font-medium tabular-nums text-right">
+                      {row.value}
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Right Column (4 cols): Landlord Card & Action */}
-          <div className="lg:col-span-4 space-y-5">
-            {/* Contact Landlord Card */}
-            <div className="p-5 bg-stay-card-bg rounded-2xl border border-stay-border shadow-xs space-y-4 sticky top-20">
-              <h3 className="text-sm font-semibold text-stay-text">Liên hệ chủ nhà</h3>
-
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-stay-bg-app border border-stay-border">
-                <div className="w-10 h-10 rounded-xl bg-stay-primary text-white flex items-center justify-center font-semibold text-sm shrink-0">
-                  <User className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-semibold text-sm text-stay-text truncate">{room.landlordName}</p>
-                  <span className="text-xs text-emerald-600 font-medium">Chủ trọ Roomi</span>
-                </div>
-              </div>
-
-              {/* Phone Action */}
-              <div className="space-y-2">
-                <a
-                  href={`tel:${room.landlordPhone.replace(/\D/g, '')}`}
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold bg-stay-primary text-white hover:bg-stay-primary-hover transition-colors shadow-xs"
-                >
-                  <Phone className="w-4 h-4" />
-                  <span>Gọi ngay: {room.landlordPhone}</span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={handleCopyPhone}
-                  className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl  font-semibold border border-stay-border bg-stay-card-bg text-stay-text hover:bg-stay-bg-app transition-colors cursor-pointer"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>{copied ? 'Đã sao chép' : 'Sao chép số điện thoại'}</span>
-                </button>
-              </div>
-
-              {/* Cost Summary Box */}
-              <div className="pt-3 border-t border-stay-border space-y-2 ">
-                <span className="font-bold text-stay-text block">Chi phí hàng tháng:</span>
-                <div className="flex justify-between text-stay-text-secondary">
-                  <span>Tiền phòng:</span>
-                  <span className="font-semibold text-stay-text">{room.priceDisplay}</span>
-                </div>
-                <div className="flex justify-between text-stay-text-secondary">
-                  <span>Tiền cọc:</span>
-                  <span className="font-semibold text-stay-text">{room.deposit}</span>
-                </div>
-                <div className="flex justify-between text-stay-text-secondary">
-                  <span>Internet:</span>
-                  <span className="font-semibold text-stay-text">{room.internet}</span>
-                </div>
-                <div className="flex justify-between text-stay-text-secondary">
-                  <span>Điện / Nước:</span>
-                  <span className="font-semibold text-stay-text">Theo đồng hồ thực tế</span>
-                </div>
-              </div>
+          {/* TẦNG 3 (Full width): Vị trí trên bản đồ (không lặp lại chữ địa chỉ) */}
+          <div className="space-y-3">
+            <span className="text-xs font-semibold text-stay-text-secondary uppercase tracking-wider block">
+              Vị trí trên bản đồ
+            </span>
+            <div className="rounded-xl overflow-hidden border border-stay-border h-[320px] w-full">
+              <LeafletMap
+                center={[room.latitude || 21.0285, room.longitude || 105.8048]}
+                zoom={15}
+                height="320px"
+                markers={[
+                  {
+                    id: room.id,
+                    position: [room.latitude || 21.0285, room.longitude || 105.8048],
+                    title: room.title,
+                    address: room.location,
+                    price: room.priceDisplay,
+                  },
+                ]}
+                showCurrentLocation={false}
+              />
             </div>
           </div>
         </div>
       </div>
+
+      {room.landlordId && (
+        <ReportLandlordModal
+          open={reportModalOpen}
+          onCancel={() => setReportModalOpen(false)}
+          landlordId={room.landlordId}
+          landlordName={room.landlordName}
+          landlordPhone={room.landlordPhone}
+          roomId={Number(room.id) || undefined}
+          roomTitle={room.title}
+        />
+      )}
     </div>
   );
 };

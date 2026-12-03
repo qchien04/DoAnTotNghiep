@@ -3,6 +3,7 @@
  */
 
 import { Role, User } from './auth';
+import { UserSummary } from './landlord';
 
 // 1. Quản lý Người dùng hệ thống (UC 47 - 50)
 export type UserAccountStatus = 'ACTIVE' | 'LOCKED';
@@ -47,31 +48,55 @@ export interface AdminUserFilterParams {
   size?: number;
 }
 
-// 3. Quản lý Báo cáo vi phạm (UC 55 - 56)
-export type DisputeReportType = 'DEPOSIT_FRAUD' | 'FAKE_ROOM' | 'DEPOSIT_DISPUTE' | 'HARASSMENT' | 'OTHER';
-export type DisputeReportStatus = 'PENDING' | 'MEDIATING' | 'RESOLVED' | 'REJECTED';
+// 3. Quản lý Báo xấu chủ trọ (UC 55 - 56)
+export type DisputeReportType = 'DEPOSIT_FRAUD' | 'FAKE_INFO' | 'HARASSMENT' | 'OTHER';
+export type DisputeReportStatus = 'PENDING' | 'RESOLVED' | 'REJECTED';
+export type ReportEnforceAction = 'DISMISS' | 'WARN_USER' | 'HIDE_ROOM' | 'BAN_USER';
+
+export interface ReportLandlordSummary extends UserSummary {
+  id: number;
+  fullName: string;
+  status?: UserAccountStatus | string;
+  reportCount: number;
+}
+
+export interface ReportRoomInfo {
+  id?: number | null;
+  name?: string | null;
+  isPublic?: boolean | null;
+  buildingName?: string | null;
+  listedPrice?: number | null;
+  standardDeposit?: number | null;
+  addressDetail?: string | null;
+}
 
 export interface DisputeReport {
-  id: string;
-  code: string; // BC201...
-  reporterId: string;
-  reporterName: string;
-  targetId: string;
-  targetName: string; // Bài đăng BG08 (UID312) hoặc Chủ trọ UID101
-  targetType: 'POST' | 'USER';
+  id: number;
+  code: string;
+  reporter?: UserSummary | null;
+  landlord?: ReportLandlordSummary | null;
+  room?: ReportRoomInfo | null;
   violationType: DisputeReportType;
-  summary: string;
+  description: string;
   evidenceImages: string[];
-  createdAt: string;
   status: DisputeReportStatus;
-  enforceActionsTaken?: string[];
-  conclusionNote?: string;
+  adminAction?: ReportEnforceAction | null;
+  conclusionNote?: string | null;
+  handledByName?: string | null;
+  handledAt?: string | null;
+  createdAt: string;
+}
+
+export interface AdminReportFilterParams {
+  status?: DisputeReportStatus | 'ALL';
+  violationType?: DisputeReportType | 'ALL';
+  keyword?: string;
+  page?: number;
+  size?: number;
 }
 
 export interface EnforceReportDto {
-  action: 'DISMISS' | 'REMOVE_POST_AND_BAN' | 'WARN_USER' | 'RESOLVED_MEDIATION';
-  removePost?: boolean;
-  lockTargetUser?: boolean;
+  action: ReportEnforceAction;
   conclusionNote: string;
 }
 

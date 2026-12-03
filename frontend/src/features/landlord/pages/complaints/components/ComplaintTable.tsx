@@ -42,10 +42,10 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
       render: (_: any, r: Complaint) => (
         <div>
           <span className="font-medium text-[14px] text-stay-text block truncate">
-            {r.contract?.room?.name || '—'}
+            {r.room?.name || '—'}
           </span>
-          {r.contract?.room?.buildingName && (
-            <span className="text-[12px] text-stay-text-muted block truncate">{r.contract.room.buildingName}</span>
+          {r.room?.buildingName && (
+            <span className="text-[12px] text-stay-text-muted block truncate">{r.room.buildingName}</span>
           )}
         </div>
       ),

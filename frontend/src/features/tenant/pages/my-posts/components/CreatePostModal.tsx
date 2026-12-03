@@ -214,11 +214,11 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({ open, onCancel
   const activeContract = activeContractsPage?.items?.[0];
   const myRoom = activeContract
     ? {
-        id: String(activeContract.roomId || activeContract.id),
-        name: activeContract.roomName || 'Phòng thuê',
-        buildingName: activeContract.buildingName || '',
-        address: activeContract.buildingAddress || '',
-        monthlyRent: activeContract.monthlyRent,
+        id: String(activeContract.room?.id || activeContract.id),
+        name: activeContract.room?.name || 'Phòng thuê',
+        buildingName: activeContract.room?.buildingName || '',
+        address: activeContract.room?.fullAddress || '',
+        monthlyRent: activeContract.rentPrice,
       }
     : null;
 

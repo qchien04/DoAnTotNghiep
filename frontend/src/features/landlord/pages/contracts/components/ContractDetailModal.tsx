@@ -1,8 +1,14 @@
 import React from 'react';
 import { Users, Zap, FileText, LogOut, FileEdit, Info } from 'lucide-react';
 import { Tooltip, Popconfirm } from 'antd';
-import { Modal, Button, StatusBadge, ContractVersionTimeline } from '@/shared/components';
-import { RentalContract } from '@/shared/types/landlord';
+import {
+  Modal,
+  Button,
+  StatusBadge,
+  ContractVersionTimeline,
+  TerminationSettlementSection,
+} from '@/shared/components';
+import { RentalContract, TenantSummary } from '@/shared/types/landlord';
 import { getBillingMethodShortLabel } from '@/shared/utils';
 import { useContractDetail, useContractHistory, useRemoveTenantFromContract } from '@/shared/hooks';
 
@@ -44,7 +50,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
   };
 
   // Danh sách khách thuê với fallback Đại diện nếu mảng rỗng
-  const tenants =
+  const tenants: TenantSummary[] =
     activeContract.tenants && activeContract.tenants.length > 0
       ? activeContract.tenants
       : activeContract.representativeTenant
@@ -97,7 +103,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
               className="h-9 px-4 rounded-lg border border-stay-primary/40 text-stay-primary hover:bg-stay-primary-subtle font-medium text-[14px]"
             >
               <FileEdit className="w-4 h-4 mr-1.5" />
-              Điều chỉnh / Gia hạn
+              Điều chỉnh giá
             </Button>
           )}
           {activeContract.status === 'ACTIVE' && onOpenTerminate && (
@@ -154,6 +160,11 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
               </span>
               <span className="text-stay-text font-medium">
                 {activeContract.representativeTenant?.fullName || '—'}
+                {activeContract.representativeTenant && !activeContract.representativeTenant.isResident && (
+                  <span className="text-xs text-stay-text-secondary font-normal ml-1.5">
+                    (Không cư trú tại phòng)
+                  </span>
+                )}
               </span>
             </div>
 
@@ -216,12 +227,21 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
           </div>
         </div>
 
+        {activeContract.status === 'TERMINATED' && (
+          <TerminationSettlementSection
+            invoice={activeContract.terminationInvoice}
+            terminatedAt={activeContract.terminatedAt}
+            depositAmount={activeContract.depositAmount}
+            depositRefundAmount={activeContract.depositRefundAmount}
+          />
+        )}
+
         {/* SECTION 2: BẢNG DANH SÁCH KHÁCH THUÊ TRONG PHÒNG */}
         <div className="space-y-2 pt-2 border-t border-stay-border-subtle">
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-stay-primary" />
             <span className="text-sm font-semibold text-stay-text">
-              Khách thuê đang ở
+              Các bên tham gia &amp; Khách ở phòng
             </span>
           </div>
 
@@ -250,13 +270,17 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                       <td className="py-2.5 px-3 text-stay-text-secondary">{t.idCardNumber || '—'}</td>
                       <td className="py-2.5 px-3 text-stay-text-secondary">{t.hometown || '—'}</td>
                       <td className="py-2.5 px-3 text-center">
-                        {t.isRepresentative ? (
+                        {t.isRepresentative && !t.isResident ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                            Đại diện (Không cư trú)
+                          </span>
+                        ) : t.isRepresentative ? (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
-                            Đại diện
+                            Đại diện · Cư trú
                           </span>
                         ) : (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-stay-text-muted bg-stay-bg-app border border-stay-border">
-                            Thành viên
+                            Thành viên ở
                           </span>
                         )}
                       </td>
@@ -314,7 +338,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                     <th className="py-2.5 px-3">Tên dịch vụ</th>
                     <th className="py-2.5 px-3">Đơn giá áp dụng</th>
                     <th className="py-2.5 px-3">Hình thức tính</th>
-                    <th className="py-2.5 px-3 text-right">Chỉ số bắt đầu</th>
+                    <th className="py-2.5 px-3 text-right">Chỉ số gần nhất</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stay-border-subtle">

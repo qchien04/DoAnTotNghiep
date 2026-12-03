@@ -133,7 +133,7 @@ export const ContractTable: React.FC<ContractTableProps> = ({
 
           {r.status === 'ACTIVE' && (
             <>
-              <Tooltip title="Điều chỉnh / Gia hạn hợp đồng">
+              <Tooltip title="Điều chỉnh giá hợp đồng">
                 <button
                   type="button"
                   className="stay-action-btn text-stay-primary"

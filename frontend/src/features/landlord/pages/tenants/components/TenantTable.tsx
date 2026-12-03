@@ -133,9 +133,13 @@ export const TenantTable: React.FC<TenantTableProps> = ({
         return (
           <div>
             <span className="text-[14px] font-medium text-stay-text block truncate">
-              {r.roomName || '—'}
+              {r.currentContract?.roomName || '—'}
             </span>
-            {r.buildingName && <span className="text-[12px] text-stay-text-muted block truncate">{r.buildingName}</span>}
+            {r.currentContract?.buildingName && (
+              <span className="text-[12px] text-stay-text-muted block truncate">
+                {r.currentContract.buildingName}
+              </span>
+            )}
           </div>
         );
       },
@@ -145,7 +149,7 @@ export const TenantTable: React.FC<TenantTableProps> = ({
       key: 'linkStatus',
       width: 150,
       ellipsis: { showTitle: true },
-      render: (_: any, r: Tenant) => renderLinkStatus(r.linkStatus, r.userEmail),
+      render: (_: any, r: Tenant) => renderLinkStatus(r.linkStatus, r.user?.email),
     },
     {
       title: 'Thao tác',

@@ -1,15 +1,8 @@
-import React, { useMemo } from 'react';
-import { Input, InputNumber, Select, Button, Tooltip } from 'antd';
-import {
-  Search,
-  RotateCcw,
-  Pencil,
-  X,
-  Check,
-} from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Checkbox, Input, InputNumber, Select } from 'antd';
+import { MapPin, RotateCcw, Search, X } from 'lucide-react';
 import { CircleZone } from '../types/roomSearch';
 import { ROOM_AMENITIES } from '@/shared/constants/roomAmenities';
-import { AmenityIcon } from '@/shared/components/ui/AmenityBadge';
 import {
   getProvinces,
   getWardsByProvinceId,
@@ -20,10 +13,10 @@ export interface RoomFilterValues {
   district: string;
   provinceId?: number;
   wardId?: number;
-  minPrice: number;
-  maxPrice: number;
-  minArea: number;
-  maxArea: number;
+  minPrice?: number;
+  maxPrice?: number;
+  minArea?: number;
+  maxArea?: number;
   amenities?: string[];
   zones: CircleZone[];
 }
@@ -35,11 +28,7 @@ export interface RoomFilterSidebarProps {
   onOpenDrawModal: () => void;
 }
 
-const POPULAR_PROVINCES = [
-  { id: 1, name: 'Hà Nội' },
-  { id: 79, name: 'TP. HCM' },
-  { id: 48, name: 'Đà Nẵng' },
-];
+const DEFAULT_VISIBLE_AMENITIES = 6;
 
 export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
   values,
@@ -47,20 +36,21 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
   onReset,
   onOpenDrawModal,
 }) => {
+  const [showAllAmenities, setShowAllAmenities] = useState(false);
+
   const provinces = useMemo(() => getProvinces(), []);
   const availableWards = useMemo(
     () => (values.provinceId ? getWardsByProvinceId(values.provinceId) : []),
     [values.provinceId]
   );
 
-  // Đếm nhanh số tiêu chí đang lọc để hiển thị badge & nút Đặt lại
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (values.keyword?.trim()) count++;
     if (values.provinceId) count++;
     if (values.wardId) count++;
-    if (values.minPrice > 0 || (values.maxPrice && values.maxPrice < 15000000)) count++;
-    if (values.minArea > 15 || (values.maxArea && values.maxArea < 80)) count++;
+    if (values.minPrice !== undefined || values.maxPrice !== undefined) count++;
+    if (values.minArea !== undefined || values.maxArea !== undefined) count++;
     if (values.zones && values.zones.length > 0) count++;
     if (values.amenities && values.amenities.length > 0) count++;
     return count;
@@ -75,238 +65,225 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
     onChange({ amenities: newList });
   };
 
+  const displayedAmenities = showAllAmenities
+    ? ROOM_AMENITIES
+    : ROOM_AMENITIES.slice(0, DEFAULT_VISIBLE_AMENITIES);
+
+  const zoneCount = values.zones?.length || 0;
 
   return (
-    <div className="bg-stay-card-bg border border-stay-border rounded-2xl shadow-sm flex flex-col h-auto max-h-[calc(100vh-6rem)] overflow-hidden transition-colors">
-      {/* 1. Header cố định trên đầu Sidebar */}
-      <div className="p-4 sm:p-5 pb-3.5 border-b border-stay-border shrink-0 bg-stay-card-bg z-10">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div>
-              <h2 className="text-base font-semibold text-stay-text m-0 flex items-center gap-2">
-                Bộ Lọc Tìm Kiếm
-              </h2>
-            </div>
-          </div>
+    <aside className="bg-stay-card-bg border border-stay-border rounded-xl divide-y divide-stay-border-subtle">
+      {/* Header */}
+      <div className="px-4 py-3 flex items-center justify-between">
+        <span className="text-[14px] font-semibold text-stay-text">Bộ lọc</span>
+        <button
+          type="button"
+          onClick={onReset}
+          disabled={activeFilterCount === 0}
+          className={`text-xs inline-flex items-center gap-1 font-medium transition-colors ${activeFilterCount > 0
+            ? 'text-stay-text-secondary hover:text-stay-primary cursor-pointer'
+            : 'text-stay-text-muted opacity-50 cursor-not-allowed'
+            }`}
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>Đặt lại</span>
+        </button>
+      </div>
 
+      {/* Từ khóa */}
+      <div className="p-4">
+        <Input
+          prefix={<Search className="w-4 h-4 text-stay-text-muted" />}
+          placeholder="Tên phòng, đường, tòa nhà..."
+          value={values.keyword}
+          onChange={(e) => onChange({ keyword: e.target.value })}
+          allowClear
+          style={{ height: 36 }}
+          className="rounded-lg border-stay-border"
+        />
+      </div>
+
+      {/* Khu vực & Khoanh vùng */}
+      <div className="p-4 space-y-2">
+        <label className="block text-xs font-medium text-stay-text-secondary">
+          Khu vực
+        </label>
+        <Select
+          showSearch
+          allowClear
+          placeholder="Chọn Tỉnh / Thành phố"
+          optionFilterProp="label"
+          value={values.provinceId}
+          onChange={(val) =>
+            onChange({
+              provinceId: val,
+              wardId: undefined,
+              district: val ? provinces.find((p) => p.id === val)?.name || '' : '',
+            })
+          }
+          options={provinces.map((p) => ({ value: p.id, label: p.name }))}
+          style={{ height: 36 }}
+          className="w-full"
+        />
+
+        <Select
+          showSearch
+          allowClear
+          disabled={!values.provinceId}
+          placeholder="Chọn Phường / Xã"
+          optionFilterProp="label"
+          value={values.wardId}
+          onChange={(val) => onChange({ wardId: val })}
+          options={availableWards.map((w) => ({ value: w.id, label: w.name }))}
+          style={{ height: 36 }}
+          className="w-full"
+        />
+
+        <div className="flex items-center gap-2 pt-0.5">
           <button
             type="button"
-            onClick={onReset}
-            disabled={activeFilterCount === 0}
-            className={`text-xs flex items-center gap-1.5 transition font-medium cursor-pointer ${activeFilterCount > 0
-              ? 'text-stay-text-secondary hover:text-stay-primary'
-              : 'text-stay-text-muted cursor-not-allowed opacity-50'
+            onClick={onOpenDrawModal}
+            className={`flex-1 h-9 px-3 rounded-lg border text-[13px] font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${zoneCount > 0
+              ? 'border-stay-primary/40 bg-stay-primary-subtle text-stay-primary'
+              : 'border-stay-border bg-stay-bg-app text-stay-text hover:border-stay-primary/50'
               }`}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Đặt lại</span>
+            <MapPin className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">
+              {zoneCount > 0 ? `Đang chọn ${zoneCount} vùng` : 'Vẽ vùng trên bản đồ'}
+            </span>
           </button>
+          {zoneCount > 0 && (
+            <button
+              type="button"
+              onClick={() => onChange({ zones: [] })}
+              title="Xóa vùng đã vẽ"
+              className="h-9 w-9 shrink-0 rounded-lg border border-stay-border text-stay-text-secondary hover:text-rose-600 hover:border-rose-300 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 2. Thân Sidebar - Cuộn mượt mà khi dài quá */}
-      <div className="p-4 sm:p-5 space-y-4.5 overflow-y-auto flex-1 custom-sidebar-scroll">
-        {/* Widget Khoanh Vùng Bản Đồ Không Gian (Spatial Mini-Map Widget) */}
-        <div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="primary"
-              icon={<Pencil className="w-3.5 h-3.5" />}
-              onClick={onOpenDrawModal}
-              className="flex-1 h-8.5 text-xs font-semibold rounded-lg bg-stay-primary hover:bg-stay-primary-hover text-white shadow-sm flex items-center justify-center gap-1.5"
-            >
-              {values.zones && values.zones.length > 0 ? 'Chỉnh sửa vùng vẽ' : 'Vẽ vùng trên bản đồ'}
-            </Button>
-            {values.zones && values.zones.length > 0 && (
-              <Tooltip title="Xóa các vùng đã vẽ">
-                <Button
-                  danger
-                  icon={<X className="w-3.5 h-3.5" />}
-                  onClick={() => onChange({ zones: [] })}
-                  className="h-8.5 px-3 rounded-lg"
-                />
-              </Tooltip>
-            )}
-          </div>
-        </div>
-
-        {/* Tìm kiếm từ khóa */}
-        <div>
-          <Input
-            prefix={<Search className="w-4 h-4 text-stay-text-muted" />}
-            placeholder="Tên phòng, tên đường, tòa nhà..."
-            value={values.keyword}
-            onChange={(e) => onChange({ keyword: e.target.value })}
-            allowClear
-            className="h-9.5 rounded-xl border-stay-border hover:border-stay-primary focus:border-stay-primary"
+      {/* Giá thuê */}
+      <div className="p-4 space-y-2">
+        <label className="block text-xs font-medium text-stay-text-secondary">
+          Giá thuê (VNĐ / tháng)
+        </label>
+        <div className="flex items-center gap-2">
+          <InputNumber
+            min={0}
+            step={500000}
+            value={values.minPrice}
+            formatter={(val) => `${val ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
+            parser={(val) => {
+              const digits = val ? val.replace(/[^\d]/g, '') : '';
+              return digits ? Number(digits) : (undefined as unknown as number);
+            }}
+            onChange={(val) => onChange({ minPrice: val ?? undefined })}
+            placeholder="Từ"
+            suffix={<span className="text-xs text-stay-text-muted">đ</span>}
+            controls={false}
+            style={{ height: 36 }}
+            className="w-full !rounded-lg text-[13px] border-stay-border"
+          />
+          <span className="text-stay-text-muted text-xs shrink-0">–</span>
+          <InputNumber
+            min={0}
+            step={500000}
+            value={values.maxPrice}
+            formatter={(val) => `${val ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
+            parser={(val) => {
+              const digits = val ? val.replace(/[^\d]/g, '') : '';
+              return digits ? Number(digits) : (undefined as unknown as number);
+            }}
+            onChange={(val) => onChange({ maxPrice: val ?? undefined })}
+            placeholder="Đến"
+            suffix={<span className="text-xs text-stay-text-muted">đ</span>}
+            controls={false}
+            style={{ height: 36 }}
+            className="w-full !rounded-lg text-[13px] border-stay-border"
           />
         </div>
+      </div>
 
-        {/* Khu vực Tỉnh / Thành phố & Phường / Xã */}
-        <div className="space-y-2">
-          {/* Quick city chips */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {POPULAR_PROVINCES.map((prov) => {
-              const isSelected = values.provinceId === prov.id;
-              return (
-                <button
-                  key={prov.id}
-                  type="button"
-                  onClick={() =>
-                    onChange({
-                      provinceId: isSelected ? undefined : prov.id,
-                      wardId: undefined,
-                      district: isSelected ? '' : prov.name,
-                    })
-                  }
-                  className={`text-xs px-2.5 py-1 rounded-lg border transition cursor-pointer font-medium ${isSelected
-                    ? 'bg-stay-primary text-white border-stay-primary shadow-xs'
-                    : 'bg-stay-bg-app text-stay-text-secondary border-stay-border hover:border-stay-primary/50'
-                    }`}
-                >
-                  {prov.name}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Select
-              showSearch
-              allowClear
-              placeholder="Tỉnh / TP"
-              optionFilterProp="label"
-              value={values.provinceId}
-              onChange={(val) =>
-                onChange({
-                  provinceId: val,
-                  wardId: undefined,
-                  district: val ? provinces.find((p) => p.id === val)?.name || '' : '',
-                })
-              }
-              options={provinces.map((p) => ({ value: p.id, label: p.name }))}
-              className="w-full h-9"
-            />
-
-            <Select
-              showSearch
-              allowClear
-              disabled={!values.provinceId}
-              placeholder={values.provinceId ? 'Phường / Xã' : 'Phường / Xã'}
-              optionFilterProp="label"
-              value={values.wardId}
-              onChange={(val) => onChange({ wardId: val })}
-              options={availableWards.map((w) => ({ value: w.id, label: w.name }))}
-              className="w-full h-9"
-            />
-          </div>
-        </div>
-
-        {/* Khoảng giá thuê */}
-        <div>
-          <label className="block text-xs font-semibold text-stay-text mb-1.5">
-            Khoảng giá thuê
-          </label>
-
-          {/* Ô nhập khoảng giá trực tiếp */}
-          <div className="flex items-center gap-2 mb-2">
-            <InputNumber
-              min={0}
-              step={500000}
-              value={values.minPrice > 0 ? values.minPrice : undefined}
-              formatter={(val) => `${val ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-              parser={(val) => (val ? Number(val.replace(/\$\s?|(,*)/g, '')) : 0)}
-              onChange={(val) => onChange({ minPrice: val ?? 0 })}
-              placeholder="Từ giá"
-              suffix={<span className="text-xs text-stay-text-muted">đ</span>}
-              className="w-full !rounded-lg h-8.5 text-xs border-stay-border"
-            />
-            <span className="text-stay-text-muted text-xs shrink-0">—</span>
-            <InputNumber
-              min={values.minPrice || 0}
-              step={500000}
-              value={values.maxPrice < 15000000 ? values.maxPrice : undefined}
-              formatter={(val) => `${val ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-              parser={(val) => (val ? Number(val.replace(/\$\s?|(,*)/g, '')) : 15000000)}
-              onChange={(val) => onChange({ maxPrice: val ?? 15000000 })}
-              placeholder="Đến giá"
-              suffix={<span className="text-xs text-stay-text-muted">đ</span>}
-              className="w-full !rounded-lg h-8.5 text-xs border-stay-border"
-            />
-          </div>
-        </div>
-
-        {/* Diện tích */}
-        <div>
-          <label className="block text-xs font-semibold text-stay-text mb-1.5">
-            Diện tích phòng
-          </label>
-
-          {/* Ô nhập diện tích trực tiếp */}
-          <div className="flex items-center gap-2 mb-2">
-            <InputNumber
-              min={0}
-              max={values.maxArea || 200}
-              step={1}
-              value={values.minArea > 15 ? values.minArea : undefined}
-              onChange={(val) => onChange({ minArea: val ?? 15 })}
-              placeholder="Từ diện tích"
-              suffix={<span className="text-xs text-stay-text-muted">m²</span>}
-              className="w-full !rounded-lg h-8.5 text-xs border-stay-border"
-            />
-            <span className="text-stay-text-muted text-xs shrink-0">—</span>
-            <InputNumber
-              min={values.minArea || 0}
-              max={300}
-              step={1}
-              value={values.maxArea < 80 ? values.maxArea : undefined}
-              onChange={(val) => onChange({ maxArea: val ?? 80 })}
-              placeholder="Đến diện tích"
-              suffix={<span className="text-xs text-stay-text-muted">m²</span>}
-              className="w-full !rounded-lg h-8.5 text-xs border-stay-border"
-            />
-          </div>
-        </div>
-
-        {/* Tiện ích phòng (16 tiện ích chuẩn hóa 16-bit Bitmask) */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-1.5">
-              <label className="text-xs font-semibold text-stay-text">
-                Tiện ích phòng
-              </label>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5 pr-1">
-            {ROOM_AMENITIES.map((amenity) => {
-              const isChecked = Boolean(values.amenities?.includes(amenity.key));
-              return (
-                <button
-                  key={amenity.key}
-                  type="button"
-                  onClick={() => handleToggleAmenity(amenity.key)}
-                  className={`text-xs px-2.5 py-2 rounded-xl border transition cursor-pointer font-medium flex items-center justify-between text-left gap-1.5 ${isChecked
-                    ? 'bg-stay-primary text-white border-stay-primary shadow-xs'
-                    : 'bg-stay-bg-app text-stay-text-secondary border-stay-border hover:border-stay-primary/50'
-                    }`}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <AmenityIcon
-                      name={amenity.iconName}
-                      size={14}
-                      className={isChecked ? 'text-white' : 'text-stay-text-muted'}
-                    />
-                    <span className="truncate text-xs">{amenity.name}</span>
-                  </div>
-                  {isChecked && <Check className="w-3 h-3 text-white shrink-0" />}
-                </button>
-              );
-            })}
-          </div>
+      {/* Diện tích */}
+      <div className="p-4 space-y-2">
+        <label className="block text-xs font-medium text-stay-text-secondary">
+          Diện tích (m²)
+        </label>
+        <div className="flex items-center gap-2">
+          <InputNumber
+            min={0}
+            max={500}
+            step={1}
+            value={values.minArea}
+            onChange={(val) => onChange({ minArea: val ?? undefined })}
+            placeholder="Từ"
+            suffix={<span className="text-xs text-stay-text-muted">m²</span>}
+            controls={false}
+            style={{ height: 36 }}
+            className="w-full !rounded-lg text-[13px] border-stay-border"
+          />
+          <span className="text-stay-text-muted text-xs shrink-0">–</span>
+          <InputNumber
+            min={0}
+            max={500}
+            step={1}
+            value={values.maxArea}
+            onChange={(val) => onChange({ maxArea: val ?? undefined })}
+            placeholder="Đến"
+            suffix={<span className="text-xs text-stay-text-muted">m²</span>}
+            controls={false}
+            style={{ height: 36 }}
+            className="w-full !rounded-lg text-[13px] border-stay-border"
+          />
         </div>
       </div>
-    </div >
+
+      {/* Tiện nghi */}
+      <div className="p-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-medium text-stay-text-secondary">
+            Tiện nghi
+          </label>
+          {(values.amenities?.length || 0) > 0 && (
+            <span className="text-xs text-stay-primary font-medium">
+              {values.amenities?.length} đã chọn
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-x-2.5 gap-y-2">
+          {displayedAmenities.map((amenity) => {
+            const isChecked = Boolean(values.amenities?.includes(amenity.key));
+            return (
+              <Checkbox
+                key={amenity.key}
+                checked={isChecked}
+                onChange={() => handleToggleAmenity(amenity.key)}
+                className="text-[13px] text-stay-text !m-0 leading-tight"
+              >
+                <span className="truncate">{amenity.name}</span>
+              </Checkbox>
+            );
+          })}
+        </div>
+
+        {ROOM_AMENITIES.length > DEFAULT_VISIBLE_AMENITIES && (
+          <button
+            type="button"
+            onClick={() => setShowAllAmenities((prev) => !prev)}
+            className="text-xs font-medium text-stay-primary hover:underline cursor-pointer pt-0.5"
+          >
+            {showAllAmenities
+              ? 'Thu gọn'
+              : `Xem thêm (${ROOM_AMENITIES.length - DEFAULT_VISIBLE_AMENITIES})`}
+          </button>
+        )}
+      </div>
+    </aside>
   );
 };
 

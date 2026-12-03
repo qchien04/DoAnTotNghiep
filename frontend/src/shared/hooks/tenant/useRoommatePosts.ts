@@ -24,10 +24,14 @@ export const useRoommatePosts = (searchParams?: PostSearchParams) => {
   };
 };
 
-export const useMyRoommatePosts = (params?: TenantMyRoommatePostFilterParams) => {
+export const useMyRoommatePosts = (
+  params?: TenantMyRoommatePostFilterParams,
+  enabled: boolean = true
+) => {
   const myPostsQuery = useQuery({
     queryKey: tenantKeys.myPostList(params),
     queryFn: () => tenantService.getMyPosts(params),
+    enabled,
   });
 
   return {

@@ -33,7 +33,7 @@ export const ReviewApplicantModal: React.FC<ReviewApplicantModalProps> = ({
       width={840}
       title={
         <span className="text-base font-semibold text-stay-text">
-          Hồ sơ ứng viên • {applicant.applicantName || `#${applicant.id}`}
+          Hồ sơ ứng viên • {applicant.applicant?.fullName || `#${applicant.id}`}
         </span>
       }
     >
@@ -53,17 +53,17 @@ export const ReviewApplicantModal: React.FC<ReviewApplicantModalProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-full overflow-hidden bg-stay-primary-subtle flex items-center justify-center shrink-0 border border-stay-border">
-                {applicant.applicantAvatar ? (
-                  <img src={applicant.applicantAvatar} alt={applicant.applicantName} className="w-full h-full object-cover" />
+                {applicant.applicant?.avatarUrl ? (
+                  <img src={applicant.applicant.avatarUrl} alt={applicant.applicant?.fullName} className="w-full h-full object-cover" />
                 ) : (
                   <span className="text-stay-primary font-bold text-lg">
-                    {applicant.applicantName ? applicant.applicantName.charAt(0).toUpperCase() : 'U'}
+                    {applicant.applicant?.fullName ? applicant.applicant.fullName.charAt(0).toUpperCase() : 'U'}
                   </span>
                 )}
               </div>
               <div>
                 <span className="font-bold text-stay-text text-base block">
-                  {applicant.applicantName}
+                  {applicant.applicant?.fullName}
                 </span>
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
                   {applicant.gender && (
@@ -92,11 +92,11 @@ export const ReviewApplicantModal: React.FC<ReviewApplicantModalProps> = ({
                 </div>
               </div>
             </div>
-            {applicant.applicantPhone && (
+            {applicant.applicant?.phone && (
               <div className="text-left sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-stay-border">
                 <span className="text-xs text-stay-text-muted block">Số điện thoại:</span>
                 <span className="text-sm font-semibold text-stay-primary">
-                  {applicant.applicantPhone}
+                  {applicant.applicant.phone}
                 </span>
               </div>
             )}

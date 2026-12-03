@@ -6,6 +6,7 @@ import {
   UpdateAdminUserDto,
   ToggleLockUserDto,
   AdminUserFilterParams,
+  AdminReportFilterParams,
   DisputeReport,
   EnforceReportDto,
   AdminAnalyticsData,
@@ -38,18 +39,31 @@ export const adminService = {
     return res.data;
   },
 
-  // 2. Báo cáo vi phạm (UC 55 - 56)
-  getDisputeReports: async (): Promise<DisputeReport[]> => {
-    const res = await apiClient.get<DisputeReport[]>('/api/admin/reports');
+  // 2. Báo xấu chủ trọ (UC 55 - 56)
+  getDisputeReports: async (params?: AdminReportFilterParams): Promise<PageResponse<DisputeReport>> => {
+    const cleanParams: Record<string, any> = {
+      page: params?.page ?? 0,
+      size: params?.size ?? 10,
+    };
+    if (params?.status && params.status !== 'ALL') {
+      cleanParams.status = params.status;
+    }
+    if (params?.violationType && params.violationType !== 'ALL') {
+      cleanParams.violationType = params.violationType;
+    }
+    if (params?.keyword?.trim()) {
+      cleanParams.keyword = params.keyword.trim();
+    }
+    const res = await apiClient.get<PageResponse<DisputeReport>>('/api/admin/reports', { params: cleanParams });
     return res.data;
   },
 
-  getReportById: async (id: string): Promise<DisputeReport> => {
+  getReportById: async (id: number | string): Promise<DisputeReport> => {
     const res = await apiClient.get<DisputeReport>(`/api/admin/reports/${id}`);
     return res.data;
   },
 
-  enforceReportAction: async (id: string, dto: EnforceReportDto): Promise<DisputeReport> => {
+  enforceReportAction: async (id: number | string, dto: EnforceReportDto): Promise<DisputeReport> => {
     const res = await apiClient.post<DisputeReport>(`/api/admin/reports/${id}/enforce`, dto);
     return res.data;
   },

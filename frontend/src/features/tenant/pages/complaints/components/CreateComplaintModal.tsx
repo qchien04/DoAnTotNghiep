@@ -37,7 +37,7 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
 
   const contractOptions = activeContracts.map((c) => ({
     value: c.id,
-    label: `${c.roomName || 'Phòng thuê'}`,
+    label: `${c.room?.name || 'Phòng thuê'}`,
   }));
 
   const handleFinish = async () => {

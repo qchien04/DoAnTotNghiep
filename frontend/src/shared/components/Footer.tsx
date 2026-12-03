@@ -11,7 +11,7 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
           {/* Cột 1: Thương hiệu */}
           <div className="space-y-3">
-            <Link to="/rooms" className="inline-block">
+            <Link to="/" className="inline-block">
               <RoomiLogo size="md" />
             </Link>
             <p className="text-sm text-stay-text-secondary leading-relaxed m-0">

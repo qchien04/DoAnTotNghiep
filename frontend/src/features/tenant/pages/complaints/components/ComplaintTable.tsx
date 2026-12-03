@@ -45,7 +45,7 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
       key: 'roomInfo',
       width: 170,
       render: (_: any, r: Complaint) => {
-        const roomName = r.contract?.room?.name;
+        const roomName = r.room?.name;
         return (
           <div className="space-y-0.5">
             <span className="text-[14px] text-stay-text font-medium block">

@@ -182,18 +182,18 @@ export const AdminVerificationsPage: React.FC = () => {
       render: (_, record) => (
         <div className="flex items-center gap-3">
           <img
-            src={record.landlordAvatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'}
-            alt={record.landlordName || 'Chủ trọ'}
+            src={record.landlord?.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'}
+            alt={record.landlord?.fullName || 'Chủ trọ'}
             className="w-10 h-10 rounded-full object-cover border border-stay-border"
           />
           <div>
             <div className="font-semibold text-stay-text text-sm flex items-center gap-1.5">
-              <span>{record.landlordName || 'Chưa cập nhật tên'}</span>
+              <span>{record.landlord?.fullName || 'Chưa cập nhật tên'}</span>
               {record.status === 'VERIFIED' && <VerifiedLandlordBadge size="sm" showText={false} />}
             </div>
             <div className="text-xs text-stay-text-muted flex items-center gap-2 mt-0.5">
-              {record.landlordPhone && <span>{record.landlordPhone}</span>}
-              {record.landlordEmail && <span>• {record.landlordEmail}</span>}
+              {record.landlord?.phone && <span>{record.landlord.phone}</span>}
+              {record.landlord?.email && <span>• {record.landlord.email}</span>}
             </div>
           </div>
         </div>
@@ -434,27 +434,27 @@ export const AdminVerificationsPage: React.FC = () => {
             <div className="p-4 rounded-xl bg-stay-bg-app border border-stay-border-subtle grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex items-center gap-3">
                 <img
-                  src={selectedVerification.landlordAvatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'}
-                  alt={selectedVerification.landlordName || 'Chủ trọ'}
+                  src={selectedVerification.landlord?.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'}
+                  alt={selectedVerification.landlord?.fullName || 'Chủ trọ'}
                   className="w-12 h-12 rounded-full object-cover border border-stay-border"
                 />
                 <div>
                   <h3 className="font-bold text-stay-text text-sm flex items-center gap-1.5">
-                    {selectedVerification.landlordName}
+                    {selectedVerification.landlord?.fullName || '—'}
                     {selectedVerification.status === 'VERIFIED' && <VerifiedLandlordBadge size="sm" showText={false} />}
                   </h3>
-                  <p className="text-xs text-stay-text-muted">ID Tài khoản: #{selectedVerification.userId}</p>
+                  <p className="text-xs text-stay-text-muted">ID Tài khoản: #{selectedVerification.landlord?.id ?? '—'}</p>
                 </div>
               </div>
 
               <div className="space-y-1 text-xs text-stay-text-secondary">
                 <div className="flex items-center gap-2">
                   <Mail size={13} className="text-stay-text-muted" />
-                  <span>{selectedVerification.landlordEmail || 'Chưa có email'}</span>
+                  <span>{selectedVerification.landlord?.email || 'Chưa có email'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Phone size={13} className="text-stay-text-muted" />
-                  <span>{selectedVerification.landlordPhone || 'Chưa có SĐT'}</span>
+                  <span>{selectedVerification.landlord?.phone || 'Chưa có SĐT'}</span>
                 </div>
               </div>
             </div>

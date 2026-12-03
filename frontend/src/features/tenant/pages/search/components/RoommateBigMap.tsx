@@ -172,16 +172,16 @@ export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
     layer.clearLayers();
 
     const validPosts = posts.filter((p) => {
-      const lat = Number(p.latitude ?? p.room?.latitude);
-      const lng = Number(p.longitude ?? p.room?.longitude);
+      const lat = Number(p.latitude);
+      const lng = Number(p.longitude);
       return !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
     });
 
     const bounds = L.latLngBounds([]);
 
     validPosts.forEach((post) => {
-      const lat = Number(post.latitude ?? post.room?.latitude);
-      const lng = Number(post.longitude ?? post.room?.longitude);
+      const lat = Number(post.latitude);
+      const lng = Number(post.longitude);
       bounds.extend([lat, lng]);
 
       const priceNum = Number(post.sharePrice || 0);
@@ -222,11 +222,7 @@ export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
 
       const marker = L.marker([lat, lng], { icon: pricePillIcon });
 
-      const coverImg =
-        post.imageUrls?.[0] ||
-        post.room?.coverImageUrl ||
-        post.room?.imageUrls?.[0] ||
-        DEFAULT_POST_IMAGE;
+      const coverImg = post.imageUrls?.[0] || DEFAULT_POST_IMAGE;
 
       const popupContent = document.createElement('div');
       popupContent.style.width = '240px';
@@ -330,8 +326,8 @@ export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
     }
 
     const validPosts = posts.filter((p) => {
-      const lat = Number(p.latitude ?? p.room?.latitude);
-      const lng = Number(p.longitude ?? p.room?.longitude);
+      const lat = Number(p.latitude);
+      const lng = Number(p.longitude);
       return !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
     });
 
@@ -339,8 +335,8 @@ export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
       const bounds = L.latLngBounds([]);
       validPosts.forEach((p) => {
         bounds.extend([
-          Number(p.latitude ?? p.room?.latitude),
-          Number(p.longitude ?? p.room?.longitude),
+          Number(p.latitude),
+          Number(p.longitude),
         ]);
       });
       map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });

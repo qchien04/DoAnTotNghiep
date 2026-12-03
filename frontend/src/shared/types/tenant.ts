@@ -1,5 +1,11 @@
 import { PagingParams } from '@/shared/types/api';
-import { ContractStatus, Room, Tenant } from '@/shared/types/landlord';
+import {
+  ContractRoomInfo,
+  ContractStatus,
+  InvoiceResponse,
+  TenantSummary,
+  UserSummary,
+} from '@/shared/types/landlord';
 
 /**
  * Định nghĩa kiểu dữ liệu cho Role: Người thuê (Tenant) - 17 Use Cases (UC 30 - 46)
@@ -23,17 +29,24 @@ export interface PostServiceItem {
   billingMethod: 'METER_INDEX' | 'FIXED_PER_ROOM' | 'FIXED_PER_PERSON' | 'FIXED_PER_UNIT' | string;
 }
 
+export interface PostRoomInfo {
+  id: number | string;
+  name: string;
+  buildingName?: string;
+  floor?: number;
+  area?: number;
+  listedPrice?: number;
+  provinceId?: number;
+  wardId?: number;
+  addressDetail?: string;
+  fullAddress?: string;
+}
+
 export interface RoommatePost {
   id: string | number;
   title: string;
-  author?: {
-    id: number | string;
-    fullName: string;
-    avatarUrl?: string;
-    phone?: string;
-    email?: string;
-  };
-  room?: Room;
+  author?: UserSummary;
+  room?: PostRoomInfo;
   areaName?: string;
   district?: string;
   city?: string;
@@ -52,6 +65,7 @@ export interface RoommatePost {
   status: RoommatePostStatus;
   isAutoApprove?: boolean;
   postType?: 'HAS_ROOM' | 'SEARCHING_ROOM';
+  amenities?: string[];
   imageUrls?: string[];
   expiresAt?: string;
   createdAt: string;
@@ -148,10 +162,7 @@ export interface RoommateApplication {
   id: string | number;
   postId: string | number;
   postTitle?: string;
-  applicantId: string | number;
-  applicantName: string;
-  applicantPhone?: string;
-  applicantAvatar?: string;
+  applicant?: UserSummary;
   introMessage?: string;
   gender?: 'MALE' | 'FEMALE' | 'OTHER' | string;
   isSmoking?: boolean;
@@ -159,26 +170,6 @@ export interface RoommateApplication {
   status: ApplicationStatus;
   rejectReason?: string;
   createdAt: string;
-}
-
-export interface LifestyleOptionResponse {
-  id: number;
-  questionId: number;
-  label: string;
-  value: number;
-  sortOrder: number;
-}
-
-export interface LifestyleQuestionResponse {
-  id: number;
-  code: string;
-  label: string;
-  category?: string;
-  qType: string;
-  isHard: boolean;
-  weight: number;
-  sortOrder: number;
-  options: LifestyleOptionResponse[];
 }
 
 export interface ApplyRoommateDto {
@@ -220,21 +211,17 @@ export interface TenantContractResponse {
   isRepresentative: boolean;
   startDate: string;
   endDate: string;
-  monthlyRent: number;
+  rentPrice: number;
   depositAmount: number;
   depositRefundAmount?: number | null;
+  terminatedAt?: string | null;
+  terminationInvoice?: InvoiceResponse | null;
   paymentCycleDay?: number;
   termsAndConditions?: string;
-  pdfFileUrl?: string;
-  roomId?: number;
-  roomName?: string;
-  buildingName?: string;
-  buildingAddress?: string;
-  roomArea?: number;
-  landlordName?: string;
-  landlordPhone?: string;
-  representativeTenant?: Tenant;
-  tenants?: Tenant[];
+  room?: ContractRoomInfo;
+  landlord?: UserSummary;
+  representativeTenant?: TenantSummary;
+  tenants?: TenantSummary[];
   services?: Array<{
     id?: number;
     serviceName: string;

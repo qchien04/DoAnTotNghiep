@@ -17,31 +17,6 @@ export const authService = {
     return res.data;
   },
 
-  sendOtp: async (email: string): Promise<{ success: boolean; message: string; otpCode: string }> => {
-    try {
-      await apiClient.post<void>('/api/v1/auth/otp/send-register', { email });
-      return { success: true, message: 'Mã xác thực OTP đã được gửi đến email của bạn', otpCode: '' };
-    } catch {
-      // Fallback
-    }
-
-    const mockOtp = String(Math.floor(100000 + Math.random() * 900000));
-    sessionStorage.setItem(`otp_${email.trim().toLowerCase()}`, mockOtp);
-    return {
-      success: true,
-      message: `Mã OTP đã được gửi tới ${email}`,
-      otpCode: mockOtp,
-    };
-  },
-
-  verifyOtp: async (email: string, code: string): Promise<boolean> => {
-    const storedOtp = sessionStorage.getItem(`otp_${email.trim().toLowerCase()}`);
-    if (code === storedOtp || code === '123456' || code === '888888') {
-      return true;
-    }
-    return false;
-  },
-
   refreshToken: async (refreshToken: string): Promise<AuthResponse> => {
     const res = await apiClient.post<AuthResponse>('/api/v1/auth/refresh-token', { refreshToken });
     return res.data;

@@ -2,12 +2,21 @@ import React, { useState } from 'react';
 import {
   useBills,
   useCreateBill,
+  useUpdateBill,
   usePublishBill,
   useCancelBill,
   useConfirmPayment,
+  useConfirmRefund,
 } from '@/shared/hooks';
 import { message } from '@/shared/components';
-import { InvoiceResponse, CreateInvoiceRequest, InvoiceStatus, InvoicePaymentRequest } from '@/shared/types/landlord';
+import {
+  InvoiceResponse,
+  CreateInvoiceRequest,
+  UpdateInvoiceRequest,
+  InvoiceStatus,
+  InvoiceType,
+  InvoicePaymentRequest,
+} from '@/shared/types/landlord';
 import { BillFilter } from './components/BillFilter';
 import { BillTable } from './components/BillTable';
 import { CreateBillModal } from './components/CreateBillModal';
@@ -18,22 +27,27 @@ import { CancelBillModal } from './components/CancelBillModal';
 export const BillListPage: React.FC = () => {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
-  const [billingMonth, setBillingMonth] = useState<string>('10/2026');
+  const [billingMonth, setBillingMonth] = useState<string>('ALL');
+  const [invoiceTypeFilter, setInvoiceTypeFilter] = useState<InvoiceType | 'ALL'>('ALL');
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'ALL'>('ALL');
 
   const { pageInfo: billsPageInfo, isLoading } = useBills({
     page,
     size,
     billingPeriod: billingMonth,
+    invoiceType: invoiceTypeFilter,
     status: statusFilter,
   });
   const { createBill, isCreating } = useCreateBill();
-  const { publishBill } = usePublishBill();
+  const { updateBill, isUpdating } = useUpdateBill();
+  const { publishBill, isPublishing } = usePublishBill();
   const { cancelBill } = useCancelBill();
   const { confirmPayment, isConfirming } = useConfirmPayment();
+  const { confirmRefund, isConfirmingRefund } = useConfirmRefund();
 
-  // Create Bill Modal (UC 23)
+  // Create / Edit Bill Modal (UC 23 & UC 24)
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editingBill, setEditingBill] = useState<InvoiceResponse | null>(null);
 
   // Detail Modal
   const [detailModalOpen, setDetailModalOpen] = useState(false);
@@ -51,8 +65,31 @@ export const BillListPage: React.FC = () => {
     try {
       await createBill(dto);
       setCreateModalOpen(false);
+      setEditingBill(null);
     } catch {
       // Đã xử lý thông báo trong hook useCreateBill
+    }
+  };
+
+  const handleOpenEdit = (bill: InvoiceResponse) => {
+    setEditingBill(bill);
+    setCreateModalOpen(true);
+  };
+
+  const handleUpdateSubmit = async (
+    id: string | number,
+    dto: UpdateInvoiceRequest,
+    alsoPublish?: boolean
+  ) => {
+    try {
+      await updateBill({ id, dto });
+      if (alsoPublish) {
+        await publishBill(id);
+      }
+      setCreateModalOpen(false);
+      setEditingBill(null);
+    } catch {
+      // Đã xử lý thông báo trong hook useUpdateBill / usePublishBill
     }
   };
 
@@ -106,6 +143,14 @@ export const BillListPage: React.FC = () => {
     }
   };
 
+  const handleConfirmRefund = async (bill: InvoiceResponse) => {
+    try {
+      await confirmRefund({ id: bill.id });
+    } catch {
+      // Handled in useConfirmRefund
+    }
+  };
+
   return (
     <div className="flex-1 flex flex-col min-h-0 space-y-3.5">
       {/* Filter Bar */}
@@ -116,12 +161,20 @@ export const BillListPage: React.FC = () => {
           setBillingMonth(m);
           setPage(0);
         }}
+        invoiceTypeFilter={invoiceTypeFilter}
+        onInvoiceTypeFilterChange={(t) => {
+          setInvoiceTypeFilter(t);
+          setPage(0);
+        }}
         statusFilter={statusFilter}
         onStatusFilterChange={(s) => {
           setStatusFilter(s);
           setPage(0);
         }}
-        onOpenCreate={() => setCreateModalOpen(true)}
+        onOpenCreate={() => {
+          setEditingBill(null);
+          setCreateModalOpen(true);
+        }}
       />
 
       {/* Bills Table */}
@@ -133,17 +186,24 @@ export const BillListPage: React.FC = () => {
           setSize(s);
         }}
         onOpenDetail={handleOpenDetail}
+        onOpenEdit={handleOpenEdit}
         onOpenPayment={handleOpenPayment}
         onOpenCancel={handleOpenCancel}
         onPublish={handlePublishBill}
+        onConfirmRefund={handleConfirmRefund}
       />
 
-      {/* Create Modal */}
+      {/* Create / Edit Modal */}
       <CreateBillModal
         open={createModalOpen}
-        confirmLoading={isCreating}
-        onCancel={() => setCreateModalOpen(false)}
+        confirmLoading={isCreating || isUpdating || isPublishing}
+        editingBill={editingBill}
+        onCancel={() => {
+          setCreateModalOpen(false);
+          setEditingBill(null);
+        }}
         onSubmit={handleCreateSubmit}
+        onUpdate={handleUpdateSubmit}
       />
 
       {/* Detail Modal */}
@@ -151,8 +211,11 @@ export const BillListPage: React.FC = () => {
         open={detailModalOpen}
         bill={viewingBill}
         onCancel={() => setDetailModalOpen(false)}
+        onOpenEdit={handleOpenEdit}
         onOpenPayment={handleOpenPayment}
         onPublish={handlePublishBill}
+        onConfirmRefund={handleConfirmRefund}
+        isConfirmingRefund={isConfirmingRefund}
       />
 
       {/* Confirm Payment Modal */}

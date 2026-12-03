@@ -9,9 +9,21 @@ export interface CircleZone {
   radiusInMeters: number;
 }
 
+export interface PublicRoomServiceItem {
+  id: number;
+  name: string;
+  unit?: string;
+  unitPrice?: number;
+}
+
 export interface PublicRoomItem {
   id: string | number;
   title: string;
+  buildingName?: string;
+  status?: string;
+  floor?: number;
+  maxCapacity?: number;
+  furnishingLevel?: string;
   price: number;
   priceDisplay: string;
   location: string;
@@ -22,15 +34,15 @@ export interface PublicRoomItem {
   amenities: string[];
   description: string;
   deposit: string;
-  electricity: string;
-  water: string;
-  internet: string;
+  services?: PublicRoomServiceItem[];
+  landlordId?: number;
   landlordName: string;
   landlordPhone: string;
   landlordAvatarUrl?: string;
   landlordVerified?: boolean;
   latitude?: number;
   longitude?: number;
+  createdAt?: string;
 }
 
 /**

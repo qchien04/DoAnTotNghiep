@@ -32,6 +32,16 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
     className:
       'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800',
   },
+  PENDING_REFUND: {
+    label: 'Chờ hoàn cọc',
+    className:
+      'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-800',
+  },
+  REFUND: {
+    label: 'Đã hoàn cọc',
+    className:
+      'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-400 dark:border-teal-800',
+  },
   CANCELLED: {
     label: 'Đã hủy',
     className:

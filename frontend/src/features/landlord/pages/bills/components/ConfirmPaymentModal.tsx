@@ -27,7 +27,10 @@ export const ConfirmPaymentModal: React.FC<ConfirmPaymentModalProps> = ({
       form.setFieldsValue({
         paymentAmount: bill.remainingAmount || bill.totalAmount,
         paymentMethod: 'BANK_TRANSFER',
-        paymentNote: 'Đã nhận tiền phòng qua chuyển khoản ngân hàng',
+        paymentNote:
+          bill.invoiceType === 'TERMINATION'
+            ? 'Đã nhận tiền thanh lý hợp đồng qua chuyển khoản ngân hàng'
+            : 'Đã nhận tiền phòng qua chuyển khoản ngân hàng',
       });
     }
   }, [open, bill]);
@@ -72,14 +75,14 @@ export const ConfirmPaymentModal: React.FC<ConfirmPaymentModalProps> = ({
             <div className="flex items-center gap-2">
               <span className="text-stay-text-secondary w-28 shrink-0">Phòng thuê:</span>
               <span className="text-stay-text font-medium">
-                {bill?.contract?.room?.name || '—'}
+                {bill?.room?.name || '—'}
               </span>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="text-stay-text-secondary w-28 shrink-0">Đại diện:</span>
               <span className="text-stay-text font-medium">
-                {bill?.contract?.representativeTenant?.fullName || '—'}
+                {bill?.tenant?.fullName || '—'}
               </span>
             </div>
 

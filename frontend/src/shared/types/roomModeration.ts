@@ -1,3 +1,5 @@
+import { UserSummary } from './landlord';
+
 export interface RuleViolationDetail {
   ruleCode: string;
   ruleName: string;
@@ -54,8 +56,6 @@ export interface RoomModerationItem {
   area: number;
   listedPrice: number;
   standardDeposit: number;
-  electricityPrice?: number;
-  waterPrice?: number;
   riskScore?: number;
   riskEvaluationDetails?: string;
   moderationStatus: 'APPROVED' | 'PENDING_REVIEW' | 'REJECTED' | 'LOCKED_STOLEN_IMAGES' | string;
@@ -75,11 +75,7 @@ export interface RoomModerationItem {
   imageUrls?: string[];
   watermarkedImageUrls?: string[];
   isPublic?: boolean;
-  landlordId?: number;
-  landlordName?: string;
-  landlordPhone?: string;
-  landlordAvatarUrl?: string;
-  landlordVerified?: boolean;
+  landlord?: UserSummary;
   createdAt: string;
 }
 

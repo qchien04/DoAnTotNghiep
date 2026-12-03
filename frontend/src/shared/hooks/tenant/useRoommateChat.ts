@@ -30,6 +30,11 @@ export const useRoommateChat = ({ postId, enabled = true }: UseRoommateChatProps
     enabled: Boolean(postId) && enabled,
   });
 
+  // Reset tin nhắn tạm khi đổi phòng chat
+  useEffect(() => {
+    setRealtimeMessages([]);
+  }, [postId]);
+
   // Đồng bộ tin nhắn ban đầu từ query
   useEffect(() => {
     if (messagesQuery.data) {

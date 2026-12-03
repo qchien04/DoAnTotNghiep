@@ -6,6 +6,7 @@ import {
   CreateInvoiceRequest,
   UpdateInvoiceRequest,
   InvoicePaymentRequest,
+  InvoiceRefundRequest,
   InvoiceFilterParams,
 } from '@/shared/types/landlord';
 
@@ -133,5 +134,28 @@ export const useConfirmPayment = () => {
   return {
     confirmPayment: mutation.mutateAsync,
     isConfirming: mutation.isPending,
+  };
+};
+
+export const useConfirmRefund = () => {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: ({ id, dto }: { id: string | number; dto?: InvoiceRefundRequest }) =>
+      landlordService.confirmRefund(id, dto),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: landlordKeys.bills() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.contracts() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.dashboard() });
+      message.success('Đã xác nhận hoàn trả tiền cọc dư thành công!');
+    },
+    onError: (err: any) => {
+      message.error(err?.response?.data?.message || err?.message || 'Không thể xác nhận hoàn tiền cọc');
+    },
+  });
+
+  return {
+    confirmRefund: mutation.mutateAsync,
+    isConfirmingRefund: mutation.isPending,
   };
 };

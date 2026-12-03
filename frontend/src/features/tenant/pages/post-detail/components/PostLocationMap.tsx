@@ -40,6 +40,7 @@ interface PostLocationMapProps {
   address?: string;
   roomName?: string;
   embedded?: boolean;
+  headless?: boolean;
 }
 
 export const PostLocationMap: React.FC<PostLocationMapProps> = ({
@@ -48,6 +49,7 @@ export const PostLocationMap: React.FC<PostLocationMapProps> = ({
   address,
   roomName,
   embedded = false,
+  headless = false,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -96,6 +98,30 @@ export const PostLocationMap: React.FC<PostLocationMapProps> = ({
   }, [effectiveLat, effectiveLng, address, roomName]);
 
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${effectiveLat},${effectiveLng}`;
+
+  if (headless) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-stay-text-secondary uppercase tracking-wider">
+            Vị trí phòng trọ trên bản đồ
+          </span>
+          <a
+            href={googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-medium text-stay-primary hover:underline inline-flex items-center gap-1"
+          >
+            <span>Mở Google Maps</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
+        <div className="relative rounded-xl overflow-hidden border border-stay-border h-[300px]">
+          <div ref={mapContainerRef} className="w-full h-full z-0" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

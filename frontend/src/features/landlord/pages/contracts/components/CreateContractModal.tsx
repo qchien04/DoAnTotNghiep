@@ -16,6 +16,32 @@ interface CreateContractModalProps {
   onSubmit: (values: CreateContractDto) => Promise<void>;
 }
 
+const getLocalTodayIso = (): string => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const calculateEndDate = (startDateStr: string, months: number): string => {
+  if (!startDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(startDateStr)) {
+    return '';
+  }
+  const [y, m, d] = startDateStr.split('-').map(Number);
+  const safeMonths = Math.max(1, Number(months || 12));
+  const totalMonths = (m - 1) + safeMonths;
+  const targetYear = y + Math.floor(totalMonths / 12);
+  const targetMonth = totalMonths % 12;
+  const daysInTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+  const clampedDay = Math.min(d, daysInTargetMonth);
+  const end = new Date(targetYear, targetMonth, clampedDay);
+  end.setDate(end.getDate() - 1);
+  return `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+};
+
+const QUICK_DURATION_MONTHS = [3, 6, 12];
+
 export const CreateContractModal: React.FC<CreateContractModalProps> = ({
   open,
   confirmLoading,
@@ -31,47 +57,46 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
   const watchedServiceIds = Form.useWatch('serviceIds', form) || [];
   const watchedTenantIds = Form.useWatch('tenantIds', form) || [];
 
-  // Danh sách dịch vụ khả dụng: ưu tiên dịch vụ của phòng đã cấu hình, nếu không có thì lấy toàn bộ dịch vụ của chủ trọ
-  const availableServices =
+  const roomConfiguredServices =
     detailedRoom?.services && detailedRoom.services.length > 0
       ? detailedRoom.services
-      : services;
+      : [];
+  const availableServices =
+    roomConfiguredServices.length > 0 ? roomConfiguredServices : services;
 
-  // Các dịch vụ tính theo công tơ (METER_INDEX) trong các dịch vụ đã chọn
-  const meterServices = availableServices.filter(
-    (s: any) => watchedServiceIds.includes(s.id) && s.billingMethod === 'METER_INDEX'
+  const selectedServices = availableServices.filter((s: any) =>
+    watchedServiceIds.includes(s.id)
   );
 
-  // Tự động tính ngày kết thúc hợp đồng
-  const calculateEndDate = (startDateStr: string, months: number): string => {
-    const start = new Date(startDateStr);
-    start.setMonth(start.getMonth() + months);
-    start.setDate(start.getDate() - 1);
-    return start.toISOString().split('T')[0];
-  };
-
-  // Tự động cập nhật dịch vụ và giá thuê khi chọn phòng
+  // Tự động điền thông tin khi chọn phòng
   useEffect(() => {
     if (detailedRoom) {
       const rent = Number(detailedRoom.listedPrice || 0);
-      const deposit = Number(detailedRoom.standardDeposit || rent);
-      const roomServices =
+      const deposit =
+        detailedRoom.standardDeposit !== undefined && detailedRoom.standardDeposit !== null
+          ? Number(detailedRoom.standardDeposit)
+          : rent;
+
+      const preselectedServices =
         detailedRoom.services && detailedRoom.services.length > 0
           ? detailedRoom.services
-          : services;
+          : [];
 
       const initialMeterReadings: Record<string, number> = {};
-      roomServices.forEach((s: any) => {
+      const initialServicePrices: Record<string, number> = {};
+      availableServices.forEach((s: any) => {
         if (s.billingMethod === 'METER_INDEX') {
           initialMeterReadings[String(s.id)] = 0;
         }
+        initialServicePrices[String(s.id)] = Number(s.unitPrice ?? s.appliedUnitPrice ?? 0);
       });
 
       form.setFieldsValue({
-        rentPrice: rent,
+        rentPrice: rent > 0 ? rent : undefined,
         depositAmount: deposit,
-        serviceIds: roomServices.map((s: any) => s.id),
+        serviceIds: preselectedServices.map((s: any) => s.id),
         meterReadings: initialMeterReadings,
+        servicePrices: initialServicePrices,
       });
     }
   }, [detailedRoom, services, form]);
@@ -80,64 +105,59 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
   useEffect(() => {
     if (open) {
       form.resetFields();
-      const today = new Date().toISOString().split('T')[0];
+      const today = getLocalTodayIso();
       form.setFieldsValue({
         startDate: today,
-        durationMonths: 12,
         endDate: calculateEndDate(today, 12),
         paymentCycleDay: 5,
-        rentPrice: 0,
         depositAmount: 0,
       });
     }
   }, [open, form]);
 
+  const handleQuickDuration = (months: number) => {
+    const startDate = form.getFieldValue('startDate') || getLocalTodayIso();
+    const nextEnd = calculateEndDate(startDate, months);
+    if (nextEnd) {
+      form.setFieldsValue({ endDate: nextEnd });
+    }
+  };
+
   const handleFinish = async () => {
     try {
       const values = await form.validateFields();
-      if (!values.endDate && values.startDate) {
-        values.endDate = calculateEndDate(
-          values.startDate,
-          Number(values.durationMonths || 12)
-        );
-      }
 
-      // Đóng gói danh sách dịch vụ áp dụng kèm chỉ số ban đầu (initialIndex) cho các dịch vụ công tơ
       const selectedServiceIds: (number | string)[] = values.serviceIds || [];
-      const serviceItems = selectedServiceIds.map((sId) => ({
-        serviceId: Number(sId),
-        initialIndex:
-          values.meterReadings?.[String(sId)] !== undefined
-            ? Number(values.meterReadings[String(sId)])
-            : 0,
-      }));
+      const serviceItems = selectedServiceIds.map((sId) => {
+        const key = String(sId);
+        const rawPrice = values.servicePrices?.[key];
+        const rawIndex = values.meterReadings?.[key];
+        return {
+          serviceId: Number(sId),
+          initialIndex: rawIndex !== undefined && rawIndex !== null ? Number(rawIndex) : 0,
+          appliedUnitPrice:
+            rawPrice !== undefined && rawPrice !== null ? Number(rawPrice) : undefined,
+        };
+      });
 
-      // Đảm bảo Đại diện luôn có tên trong danh sách khách ở phòng
-      const selectedTenants: (number | string)[] = values.tenantIds || [];
-      if (
-        values.representativeTenantId &&
-        !selectedTenants.includes(values.representativeTenantId)
-      ) {
-        selectedTenants.push(values.representativeTenantId);
-      }
+      const residentTenants: (number | string)[] = values.tenantIds || [];
 
       const payload: CreateContractDto = {
         roomId: values.roomId,
         representativeTenantId: values.representativeTenantId,
-        tenantIds: selectedTenants,
+        tenantIds: residentTenants,
         startDate: values.startDate,
         endDate: values.endDate,
-        durationMonths: Number(values.durationMonths || 12),
         paymentCycleDay: Number(values.paymentCycleDay || 5),
         rentPrice: Number(values.rentPrice || 0),
-        depositAmount: Number(values.depositAmount || 0),
+        depositAmount: Number(values.depositAmount ?? 0),
         termsAndConditions: values.termsAndConditions,
         services: serviceItems,
       };
 
       await onSubmit(payload);
     } catch {
-      // Form validation error is shown inline, mutation error is handled in mutation hook
+      // Inline validation errors handled by Form
     }
   };
 
@@ -156,24 +176,35 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
         form={form}
         layout="vertical"
         className="mt-4 space-y-5"
-        onValuesChange={(changedValues, allValues) => {
+        onValuesChange={(changedValues) => {
+          // Gợi ý điền nhanh người đại diện vào danh sách ở phòng nếu danh sách đang trống;
+          // người dùng có thể bấm X bỏ đi nếu người đại diện chỉ đứng tên và không trực tiếp ở
           if (changedValues.representativeTenantId) {
-            const currentTenantIds = form.getFieldValue('tenantIds') || [];
-            if (!currentTenantIds.includes(changedValues.representativeTenantId)) {
+            const currentTenantIds: (number | string)[] = form.getFieldValue('tenantIds') || [];
+            if (currentTenantIds.length === 0) {
               form.setFieldsValue({
-                tenantIds: [...currentTenantIds, changedValues.representativeTenantId],
+                tenantIds: [changedValues.representativeTenantId],
               });
             }
           }
-          if (
-            (changedValues.startDate || changedValues.durationMonths) &&
-            allValues.startDate
-          ) {
+          if (changedValues.serviceIds) {
+            const currentPrices = { ...(form.getFieldValue('servicePrices') || {}) };
+            const currentMeters = { ...(form.getFieldValue('meterReadings') || {}) };
+            (changedValues.serviceIds as (number | string)[]).forEach((sId) => {
+              const key = String(sId);
+              const srv = availableServices.find((item: any) => String(item.id) === key);
+              if (srv) {
+                if (currentPrices[key] === undefined) {
+                  currentPrices[key] = Number(srv.unitPrice ?? srv.appliedUnitPrice ?? 0);
+                }
+                if (srv.billingMethod === 'METER_INDEX' && currentMeters[key] === undefined) {
+                  currentMeters[key] = 0;
+                }
+              }
+            });
             form.setFieldsValue({
-              endDate: calculateEndDate(
-                allValues.startDate,
-                Number(allValues.durationMonths || 12)
-              ),
+              servicePrices: currentPrices,
+              meterReadings: currentMeters,
             });
           }
         }}
@@ -202,12 +233,12 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
             <Form.Item
               label={<span className="text-stay-text font-medium">Đại diện hợp đồng</span>}
               name="representativeTenantId"
-              rules={[{ required: true, message: 'Vui lòng chọn người thuê đại diện' }]}
+              rules={[{ required: true, message: 'Vui lòng chọn người đại diện hợp đồng' }]}
               className="mb-0"
             >
               <Select.Infinite
                 useQueryHook={useTenants}
-                placeholder="Chọn Đại diện..."
+                placeholder="Chọn người ký & thanh toán..."
                 className="w-full h-11"
                 mapOption={(t: any) => ({
                   label: `${t.fullName} (${t.phone || '—'}) - CCCD: ${t.idCardNumber || '—'}`,
@@ -227,20 +258,37 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
                         : 'text-stay-text-secondary'
                         } font-normal`}
                     >
-                      Sức chứa phòng: {detailedRoom.maxCapacity} người (Đã chọn:{' '}
+                      Sức chứa phòng: {detailedRoom.maxCapacity} người (Đang chọn:{' '}
                       {watchedTenantIds.length})
                     </span>
                   )}
                 </div>
               }
               name="tenantIds"
+              extra={
+                <span className="text-xs text-stay-text-muted">
+                  Nếu đại diện chỉ đứng tên ký hợp đồng và không ở tại phòng, bỏ chọn người đó khỏi danh sách này.
+                </span>
+              }
+              rules={[
+                { required: true, message: 'Vui lòng chọn ít nhất 1 khách thuê ở trong phòng' },
+                {
+                  validator: async (_, val) => {
+                    const list = Array.isArray(val) ? val : [];
+                    if (detailedRoom?.maxCapacity && list.length > detailedRoom.maxCapacity) {
+                      throw new Error(
+                        `Số người ở (${list.length}) vượt quá sức chứa tối đa của phòng (${detailedRoom.maxCapacity} người)`
+                      );
+                    }
+                  },
+                },
+              ]}
               className="mb-0 md:col-span-2"
-              tooltip="Chọn tất cả khách thuê sẽ sinh sống trong phòng"
             >
               <Select.Infinite
                 mode="multiple"
                 useQueryHook={useTenants}
-                placeholder="Chọn danh sách khách thuê ở trong phòng..."
+                placeholder="Chọn danh sách khách thuê thực tế ở trong phòng..."
                 className="w-full min-h-[44px]"
                 mapOption={(t: any) => ({
                   label: `${t.fullName} (${t.phone || '—'}) - CCCD: ${t.idCardNumber || '—'}`,
@@ -253,7 +301,7 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
 
         {/* SECTION 2: THỜI HẠN & CHU KỲ */}
         <div className="space-y-3 pt-4 border-t border-stay-border-subtle">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
             <Form.Item
               label={<span className="text-stay-text font-medium">Ngày bắt đầu</span>}
               name="startDate"
@@ -264,22 +312,37 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
             </Form.Item>
 
             <Form.Item
-              label={<span className="text-stay-text font-medium">Thời hạn thuê</span>}
-              name="durationMonths"
-              rules={[{ required: true, message: 'Nhập số tháng thuê' }]}
-              className="mb-0"
-            >
-              <InputNumber
-                min={1}
-                addonAfter="tháng"
-                className="w-full h-11 font-medium"
-              />
-            </Form.Item>
-
-            <Form.Item
-              label={<span className="text-stay-text font-medium">Ngày kết thúc</span>}
+              label={
+                <div className="flex items-center justify-between w-full gap-2">
+                  <span className="text-stay-text font-medium">Ngày kết thúc</span>
+                  <div className="flex items-center gap-1.5">
+                    {QUICK_DURATION_MONTHS.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => handleQuickDuration(m)}
+                        className="text-[11px] font-medium text-stay-primary hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                      >
+                        +{m} tháng
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              }
               name="endDate"
-              rules={[{ required: true, message: 'Nhập ngày kết thúc' }]}
+              dependencies={['startDate']}
+              rules={[
+                { required: true, message: 'Nhập ngày kết thúc' },
+                ({ getFieldValue }) => ({
+                  validator(_, value) {
+                    const start = getFieldValue('startDate');
+                    if (!value || !start || value > start) {
+                      return Promise.resolve();
+                    }
+                    return Promise.reject(new Error('Ngày kết thúc phải sau ngày bắt đầu'));
+                  },
+                }),
+              ]}
               className="mb-0"
             >
               <Input type="date" className="w-full h-11" />
@@ -312,10 +375,20 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
                 </span>
               }
               name="rentPrice"
-              rules={[{ required: true, message: 'Nhập tiền thuê' }]}
+              rules={[
+                { required: true, message: 'Nhập tiền thuê' },
+                {
+                  validator: async (_, value) => {
+                    if (value !== undefined && value !== null && Number(value) <= 0) {
+                      throw new Error('Tiền thuê phòng phải lớn hơn 0');
+                    }
+                  },
+                },
+              ]}
               className="mb-0"
             >
               <InputNumber
+                min={1}
                 step={100000}
                 addonAfter="VNĐ/tháng"
                 formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
@@ -335,6 +408,7 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
               className="mb-0"
             >
               <InputNumber
+                min={0}
                 step={100000}
                 addonAfter="VNĐ"
                 formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
@@ -345,23 +419,17 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
           </div>
         </div>
 
-        {/* SECTION 4: DỊCH VỤ & CÔNG TƠ ĐỒNG HỒ */}
+        {/* SECTION 4: DỊCH VỤ & ĐƠN GIÁ THỎA THUẬN */}
         <div className="space-y-3 pt-4 border-t border-stay-border-subtle">
           <div className="space-y-3">
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-stay-text font-medium text-sm">
-                  Dịch vụ áp dụng trong hợp đồng <span className="text-rose-500">*</span>
+                  Dịch vụ áp dụng trong hợp đồng
                 </label>
               </div>
 
-              <Form.Item
-                name="serviceIds"
-                rules={[
-                  { required: true, message: 'Vui lòng chọn ít nhất 1 dịch vụ áp dụng' },
-                ]}
-                className="mb-2"
-              >
+              <Form.Item name="serviceIds" className="mb-2">
                 <Select
                   mode="multiple"
                   placeholder="Chọn các dịch vụ áp dụng..."
@@ -383,36 +451,58 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
               </Form.Item>
             </div>
 
-            {/* Khối nhập chỉ số công tơ ban đầu */}
-            {meterServices.length > 0 && (
+            {selectedServices.length > 0 && (
               <div className="p-3.5 rounded-lg border border-stay-border space-y-3 mt-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {meterServices.map((srv: any) => {
+                  {selectedServices.map((srv: any) => {
                     const sUnit = resolveServiceUnit(srv);
                     const sName = srv.serviceName || srv.name || 'Dịch vụ';
+                    const isMeter = srv.billingMethod === 'METER_INDEX';
                     return (
-                      <Form.Item
+                      <div
                         key={srv.id}
-                        label={
-                          <span className="text-stay-text font-medium">
-                            Chỉ số ban đầu: <strong>{sName}</strong>
-                          </span>
-                        }
-                        name={['meterReadings', String(srv.id)]}
-                        rules={[
-                          {
-                            required: true,
-                            message: `Nhập chỉ số ban đầu của ${sName} (${sUnit})`,
-                          },
-                        ]}
-                        className="mb-0"
+                        className="p-3 rounded-lg bg-stay-bg-app border border-stay-border-subtle space-y-2.5"
                       >
-                        <InputNumber
-                          min={0}
-                          className="w-full h-10 font-medium"
-                          placeholder={`Nhập chỉ số ban đầu (${sUnit})...`}
-                        />
-                      </Form.Item>
+                        <div className="text-xs font-semibold text-stay-text">
+                          {sName} <span className="text-stay-text-secondary font-normal">({sUnit})</span>
+                        </div>
+
+                        <Form.Item
+                          label={<span className="text-xs text-stay-text-secondary">Đơn giá áp dụng</span>}
+                          name={['servicePrices', String(srv.id)]}
+                          rules={[{ required: true, message: 'Nhập đơn giá' }]}
+                          className="mb-0"
+                        >
+                          <InputNumber
+                            min={0}
+                            step={500}
+                            addonAfter={`đ/${sUnit}`}
+                            formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                            parser={(val) => (val ? Number(val.replace(/,/g, '')) : 0) as any}
+                            className="w-full h-9"
+                          />
+                        </Form.Item>
+
+                        {isMeter && (
+                          <Form.Item
+                            label={<span className="text-xs text-stay-text-secondary">Chỉ số bàn giao ban đầu</span>}
+                            name={['meterReadings', String(srv.id)]}
+                            rules={[
+                              {
+                                required: true,
+                                message: `Nhập chỉ số ban đầu của ${sName} (${sUnit})`,
+                              },
+                            ]}
+                            className="mb-0"
+                          >
+                            <InputNumber
+                              min={0}
+                              className="w-full h-9"
+                              placeholder={`Chỉ số hiện tại (${sUnit})...`}
+                            />
+                          </Form.Item>
+                        )}
+                      </div>
                     );
                   })}
                 </div>

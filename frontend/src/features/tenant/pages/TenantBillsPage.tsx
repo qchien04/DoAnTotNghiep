@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTenantInvoices, useConfirmInvoiceTransferred } from '@/shared/hooks';
-import { Button, Table, Input, StatusBadge } from '@/shared/components';
+import { Button, Table, Input, StatusBadge, Tag } from '@/shared/components';
 import { Tooltip, Select } from 'antd';
 import {
   CheckCircle2,
@@ -16,7 +16,9 @@ export const TenantBillsPage: React.FC = () => {
   // Filter & Search states
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'UNPAID' | 'PAID' | 'OVERDUE'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<
+    'ALL' | 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE' | 'PENDING_REFUND' | 'REFUND'
+  >('ALL');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [sortBy, setSortBy] = useState<string>('id');
   const sortDirection: 'desc' | 'asc' = 'desc';
@@ -68,9 +70,16 @@ export const TenantBillsPage: React.FC = () => {
       key: 'billingPeriod',
       width: 110,
       render: (_: any, r: InvoiceResponse) => (
-        <span className="text-sm text-stay-text font-medium">
-          {r.billingPeriod || '—'}
-        </span>
+        <div className="space-y-0.5">
+          <span className="text-sm text-stay-text font-medium block">
+            {r.billingPeriod || '—'}
+          </span>
+          {r.invoiceType === 'TERMINATION' && (
+            <Tag color="purple" className="text-[11px] m-0">
+              Thanh lý HĐ
+            </Tag>
+          )}
+        </div>
       ),
     },
     {
@@ -83,11 +92,11 @@ export const TenantBillsPage: React.FC = () => {
             onClick={() => handleOpenDetail(r)}
             className="font-medium text-sm text-stay-text block cursor-pointer hover:text-stay-primary hover:underline"
           >
-            {r.contract?.room?.name || 'Phòng thuê'}
+            {r.room?.name || 'Phòng thuê'}
           </span>
-          {r.contract?.room?.buildingName && (
+          {r.room?.buildingName && (
             <span className="text-xs text-stay-text-muted block truncate">
-              {r.contract.room.buildingName}
+              {r.room.buildingName}
             </span>
           )}
         </div>
@@ -112,11 +121,23 @@ export const TenantBillsPage: React.FC = () => {
           <span className="font-medium text-stay-text text-sm block">
             {formatCurrency(r.totalAmount ?? 0)}
           </span>
-          {r.remainingAmount !== undefined && r.remainingAmount > 0 && r.status !== 'PAID' && (
-            <span className="text-xs text-stay-text-secondary block">
-              Còn nợ: {formatCurrency(r.remainingAmount)}
+          {r.status === 'PENDING_REFUND' && (
+            <span className="text-xs text-purple-600 font-medium block">
+              Chủ cần hoàn: {formatCurrency(r.refundAmount ?? 0)}
             </span>
           )}
+          {r.status === 'REFUND' && (
+            <span className="text-xs text-teal-600 font-medium block">
+              Đã hoàn cọc: {formatCurrency(r.refundAmount ?? 0)}
+            </span>
+          )}
+          {r.remainingAmount !== undefined &&
+            r.remainingAmount > 0 &&
+            (r.status === 'UNPAID' || r.status === 'PARTIALLY_PAID' || r.status === 'OVERDUE') && (
+              <span className="text-xs text-rose-600 block">
+                Còn nợ: {formatCurrency(r.remainingAmount)}
+              </span>
+            )}
         </div>
       ),
     },
@@ -132,7 +153,8 @@ export const TenantBillsPage: React.FC = () => {
       width: 120,
       fixed: 'right' as const,
       render: (_: any, r: InvoiceResponse) => {
-        const canPay = r.status !== 'PAID' && r.status !== 'CANCELLED';
+        const canPay =
+          r.status === 'UNPAID' || r.status === 'PARTIALLY_PAID' || r.status === 'OVERDUE';
         return (
           <div className="flex items-center justify-start gap-1.5">
             <Tooltip title="Xem chi tiết hóa đơn">
@@ -145,7 +167,15 @@ export const TenantBillsPage: React.FC = () => {
               </button>
             </Tooltip>
 
-            <Tooltip title={canPay ? 'Báo đã chuyển khoản' : 'Đã hoàn tất thanh toán'}>
+            <Tooltip
+              title={
+                canPay
+                  ? 'Báo đã chuyển khoản'
+                  : r.status === 'PENDING_REFUND'
+                    ? 'Đang chờ chủ trọ hoàn tiền cọc'
+                    : 'Không cần chuyển khoản'
+              }
+            >
               <button
                 type="button"
                 className={`stay-action-btn ${!canPay ? 'opacity-40 cursor-not-allowed' : ''}`}
@@ -187,8 +217,11 @@ export const TenantBillsPage: React.FC = () => {
           options={[
             { label: 'Tất cả trạng thái', value: 'ALL' },
             { label: 'Chờ thanh toán', value: 'UNPAID' },
+            { label: 'Thanh toán 1 phần', value: 'PARTIALLY_PAID' },
             { label: 'Đã thanh toán', value: 'PAID' },
             { label: 'Quá hạn nộp', value: 'OVERDUE' },
+            { label: 'Chờ hoàn cọc', value: 'PENDING_REFUND' },
+            { label: 'Đã hoàn cọc', value: 'REFUND' },
           ]}
         />
 

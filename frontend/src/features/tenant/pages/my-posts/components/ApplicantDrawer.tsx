@@ -88,9 +88,9 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
     approvedMembers.forEach((app) => {
       list.push({
         id: app.id,
-        name: app.applicantName,
-        avatar: app.applicantAvatar,
-        phone: app.applicantPhone,
+        name: app.applicant?.fullName || 'Thành viên',
+        avatar: app.applicant?.avatarUrl,
+        phone: app.applicant?.phone,
         isAuthor: false,
         gender: app.gender,
         joinedAt: app.createdAt,
@@ -112,48 +112,45 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
     },
     {
       title: 'Ứng viên',
-      dataIndex: 'applicantName',
-      key: 'applicantName',
-      render: (name: string, r: RoommateApplication) => (
-        <div className="flex items-center gap-2.5">
-          <img
-            src={r.applicantAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
-            alt={name}
-            className="w-8 h-8 rounded-full object-cover border border-stay-border shrink-0"
-          />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-stay-text text-sm truncate">{name}</span>
-              <span className="text-[11px] px-1.5 py-0.2 rounded bg-stay-bg-app border border-stay-border text-stay-text-muted">
-                {r.gender === 'MALE' ? 'Nam' : r.gender === 'FEMALE' ? 'Nữ' : 'Khác'}
-              </span>
+      key: 'applicant',
+      render: (_: any, r: RoommateApplication) => {
+        const name = r.applicant?.fullName || 'Ứng viên';
+        return (
+          <div className="flex items-center gap-2.5">
+            <img
+              src={r.applicant?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
+              alt={name}
+              className="w-8 h-8 rounded-full object-cover border border-stay-border shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold text-stay-text text-sm truncate">{name}</span>
+                <span className="text-[11px] px-1.5 py-0.2 rounded bg-stay-bg-app border border-stay-border text-stay-text-muted">
+                  {r.gender === 'MALE' ? 'Nam' : r.gender === 'FEMALE' ? 'Nữ' : 'Khác'}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       title: 'Thói quen',
       key: 'habits',
-      width: 160,
+      width: 190,
       render: (_: any, r: RoommateApplication) => (
-        <div className="flex flex-wrap gap-1 text-[11px]">
-          <span className={`px-1.5 py-0.5 rounded border ${r.isSmoking ? 'bg-amber-500/10 text-amber-600 border-amber-500/20' : 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'}`}>
-            {r.isSmoking ? 'Hút thuốc' : 'K.hút thuốc'}
-          </span>
-          <span className={`px-1.5 py-0.5 rounded border ${r.isPet ? 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20' : 'bg-stay-bg-app text-stay-text-secondary border-stay-border'}`}>
-            {r.isPet ? 'Nuôi pet' : 'K.nuôi pet'}
-          </span>
-        </div>
+        <span className="text-xs text-stay-text-secondary">
+          {r.isSmoking ? 'Có hút thuốc' : 'Không hút thuốc'} ·{' '}
+          {r.isPet ? 'Nuôi thú cưng' : 'Không thú cưng'}
+        </span>
       ),
     },
     {
       title: 'Số điện thoại',
-      dataIndex: 'applicantPhone',
       key: 'applicantPhone',
       width: 120,
-      render: (phone: string) => (
-        <span className="text-stay-text font-medium text-xs">{phone || '—'}</span>
+      render: (_: any, r: RoommateApplication) => (
+        <span className="text-stay-text font-medium text-xs">{r.applicant?.phone || '—'}</span>
       ),
     },
     {
@@ -248,17 +245,12 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
     {
       title: 'Vai trò',
       key: 'role',
-      width: 150,
-      render: (_: any, r: any) =>
-        r.isAuthor ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
-            Trưởng nhóm
-          </span>
-        ) : (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-stay-text-muted bg-stay-bg-app border border-stay-border">
-            Thành viên
-          </span>
-        ),
+      width: 120,
+      render: (_: any, r: any) => (
+        <span className={`text-xs ${r.isAuthor ? 'font-medium text-stay-primary' : 'text-stay-text-secondary'}`}>
+          {r.isAuthor ? 'Trưởng nhóm' : 'Thành viên'}
+        </span>
+      ),
     },
     {
       title: 'Thao tác',
@@ -357,24 +349,11 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
     >
       <div className="space-y-3.5">
         {!isOpen && (
-          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-400 text-xs flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <XCircle className="w-4 h-4 shrink-0 text-amber-600" />
-              <span>
-                <strong>Bài đăng đang đóng.</strong> Đang ngừng nhận đơn và không thể thao tác duyệt đơn hoặc kick thành viên.
-              </span>
-            </div>
-            {isAuthor && onReopenPost && (
-              <Button
-                type="primary"
-                size="small"
-                icon={<RotateCcw className="w-3.5 h-3.5" />}
-                onClick={onReopenPost}
-                className="bg-stay-primary hover:bg-stay-primary-hover text-white rounded text-xs shrink-0"
-              >
-                Mở lại bài đăng
-              </Button>
-            )}
+          <div className="p-3 rounded-lg bg-stay-bg-app border border-stay-border text-stay-text-secondary text-xs flex items-center gap-2">
+            <XCircle className="w-4 h-4 shrink-0 text-stay-text-muted" />
+            <span>
+              Bài đăng đang đóng — ngừng nhận đơn mới và tạm khóa duyệt đơn hoặc mời thành viên.
+            </span>
           </div>
         )}
 

@@ -107,11 +107,11 @@ export const TenantContractsPage: React.FC = () => {
             onClick={() => handleOpenDetail(record)}
             className="font-medium text-sm text-stay-text block cursor-pointer hover:text-stay-primary hover:underline"
           >
-            {record.roomName ? `Phòng ${record.roomName}` : '—'}
+            {record.room?.name ? `Phòng ${record.room.name}` : '—'}
           </span>
-          {record.buildingName && (
+          {record.room?.buildingName && (
             <span className="text-xs text-stay-text-muted block">
-              {record.buildingName}
+              {record.room.buildingName}
             </span>
           )}
         </div>
@@ -123,11 +123,11 @@ export const TenantContractsPage: React.FC = () => {
       render: (_: any, record: TenantContractResponse) => (
         <div>
           <p className="font-medium text-[14px] text-stay-text truncate">
-            {record.landlordName || '—'}
+            {record.landlord?.fullName || '—'}
           </p>
-          {record.landlordPhone && (
+          {record.landlord?.phone && (
             <p className="text-[12px] text-stay-text-secondary truncate">
-              {record.landlordPhone}
+              {record.landlord.phone}
             </p>
           )}
         </div>
@@ -140,7 +140,7 @@ export const TenantContractsPage: React.FC = () => {
       render: (_: any, record: TenantContractResponse) => (
         <div className="text-right">
           <div className="font-semibold text-[14px] text-stay-text">
-            {formatCurrency(record.monthlyRent)}/tháng
+            {formatCurrency(record.rentPrice)}/tháng
           </div>
           <div className="text-[12px] text-stay-text-muted mt-0.5">
             Cọc: {formatCurrency(record.depositAmount)}

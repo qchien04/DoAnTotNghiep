@@ -4,6 +4,7 @@ import {
   useMyRoommatePosts,
   useCloseRoommatePost,
   useReopenRoommatePost,
+  useRenewRoommatePost,
   useLeaveRoommatePost,
   useApplications,
   useApproveApplication,
@@ -11,20 +12,12 @@ import {
   useKickMember,
 } from '@/shared/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { Table, StatusBadge } from '@/shared/components';
-import {
-  Button,
-  Input,
-  Select,
-  Modal,
-  Tooltip,
-} from 'antd';
+import { Table, StatusBadge, Button, Input } from '@/shared/components';
+import { Select, Modal, Popconfirm, Tooltip } from 'antd';
 import {
   Plus,
   Search,
   Users,
-  MapPin,
-  ExternalLink,
   XCircle,
   RotateCcw,
   MessageSquare,
@@ -32,20 +25,42 @@ import {
 } from 'lucide-react';
 import { RoommatePost, RoommatePostStatus, RoommateApplication } from '@/shared/types/tenant';
 import { formatCurrency } from '@/shared/utils';
-import { PostExpiryBadge } from '@/features/tenant/components/PostExpiryBadge';
-import { RoommateGroupChatDrawer } from '@/features/tenant/components/RoommateGroupChatDrawer';
+import { useFloatingChatStore } from '@/stores/useFloatingChatStore';
 import { ApplicantDrawer } from './components/ApplicantDrawer';
 import { ReviewApplicantModal } from './components/ReviewApplicantModal';
 import { RejectApplicantModal } from './components/RejectApplicantModal';
 import { CreatePostModal } from './components/CreatePostModal';
 
+const getExpiryMeta = (expiresAt?: string) => {
+  if (!expiresAt) {
+    return { label: '—', toneClass: 'text-stay-text-muted' };
+  }
+  const expiryTime = new Date(expiresAt).getTime();
+  if (Number.isNaN(expiryTime)) {
+    return { label: '—', toneClass: 'text-stay-text-muted' };
+  }
+  const diffMs = expiryTime - Date.now();
+  if (diffMs <= 0) {
+    return { label: 'Đã hết hạn', toneClass: 'text-rose-600 dark:text-rose-400 font-medium' };
+  }
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffDays = Math.ceil(diffHours / 24);
+  if (diffDays <= 5) {
+    return {
+      label: diffHours < 24 ? `Còn ${Math.max(1, diffHours)} giờ` : `Còn ${diffDays} ngày`,
+      toneClass: 'text-amber-600 dark:text-amber-400 font-medium',
+    };
+  }
+  return { label: `Còn ${diffDays} ngày`, toneClass: 'text-stay-text-secondary' };
+};
+
 export const MyRoommatePostsPage: React.FC = () => {
   const { user } = useAuthStore();
   const [searchParams, setSearchParams] = useSearchParams();
-  // Pagination & Filters
+
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
-  const [activeTab, setActiveTab] = useState<RoommatePostStatus | 'ALL'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<RoommatePostStatus | 'ALL'>('ALL');
   const [hasRoomFilter, setHasRoomFilter] = useState<'ALL' | 'HAS_ROOM' | 'NO_ROOM'>('ALL');
   const [searchKeyword, setSearchKeyword] = useState('');
 
@@ -53,18 +68,17 @@ export const MyRoommatePostsPage: React.FC = () => {
     page,
     size,
     keyword: searchKeyword || undefined,
-    status: activeTab === 'ALL' ? undefined : activeTab,
+    status: statusFilter === 'ALL' ? undefined : statusFilter,
     hasRoom: hasRoomFilter === 'ALL' ? undefined : hasRoomFilter === 'HAS_ROOM',
   });
 
   const { closePost } = useCloseRoommatePost();
   const { reopenPost } = useReopenRoommatePost();
+  const { renewPost, isRenewing } = useRenewRoommatePost();
   const { leavePost } = useLeaveRoommatePost();
 
-  // Create Modal State
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
-  // Auto open create modal if ?create=true
   useEffect(() => {
     if (searchParams.get('create') === 'true') {
       setCreateModalOpen(true);
@@ -73,7 +87,6 @@ export const MyRoommatePostsPage: React.FC = () => {
     }
   }, [searchParams, setSearchParams]);
 
-  // Drawer xem đơn ứng tuyển
   const [selectedPost, setSelectedPost] = useState<RoommatePost | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -87,21 +100,16 @@ export const MyRoommatePostsPage: React.FC = () => {
   const { rejectApplication } = useRejectApplication();
   const { kickMember } = useKickMember();
 
-  // Review modal state
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [selectedApplicant, setSelectedApplicant] = useState<RoommateApplication | null>(null);
 
-  // Reject reason modal state
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('Thói quen sinh hoạt chưa phù hợp với nhóm');
 
-  // Realtime group chat drawer state
-  const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
-  const [chatPost, setChatPost] = useState<RoommatePost | null>(null);
+  const openFloatingChat = useFloatingChatStore((s) => s.openChat);
 
   const handleOpenChat = (post: RoommatePost) => {
-    setChatPost(post);
-    setChatDrawerOpen(true);
+    openFloatingChat(post.id, post.title);
   };
 
   const handleOpenApplications = (post: RoommatePost) => {
@@ -144,8 +152,6 @@ export const MyRoommatePostsPage: React.FC = () => {
       // Handled in mutation hook
     }
   };
-
-
 
   const handleClosePost = async (id: string) => {
     Modal.confirm({
@@ -208,63 +214,29 @@ export const MyRoommatePostsPage: React.FC = () => {
 
   const columns = [
     {
-      title: 'STT',
-      key: 'stt',
-      width: 60,
-      render: (_: any, __: any, index: number) => (
-        <span className="text-[14px] text-stay-text-secondary font-medium">
-          {index + 1}
-        </span>
-      ),
-    },
-    {
-      title: 'Tiêu đề bài đăng',
+      title: 'Bài đăng',
       key: 'title',
-      render: (_: any, r: RoommatePost) => (
-        <div className="space-y-0.5">
-          <Link
-            to={`/roommates/${r.id}`}
-            target="_blank"
-            className="text-[14px] font-medium text-stay-text hover:text-stay-primary transition-colors line-clamp-1 inline-flex items-center gap-1 group"
-          >
-            <span>{r.title}</span>
-            <ExternalLink className="w-3 h-3 text-stay-text-muted group-hover:text-stay-primary shrink-0" />
-          </Link>
-          <div className="flex items-center gap-1 text-[12px] text-stay-text-muted">
-            <MapPin className="w-3 h-3 shrink-0" />
-            <span className="truncate">{r.areaName || r.district || r.room?.addressDetail}</span>
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: 'Vai trò',
-      key: 'role',
-      width: 120,
-      align: 'center' as const,
       render: (_: any, r: RoommatePost) => {
         const isAuthor = Boolean(user?.id && r.author?.id && String(r.author.id) === String(user.id));
-        return isAuthor ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
-            Trưởng nhóm
-          </span>
-        ) : (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
-            Thành viên
-          </span>
-        );
-      },
-    },
-    {
-      title: 'Loại tin',
-      key: 'roomType',
-      width: 130,
-      render: (_: any, r: RoommatePost) => {
-        const isHasRoom = Boolean(r.room);
+        const isHasRoom = r.postType === 'HAS_ROOM' || Boolean(r.room);
+        const locationText = r.areaName || r.district || r.room?.addressDetail || 'Chưa rõ khu vực';
+
         return (
-          <span className="text-[14px] text-stay-text-secondary">
-            {isHasRoom ? 'Đã có phòng' : 'Tìm cùng thuê'}
-          </span>
+          <div className="space-y-0.5 max-w-[360px]">
+            <Link
+              to={`/roommates/${r.id}`}
+              target="_blank"
+              className="text-[14px] font-medium text-stay-text hover:text-stay-primary transition-colors line-clamp-1 block"
+            >
+              {r.title}
+            </Link>
+            <p className="text-xs text-stay-text-secondary truncate m-0">
+              {isHasRoom ? 'Đã có phòng' : 'Tìm cùng thuê'} · {locationText} ·{' '}
+              <span className={isAuthor ? 'text-stay-text font-medium' : ''}>
+                {isAuthor ? 'Trưởng nhóm' : 'Thành viên'}
+              </span>
+            </p>
+          </div>
         );
       },
     },
@@ -272,79 +244,97 @@ export const MyRoommatePostsPage: React.FC = () => {
       title: 'Giá share',
       dataIndex: 'sharePrice',
       key: 'sharePrice',
-      width: 140,
+      width: 135,
       align: 'right' as const,
       render: (price: number) => (
-        <span className="text-[14px] font-semibold text-stay-text">
+        <span className="text-[14px] font-semibold text-stay-text tabular-nums">
           {formatCurrency(price)}
         </span>
       ),
     },
     {
-      title: 'Tiến độ ghép',
+      title: 'Nhóm & Đơn',
       key: 'progress',
-      width: 130,
-      align: 'center' as const,
-      render: (_: any, r: RoommatePost) => (
-        <span className="text-[14px] text-stay-text">
-          {r.currentRoommates} / {r.neededRoommates + 1} người
-        </span>
-      ),
-    },
-    {
-      title: 'Thành viên / Đơn',
-      key: 'applications',
-      width: 150,
-      align: 'center' as const,
+      width: 155,
       render: (_: any, r: RoommatePost) => {
         const isAuthor = Boolean(user?.id && r.author?.id && String(r.author.id) === String(user.id));
-        const count = r.pendingApplicantsCount ?? 0;
-        return isAuthor ? (
-          <Button
-            size="small"
-            onClick={() => handleOpenApplications(r)}
-            className="h-[32px] rounded-[6px] border-stay-border hover:border-stay-primary hover:text-stay-primary text-stay-text"
-          >
-            <Users className="w-3.5 h-3.5 inline mr-1" />
-            Xem đơn ({count})
-          </Button>
-        ) : (
-          <Button
-            size="small"
-            onClick={() => handleOpenApplications(r)}
-            className="h-[32px] rounded-[6px] border-emerald-500/30 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20"
-          >
-            <Users className="w-3.5 h-3.5 inline mr-1" />
-            Xem nhóm ({r.currentRoommates})
-          </Button>
+        const pendingCount = r.pendingApplicantsCount ?? 0;
+
+        return (
+          <div className="space-y-0.5">
+            <span className="text-[14px] text-stay-text tabular-nums block">
+              {r.currentRoommates} / {r.neededRoommates + 1} người
+            </span>
+            <button
+              type="button"
+              onClick={() => handleOpenApplications(r)}
+              className={`text-xs transition-colors cursor-pointer bg-transparent border-0 p-0 text-left ${
+                isAuthor && pendingCount > 0
+                  ? 'text-stay-primary font-medium hover:underline'
+                  : 'text-stay-text-secondary hover:text-stay-primary'
+              }`}
+            >
+              {isAuthor
+                ? pendingCount > 0
+                  ? `${pendingCount} đơn chờ duyệt`
+                  : 'Quản lý nhóm'
+                : 'Xem thành viên'}
+            </button>
+          </div>
         );
       },
     },
     {
       title: 'Thời hạn',
       key: 'expiry',
-      width: 170,
-      render: (_: any, r: RoommatePost) => (
-        <PostExpiryBadge expiresAt={r.expiresAt} postId={r.id} isAuthor={true} />
-      ),
+      width: 150,
+      render: (_: any, r: RoommatePost) => {
+        const isAuthor = Boolean(user?.id && r.author?.id && String(r.author.id) === String(user.id));
+        const meta = getExpiryMeta(r.expiresAt);
+
+        return (
+          <div className="space-y-0.5">
+            <span className={`text-[13px] block ${meta.toneClass}`}>{meta.label}</span>
+            {isAuthor && r.expiresAt && (
+              <Popconfirm
+                title="Gia hạn tin đăng"
+                description="Gia hạn thêm 30 ngày hiển thị cho bài đăng này?"
+                okText="Gia hạn"
+                cancelText="Hủy"
+                okButtonProps={{ loading: isRenewing, className: 'bg-stay-primary! text-white!' }}
+                onConfirm={() => renewPost(r.id)}
+              >
+                <button
+                  type="button"
+                  className="text-xs text-stay-primary hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                >
+                  + Gia hạn 30 ngày
+                </button>
+              </Popconfirm>
+            )}
+          </div>
+        );
+      },
     },
     {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      width: 120,
-      align: 'center' as const,
-      render: (st: RoommatePostStatus) => (
-        <StatusBadge
-          status={st === 'OPEN' ? 'OPEN' : 'CLOSED'}
-          label={st === 'OPEN' ? 'Đang tìm' : 'Đã đóng'}
-        />
-      ),
+      width: 130,
+      render: (st: RoommatePostStatus) => {
+        if (st === 'COMPLETED') {
+          return <StatusBadge status="COMPLETED" label="Đã đủ người" />;
+        }
+        if (st === 'CLOSED') {
+          return <StatusBadge status="CLOSED" label="Đã đóng" />;
+        }
+        return <StatusBadge status="OPEN" label="Đang tìm" />;
+      },
     },
     {
       title: 'Thao tác',
       key: 'action',
-      width: 130,
+      width: 120,
       fixed: 'right' as const,
       render: (_: any, r: RoommatePost) => {
         const isAuthor = Boolean(user?.id && r.author?.id && String(r.author.id) === String(user.id));
@@ -352,17 +342,17 @@ export const MyRoommatePostsPage: React.FC = () => {
 
         return (
           <div className="flex items-center justify-start gap-1.5">
-            <Tooltip title="Trò chuyện nhóm ở ghép">
+            <Tooltip title="Trò chuyện nhóm">
               <button
                 type="button"
-                className="stay-action-btn text-stay-primary hover:bg-stay-primary-subtle"
+                className="stay-action-btn"
                 onClick={() => handleOpenChat(r)}
               >
                 <MessageSquare className="w-4 h-4" />
               </button>
             </Tooltip>
 
-            <Tooltip title={isAuthor ? 'Xem đơn ứng tuyển & thành viên' : 'Xem danh sách thành viên'}>
+            <Tooltip title={isAuthor ? 'Đơn ứng tuyển & Thành viên' : 'Thành viên nhóm'}>
               <button
                 type="button"
                 className="stay-action-btn"
@@ -395,7 +385,7 @@ export const MyRoommatePostsPage: React.FC = () => {
                 </Tooltip>
               )
             ) : (
-              <Tooltip title="Rời khỏi nhóm ở ghép">
+              <Tooltip title="Rời khỏi nhóm">
                 <button
                   type="button"
                   className="stay-action-btn text-rose-600 hover:bg-rose-50"
@@ -413,10 +403,10 @@ export const MyRoommatePostsPage: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0 space-y-3.5">
-      {/* Standard Filter Bar */}
+      {/* Filter Bar */}
       <div className="bg-stay-card-bg p-4 rounded-xl border border-[#D7D7DB] dark:border-slate-700 shadow-none flex flex-wrap items-center gap-3">
         <Input
-          placeholder="Tìm theo tiêu đề, địa chỉ..."
+          placeholder="Tìm theo tiêu đề, khu vực..."
           prefix={<Search className="w-4 h-4 text-[#8C8C8C]" />}
           value={searchKeyword}
           onChange={(e) => {
@@ -424,19 +414,20 @@ export const MyRoommatePostsPage: React.FC = () => {
             setPage(0);
           }}
           allowClear
-          className="w-full sm:w-[320px] h-[40px] rounded-[8px]"
+          className="w-full sm:w-[300px] h-[40px] rounded-[8px]"
         />
 
         <Select
-          value={activeTab}
+          value={statusFilter}
           onChange={(val) => {
-            setActiveTab(val as any);
+            setStatusFilter(val as RoommatePostStatus | 'ALL');
             setPage(0);
           }}
-          className="w-full sm:w-[200px] h-[40px] rounded-[8px]"
+          className="w-full sm:w-[180px] h-[40px] rounded-[8px]"
           options={[
             { value: 'ALL', label: 'Tất cả trạng thái' },
             { value: 'OPEN', label: 'Đang tìm bạn' },
+            { value: 'COMPLETED', label: 'Đã đủ người' },
             { value: 'CLOSED', label: 'Đã đóng bài' },
           ]}
         />
@@ -444,10 +435,10 @@ export const MyRoommatePostsPage: React.FC = () => {
         <Select
           value={hasRoomFilter}
           onChange={(val) => {
-            setHasRoomFilter(val as any);
+            setHasRoomFilter(val as 'ALL' | 'HAS_ROOM' | 'NO_ROOM');
             setPage(0);
           }}
-          className="w-full sm:w-[200px] h-[40px] rounded-[8px]"
+          className="w-full sm:w-[180px] h-[40px] rounded-[8px]"
           options={[
             { value: 'ALL', label: 'Tất cả loại tin' },
             { value: 'HAS_ROOM', label: 'Đã có phòng' },
@@ -459,7 +450,7 @@ export const MyRoommatePostsPage: React.FC = () => {
           icon={<RotateCcw className="w-4 h-4 text-stay-text-secondary" />}
           onClick={() => {
             setSearchKeyword('');
-            setActiveTab('ALL');
+            setStatusFilter('ALL');
             setHasRoomFilter('ALL');
             setPage(0);
           }}
@@ -478,7 +469,7 @@ export const MyRoommatePostsPage: React.FC = () => {
         </Button>
       </div>
 
-      {/* Main Table */}
+      {/* Posts Table */}
       <Table<RoommatePost>
         columns={columns}
         dataSource={pageInfo?.items ?? []}
@@ -540,14 +531,6 @@ export const MyRoommatePostsPage: React.FC = () => {
         reason={rejectReason}
         onReasonChange={setRejectReason}
         onConfirm={handleReject}
-      />
-
-      {/* Drawer Trò chuyện nhóm */}
-      <RoommateGroupChatDrawer
-        isOpen={chatDrawerOpen}
-        onClose={() => setChatDrawerOpen(false)}
-        postId={chatPost?.id}
-        postTitle={chatPost?.title}
       />
     </div>
   );

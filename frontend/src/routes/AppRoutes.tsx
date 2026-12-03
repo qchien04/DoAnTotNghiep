@@ -20,6 +20,8 @@ const ProfileRedirect: React.FC = () => {
 import { RoomSearchPage } from '@/features/room/pages/RoomSearchPage';
 import { RoomDetailPage } from '@/features/room/pages/RoomDetailPage';
 import { HomePage } from '@/features/home/pages/HomePage';
+import { LandlordDirectoryPage } from '@/features/landlords/pages/LandlordDirectoryPage';
+import { LandlordProfilePage } from '@/features/landlords/pages/LandlordProfilePage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
@@ -47,6 +49,7 @@ import { MyRoommatePostsPage } from '@/features/tenant/pages/MyRoommatePostsPage
 import { RoommatePostDetailPage } from '@/features/tenant/pages/RoommatePostDetailPage';
 import { TenantContractsPage } from '@/features/tenant';
 import { MyComplaintsPage } from '@/features/tenant/pages/MyComplaintsPage';
+import { MyReportsPage } from '@/features/tenant/pages/reports/MyReportsPage';
 import { TenantBillsPage } from '@/features/tenant/pages/TenantBillsPage';
 
 // Admin Pages (UC 47 - 57)
@@ -64,15 +67,19 @@ export const AppRoutes: React.FC = () => {
     <Routes>
       {/* 1. Public / Main Website Layout */}
       <Route element={<MainLayout />}>
-        <Route path="/" element={<RoomSearchPage />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/rooms" element={<RoomSearchPage />} />
         <Route path="/rooms/:id" element={<RoomDetailPage />} />
-        <Route path="/home" element={<HomePage />} />
+        <Route path="/home" element={<Navigate to="/" replace />} />
         <Route path="/components" element={<ComponentShowcase />} />
 
         {/* Roommate Search & Discovery (Public) */}
         <Route path="/roommates" element={<RoommateSearchPage />} />
         <Route path="/roommates/:id" element={<RoommatePostDetailPage />} />
+
+        {/* Public Landlord Directory & Profile */}
+        <Route path="/landlords" element={<LandlordDirectoryPage />} />
+        <Route path="/landlords/:id" element={<LandlordProfilePage />} />
 
         {/* Redirects to Tenant Sidebar Portal */}
         <Route path="/roommates/create" element={<Navigate to="/tenant/create-post" replace />} />
@@ -101,6 +108,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="bills" element={<TenantBillsPage />} />
           <Route path="my-bills" element={<Navigate to="/tenant/bills" replace />} />
           <Route path="complaints" element={<MyComplaintsPage />} />
+          <Route path="reports" element={<MyReportsPage />} />
           <Route path="posts" element={<MyRoommatePostsPage />} />
           <Route path="create-post" element={<CreateRoommatePostPage />} />
           <Route path="profile" element={<ProfilePage />} />

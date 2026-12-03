@@ -490,7 +490,7 @@ export const ProfilePage: React.FC = () => {
           {/* Tiêu chí ở ghép (Dealbreakers) */}
           <div className="pt-3 border-t border-stay-border space-y-3">
             <span className="text-xs font-semibold text-stay-text block uppercase tracking-wider">
-              Tiêu chuẩn lọc cứng tìm bạn cùng phòng
+              Tiêu chuẩn
             </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

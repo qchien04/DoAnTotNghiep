@@ -1,8 +1,9 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Maximize2, ShieldCheck, User, CheckCircle2 } from 'lucide-react';
+import { Avatar } from 'antd';
 import { Room } from '@/shared/types/landlord';
 import { formatFullAddress } from '@/shared/constants/vietnamLocations';
+import { VerifiedLandlordBadge } from '@/shared/components/VerifiedLandlordBadge';
 
 export interface RoomCardProps {
   room: Room;
@@ -29,110 +30,98 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, onViewDetail }) => {
 
   const priceNum = Number(room.listedPrice || 0);
   const priceDisplay =
-    priceNum >= 1000000
-      ? `${(priceNum / 1000000).toFixed(1).replace(/\.0$/, '')} tr/tháng`
-      : `${priceNum.toLocaleString('vi-VN')} đ/tháng`;
+    priceNum <= 0
+      ? 'Thỏa thuận'
+      : priceNum >= 1000000
+        ? `${(priceNum / 1000000).toFixed(1).replace(/\.0$/, '')} tr/tháng`
+        : `${priceNum.toLocaleString('vi-VN')} đ/tháng`;
 
   const addressText =
     formatFullAddress(room.addressDetail, room.wardId, room.provinceId) ||
+    room.fullAddress ||
     room.addressDetail ||
     'Chưa cập nhật địa chỉ';
 
+  const specs = [
+    room.area ? `${room.area} m²` : null,
+    room.floor != null ? `Tầng ${room.floor}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const displayAmenities = room.amenities || [];
+  const amenitiesLine =
+    displayAmenities.length > 0
+      ? `${displayAmenities.slice(0, 3).join(' · ')}${displayAmenities.length > 3 ? ` · +${displayAmenities.length - 3}` : ''}`
+      : null;
+
+  const landlordName = room.landlord?.fullName || 'Chủ trọ';
 
   return (
-    <div
+    <article
       onClick={handleCardClick}
-      className="bg-stay-card-bg border border-stay-border rounded-2xl overflow-hidden hover:shadow-xl hover:border-stay-primary/40 transition-all duration-300 group flex flex-col cursor-pointer relative"
+      className="group bg-stay-card-bg border border-stay-border hover:border-stay-primary/60 rounded-xl overflow-hidden transition-colors flex flex-col cursor-pointer"
     >
-      {/* Ảnh bìa */}
-      <div className="relative h-48 w-full overflow-hidden bg-slate-100">
+      {/* Ảnh phòng sạch, không đè badge/blur */}
+      <div className="aspect-[16/10] w-full overflow-hidden bg-stay-bg-app border-b border-stay-border-subtle">
         <img
           src={coverImg}
           alt={room.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
           onError={(e) => {
             (e.target as HTMLImageElement).src = DEFAULT_ROOM_IMAGE;
           }}
         />
-
-        {/* Huy hiệu giá tiền nổi bật góc trên trái */}
-        <div className="absolute top-3 left-3 flex items-center gap-1.5">
-          <span className="bg-stay-primary/90 backdrop-blur-md text-white font-bold text-xs px-3 py-1 rounded-full shadow-lg">
-            {priceDisplay}
-          </span>
-        </div>
-        {/* Diện tích góc trên phải */}
-        <div className="absolute top-3 right-3 flex items-center gap-1">
-          <span className="bg-black/60 backdrop-blur-md text-white font-medium text-xs px-2.5 py-1 rounded-full flex items-center gap-1 shadow-md">
-            <Maximize2 className="w-3 h-3 text-emerald-400" />
-            {room.area || 25} m²
-          </span>
-        </div>
-
-        {/* Huy hiệu Tick xanh: chỉ hiển thị khi Chủ trọ đã được xác minh */}
-        {room.landlordVerified && (
-          <div className="absolute bottom-3 left-3">
-            <span className="bg-blue-600/95 backdrop-blur-md text-white text-xs font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-md border border-white/20">
-              <ShieldCheck className="w-3.5 h-3.5 text-white" />
-              Chủ trọ đã xác minh
-            </span>
-          </div>
-        )}
       </div>
 
-      {/* Nội dung thông tin phòng */}
-      <div className="p-4 flex-1 flex flex-col justify-between">
-        <div>
-          {/* Tên phòng & tòa nhà */}
-          <h3 className="font-semibold text-stay-text text-base line-clamp-1 group-hover:text-stay-primary transition m-0">
-            {room.name} {room.buildingName ? `· ${room.buildingName}` : ''}
-          </h3>
-
-          {/* Địa chỉ vị trí */}
-          <p className="text-stay-text-secondary text-xs flex items-center gap-1 line-clamp-1 mt-1 mb-2.5">
-            <MapPin className="w-3.5 h-3.5 text-stay-primary shrink-0" />
-            <span>{addressText}</span>
-          </p>
-
-          {/* Danh sách tiện ích pills */}
-          {displayAmenities.length > 0 && (
-            <div className="flex items-center gap-1.5 flex-wrap mb-3">
-              {displayAmenities.slice(0, 3).map((amenity, i) => (
-                <span
-                  key={i}
-                  className="bg-stay-bg-app border border-stay-border-subtle text-stay-text-secondary text-xs font-medium px-2 py-0.5 rounded-md"
-                >
-                  {amenity}
-                </span>
-              ))}
-              {displayAmenities.length > 3 && (
-                <span className="text-xs text-stay-text-muted font-medium">
-                  +{displayAmenities.length - 3}
-                </span>
-              )}
-            </div>
+      {/* Nội dung thông tin */}
+      <div className="p-4 flex-1 flex flex-col gap-1.5">
+        {/* Giá + Thông số chính */}
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[16px] font-semibold text-stay-primary tabular-nums">
+            {priceDisplay}
+          </span>
+          {specs && (
+            <span className="text-xs text-stay-text-secondary tabular-nums shrink-0">
+              {specs}
+            </span>
           )}
         </div>
 
-        {/* Footer của card: Thông tin chủ trọ */}
-        <div className="pt-3 border-t border-stay-border flex items-center justify-between mt-auto">
-          <div className="flex items-center gap-1.5 text-stay-text-secondary text-xs">
-            <div className="w-5 h-5 rounded-full bg-stay-bg-app flex items-center justify-center text-stay-text-muted">
-              <User className="w-3 h-3" />
-            </div>
-            <span className="line-clamp-1 font-medium text-stay-text">
-              {room.landlordName || 'Chủ trọ Roomi'}
-            </span>
-            {room.landlordVerified && (
-              <span title="Chủ trọ đã xác minh danh tính & chính chủ" className="inline-flex items-center">
-                <CheckCircle2 className="w-3.5 h-3.5 text-white fill-blue-500 shrink-0" />
-              </span>
-            )}
-          </div>
+        {/* Tên phòng */}
+        <h3 className="text-[15px] font-medium text-stay-text group-hover:text-stay-primary transition-colors line-clamp-1 m-0">
+          {room.name}
+          {room.buildingName ? ` · ${room.buildingName}` : ''}
+        </h3>
+
+        {/* Địa chỉ */}
+        <p className="text-[13px] text-stay-text-secondary line-clamp-1 m-0">
+          {addressText}
+        </p>
+
+        {/* Tiện nghi dạng text gọn */}
+        {amenitiesLine && (
+          <p className="text-xs text-stay-text-muted line-clamp-1 mt-0.5 mb-0">
+            {amenitiesLine}
+          </p>
+        )}
+
+        {/* Chủ trọ */}
+        <div className="mt-auto pt-3 border-t border-stay-border-subtle flex items-center gap-2 text-xs text-stay-text-secondary">
+          <Avatar
+            src={room.landlord?.avatarUrl}
+            size={20}
+            className="bg-stay-primary-subtle text-stay-primary text-[11px] font-medium shrink-0"
+          >
+            {landlordName.charAt(0).toUpperCase()}
+          </Avatar>
+          <span className="truncate font-medium text-stay-text">{landlordName}</span>
+          {room.landlord?.verified && (
+            <VerifiedLandlordBadge size="sm" showText={false} className="shrink-0" />
+          )}
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 

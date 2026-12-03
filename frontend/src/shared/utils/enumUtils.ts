@@ -113,6 +113,10 @@ export const getInvoiceStatusLabel = (status?: string | null): string => {
       return 'Đã thanh toán';
     case 'OVERDUE':
       return 'Quá hạn';
+    case 'PENDING_REFUND':
+      return 'Chờ hoàn cọc';
+    case 'REFUND':
+      return 'Đã hoàn cọc';
     case 'CANCELLED':
       return 'Đã hủy';
     default:

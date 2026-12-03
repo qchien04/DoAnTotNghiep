@@ -6,6 +6,7 @@ import { RoomiLogo } from './RoomiLogo';
 import {
   Compass,
   Users,
+  UserSearch,
   Menu,
   User,
   LogOut,
@@ -69,8 +70,9 @@ export const RoomiHeader: React.FC = () => {
     };
   })();
 
-  const isRoomActive = location.pathname === '/rooms' || location.pathname === '/';
+  const isRoomActive = location.pathname.startsWith('/rooms');
   const isRoommateActive = location.pathname.startsWith('/roommates');
+  const isLandlordDirectoryActive = location.pathname.startsWith('/landlords');
 
   const handleAdminNavigate = () => {
     navigate(adminMeta.path);
@@ -119,7 +121,7 @@ export const RoomiHeader: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Left: Brand Logo */}
         <div className="flex items-center gap-6 lg:gap-8">
-          <Link to="/rooms" className="flex items-center select-none shrink-0">
+          <Link to="/" className="flex items-center select-none shrink-0">
             <RoomiLogo size="md" />
           </Link>
 
@@ -147,6 +149,18 @@ export const RoomiHeader: React.FC = () => {
             >
               <Users className="w-4 h-4 shrink-0" />
               <span>Bài đăng ở ghép</span>
+            </Link>
+
+            {/* 3. Nút Tìm chủ trọ */}
+            <Link
+              to="/landlords"
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl transition-colors ${isLandlordDirectoryActive
+                ? 'text-stay-primary bg-stay-primary-subtle font-semibold'
+                : 'text-stay-text hover:text-stay-primary hover:bg-stay-bg-app'
+                }`}
+            >
+              <UserSearch className="w-4 h-4 shrink-0" />
+              <span>Tìm chủ trọ</span>
             </Link>
 
             {/* 3. Nút Quản lý theo vai trò */}
@@ -315,6 +329,18 @@ export const RoomiHeader: React.FC = () => {
             >
               <Users className="w-4 h-4 shrink-0" />
               <span>Bài đăng ở ghép</span>
+            </Link>
+
+            <Link
+              to="/landlords"
+              onClick={() => setDrawerOpen(false)}
+              className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${isLandlordDirectoryActive
+                ? 'bg-stay-primary-subtle text-stay-primary font-semibold'
+                : 'text-stay-text hover:bg-stay-bg-app'
+                }`}
+            >
+              <UserSearch className="w-4 h-4 shrink-0" />
+              <span>Tìm chủ trọ</span>
             </Link>
 
             <button

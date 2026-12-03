@@ -21,12 +21,13 @@ import {
   CreateContractDto,
   AmendContractDto,
   TerminateContractDto,
-  TerminateContractResult,
+  TerminationPreview,
   ContractFilterParams,
   InvoiceResponse,
   CreateInvoiceRequest,
   UpdateInvoiceRequest,
   InvoicePaymentRequest,
+  InvoiceRefundRequest,
   InvoiceFilterParams,
   Complaint,
   UpdateComplaintProgressDto,
@@ -125,6 +126,26 @@ export const landlordService = {
     await apiClient.delete<void>(`/api/v1/landlord/rooms/${id}`);
   },
 
+  uploadRoomImages: async (
+    files: File[]
+  ): Promise<
+    {
+      fileKey: string;
+      originalFilename: string;
+      watermarkedUrl: string;
+      imageHash?: string;
+      duplicateWithOtherLandlord?: boolean;
+      duplicateWarningMessage?: string;
+    }[]
+  > => {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('files', file));
+    const res = await apiClient.post('/api/v1/landlord/rooms/upload-images', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data || [];
+  },
+
   // 3. Dịch vụ tiện ích (UC 09 - 12)
   getServices: async (): Promise<UtilityService[]> => {
     const res = await apiClient.get<UtilityService[]>('/api/v1/landlord/services');
@@ -168,20 +189,12 @@ export const landlordService = {
   },
 
   createTenant: async (dto: CreateTenantDto): Promise<Tenant> => {
-    const payload = {
-      ...dto,
-      isRepresentative: Boolean(dto.isRepresentative),
-    };
-    const res = await apiClient.post<Tenant>('/api/v1/landlord/tenants', payload);
+    const res = await apiClient.post<Tenant>('/api/v1/landlord/tenants', dto);
     return res.data;
   },
 
   updateTenant: async (id: string | number, dto: UpdateTenantDto): Promise<Tenant> => {
-    const payload = {
-      ...dto,
-      isRepresentative: dto.isRepresentative !== undefined ? Boolean(dto.isRepresentative) : undefined,
-    };
-    const res = await apiClient.put<Tenant>(`/api/v1/landlord/tenants/${id}`, payload);
+    const res = await apiClient.put<Tenant>(`/api/v1/landlord/tenants/${id}`, dto);
     return res.data;
   },
 
@@ -247,22 +260,12 @@ export const landlordService = {
   },
 
   createContract: async (dto: CreateContractDto): Promise<RentalContract> => {
-    let endDate = dto.endDate;
-    if (!endDate && dto.startDate) {
-      const start = new Date(dto.startDate);
-      const months = Number(dto.durationMonths || 12);
-      start.setMonth(start.getMonth() + months);
-      start.setDate(start.getDate() - 1);
-      endDate = start.toISOString().slice(0, 10);
-    }
-
     const payload = {
       roomId: Number(dto.roomId),
       representativeTenantId: Number(dto.representativeTenantId),
       tenantIds: dto.tenantIds ? dto.tenantIds.map(Number) : undefined,
       startDate: dto.startDate,
-      durationMonths: Number(dto.durationMonths || 12),
-      endDate: endDate,
+      endDate: dto.endDate,
       rentPrice: Number(dto.rentPrice ?? 0),
       depositAmount: Number(dto.depositAmount ?? 0),
       paymentCycleDay: Number(dto.paymentCycleDay ?? 5),
@@ -270,6 +273,7 @@ export const landlordService = {
       services: dto.services?.map((s) => ({
         serviceId: Number(s.serviceId),
         initialIndex: Number(s.initialIndex || 0),
+        appliedUnitPrice: s.appliedUnitPrice !== undefined ? Number(s.appliedUnitPrice) : undefined,
       })),
     };
     const res = await apiClient.post<RentalContract>('/api/v1/landlord/contracts', payload);
@@ -281,33 +285,32 @@ export const landlordService = {
       startDate: dto.startDate,
       endDate: dto.endDate,
       rentPrice: Number(dto.rentPrice),
-      depositAmount: dto.depositAmount !== undefined ? Number(dto.depositAmount) : undefined,
-      paymentCycleDay: dto.paymentCycleDay !== undefined ? Number(dto.paymentCycleDay) : undefined,
       termsAndConditions: dto.termsAndConditions,
       amendmentReason: dto.amendmentReason,
       services: dto.services?.map((s) => ({
         contractServiceId: s.contractServiceId !== undefined ? Number(s.contractServiceId) : undefined,
         serviceId: s.serviceId !== undefined ? Number(s.serviceId) : undefined,
         appliedUnitPrice: s.appliedUnitPrice !== undefined ? Number(s.appliedUnitPrice) : undefined,
-        initialIndex: s.initialIndex !== undefined ? Number(s.initialIndex) : undefined,
       })),
     };
     const res = await apiClient.post<RentalContract>(`/api/v1/landlord/contracts/${id}/amend`, payload);
     return res.data;
   },
 
+  getTerminationPreview: async (id: string | number): Promise<TerminationPreview> => {
+    const res = await apiClient.get<TerminationPreview>(
+      `/api/v1/landlord/contracts/${id}/termination-preview`
+    );
+    return res.data;
+  },
+
   terminateContract: async (
     id: string | number,
     dto: TerminateContractDto
-  ): Promise<TerminateContractResult> => {
-    const payload = {
-      meterReadings: dto.meterReadings ?? [],
-      damageCost: Number(dto.damageCost ?? 0),
-      damageNote: dto.damageNote,
-    };
-    const res = await apiClient.post<TerminateContractResult>(
+  ): Promise<InvoiceResponse> => {
+    const res = await apiClient.post<InvoiceResponse>(
       `/api/v1/landlord/contracts/${id}/terminate`,
-      payload
+      dto
     );
     return res.data;
   },
@@ -317,7 +320,8 @@ export const landlordService = {
     const res = await apiClient.get<PageResponse<InvoiceResponse>>('/api/v1/landlord/invoices', {
       params: {
         buildingId: params?.buildingId,
-        billingPeriod: params?.billingPeriod,
+        billingPeriod: params?.billingPeriod === 'ALL' ? undefined : params?.billingPeriod,
+        invoiceType: params?.invoiceType === 'ALL' ? undefined : params?.invoiceType,
         status: params?.status === 'ALL' ? undefined : params?.status,
         keyword: params?.keyword,
         page: params?.page,
@@ -356,6 +360,14 @@ export const landlordService = {
 
   confirmPayment: async (id: string | number, dto: InvoicePaymentRequest): Promise<InvoiceResponse> => {
     const res = await apiClient.post<InvoiceResponse>(`/api/v1/landlord/invoices/${id}/payment`, dto);
+    return res.data;
+  },
+
+  confirmRefund: async (id: string | number, dto?: InvoiceRefundRequest): Promise<InvoiceResponse> => {
+    const res = await apiClient.post<InvoiceResponse>(
+      `/api/v1/landlord/invoices/${id}/confirm-refund`,
+      dto ?? {}
+    );
     return res.data;
   },
 

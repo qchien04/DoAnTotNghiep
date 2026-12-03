@@ -74,7 +74,7 @@ export const RoomTable: React.FC<RoomTableProps> = ({
                 >
                   {item.name || '—'}
                 </p>
-                {item.landlordVerified && (
+                {item.landlord?.verified && (
                   <span title="Chủ trọ đã được xác minh tick xanh">
                     <CheckCircle2 className="w-3.5 h-3.5 text-white fill-blue-500 shrink-0" />
                   </span>
@@ -170,8 +170,7 @@ export const RoomTable: React.FC<RoomTableProps> = ({
       width: 130,
       ellipsis: { showTitle: true },
       render: (_: any, r: Room) => {
-        const item = r || (_ as Room) || {};
-        const isPub = item.isPublic !== false;
+        const isPub = Boolean(r?.isPublic);
         return isPub ? (
           <Tag color="success">
             <span>Công khai</span>

@@ -1,3 +1,5 @@
+import { UserSummary } from './landlord';
+
 export type LandlordVerificationType = 'OWNERSHIP_CERTIFICATE' | 'AUTHORIZATION_CONTRACT';
 export type LandlordVerificationStatus = 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
 
@@ -14,11 +16,7 @@ export interface LandlordVerificationDocumentResponse {
 
 export interface LandlordVerificationResponse {
   id: number;
-  userId: number;
-  landlordName?: string;
-  landlordEmail?: string;
-  landlordPhone?: string;
-  landlordAvatarUrl?: string;
+  landlord?: UserSummary;
   verificationType: LandlordVerificationType;
   verificationTypeDisplay: string;
   propertyAddress?: string;

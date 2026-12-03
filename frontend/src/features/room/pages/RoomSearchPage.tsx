@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Select, Pagination, Empty, Spin } from 'antd';
 import {
   LayoutGrid,
@@ -11,138 +11,6 @@ import { RoomCard, RoomFilterSidebar, RoomFilterValues, RoomBigMap, DrawZoneModa
 import { circleZonesToGeoZones, PublicRoomItem } from '../types/roomSearch';
 
 export type { PublicRoomItem };
-
-// Dữ liệu mẫu dự phòng khi database chưa có phòng công khai
-const FALLBACK_ROOMS: Room[] = [
-  {
-    id: 1,
-    name: 'Phòng studio ban công full tiện nghi',
-    buildingName: 'Toà nhà StayConnect Cầu Giấy',
-    floor: 3,
-    area: 28,
-    listedPrice: 4200000,
-    standardDeposit: 4200000,
-    maxCapacity: 2,
-    status: 'AVAILABLE',
-    provinceId: 1,
-    wardId: 101,
-    addressDetail: 'Số 18 Ngõ 68 Trần Thái Tông',
-    coverImageUrl: 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80',
-    imageUrls: ['https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80'],
-    amenities: ['Điều hòa', 'Wifi', 'Nóng lạnh', 'Ban công thoáng', 'Khóa vân tay'],
-    latitude: 21.0315,
-    longitude: 105.7875,
-    landlordName: 'Nguyễn Văn Thành',
-    landlordPhone: '0988.123.456',
-    landlordVerified: true,
-  },
-  {
-    id: 2,
-    name: 'Căn hộ mini 1N1K riêng biệt Duy Tân',
-    buildingName: 'Chung cư mini Duy Tân',
-    floor: 4,
-    area: 35,
-    listedPrice: 4800000,
-    standardDeposit: 4800000,
-    maxCapacity: 2,
-    status: 'AVAILABLE',
-    provinceId: 1,
-    wardId: 101,
-    addressDetail: 'Ngõ 72 Phố Duy Tân',
-    coverImageUrl: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80',
-    imageUrls: ['https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80'],
-    amenities: ['Điều hòa', 'Bếp riêng', 'Thang máy', 'Tủ lạnh', 'Máy giặt chung'],
-    latitude: 21.0332,
-    longitude: 105.7831,
-    landlordName: 'Trần Thị Mai',
-    landlordPhone: '0912.345.678',
-    landlordVerified: true,
-  },
-  {
-    id: 3,
-    name: 'Phòng khép kín ban công gần ĐH Ngoại Thương',
-    buildingName: 'Nhà trọ sinh viên Chùa Láng',
-    floor: 2,
-    area: 26,
-    listedPrice: 3800000,
-    standardDeposit: 3800000,
-    maxCapacity: 2,
-    status: 'AVAILABLE',
-    provinceId: 1,
-    wardId: 106,
-    addressDetail: 'Ngõ 91 Chùa Láng',
-    coverImageUrl: 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80',
-    imageUrls: ['https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80'],
-    amenities: ['Điều hòa', 'Nóng lạnh', 'Wifi', 'Ban công', 'Không chung chủ'],
-    latitude: 21.0224,
-    longitude: 105.8032,
-    landlordName: 'Vũ Quốc Huy',
-    landlordPhone: '0903.456.789',
-  },
-  {
-    id: 4,
-    name: 'Căn hộ mini 2 phòng ngủ Mỹ Đình',
-    buildingName: 'Toà nhà Green Home Đình Thôn',
-    floor: 5,
-    area: 45,
-    listedPrice: 5500000,
-    standardDeposit: 5500000,
-    maxCapacity: 4,
-    status: 'AVAILABLE',
-    provinceId: 1,
-    wardId: 111,
-    addressDetail: 'Đường Đình Thôn',
-    coverImageUrl: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80',
-    imageUrls: ['https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80'],
-    amenities: ['2 Điều hòa', 'Tủ bếp', 'Chỗ để xe máy', 'Bảo vệ 24/7'],
-    latitude: 21.0182,
-    longitude: 105.7761,
-    landlordName: 'Phạm Thị Thoa',
-    landlordPhone: '0989.112.233',
-  },
-  {
-    id: 5,
-    name: 'Phòng trọ sinh viên sạch sẽ tại Bách Khoa',
-    buildingName: 'Khu trọ Tạ Quang Bửu',
-    floor: 3,
-    area: 22,
-    listedPrice: 2800000,
-    standardDeposit: 2800000,
-    maxCapacity: 2,
-    status: 'AVAILABLE',
-    provinceId: 1,
-    wardId: 104,
-    addressDetail: 'Số 45 Tạ Quang Bửu',
-    coverImageUrl: 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80',
-    imageUrls: ['https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80'],
-    amenities: ['Điều hòa', 'Nóng lạnh', 'Wifi', 'Khép kín'],
-    latitude: 21.0051,
-    longitude: 105.8459,
-    landlordName: 'Lê Hoàng Nam',
-    landlordPhone: '0977.888.999',
-  },
-  {
-    id: 6,
-    name: 'Phòng cao cấp full nội thất Triều Khúc',
-    buildingName: 'Toà nhà Triều Khúc Smart Home',
-    floor: 4,
-    area: 25,
-    listedPrice: 3500000,
-    standardDeposit: 3500000,
-    maxCapacity: 2,
-    status: 'AVAILABLE',
-    provinceId: 1,
-    wardId: 108,
-    addressDetail: 'Ngõ 88 Triều Khúc',
-    coverImageUrl: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80',
-    imageUrls: ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80'],
-    amenities: ['Điều hòa', 'Máy giặt', 'Nóng lạnh', 'Tủ quần áo lớn', 'Cửa sổ thoáng'],
-    latitude: 20.9875,
-    longitude: 105.7998,
-    landlordName: 'Đỗ Minh Tuấn',
-    landlordPhone: '0966.333.444',
-  },
-];
 
 const DEFAULT_FILTER_VALUES: RoomFilterValues = {
   keyword: '',
@@ -163,12 +31,24 @@ const SORT_OPTIONS = [
 
 export const RoomSearchPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   // Chế độ xem: grid thẻ phòng hoặc bản đồ lớn
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
 
-  // Bộ lọc tìm kiếm
-  const [filterValues, setFilterValues] = useState<RoomFilterValues>(DEFAULT_FILTER_VALUES);
+  // Bộ lọc tìm kiếm (khởi tạo từ query params nếu đi từ trang Landing)
+  const [filterValues, setFilterValues] = useState<RoomFilterValues>(() => {
+    const keyword = searchParams.get('keyword') || '';
+    const provinceParam = searchParams.get('provinceId');
+    const provinceId = provinceParam && !Number.isNaN(Number(provinceParam))
+      ? Number(provinceParam)
+      : undefined;
+    return {
+      ...DEFAULT_FILTER_VALUES,
+      keyword,
+      provinceId,
+    };
+  });
 
   // Sắp xếp
   const [sortKey, setSortKey] = useState<string>('id_desc');
@@ -210,10 +90,10 @@ export const RoomSearchPage: React.FC = () => {
       district: filterValues.district !== 'ALL' ? filterValues.district : undefined,
       provinceId: filterValues.provinceId,
       wardId: filterValues.wardId,
-      minPrice: filterValues.minPrice > 0 ? filterValues.minPrice : undefined,
-      maxPrice: filterValues.maxPrice < 15000000 ? filterValues.maxPrice : undefined,
-      minArea: filterValues.minArea > 15 ? filterValues.minArea : undefined,
-      maxArea: filterValues.maxArea < 80 ? filterValues.maxArea : undefined,
+      minPrice: filterValues.minPrice !== undefined && filterValues.minPrice > 0 ? filterValues.minPrice : undefined,
+      maxPrice: filterValues.maxPrice !== undefined && filterValues.maxPrice < 15000000 ? filterValues.maxPrice : undefined,
+      minArea: filterValues.minArea !== undefined && filterValues.minArea > 15 ? filterValues.minArea : undefined,
+      maxArea: filterValues.maxArea !== undefined && filterValues.maxArea < 80 ? filterValues.maxArea : undefined,
       amenities:
         filterValues.amenities && filterValues.amenities.length > 0
           ? filterValues.amenities
@@ -234,28 +114,11 @@ export const RoomSearchPage: React.FC = () => {
         const pageData = res;
         const fetchedItems = pageData.items || [];
         setTotalElements(pageData.totalElements || 0);
-
-        if (fetchedItems.length > 0) {
-          setRooms(fetchedItems);
-        } else if (
-          !filterValues.keyword &&
-          filterValues.district === 'ALL' &&
-          filterValues.zones.length === 0 &&
-          (!filterValues.amenities || filterValues.amenities.length === 0) &&
-          filterValues.minPrice === 0 &&
-          filterValues.maxPrice >= 15000000
-        ) {
-          // Hiển thị fallback rooms demo khi database chưa có dữ liệu
-          setRooms(FALLBACK_ROOMS);
-          setTotalElements(FALLBACK_ROOMS.length);
-        } else {
-          setRooms([]);
-        }
+        setRooms(fetchedItems);
       }
     } catch {
-      // Khi lỗi kết nối hoặc môi trường offline: hiển thị fallback rooms
-      setRooms(FALLBACK_ROOMS);
-      setTotalElements(FALLBACK_ROOMS.length);
+      setRooms([]);
+      setTotalElements(0);
     } finally {
       setIsLoading(false);
     }

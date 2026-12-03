@@ -1,0 +1,53 @@
+import apiClient from './api';
+import { PageResponse } from '@/shared/types/api';
+import {
+  DisputeReport,
+  DisputeReportStatus,
+  DisputeReportType,
+} from '@/shared/types/admin';
+
+export interface CreateReportPayload {
+  landlordId: number;
+  roomId?: number | null;
+  violationType: DisputeReportType;
+  description: string;
+  evidenceImages?: string[];
+}
+
+export interface MyReportFilterParams {
+  keyword?: string;
+  status?: DisputeReportStatus | 'ALL';
+  violationType?: DisputeReportType | 'ALL';
+  page?: number;
+  size?: number;
+}
+
+export const reportService = {
+  createReport: async (payload: CreateReportPayload): Promise<DisputeReport> => {
+    const res = await apiClient.post<DisputeReport>('/api/v1/reports', payload);
+    return res.data;
+  },
+
+  getMyReports: async (
+    params?: MyReportFilterParams,
+  ): Promise<PageResponse<DisputeReport>> => {
+    const queryParams: Record<string, string | number> = {
+      page: params?.page ?? 0,
+      size: params?.size ?? 10,
+    };
+    if (params?.keyword && params.keyword.trim()) {
+      queryParams.keyword = params.keyword.trim();
+    }
+    if (params?.status && params.status !== 'ALL') {
+      queryParams.status = params.status;
+    }
+    if (params?.violationType && params.violationType !== 'ALL') {
+      queryParams.violationType = params.violationType;
+    }
+
+    const res = await apiClient.get<PageResponse<DisputeReport>>('/api/v1/reports/my', {
+      params: queryParams,
+    });
+    return res.data;
+  },
+};

@@ -52,6 +52,7 @@ export * from './LandlordDashboardPromoCard';
 export * from './ThemeSwitcher';
 export * from './VerifiedLandlordBadge';
 export * from './ContractVersionTimeline';
+export * from './TerminationSettlementSection';
 
 // Base Layout Components
 export * from './Header';

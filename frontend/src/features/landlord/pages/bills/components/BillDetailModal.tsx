@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Receipt, CheckCircle2 } from 'lucide-react';
 import { Modal, Button, StatusBadge, Tag } from '@/shared/components';
+import { Popconfirm } from 'antd';
 import { InvoiceResponse, InvoiceStatus } from '@/shared/types/landlord';
 import { formatCurrency, formatDate } from '@/shared/utils';
 
@@ -8,10 +9,13 @@ interface BillDetailModalProps {
   open: boolean;
   bill: InvoiceResponse | null;
   onCancel: () => void;
+  onOpenEdit?: (bill: InvoiceResponse) => void;
   onOpenPayment?: (bill: InvoiceResponse) => void;
   onPublish?: (bill: InvoiceResponse) => void;
+  onConfirmRefund?: (bill: InvoiceResponse) => void;
   onConfirmTransferred?: (bill: InvoiceResponse) => void;
   isConfirmingTransferred?: boolean;
+  isConfirmingRefund?: boolean;
   isTenantView?: boolean;
 }
 
@@ -19,10 +23,13 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
   open,
   bill,
   onCancel,
+  onOpenEdit,
   onOpenPayment,
   onPublish,
+  onConfirmRefund,
   onConfirmTransferred,
   isConfirmingTransferred,
+  isConfirmingRefund,
   isTenantView = false,
 }) => {
   const roomRentCost = useMemo(() => {
@@ -48,7 +55,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
     );
   }, [bill]);
 
-  const hasPaidAmount = Number(bill?.paidAmount || 0) > 0 && bill?.status !== 'PAID';
+  const hasPaidAmount = Number(bill?.paidAmount || 0) > 0 && bill?.status === 'PARTIALLY_PAID';
 
   const renderStatusBadge = (status: InvoiceStatus) => <StatusBadge status={status} size="lg" />;
 
@@ -59,10 +66,17 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
           <div className="flex items-center justify-between gap-4 pr-6 py-0.5">
             <div className="flex items-center gap-2.5">
               <Receipt className="w-5 h-5 text-stay-primary" />
-              <span className="font-semibold text-stay-text text-base">Hóa đơn tiền phòng</span>
+              <span className="font-semibold text-stay-text text-base">
+                {bill.invoiceType === 'TERMINATION' ? 'Hóa đơn thanh lý hợp đồng' : 'Hóa đơn tiền phòng'}
+              </span>
               <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-stay-bg-app border border-stay-border text-stay-text-secondary">
                 #{bill.id}
               </span>
+              {bill.invoiceType === 'TERMINATION' && (
+                <Tag color="purple" className="m-0">
+                  Thanh lý HĐ
+                </Tag>
+              )}
             </div>
             <div className="flex items-center gap-2">
               <span className="text-sm text-stay-text-secondary font-normal">Trạng thái:</span>
@@ -102,20 +116,43 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
               Đóng
             </Button>
 
-            {isTenantView && bill && bill.status !== 'PAID' && bill.status !== 'CANCELLED' && onConfirmTransferred && (
-              <Button
-                variant="primary"
-                size="md"
-                loading={isConfirmingTransferred}
-                icon={<CheckCircle2 className="w-4 h-4" />}
-                onClick={() => {
-                  onConfirmTransferred(bill);
-                }}
-                className="h-9 px-4 rounded-lg bg-stay-primary hover:bg-stay-primary-hover font-medium text-white text-[14px] shadow-xs"
-              >
-                Báo đã chuyển khoản
-              </Button>
-            )}
+            {isTenantView &&
+              bill &&
+              (bill.status === 'UNPAID' || bill.status === 'PARTIALLY_PAID' || bill.status === 'OVERDUE') &&
+              onConfirmTransferred && (
+                <Button
+                  variant="primary"
+                  size="md"
+                  loading={isConfirmingTransferred}
+                  icon={<CheckCircle2 className="w-4 h-4" />}
+                  onClick={() => {
+                    onConfirmTransferred(bill);
+                  }}
+                  className="h-9 px-4 rounded-lg bg-stay-primary hover:bg-stay-primary-hover font-medium text-white text-[14px] shadow-xs"
+                >
+                  Báo đã chuyển khoản
+                </Button>
+              )}
+
+            {!isTenantView &&
+              bill &&
+              bill.invoiceType !== 'TERMINATION' &&
+              onOpenEdit &&
+              (bill.status === 'DRAFT' ||
+                (Number(bill.paidAmount || 0) === 0 &&
+                  (bill.status === 'UNPAID' || bill.status === 'OVERDUE'))) && (
+                <Button
+                  variant="outline"
+                  size="md"
+                  className="h-9 px-4 rounded-lg border border-stay-border text-stay-text hover:bg-stay-bg-app font-medium text-[14px]"
+                  onClick={() => {
+                    onCancel();
+                    onOpenEdit(bill);
+                  }}
+                >
+                  Chỉnh sửa
+                </Button>
+              )}
 
             {!isTenantView && bill && bill.status === 'DRAFT' && onPublish && (
               <Button
@@ -129,6 +166,28 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
               >
                 Ban hành hóa đơn
               </Button>
+            )}
+
+            {!isTenantView && bill && bill.status === 'PENDING_REFUND' && onConfirmRefund && (
+              <Popconfirm
+                title="Xác nhận đã hoàn tiền cọc dư cho khách?"
+                description={`Số tiền hoàn trả: ${formatCurrency(bill.refundAmount || 0)}. Hóa đơn sẽ chuyển sang trạng thái REFUND.`}
+                okText="Xác nhận đã hoàn"
+                cancelText="Hủy"
+                onConfirm={() => {
+                  onCancel();
+                  onConfirmRefund(bill);
+                }}
+              >
+                <Button
+                  variant="primary"
+                  size="md"
+                  loading={isConfirmingRefund}
+                  className="h-9 px-4 rounded-lg bg-teal-600 hover:bg-teal-700 font-medium text-white text-[14px] shadow-xs"
+                >
+                  Xác nhận đã hoàn cọc
+                </Button>
+              </Popconfirm>
             )}
 
             {!isTenantView && bill && onOpenPayment &&
@@ -167,7 +226,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                   Tòa nhà / Khu:
                 </span>
                 <span className="text-stay-text font-medium">
-                  {bill.contract?.room?.buildingName || 'Phòng độc lập'}
+                  {bill.room?.buildingName || 'Phòng độc lập'}
                 </span>
               </div>
 
@@ -176,7 +235,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                   Đại diện:
                 </span>
                 <span className="text-stay-text font-medium">
-                  {bill.contract?.representativeTenant?.fullName || 'Chưa cập nhật'}
+                  {bill.tenant?.fullName || 'Chưa cập nhật'}
                 </span>
               </div>
 
@@ -185,7 +244,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                   Phòng trọ:
                 </span>
                 <span className="text-stay-text font-medium">
-                  {bill.contract?.room?.name || '---'}
+                  {bill.room?.name || '---'}
                 </span>
               </div>
 
@@ -194,7 +253,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                   Số điện thoại:
                 </span>
                 <span className="text-stay-text font-medium">
-                  {bill.contract?.representativeTenant?.phone || '—'}
+                  {bill.tenant?.phone || '—'}
                 </span>
               </div>
             </div>
@@ -261,22 +320,24 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stay-border text-stay-text text-sm">
-                  {/* 1. Tiền thuê phòng */}
-                  <tr className="hover:bg-stay-bg-app/40 transition-colors">
-                    <td className="p-2.5 pl-3">
-                      <p className="font-semibold text-stay-text m-0">Tiền thuê phòng trọ</p>
-                      <p className="text-xs text-stay-text-secondary m-0">Giá thuê theo hợp đồng</p>
-                    </td>
-                    <td className="p-2.5 text-right text-stay-text-secondary">
-                      {formatCurrency(roomRentCost)}
-                    </td>
-                    <td className="p-2.5 text-center text-stay-text-muted">-</td>
-                    <td className="p-2.5 text-center text-stay-text-secondary">1</td>
-                    <td className="p-2.5 text-center font-medium text-stay-text">1 tháng</td>
-                    <td className="p-2.5 text-right font-bold text-stay-text pr-3">
-                      {formatCurrency(roomRentCost)}
-                    </td>
-                  </tr>
+                  {/* 1. Tiền thuê phòng (hóa đơn thanh lý không có tiền phòng) */}
+                  {(bill.invoiceType !== 'TERMINATION' || roomRentCost > 0) && (
+                    <tr className="hover:bg-stay-bg-app/40 transition-colors">
+                      <td className="p-2.5 pl-3">
+                        <p className="font-semibold text-stay-text m-0">Tiền thuê phòng trọ</p>
+                        <p className="text-xs text-stay-text-secondary m-0">Giá thuê theo hợp đồng</p>
+                      </td>
+                      <td className="p-2.5 text-right text-stay-text-secondary">
+                        {formatCurrency(roomRentCost)}
+                      </td>
+                      <td className="p-2.5 text-center text-stay-text-muted">-</td>
+                      <td className="p-2.5 text-center text-stay-text-secondary">1</td>
+                      <td className="p-2.5 text-center font-medium text-stay-text">1 tháng</td>
+                      <td className="p-2.5 text-right font-bold text-stay-text pr-3">
+                        {formatCurrency(roomRentCost)}
+                      </td>
+                    </tr>
+                  )}
 
                   {/* 2. Dịch vụ tiện ích */}
                   {serviceItems.map((svc, idx) => {
@@ -377,6 +438,32 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                       {formatCurrency(bill.totalAmount)}
                     </td>
                   </tr>
+
+                  {bill.invoiceType === 'TERMINATION' && (
+                    <tr className="border-t border-stay-border-subtle">
+                      <td colSpan={5} className="p-2.5 pl-3 text-right font-medium text-stay-text-secondary">
+                        Tiền cọc hợp đồng áp dụng:
+                      </td>
+                      <td className="p-2.5 text-right font-medium text-stay-text pr-3">
+                        {formatCurrency(bill.depositApplied || 0)}
+                      </td>
+                    </tr>
+                  )}
+
+                  {(bill.refundAmount || 0) > 0 && (
+                    <tr className="border-t border-stay-border-subtle">
+                      <td colSpan={5} className="p-2.5 pl-3 text-right font-semibold text-stay-text">
+                        {bill.status === 'REFUND' ? 'Đã hoàn trả khách thuê:' : 'Chủ trọ cần hoàn trả khách:'}
+                      </td>
+                      <td
+                        className={`p-2.5 text-right font-bold text-base pr-3 ${
+                          bill.status === 'REFUND' ? 'text-teal-600' : 'text-purple-600'
+                        }`}
+                      >
+                        {formatCurrency(bill.refundAmount || 0)}
+                      </td>
+                    </tr>
+                  )}
 
                   {hasPaidAmount && (
                     <>

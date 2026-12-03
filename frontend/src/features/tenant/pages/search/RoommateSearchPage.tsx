@@ -3,11 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Modal, Button, Input, Select, Tooltip } from 'antd';
 import {
   Search,
-  MapPin,
   PlusCircle,
   RotateCcw,
   Compass,
-  CigaretteOff,
   SlidersHorizontal,
   X,
   LayoutGrid,
@@ -15,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useRoommatePosts } from '@/shared/hooks';
 import { SearchAreaMapPicker, SearchAreaValue } from '@/shared/components';
+import { RoommatePostCard } from '../../components/RoommatePostCard';
 import { RoommateBigMap } from './components/RoommateBigMap';
 import {
   getProvinces,
@@ -65,108 +64,6 @@ const getHaversineDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: 
     Math.sin(dLon / 2) *
     Math.sin(dLon / 2);
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
-
-/** Huy hiệu giới tính (chỉ icon riêng biệt kèm Tooltip) */
-const GenderBadge: React.FC<{ preference?: 'ANY' | 'MALE_ONLY' | 'FEMALE_ONLY' }> = ({ preference }) => {
-  if (preference === 'MALE_ONLY') {
-    return (
-      <Tooltip title="Ưu tiên Nam">
-        <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 transition-all hover:scale-110 cursor-pointer shadow-2xs">
-          <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="10" cy="14" r="5" />
-            <path d="M19 5l-5.4 5.4" />
-            <path d="M19 5h-5" />
-            <path d="M19 5v5" />
-          </svg>
-        </span>
-      </Tooltip>
-    );
-  }
-  if (preference === 'FEMALE_ONLY') {
-    return (
-      <Tooltip title="Ưu tiên Nữ">
-        <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-rose-500/10 text-rose-500 dark:text-rose-400 border border-rose-500/20 transition-all hover:scale-110 cursor-pointer shadow-2xs">
-          <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="9" r="5" />
-            <path d="M12 14v7" />
-            <path d="M9 18h6" />
-          </svg>
-        </span>
-      </Tooltip>
-    );
-  }
-  return (
-    <Tooltip title="Nam hoặc Nữ đều được">
-      <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 transition-all hover:scale-110 cursor-pointer shadow-2xs">
-        <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="10" cy="12" r="4.5" />
-          <path d="M13.5 8.5L18 4" />
-          <path d="M14 4h4v4" />
-          <path d="M10 16.5V21" />
-          <path d="M7.5 19h5" />
-        </svg>
-      </span>
-    </Tooltip>
-  );
-};
-
-/** Huy hiệu hút thuốc (chỉ icon riêng biệt kèm Tooltip) */
-const SmokingBadge: React.FC<{ isNoSmoking?: boolean }> = ({ isNoSmoking }) => {
-  if (isNoSmoking) {
-    return (
-      <Tooltip title="Không hút thuốc">
-        <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-all hover:scale-110 cursor-pointer shadow-2xs">
-          <CigaretteOff className="w-3.5 h-3.5" />
-        </span>
-      </Tooltip>
-    );
-  }
-  return (
-    <Tooltip title="Cho phép hút thuốc">
-      <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 transition-all hover:scale-110 cursor-pointer shadow-2xs">
-        <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M18 12H2v4h16" />
-          <path d="M22 12v4" />
-          <path d="M18 8c0-2-1.5-2.5-1.5-4.5" />
-          <path d="M21 8c0-2-1.5-2.5-1.5-4.5" />
-        </svg>
-      </span>
-    </Tooltip>
-  );
-};
-
-/** Huy hiệu thú cưng (chỉ icon riêng biệt kèm Tooltip) */
-const PetBadge: React.FC<{ isPetFriendly?: boolean }> = ({ isPetFriendly }) => {
-  if (isPetFriendly) {
-    return (
-      <Tooltip title="Cho phép nuôi thú cưng">
-        <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 transition-all hover:scale-110 cursor-pointer shadow-2xs">
-          <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="currentColor">
-            <ellipse cx="12" cy="16.5" rx="4.5" ry="3.5" />
-            <ellipse cx="6" cy="11.5" rx="2" ry="2.8" />
-            <ellipse cx="10" cy="7.5" rx="1.8" ry="2.5" />
-            <ellipse cx="14" cy="7.5" rx="1.8" ry="2.5" />
-            <ellipse cx="18" cy="11.5" rx="2" ry="2.8" />
-          </svg>
-        </span>
-      </Tooltip>
-    );
-  }
-  return (
-    <Tooltip title="Không nuôi thú cưng">
-      <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-slate-500/10 text-slate-500 dark:text-slate-400 border border-slate-500/20 transition-all hover:scale-110 cursor-pointer shadow-2xs">
-        <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="16" r="3" fill="currentColor" stroke="none" />
-          <circle cx="7" cy="11" r="1.5" fill="currentColor" stroke="none" />
-          <circle cx="10" cy="7" r="1.3" fill="currentColor" stroke="none" />
-          <circle cx="14" cy="7" r="1.3" fill="currentColor" stroke="none" />
-          <circle cx="17" cy="11" r="1.5" fill="currentColor" stroke="none" />
-          <line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" strokeWidth="2.2" />
-        </svg>
-      </span>
-    </Tooltip>
-  );
 };
 
 export const RoommateSearchPage: React.FC = () => {
@@ -290,8 +187,8 @@ export const RoommateSearchPage: React.FC = () => {
 
       // Bán kính bản đồ: Chỉ giữ lại bài đăng có vị trí nằm bên trong vòng tròn bán kính mapArea.radiusKm
       if (mapArea?.latitude && mapArea?.longitude) {
-        const rawLat = post.latitude ?? post.room?.latitude;
-        const rawLng = post.longitude ?? post.room?.longitude;
+        const rawLat = post.latitude;
+        const rawLng = post.longitude;
         if (rawLat == null || rawLng == null) return false;
 
         const postLat = Number(rawLat);
@@ -316,8 +213,8 @@ export const RoommateSearchPage: React.FC = () => {
   const previewMatchingCount = useMemo(() => {
     if (!tempMapArea?.latitude || !tempMapArea?.longitude) return 0;
     return allPosts.filter((post) => {
-      const rawLat = post.latitude ?? post.room?.latitude;
-      const rawLng = post.longitude ?? post.room?.longitude;
+      const rawLat = post.latitude;
+      const rawLng = post.longitude;
       if (rawLat == null || rawLng == null) return false;
       const lat = Number(rawLat);
       const lng = Number(rawLng);
@@ -634,110 +531,9 @@ export const RoommateSearchPage: React.FC = () => {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 2xl:grid-cols-3 gap-5">
-                  {filteredPosts.map((post) => {
-                    const coverImg =
-                      post.imageUrls?.[0] ||
-                      post.room?.coverImageUrl ||
-                      post.room?.imageUrls?.[0] ||
-                      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&auto=format&fit=crop&q=80';
-                    const isHasRoom = post.postType === 'HAS_ROOM' || Boolean(post.room);
-
-                    return (
-                      <div
-                        key={post.id}
-                        onClick={() => navigate(`/roommates/${post.id}`)}
-                        className="group bg-stay-card-bg rounded-xl border border-stay-border hover:border-stay-primary/60 hover:shadow-md transition-all flex flex-col justify-between overflow-hidden shadow-2xs cursor-pointer"
-                      >
-                        <div>
-                          {/* Ảnh đại diện phòng / bài đăng */}
-                          <div className="relative aspect-16/9 w-full overflow-hidden bg-stay-bg-app border-b border-stay-border">
-                            <img
-                              src={coverImg}
-                              alt={post.title}
-                              className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src =
-                                  'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&auto=format&fit=crop&q=80';
-                              }}
-                            />
-
-                            {/* Huy hiệu loại tin */}
-                            <div className="absolute top-2.5 left-2.5">
-                              <span
-                                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold backdrop-blur-xs ${isHasRoom
-                                  ? 'bg-stay-primary text-white'
-                                  : 'bg-emerald-600 text-white'
-                                  }`}
-                              >
-                                {isHasRoom ? 'Đã có phòng' : 'Tìm bạn cùng thuê'}
-                              </span>
-                            </div>
-
-                            {/* Huy hiệu số slot còn trống */}
-                            <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/65 text-white text-[11px] font-medium backdrop-blur-xs">
-                              Cần tìm {post.neededRoommates} bạn
-                            </div>
-                          </div>
-
-                          {/* Nội dung bài viết */}
-                          <div className="p-4 space-y-3">
-                            {/* Tác giả & Ngày đăng */}
-                            <div className="flex items-center justify-between ">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <img
-                                  src={
-                                    post.author?.avatarUrl ||
-                                    'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'
-                                  }
-                                  alt={post.author?.fullName || 'Người dùng'}
-                                  className="w-6 h-6 rounded-full object-cover border border-stay-border shrink-0"
-                                />
-                                <span className="font-semibold text-stay-text truncate">
-                                  {post.author?.fullName || 'Người dùng Roomi'}
-                                </span>
-                              </div>
-                              <span className="text-[11px] text-stay-text-muted shrink-0">
-                                {post.createdAt ? new Date(post.createdAt).toLocaleDateString('vi-VN') : 'Mới đăng'}
-                              </span>
-                            </div>
-
-                            {/* Tiêu đề bài đăng */}
-                            <h3 className="text-sm font-bold text-stay-text group-hover:text-stay-primary transition-colors line-clamp-2 block leading-snug m-0">
-                              {post.title}
-                            </h3>
-
-                            {/* Địa chỉ khu vực */}
-                            <div className="flex items-center gap-1.5 text-stay-text-secondary">
-                              <MapPin className="w-3.5 h-3.5 text-stay-primary shrink-0" />
-                              <span className="truncate">{post.areaName || post.district || 'Hà Nội'}</span>
-                            </div>
-
-                            {/* Tiêu chí nhanh chỉ hiển thị Icon riêng biệt */}
-                            <div className="flex items-center gap-1.5 pt-1">
-                              <GenderBadge preference={post.genderPreference} />
-                              <SmokingBadge isNoSmoking={post.isNoSmoking} />
-                              <PetBadge isPetFriendly={post.isPetFriendly} />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Phần chân Card: Giá chia sẻ */}
-                        <div className="p-4 pt-3 border-t border-stay-border bg-stay-card-bg flex items-center justify-between">
-                          <div>
-                            <span className="text-[10px] text-stay-text-muted block uppercase tracking-wider">
-                              Giá chia sẻ
-                            </span>
-                            <div className="flex items-baseline gap-1">
-                              <span className="text-base font-bold text-stay-primary">
-                                {post.sharePrice.toLocaleString()} đ
-                              </span>
-                              <span className="text-[11px] text-stay-text-secondary">/người/tháng</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {filteredPosts.map((post) => (
+                    <RoommatePostCard key={post.id} post={post} />
+                  ))}
                 </div>
               )
             ) : (
@@ -822,11 +618,11 @@ export const RoommateSearchPage: React.FC = () => {
             onChange={(val) => setTempMapArea(val)}
             height={440}
             markers={allPosts
-              .filter((p) => (p.latitude && p.longitude) || (p.room?.latitude && p.room?.longitude))
+              .filter((p) => Boolean(p.latitude && p.longitude))
               .map((p) => ({
                 id: p.id,
-                latitude: Number(p.latitude ?? p.room?.latitude),
-                longitude: Number(p.longitude ?? p.room?.longitude),
+                latitude: Number(p.latitude),
+                longitude: Number(p.longitude),
                 title: p.title,
                 sharePrice: p.sharePrice,
                 authorName: p.author?.fullName,

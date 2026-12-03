@@ -1,30 +1,64 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { RotateCcw, Plus } from 'lucide-react';
 import { Select, Button } from '@/shared/components';
-import { InvoiceStatus } from '@/shared/types/landlord';
+import { InvoiceStatus, InvoiceType } from '@/shared/types/landlord';
 
 interface BillFilterProps {
   billingMonth: string;
   onBillingMonthChange: (val: string) => void;
+  invoiceTypeFilter?: InvoiceType | 'ALL';
+  onInvoiceTypeFilterChange?: (val: InvoiceType | 'ALL') => void;
   statusFilter: InvoiceStatus | 'ALL';
   onStatusFilterChange: (val: InvoiceStatus | 'ALL') => void;
   onReset?: () => void;
   onOpenCreate?: () => void;
 }
 
+const buildRecentBillingPeriodOptions = (currentSelected?: string) => {
+  const options: { label: string; value: string }[] = [
+    { label: 'Tất cả kỳ cước', value: 'ALL' },
+  ];
+  const seen = new Set<string>(['ALL']);
+  const now = new Date();
+
+  // Từ tháng sau (+1) đến 6 tháng trước (-6)
+  for (let offset = 1; offset >= -6; offset--) {
+    const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+    const val = `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    if (!seen.has(val)) {
+      seen.add(val);
+      options.push({ label: `Kỳ Tháng ${val}`, value: val });
+    }
+  }
+
+  if (currentSelected && !seen.has(currentSelected)) {
+    options.push({ label: `Kỳ Tháng ${currentSelected}`, value: currentSelected });
+  }
+
+  return options;
+};
+
 export const BillFilter: React.FC<BillFilterProps> = ({
   billingMonth,
   onBillingMonthChange,
+  invoiceTypeFilter = 'ALL',
+  onInvoiceTypeFilterChange,
   statusFilter,
   onStatusFilterChange,
   onReset,
   onOpenCreate,
 }) => {
+  const periodOptions = useMemo(
+    () => buildRecentBillingPeriodOptions(billingMonth),
+    [billingMonth]
+  );
+
   const handleReset = () => {
     if (onReset) {
       onReset();
     } else {
-      onBillingMonthChange('10/2026');
+      onBillingMonthChange('ALL');
+      onInvoiceTypeFilterChange?.('ALL');
       onStatusFilterChange('ALL');
     }
   };
@@ -34,26 +68,36 @@ export const BillFilter: React.FC<BillFilterProps> = ({
       <Select
         value={billingMonth}
         onChange={(val) => onBillingMonthChange(val)}
-        className="w-full sm:w-[220px] h-[40px] rounded-[8px]"
-        options={[
-          { label: 'Kỳ Tháng 10/2026', value: '10/2026' },
-          { label: 'Kỳ Tháng 09/2026', value: '09/2026' },
-          { label: 'Kỳ Tháng 08/2026', value: '08/2026' },
-          { label: 'Kỳ Tháng 07/2026', value: '07/2026' },
-        ]}
+        className="w-full sm:w-[200px] h-[40px] rounded-[8px]"
+        options={periodOptions}
       />
+
+      {onInvoiceTypeFilterChange && (
+        <Select
+          value={invoiceTypeFilter}
+          onChange={(val) => onInvoiceTypeFilterChange(val as InvoiceType | 'ALL')}
+          className="w-full sm:w-[180px] h-[40px] rounded-[8px]"
+          options={[
+            { label: 'Tất cả loại HĐ', value: 'ALL' },
+            { label: 'Hàng tháng', value: 'MONTHLY' },
+            { label: 'Thanh lý HĐ', value: 'TERMINATION' },
+          ]}
+        />
+      )}
 
       <Select
         value={statusFilter}
         onChange={(val) => onStatusFilterChange(val as InvoiceStatus | 'ALL')}
-        className="w-full sm:w-[220px] h-[40px] rounded-[8px]"
+        className="w-full sm:w-[210px] h-[40px] rounded-[8px]"
         options={[
           { label: 'Tất cả trạng thái', value: 'ALL' },
-          { label: '📝 Bản nháp (DRAFT)', value: 'DRAFT' },
+          { label: 'Bản nháp (DRAFT)', value: 'DRAFT' },
           { label: 'Chờ thanh toán', value: 'UNPAID' },
           { label: 'Thanh toán một phần', value: 'PARTIALLY_PAID' },
           { label: 'Đã thanh toán', value: 'PAID' },
           { label: 'Quá hạn nộp', value: 'OVERDUE' },
+          { label: 'Chờ hoàn cọc', value: 'PENDING_REFUND' },
+          { label: 'Đã hoàn cọc', value: 'REFUND' },
           { label: 'Đã hủy', value: 'CANCELLED' },
         ]}
       />

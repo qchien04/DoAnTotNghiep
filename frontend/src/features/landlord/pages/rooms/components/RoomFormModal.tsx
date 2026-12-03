@@ -21,8 +21,8 @@ import {
   useBuildings,
   useBuildingDetail,
   useServices,
-  useUploadMultipleImages,
 } from '@/shared/hooks';
+import { landlordService } from '@/shared/services/landlordService';
 import {
   formatServicePriceWithUnit,
   getBillingMethodInfo,
@@ -51,13 +51,13 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
 }) => {
   const [form] = Form.useForm();
   const { services } = useServices();
-  const { uploadMultipleImages } = useUploadMultipleImages();
 
   const watchedBuildingId = Form.useWatch('buildingId', form);
   const { building: selectedBuilding } = useBuildingDetail(watchedBuildingId);
 
   // Room Images State
   const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [hashByUrl, setHashByUrl] = useState<Record<string, string>>({});
   const [isProcessingFiles, setIsProcessingFiles] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -74,6 +74,7 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
               ? [editingRoom.coverImageUrl]
               : [];
         setImageUrls(initialImages);
+        setHashByUrl({});
 
         const parsedAmenities = editingRoom.amenities || [];
 
@@ -101,13 +102,14 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
           serviceIds: roomServiceIds,
           description: editingRoom.description,
           status: editingRoom.status,
-          isPublic: editingRoom.isPublic !== undefined ? Boolean(editingRoom.isPublic) : true,
+          isPublic: Boolean(editingRoom.isPublic),
           latitude: effectiveLat,
           longitude: effectiveLng,
         });
       } else {
         form.resetFields();
         setImageUrls([]);
+        setHashByUrl({});
         form.setFieldsValue({
           buildingId: null,
           provinceId: 1,
@@ -180,13 +182,24 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
 
     setIsProcessingFiles(true);
     try {
-      const uploadedUrls = await uploadMultipleImages(validFiles, 'rooms');
-      if (uploadedUrls && uploadedUrls.length > 0) {
-        setImageUrls((prev) => [...prev, ...uploadedUrls]);
-        message.success(`Đã tải lên ${uploadedUrls.length} ảnh phòng thành công.`);
+      const uploadedItems = await landlordService.uploadRoomImages(validFiles);
+      if (uploadedItems && uploadedItems.length > 0) {
+        const newUrls = uploadedItems.map((item) => item.watermarkedUrl).filter(Boolean);
+        const newHashEntries: Record<string, string> = {};
+        uploadedItems.forEach((item) => {
+          if (item.watermarkedUrl && item.imageHash) {
+            newHashEntries[item.watermarkedUrl] = item.imageHash;
+          }
+          if (item.duplicateWithOtherLandlord && item.duplicateWarningMessage) {
+            message.warning(item.duplicateWarningMessage);
+          }
+        });
+        setImageUrls((prev) => [...prev, ...newUrls]);
+        setHashByUrl((prev) => ({ ...prev, ...newHashEntries }));
+        message.success(`Đã tải lên ${newUrls.length} ảnh phòng thành công.`);
       }
-    } catch {
-      // Handled in mutation hook
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Tải lên ảnh phòng thất bại.');
     } finally {
       setIsProcessingFiles(false);
       if (fileInputRef.current) {
@@ -220,6 +233,7 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
       isInheritingBuilding && selectedBuilding?.provinceId ? selectedBuilding.provinceId : values.provinceId;
     const wardId =
       isInheritingBuilding && selectedBuilding?.wardId ? selectedBuilding.wardId : values.wardId;
+    const imageHashes = imageUrls.map((url) => hashByUrl[url] || '');
     await onSubmit({
       ...values,
       provinceId,
@@ -227,6 +241,7 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
       amenities: selectedAmenityNames,
       coverImageUrl,
       imageUrls,
+      imageHashes,
     } as CreateRoomDto);
   };
 
@@ -466,26 +481,23 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
 
             {/* CÀI ĐẶT CÔNG KHAI PHÒNG LÊN TRANG CHỦ */}
             <div className="pt-1">
-              <Form.Item
-                name="isPublic"
-                valuePropName="checked"
-                className="mb-0"
-              >
-                <div className="flex items-center justify-between p-3 bg-stay-card-bg border border-stay-border rounded-xl">
-                  <div className="pr-4">
-                    <div className="font-semibold text-stay-text text-sm flex items-center gap-1.5">
-                      <span>Công khai phòng lên trang chủ</span>
-                      <Tooltip title="Cho phép người thuê tìm kiếm và liên hệ xem phòng trên trang chủ">
-                        <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted hover:text-stay-primary cursor-pointer inline" />
-                      </Tooltip>
-                    </div>
+              <div className="flex items-center justify-between p-3 bg-stay-card-bg border border-stay-border rounded-xl">
+                <div className="pr-4">
+                  <div className="font-semibold text-stay-text text-sm flex items-center gap-1.5">
+                    <span>Công khai phòng lên trang chủ</span>
+                    <Tooltip title="Cho phép người thuê tìm kiếm và liên hệ xem phòng trên trang chủ">
+                      <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted hover:text-stay-primary cursor-pointer inline" />
+                    </Tooltip>
                   </div>
-                  <Switch
-                    checked={form.getFieldValue('isPublic') !== false}
-                    onChange={(checked) => form.setFieldsValue({ isPublic: checked })}
-                  />
                 </div>
-              </Form.Item>
+                <Form.Item
+                  name="isPublic"
+                  valuePropName="checked"
+                  className="mb-0"
+                >
+                  <Switch />
+                </Form.Item>
+              </div>
             </div>
           </div>
         </div>

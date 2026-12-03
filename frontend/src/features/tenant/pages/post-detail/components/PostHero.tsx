@@ -8,10 +8,7 @@ interface PostHeroProps {
 }
 
 export const PostHero: React.FC<PostHeroProps> = ({ post }) => {
-  const images =
-    post.imageUrls && post.imageUrls.length > 0
-      ? post.imageUrls
-      : post.room?.imageUrls || [];
+  const images = post.imageUrls || [];
   const isHasRoom = post.postType === 'HAS_ROOM' || Boolean(post.room);
   const isPlatformRoom = Boolean(post.room);
 

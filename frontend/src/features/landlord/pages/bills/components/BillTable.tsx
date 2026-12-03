@@ -1,7 +1,7 @@
 import React from 'react';
-import { Eye, Send, DollarSign, XCircle } from 'lucide-react';
-import { Table, StatusBadge } from '@/shared/components';
-import { Tooltip } from 'antd';
+import { Eye, Edit3, Send, DollarSign, XCircle, RotateCcw } from 'lucide-react';
+import { Table, StatusBadge, Tag } from '@/shared/components';
+import { Popconfirm, Tooltip } from 'antd';
 import { InvoiceResponse, InvoiceStatus } from '@/shared/types/landlord';
 import { PageResponse } from '@/shared/types/api';
 
@@ -10,9 +10,11 @@ interface BillTableProps {
   isLoading: boolean;
   onPageChange?: (page: number, size: number) => void;
   onOpenDetail: (bill: InvoiceResponse) => void;
+  onOpenEdit?: (bill: InvoiceResponse) => void;
   onOpenPayment: (bill: InvoiceResponse) => void;
   onOpenCancel: (bill: InvoiceResponse) => void;
   onPublish?: (bill: InvoiceResponse) => void;
+  onConfirmRefund?: (bill: InvoiceResponse) => void;
 }
 
 export const BillTable: React.FC<BillTableProps> = ({
@@ -20,9 +22,11 @@ export const BillTable: React.FC<BillTableProps> = ({
   isLoading,
   onPageChange,
   onOpenDetail,
+  onOpenEdit,
   onOpenPayment,
   onOpenCancel,
   onPublish,
+  onConfirmRefund,
 }) => {
   const renderStatus = (st: InvoiceStatus) => <StatusBadge status={st} />;
 
@@ -47,10 +51,10 @@ export const BillTable: React.FC<BillTableProps> = ({
             onClick={() => onOpenDetail(r)}
             className="font-medium text-[14px] text-stay-text block cursor-pointer hover:text-stay-primary hover:underline"
           >
-            {r.contract?.room?.name || '—'}
+            {r.room?.name || '—'}
           </span>
-          {r.contract?.room?.buildingName && (
-            <span className="text-[12px] text-stay-text-muted block truncate">{r.contract.room.buildingName}</span>
+          {r.room?.buildingName && (
+            <span className="text-[12px] text-stay-text-muted block truncate">{r.room.buildingName}</span>
           )}
         </div>
       ),
@@ -63,11 +67,11 @@ export const BillTable: React.FC<BillTableProps> = ({
       render: (_: any, r: InvoiceResponse) => (
         <div>
           <span className="text-[14px] font-medium text-stay-text block truncate">
-            {r.contract?.representativeTenant?.fullName || '—'}
+            {r.tenant?.fullName || '—'}
           </span>
-          {r.contract?.representativeTenant?.phone && (
+          {r.tenant?.phone && (
             <span className="text-[12px] text-stay-text-secondary block truncate">
-              {r.contract.representativeTenant.phone}
+              {r.tenant.phone}
             </span>
           )}
         </div>
@@ -76,28 +80,47 @@ export const BillTable: React.FC<BillTableProps> = ({
     {
       title: 'Kỳ cước',
       key: 'billingPeriod',
-      width: 120,
+      width: 140,
       ellipsis: { showTitle: true },
       render: (_: any, r: InvoiceResponse) => (
-        <span className="text-[14px] text-stay-text-secondary">
-          {r.billingPeriod}
-        </span>
+        <div className="space-y-0.5">
+          <span className="text-[14px] text-stay-text-secondary block">
+            {r.billingPeriod}
+          </span>
+          {r.invoiceType === 'TERMINATION' && (
+            <Tag color="purple" className="text-[11px] m-0">
+              Thanh lý HĐ
+            </Tag>
+          )}
+        </div>
       ),
     },
     {
       title: 'Tổng tiền',
       key: 'totalAmount',
-      width: 150,
+      width: 170,
       render: (_: any, r: InvoiceResponse) => (
         <div>
           <span className="font-semibold text-stay-text text-[14px]">
             {(r.totalAmount ?? 0).toLocaleString()} đ
           </span>
-          {r.remainingAmount !== undefined && r.remainingAmount > 0 && r.status !== 'PAID' && (
-            <span className="text-[12px] text-stay-text block">
-              Còn nợ: {r.remainingAmount.toLocaleString()} đ
+          {r.status === 'PENDING_REFUND' && (
+            <span className="text-[12px] text-purple-600 font-medium block">
+              Hoàn cọc: {(r.refundAmount ?? 0).toLocaleString()} đ
             </span>
           )}
+          {r.status === 'REFUND' && (
+            <span className="text-[12px] text-teal-600 font-medium block">
+              Đã hoàn: {(r.refundAmount ?? 0).toLocaleString()} đ
+            </span>
+          )}
+          {r.remainingAmount !== undefined &&
+            r.remainingAmount > 0 &&
+            (r.status === 'UNPAID' || r.status === 'PARTIALLY_PAID' || r.status === 'OVERDUE') && (
+              <span className="text-[12px] text-rose-600 block">
+                Còn nợ: {r.remainingAmount.toLocaleString()} đ
+              </span>
+            )}
         </div>
       ),
     },
@@ -135,6 +158,17 @@ export const BillTable: React.FC<BillTableProps> = ({
 
           {r.status === 'DRAFT' && (
             <>
+              {onOpenEdit && (
+                <Tooltip title="Chỉnh sửa bản nháp">
+                  <button
+                    type="button"
+                    className="stay-action-btn"
+                    onClick={() => onOpenEdit(r)}
+                  >
+                    <Edit3 className="w-4 h-4" />
+                  </button>
+                </Tooltip>
+              )}
               <Tooltip title="Ban hành hóa đơn">
                 <button
                   type="button"
@@ -158,6 +192,17 @@ export const BillTable: React.FC<BillTableProps> = ({
 
           {(r.status === 'UNPAID' || r.status === 'PARTIALLY_PAID' || r.status === 'OVERDUE') && (
             <>
+              {onOpenEdit && r.invoiceType !== 'TERMINATION' && Number(r.paidAmount || 0) === 0 && (
+                <Tooltip title="Điều chỉnh hóa đơn">
+                  <button
+                    type="button"
+                    className="stay-action-btn"
+                    onClick={() => onOpenEdit(r)}
+                  >
+                    <Edit3 className="w-4 h-4" />
+                  </button>
+                </Tooltip>
+              )}
               <Tooltip title="Xác nhận thu tiền">
                 <button
                   type="button"
@@ -167,16 +212,37 @@ export const BillTable: React.FC<BillTableProps> = ({
                   <DollarSign className="w-4 h-4" />
                 </button>
               </Tooltip>
-              <Tooltip title="Hủy hóa đơn">
+              {r.invoiceType !== 'TERMINATION' && (
+                <Tooltip title="Hủy hóa đơn">
+                  <button
+                    type="button"
+                    className="stay-action-btn"
+                    onClick={() => onOpenCancel(r)}
+                  >
+                    <XCircle className="w-4 h-4" />
+                  </button>
+                </Tooltip>
+              )}
+            </>
+          )}
+
+          {r.status === 'PENDING_REFUND' && onConfirmRefund && (
+            <Popconfirm
+              title="Xác nhận đã hoàn tiền cọc dư?"
+              description={`Đánh dấu đã trả ${(r.refundAmount ?? 0).toLocaleString()} đ cho khách thuê (REFUND).`}
+              okText="Đã hoàn tiền"
+              cancelText="Hủy"
+              onConfirm={() => onConfirmRefund(r)}
+            >
+              <Tooltip title="Xác nhận đã hoàn cọc (REFUND)">
                 <button
                   type="button"
-                  className="stay-action-btn"
-                  onClick={() => onOpenCancel(r)}
+                  className="stay-action-btn text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/30"
                 >
-                  <XCircle className="w-4 h-4" />
+                  <RotateCcw className="w-4 h-4" />
                 </button>
               </Tooltip>
-            </>
+            </Popconfirm>
           )}
         </div>
       ),

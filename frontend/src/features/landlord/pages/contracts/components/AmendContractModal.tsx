@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { InputNumber } from 'antd';
-import { Trash2 } from 'lucide-react';
-import { Modal, Form, Input, Select } from '@/shared/components';
+import { Modal, Form, Input } from '@/shared/components';
 import {
   RentalContract,
   AmendContractDto,
-  UtilityService,
 } from '@/shared/types/landlord';
-import { useContractDetail, useServices } from '@/shared/hooks';
+import { useContractDetail } from '@/shared/hooks';
 import { formatCurrency, getBillingMethodShortLabel } from '@/shared/utils';
 
 interface EditableAmendService {
@@ -41,7 +39,6 @@ export const AmendContractModal: React.FC<AmendContractModalProps> = ({
   const { contract: detailedContract } = useContractDetail(
     open && contract?.id ? contract.id : undefined
   );
-  const { services: masterServices } = useServices();
 
   const activeContract = detailedContract || contract;
   const [serviceRows, setServiceRows] = useState<EditableAmendService[]>([]);
@@ -59,13 +56,8 @@ export const AmendContractModal: React.FC<AmendContractModalProps> = ({
       const isNewContractOpen = initializedContractIdRef.current !== activeContract.id;
       if (isNewContractOpen) {
         initializedContractIdRef.current = activeContract.id;
-        const today = new Date().toISOString().split('T')[0];
         form.setFieldsValue({
-          startDate: today,
-          endDate: activeContract.endDate,
           rentPrice: Number(activeContract.rentPrice || 0),
-          depositAmount: Number(activeContract.depositAmount || 0),
-          paymentCycleDay: activeContract.paymentCycleDay || 5,
           termsAndConditions: activeContract.termsAndConditions || '',
           amendmentReason: '',
         });
@@ -92,72 +84,34 @@ export const AmendContractModal: React.FC<AmendContractModalProps> = ({
 
   if (!activeContract) return null;
 
-  const existingMasterIds = new Set(
-    serviceRows
-      .filter((r) => r.serviceId !== undefined && r.serviceId !== null)
-      .map((r) => String(r.serviceId))
-  );
-  const addableServices = (masterServices || []).filter(
-    (ms: UtilityService) => !existingMasterIds.has(String(ms.id))
-  );
-
-  const handleSelectAddService = (serviceId: number | string) => {
-    const found = (masterServices || []).find(
-      (ms: UtilityService) => String(ms.id) === String(serviceId)
-    );
-    if (!found) return;
-
-    hasEditedServicesRef.current = true;
-    setServiceRows((prev) => [
-      ...prev,
-      {
-        key: `new-${found.id}-${Date.now()}`,
-        serviceId: found.id,
-        serviceName: found.name,
-        unit: found.unit,
-        billingMethod: found.billingMethod,
-        appliedUnitPrice: Number(found.unitPrice || 0),
-        initialIndex: 0,
-        isNew: true,
-      },
-    ]);
-  };
-
-  const handleRemoveService = (key: string) => {
-    hasEditedServicesRef.current = true;
-    setServiceRows((prev) => prev.filter((r) => r.key !== key));
-  };
-
   const handleUpdateServiceRow = (
     key: string,
-    field: 'appliedUnitPrice' | 'initialIndex',
     val: number
   ) => {
     hasEditedServicesRef.current = true;
     setServiceRows((prev) =>
-      prev.map((r) => (r.key === key ? { ...r, [field]: val } : r))
+      prev.map((r) => (r.key === key ? { ...r, appliedUnitPrice: val } : r))
     );
   };
 
   const handleFinish = async () => {
     try {
       const values = await form.validateFields();
+      const today = new Date().toISOString().split('T')[0];
+      const effectiveStartDate =
+        activeContract.endDate && today < activeContract.endDate
+          ? today
+          : activeContract.startDate;
       const dto: AmendContractDto = {
-        startDate: values.startDate,
-        endDate: values.endDate,
+        startDate: effectiveStartDate,
+        endDate: activeContract.endDate,
         rentPrice: Number(values.rentPrice),
-        depositAmount: Number(values.depositAmount ?? 0),
-        paymentCycleDay: Number(values.paymentCycleDay ?? 5),
         termsAndConditions: values.termsAndConditions,
         amendmentReason: values.amendmentReason.trim(),
         services: serviceRows.map((row) => ({
           contractServiceId: row.contractServiceId,
           serviceId: row.serviceId,
           appliedUnitPrice: Number(row.appliedUnitPrice ?? 0),
-          initialIndex:
-            row.billingMethod === 'METER_INDEX' && row.isNew
-              ? Number(row.initialIndex ?? 0)
-              : undefined,
         })),
       };
       await onSubmit(activeContract.id, dto);
@@ -170,118 +124,75 @@ export const AmendContractModal: React.FC<AmendContractModalProps> = ({
     <Modal
       open={open}
       onCancel={onCancel}
-      title="Điều chỉnh / Gia hạn hợp đồng"
-      width={860}
+      title="Điều chỉnh giá hợp đồng"
+      width={780}
       centered
       destroyOnClose
       confirmLoading={confirmLoading}
       onOk={handleFinish}
-      okText="Lưu thay đổi"
+      okText="Lưu thay đổi giá"
       cancelText="Hủy"
     >
       <div className="mt-3 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-stay-bg-app border border-stay-border text-xs">
+          <div>
+            <span className="text-stay-text-muted block">Tiền cọc giữ nguyên</span>
+            <span className="font-semibold text-stay-text text-sm">
+              {formatCurrency(Number(activeContract.depositAmount || 0))}
+            </span>
+          </div>
+          <div>
+            <span className="text-stay-text-muted block">Thời hạn hợp đồng</span>
+            <span className="font-semibold text-stay-text text-sm">
+              {activeContract.startDate} → {activeContract.endDate}
+            </span>
+          </div>
+          <div>
+            <span className="text-stay-text-muted block">Ngày thu tiền hàng tháng</span>
+            <span className="font-semibold text-stay-text text-sm">
+              Ngày {activeContract.paymentCycleDay || 5}
+            </span>
+          </div>
+        </div>
+
         <Form form={form} layout="vertical" className="space-y-4">
           <Form.Item
-            label="Lý do điều chỉnh / gia hạn"
+            label="Lý do điều chỉnh giá"
             name="amendmentReason"
-            rules={[{ required: true, message: 'Vui lòng nhập lý do điều chỉnh' }]}
+            rules={[{ required: true, message: 'Vui lòng nhập lý do điều chỉnh giá' }]}
             className="mb-0"
           >
             <Input
-              placeholder="Nhập lý do điều chỉnh hoặc gia hạn hợp đồng..."
+              placeholder="Ví dụ: Điều chỉnh giá điện nước theo biểu giá mới..."
               className="h-10 rounded-lg"
             />
           </Form.Item>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2 border-t border-stay-border-subtle">
-            <Form.Item
-              label="Ngày bắt đầu áp dụng"
-              name="startDate"
-              rules={[{ required: true, message: 'Chọn ngày bắt đầu áp dụng' }]}
-              className="mb-0"
-            >
-              <Input type="date" className="h-10 rounded-lg" />
-            </Form.Item>
+          <Form.Item
+            label={`Giá thuê phòng mới (Giá cũ: ${formatCurrency(Number(activeContract.rentPrice || 0))}/tháng)`}
+            name="rentPrice"
+            rules={[{ required: true, message: 'Nhập giá thuê phòng' }]}
+            className="mb-0"
+          >
+            <InputNumber
+              min={1}
+              step={100000}
+              addonAfter="VNĐ/tháng"
+              formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+              parser={(val) => (val ? Number(val.replace(/,/g, '')) : 0) as any}
+              className="w-full h-10 font-medium"
+            />
+          </Form.Item>
 
-            <Form.Item
-              label="Ngày kết thúc mới"
-              name="endDate"
-              rules={[{ required: true, message: 'Chọn ngày kết thúc hợp đồng' }]}
-              className="mb-0"
-            >
-              <Input type="date" className="h-10 rounded-lg" />
-            </Form.Item>
-
-            <Form.Item
-              label="Ngày thu tiền hàng tháng"
-              name="paymentCycleDay"
-              rules={[{ required: true, message: 'Nhập ngày thu tiền' }]}
-              className="mb-0"
-            >
-              <InputNumber min={1} max={31} className="w-full h-10" />
-            </Form.Item>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-stay-border-subtle">
-            <Form.Item
-              label="Giá thuê phòng (VNĐ/tháng)"
-              name="rentPrice"
-              rules={[{ required: true, message: 'Nhập giá thuê phòng' }]}
-              className="mb-0"
-            >
-              <InputNumber
-                min={1}
-                step={100000}
-                addonAfter="VNĐ/tháng"
-                formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                parser={(val) => (val ? Number(val.replace(/,/g, '')) : 0) as any}
-                className="w-full h-10 font-medium"
-              />
-            </Form.Item>
-
-            <Form.Item
-              label="Tiền đặt cọc (VNĐ)"
-              name="depositAmount"
-              rules={[{ required: true, message: 'Nhập tiền đặt cọc' }]}
-              className="mb-0"
-            >
-              <InputNumber
-                min={0}
-                step={100000}
-                addonAfter="VNĐ"
-                formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                parser={(val) => (val ? Number(val.replace(/,/g, '')) : 0) as any}
-                className="w-full h-10 font-medium"
-              />
-            </Form.Item>
-          </div>
-
-          {/* Dịch vụ áp dụng */}
+          {/* Đơn giá dịch vụ áp dụng */}
           <div className="space-y-2.5 pt-2 border-t border-stay-border-subtle">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-stay-text font-medium text-[14px]">
-                Dịch vụ áp dụng ({serviceRows.length})
+                Đơn giá dịch vụ áp dụng ({serviceRows.length})
               </span>
-
-              <Select
-                value={undefined}
-                onChange={(val) => {
-                  if (val !== undefined && val !== null) {
-                    handleSelectAddService(val);
-                  }
-                }}
-                disabled={addableServices.length === 0}
-                placeholder={
-                  addableServices.length > 0
-                    ? '+ Chọn dịch vụ để thêm'
-                    : 'Đã chọn hết dịch vụ hiện có'
-                }
-                className="w-[260px] h-9"
-                options={addableServices.map((ms: UtilityService) => ({
-                  value: ms.id,
-                  label: `${ms.name} (${formatCurrency(ms.unitPrice)}/${ms.unit})`,
-                }))}
-              />
+              <span className="text-xs text-stay-text-muted">
+                Chỉ điều chỉnh đơn giá, giữ nguyên chỉ số công tơ và danh sách dịch vụ
+              </span>
             </div>
 
             {serviceRows.length > 0 ? (
@@ -291,9 +202,8 @@ export const AmendContractModal: React.FC<AmendContractModalProps> = ({
                     <tr className="bg-stay-bg-app border-b border-stay-border text-stay-text-secondary font-semibold">
                       <th className="py-2 px-3">Dịch vụ</th>
                       <th className="py-2 px-3">Cách tính</th>
-                      <th className="py-2 px-3 w-44">Đơn giá áp dụng</th>
-                      <th className="py-2 px-3 w-32 text-right">Chỉ số công tơ</th>
-                      <th className="py-2 px-3 w-16 text-center">Xóa</th>
+                      <th className="py-2 px-3 w-48">Đơn giá áp dụng mới</th>
+                      <th className="py-2 px-3 w-32 text-right">Chỉ số hiện tại</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stay-border-subtle">
@@ -311,7 +221,7 @@ export const AmendContractModal: React.FC<AmendContractModalProps> = ({
                             step={1000}
                             value={row.appliedUnitPrice}
                             onChange={(val) =>
-                              handleUpdateServiceRow(row.key, 'appliedUnitPrice', Number(val ?? 0))
+                              handleUpdateServiceRow(row.key, Number(val ?? 0))
                             }
                             formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                             parser={(val) => (val ? Number(val.replace(/,/g, '')) : 0) as any}
@@ -320,34 +230,12 @@ export const AmendContractModal: React.FC<AmendContractModalProps> = ({
                         </td>
                         <td className="py-2 px-3 text-right">
                           {row.billingMethod === 'METER_INDEX' ? (
-                            row.isNew ? (
-                              <InputNumber
-                                min={0}
-                                value={row.initialIndex}
-                                onChange={(val) =>
-                                  handleUpdateServiceRow(row.key, 'initialIndex', Number(val ?? 0))
-                                }
-                                placeholder="Chỉ số đầu"
-                                className="w-full"
-                              />
-                            ) : (
-                              <span className="text-sm text-stay-text-secondary">
-                                {row.initialIndex ?? 0}
-                              </span>
-                            )
+                            <span className="text-sm text-stay-text-secondary">
+                              {row.initialIndex ?? 0}
+                            </span>
                           ) : (
                             <span className="text-stay-text-muted">—</span>
                           )}
-                        </td>
-                        <td className="py-2 px-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveService(row.key)}
-                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 cursor-pointer"
-                            title="Xóa dịch vụ"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
                         </td>
                       </tr>
                     ))}
@@ -356,7 +244,7 @@ export const AmendContractModal: React.FC<AmendContractModalProps> = ({
               </div>
             ) : (
               <div className="py-3 text-center text-xs text-stay-text-muted border border-dashed border-stay-border rounded-xl bg-stay-bg-app">
-                Chưa có dịch vụ nào được chọn.
+                Hợp đồng không có dịch vụ tiện ích nào.
               </div>
             )}
           </div>

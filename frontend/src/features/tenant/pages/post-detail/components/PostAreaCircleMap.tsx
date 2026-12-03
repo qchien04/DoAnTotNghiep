@@ -18,6 +18,7 @@ interface PostAreaCircleMapProps {
   areaName?: string;
   district?: string;
   embedded?: boolean;
+  headless?: boolean;
 }
 
 export const PostAreaCircleMap: React.FC<PostAreaCircleMapProps> = ({
@@ -27,6 +28,7 @@ export const PostAreaCircleMap: React.FC<PostAreaCircleMapProps> = ({
   areaName,
   district,
   embedded = false,
+  headless = false,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -83,6 +85,24 @@ export const PostAreaCircleMap: React.FC<PostAreaCircleMapProps> = ({
       mapInstanceRef.current = null;
     };
   }, [latitude, longitude, radiusKm, areaName, district]);
+
+  if (headless) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-stay-text-secondary uppercase tracking-wider">
+            Khu vực tìm kiếm bạn ở ghép
+          </span>
+          <span className="text-xs text-stay-text-secondary">
+            Bán kính: <strong className="font-medium text-stay-text">{radiusKm} km</strong>
+          </span>
+        </div>
+        <div className="relative rounded-xl overflow-hidden border border-stay-border h-[300px]">
+          <div ref={mapContainerRef} className="w-full h-full z-0" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

@@ -299,9 +299,9 @@ export const AdminUsersPage: React.FC = () => {
           options={[
             { label: 'Tất cả vai trò', value: 'ALL' },
             { label: 'Quản trị viên (Admin)', value: 'ROLE_ADMIN' },
-            { label: 'Người dùng sàn (User)', value: 'ROLE_USER' },
-            { label: 'Sinh viên (Student)', value: 'ROLE_STUDENT' },
-            { label: 'Giảng viên (Teacher)', value: 'ROLE_TEACHER' },
+            { label: 'Chủ trọ (Landlord)', value: 'ROLE_LANDLORD' },
+            { label: 'Khách thuê (Tenant)', value: 'ROLE_TENANT' },
+            { label: 'Người dùng (User)', value: 'ROLE_USER' },
           ]}
         />
 
@@ -464,9 +464,10 @@ export const AdminUsersPage: React.FC = () => {
             <Form.Item name="role" label="Phân quyền vai trò" rules={[{ required: true }]}>
               <Select
                 options={[
-                  { label: 'Người dùng', value: 'ROLE_USER' },
-                  { label: 'Quản trị viên', value: 'ROLE_ADMIN' },
-                  { label: 'Sinh viên', value: 'ROLE_STUDENT' },
+                  { label: 'Khách thuê (Tenant)', value: 'ROLE_TENANT' },
+                  { label: 'Chủ trọ (Landlord)', value: 'ROLE_LANDLORD' },
+                  { label: 'Người dùng (User)', value: 'ROLE_USER' },
+                  { label: 'Quản trị viên (Admin)', value: 'ROLE_ADMIN' },
                 ]}
               />
             </Form.Item>
@@ -509,9 +510,10 @@ export const AdminUsersPage: React.FC = () => {
             <Form.Item name="role" label="Vai trò người dùng" rules={[{ required: true }]}>
               <Select
                 options={[
-                  { label: 'Người dùng', value: 'ROLE_USER' },
-                  { label: 'Quản trị viên', value: 'ROLE_ADMIN' },
-                  { label: 'Sinh viên', value: 'ROLE_STUDENT' },
+                  { label: 'Khách thuê (Tenant)', value: 'ROLE_TENANT' },
+                  { label: 'Chủ trọ (Landlord)', value: 'ROLE_LANDLORD' },
+                  { label: 'Người dùng (User)', value: 'ROLE_USER' },
+                  { label: 'Quản trị viên (Admin)', value: 'ROLE_ADMIN' },
                 ]}
               />
             </Form.Item>

@@ -68,6 +68,7 @@ export const useCreateContract = () => {
       queryClient.invalidateQueries({ queryKey: landlordKeys.contracts() });
       queryClient.invalidateQueries({ queryKey: landlordKeys.rooms() });
       queryClient.invalidateQueries({ queryKey: landlordKeys.buildings() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.tenants() });
       queryClient.invalidateQueries({ queryKey: landlordKeys.dashboard() });
       message.success('Tạo hợp đồng thuê phòng thành công!');
     },
@@ -105,18 +106,48 @@ export const useAmendContract = () => {
   };
 };
 
+export const useTerminationPreview = (id?: string | number | null, enabled = true) => {
+  const query = useQuery({
+    queryKey: [...landlordKeys.contractDetail(id ? String(id) : ''), 'termination-preview'] as const,
+    queryFn: () => landlordService.getTerminationPreview(id!),
+    enabled: Boolean(id) && enabled,
+  });
+
+  return {
+    preview: query.data,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
+  };
+};
+
 export const useTerminateContract = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: ({ id, dto }: { id: string | number; dto: TerminateContractDto }) =>
       landlordService.terminateContract(id, dto),
-    onSuccess: () => {
+    onSuccess: (invoice) => {
       queryClient.invalidateQueries({ queryKey: landlordKeys.contracts() });
       queryClient.invalidateQueries({ queryKey: landlordKeys.rooms() });
       queryClient.invalidateQueries({ queryKey: landlordKeys.buildings() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.tenants() });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.bills() });
       queryClient.invalidateQueries({ queryKey: landlordKeys.dashboard() });
-      message.success('Thanh lý hợp đồng thành công!');
+      if (invoice.status === 'PENDING_REFUND') {
+        message.success(
+          `Thanh lý thành công! Đã tạo hóa đơn hoàn cọc #${invoice.id} (${(invoice.refundAmount ?? 0).toLocaleString()} VNĐ).`
+        );
+      } else if (invoice.status === 'REFUND') {
+        message.success('Thanh lý hợp đồng và hoàn trả tiền cọc thành công!');
+      } else if (invoice.status === 'PARTIALLY_PAID' || invoice.status === 'UNPAID') {
+        message.success(
+          `Thanh lý thành công! Khách cần thanh toán thêm ${(invoice.remainingAmount ?? 0).toLocaleString()} VNĐ qua hóa đơn #${invoice.id}.`
+        );
+      } else {
+        message.success('Thanh lý hợp đồng thành công!');
+      }
     },
     onError: (err: any) => {
       message.error(err?.response?.data?.message || err?.message || 'Không thể thanh lý hợp đồng');

@@ -55,6 +55,9 @@ export const tenantKeys = {
   myComplaints: () => [...tenantKeys.all, 'complaints'] as const,
   complaintList: (params?: any) => [...tenantKeys.myComplaints(), 'list', params] as const,
   complaintDetail: (id: string | number) => [...tenantKeys.myComplaints(), 'detail', String(id)] as const,
+
+  myReports: () => [...tenantKeys.all, 'reports'] as const,
+  myReportList: (params?: any) => [...tenantKeys.myReports(), 'list', params] as const,
 };
 
 export const adminKeys = {
@@ -64,6 +67,7 @@ export const adminKeys = {
   userDetail: (id: string | number) => [...adminKeys.users(), 'detail', String(id)] as const,
 
   reports: () => [...adminKeys.all, 'reports'] as const,
+  reportList: (params?: any) => [...adminKeys.reports(), 'list', params] as const,
   reportDetail: (id: string | number) => [...adminKeys.reports(), 'detail', String(id)] as const,
   analytics: () => [...adminKeys.all, 'analytics'] as const,
 };

@@ -3,6 +3,7 @@ export * from './queryKeys';
 export * from './common/useFileUpload';
 export * from './common/useAmenities';
 export * from './common/useNotifications';
+export * from './common/useCreateReport';
 
 // Landlord hooks (UC 01 - 29)
 export * from './landlord/useBuildings';
@@ -20,6 +21,7 @@ export * from './tenant/useApplications';
 export * from './tenant/useTenantContracts';
 export * from './tenant/useTenantInvoices';
 export * from './tenant/useMyComplaints';
+export * from './tenant/useMyReports';
 export * from './tenant/useRoommateChat';
 
 // Admin hooks (UC 47 - 57)
