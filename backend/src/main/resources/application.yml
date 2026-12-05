@@ -11,7 +11,7 @@ spring:
     multipart:
       enabled: true
       max-file-size: 15MB
-      max-request-size: 50MB
+      max-request-size: 80MB
 
   datasource:
     url: jdbc:postgresql://localhost:5432/rental_room_management

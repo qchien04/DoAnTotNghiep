@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, Popconfirm, Tooltip } from 'antd';
 import { FileText, UserPlus, LogOut } from 'lucide-react';
 import { Button, StatusBadge } from '@/shared/components';
+import { useTenantDetail } from '@/shared/hooks';
 import { Tenant, TenantLinkStatus } from '@/shared/types/landlord';
 
 interface TenantDetailModalProps {
@@ -21,7 +22,12 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
   onAssignContract,
   onRemoveFromContract,
 }) => {
-  if (!tenant) return null;
+  const { tenant: detailedTenant } = useTenantDetail(
+    open && tenant?.id ? tenant.id : undefined
+  );
+  const activeTenant = detailedTenant || tenant;
+
+  if (!activeTenant) return null;
 
   const renderLinkStatus = (st?: TenantLinkStatus) => {
     switch (st) {
@@ -34,7 +40,7 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
     }
   };
 
-  const contracts = tenant.contracts || [];
+  const contracts = activeTenant.contracts || [];
 
   return (
     <Modal
@@ -43,7 +49,7 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
       title={
         <div className="flex items-center justify-between gap-4 pr-6 py-0.5">
           <span className="font-semibold text-stay-text text-base">
-            Chi tiết khách thuê: {tenant.fullName}
+            Chi tiết khách thuê: {activeTenant.fullName}
           </span>
         </div>
       }
@@ -68,7 +74,7 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
               size="md"
               onClick={() => {
                 onCancel();
-                onEdit(tenant);
+                onEdit(activeTenant);
               }}
               className="h-9 px-4 rounded-lg bg-stay-primary hover:bg-stay-primary-hover text-white font-medium text-[14px] shadow-xs"
             >
@@ -83,41 +89,41 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1 text-[14px]">
           <div className="flex items-baseline gap-2 py-1.5 border-b border-stay-border-subtle sm:col-span-2">
             <span className="text-stay-text-secondary shrink-0">Họ và tên:</span>
-            <span className="text-stay-text font-semibold">{tenant.fullName}</span>
+            <span className="text-stay-text font-semibold">{activeTenant.fullName}</span>
           </div>
 
           <div className="flex items-baseline gap-2 py-1.5 border-b border-stay-border-subtle">
             <span className="text-stay-text-secondary shrink-0 min-w-[110px]">Số điện thoại:</span>
-            <span className="text-stay-text font-medium">{tenant.phone || '—'}</span>
+            <span className="text-stay-text font-medium">{activeTenant.phone || '—'}</span>
           </div>
 
           <div className="flex items-baseline gap-2 py-1.5 border-b border-stay-border-subtle">
             <span className="text-stay-text-secondary shrink-0 min-w-[110px]">CCCD / CMND:</span>
-            <span className="text-stay-text font-medium">{tenant.idCardNumber || '—'}</span>
+            <span className="text-stay-text font-medium">{activeTenant.idCardNumber || '—'}</span>
           </div>
 
           <div className="flex items-baseline gap-2 py-1.5 border-b border-stay-border-subtle">
             <span className="text-stay-text-secondary shrink-0 min-w-[110px]">Quê quán:</span>
-            <span className="text-stay-text font-medium">{tenant.hometown || '—'}</span>
+            <span className="text-stay-text font-medium">{activeTenant.hometown || '—'}</span>
           </div>
 
           <div className="flex items-baseline gap-2 py-1.5 border-b border-stay-border-subtle">
             <span className="text-stay-text-secondary shrink-0 min-w-[110px]">Giới tính:</span>
             <span className="text-stay-text font-medium">
-              {tenant.gender === 'MALE' ? 'Nam' : tenant.gender === 'FEMALE' ? 'Nữ' : 'Khác'}
+              {activeTenant.gender === 'MALE' ? 'Nam' : activeTenant.gender === 'FEMALE' ? 'Nữ' : 'Khác'}
             </span>
           </div>
 
-          {tenant.user?.email && (
+          {activeTenant.user?.email && (
             <div className="flex items-baseline gap-2 py-1.5 border-b border-stay-border-subtle sm:col-span-2">
               <span className="text-stay-text-secondary shrink-0">Email tài khoản:</span>
-              <span className="text-stay-text font-medium">{tenant.user.email}</span>
+              <span className="text-stay-text font-medium">{activeTenant.user.email}</span>
             </div>
           )}
 
           <div className="flex items-center gap-2 py-1.5 border-b border-stay-border-subtle sm:col-span-2">
             <span className="text-stay-text-secondary shrink-0">Trạng thái liên kết:</span>
-            <div>{renderLinkStatus(tenant.linkStatus)}</div>
+            <div>{renderLinkStatus(activeTenant.linkStatus)}</div>
           </div>
         </div>
 
@@ -133,7 +139,7 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
             {onAssignContract && (
               <button
                 type="button"
-                onClick={() => onAssignContract(tenant)}
+                onClick={() => onAssignContract(activeTenant)}
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-stay-primary text-white hover:bg-stay-primary-hover transition cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" />
@@ -196,7 +202,7 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
                             <Tooltip title="Chuyển khách ra khỏi phòng này">
                               <Popconfirm
                                 title="Chuyển khách ra khỏi phòng?"
-                                onConfirm={() => onRemoveFromContract(tenant.id, c.contractId)}
+                                onConfirm={() => onRemoveFromContract(activeTenant.id, c.contractId)}
                                 okText="Chuyển ra"
                                 cancelText="Hủy"
                               >

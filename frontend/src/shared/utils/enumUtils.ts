@@ -212,7 +212,7 @@ export const getRoommatePostStatusLabel = (status?: string | null): string => {
     case 'OPEN':
       return 'Đang mở';
     case 'COMPLETED':
-      return 'Đã ghép đủ';
+      return 'Hoàn thành';
     case 'CLOSED':
       return 'Đã đóng';
     default:

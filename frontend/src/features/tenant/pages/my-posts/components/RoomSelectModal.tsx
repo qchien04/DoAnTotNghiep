@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Modal, Input, Select, Button, Spin, Empty, Pagination, Tag } from 'antd';
+import React, { useState, useMemo } from 'react';
+import { Modal, Input, Select, Button, Spin, Empty, Pagination } from 'antd';
 import { Search, Home, MapPin, Check, Sparkles } from 'lucide-react';
-import { publicRoomService, PublicRoomSearchRequest } from '@/features/room/services/publicRoomService';
+import { usePublicRooms } from '@/shared/hooks';
 import { Room } from '@/shared/types/landlord';
+import { getProvinces, getWardsByProvinceId } from '@/shared/constants/vietnamLocations';
+import { removeAccents } from '@/shared/utils/locationGeocode';
 
 interface RoomSelectModalProps {
   open: boolean;
@@ -11,19 +13,9 @@ interface RoomSelectModalProps {
   selectedRoomId?: number | string | null;
 }
 
-const DISTRICT_OPTIONS = [
-  { value: '', label: 'Tất cả quận/huyện' },
-  { value: 'Cầu Giấy', label: 'Quận Cầu Giấy' },
-  { value: 'Đống Đa', label: 'Quận Đống Đa' },
-  { value: 'Hai Bà Trưng', label: 'Quận Hai Bà Trưng' },
-  { value: 'Thanh Xuân', label: 'Quận Thanh Xuân' },
-  { value: 'Nam Từ Liêm', label: 'Quận Nam Từ Liêm' },
-  { value: 'Ba Đình', label: 'Quận Ba Đình' },
-  { value: 'Bắc Từ Liêm', label: 'Quận Bắc Từ Liêm' },
-  { value: 'Tây Hồ', label: 'Quận Tây Hồ' },
-  { value: 'Hà Đông', label: 'Quận Hà Đông' },
-  { value: 'Hoàng Mai', label: 'Quận Hoàng Mai' },
-];
+const PAGE_SIZE = 6;
+const DEFAULT_COVER =
+  'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&auto=format&fit=crop&q=80';
 
 export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
   open,
@@ -32,63 +24,54 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
   selectedRoomId,
 }) => {
   const [keyword, setKeyword] = useState('');
-  const [district, setDistrict] = useState('');
+  const [appliedKeyword, setAppliedKeyword] = useState('');
+  const [provinceId, setProvinceId] = useState<number | undefined>(undefined);
+  const [wardId, setWardId] = useState<number | undefined>(undefined);
   const [page, setPage] = useState(0);
-  const pageSize = 6;
-  const [loading, setLoading] = useState(false);
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [totalElements, setTotalElements] = useState(0);
 
-  const fetchRooms = async () => {
-    if (!open) return;
-    setLoading(true);
-    try {
-      const req: PublicRoomSearchRequest = {
-        keyword: keyword.trim() || undefined,
-        district: district || undefined,
-        page,
-        size: pageSize,
-      };
-      const res = await publicRoomService.searchRooms(req);
-      setRooms(res.items || []);
-      setTotalElements(res.totalElements || 0);
-    } catch {
-      // Ignore error
-    } finally {
-      setLoading(false);
-    }
-  };
+  const provinces = useMemo(() => getProvinces(), []);
+  const wards = useMemo(
+    () => (provinceId ? getWardsByProvinceId(provinceId) : []),
+    [provinceId]
+  );
 
-  useEffect(() => {
-    if (open) {
-      fetchRooms();
-    }
-  }, [open, page, pageSize, district]);
+  const { pageInfo, isLoading } = usePublicRooms(
+    {
+      keyword: appliedKeyword || undefined,
+      provinceId,
+      wardId,
+      page,
+      size: PAGE_SIZE,
+    },
+    open
+  );
+
+  const rooms = pageInfo?.items ?? [];
+  const totalElements = pageInfo?.totalElements ?? 0;
 
   const handleSearch = () => {
     setPage(0);
-    fetchRooms();
+    setAppliedKeyword(keyword.trim());
   };
 
   return (
     <Modal
       title={
         <div className="flex items-center gap-2 text-base font-semibold text-stay-text pb-2 border-b border-stay-border">
-          <Home className="w-4.5 h-4.5 text-stay-primary" />
+          <Home className="w-4 h-4 text-stay-primary" />
           <span>Chọn phòng trọ có sẵn trên nền tảng Roomi</span>
         </div>
       }
       open={open}
       onCancel={onCancel}
       footer={null}
-      width={820}
+      width={860}
       centered
       destroyOnClose
     >
       <div className="pt-3 space-y-4">
-        {/* Bộ lọc tìm kiếm phòng */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex-1 min-w-[220px]">
+          <div className="flex-1 min-w-[200px]">
             <Input
               prefix={<Search className="w-4 h-4 text-stay-text-muted mr-1" />}
               placeholder="Tìm theo tên phòng, tòa nhà, địa chỉ..."
@@ -101,10 +84,36 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
           </div>
 
           <Select
-            options={DISTRICT_OPTIONS}
-            value={district}
+            showSearch
+            allowClear
+            placeholder="Tỉnh / Thành phố"
+            optionFilterProp="label"
+            filterOption={(input, option) =>
+              removeAccents(String(option?.label ?? '')).includes(removeAccents(input))
+            }
+            options={provinces.map((p) => ({ value: p.id, label: p.name }))}
+            value={provinceId}
             onChange={(val) => {
-              setDistrict(val);
+              setProvinceId(val);
+              setWardId(undefined);
+              setPage(0);
+            }}
+            className="w-44 h-10"
+          />
+
+          <Select
+            showSearch
+            allowClear
+            disabled={!provinceId}
+            placeholder="Phường / Xã"
+            optionFilterProp="label"
+            filterOption={(input, option) =>
+              removeAccents(String(option?.label ?? '')).includes(removeAccents(input))
+            }
+            options={wards.map((w) => ({ value: w.id, label: w.name }))}
+            value={wardId}
+            onChange={(val) => {
+              setWardId(val);
               setPage(0);
             }}
             className="w-44 h-10"
@@ -119,9 +128,8 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
           </Button>
         </div>
 
-        {/* Danh sách phòng */}
         <div className="min-h-[360px] max-h-[55vh] overflow-y-auto pr-1">
-          {loading ? (
+          {isLoading ? (
             <div className="flex flex-col items-center justify-center py-20 space-y-3">
               <Spin size="large" />
               <span className="text-xs text-stay-text-secondary">Đang tải danh sách phòng...</span>
@@ -133,11 +141,8 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {rooms.map((room) => {
-                const isSelected = selectedRoomId && String(selectedRoomId) === String(room.id);
-                const coverImage =
-                  room.coverImageUrl ||
-                  (room.imageUrls && room.imageUrls[0]) ||
-                  'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&auto=format&fit=crop&q=80';
+                const isSelected = Boolean(selectedRoomId && String(selectedRoomId) === String(room.id));
+                const coverImage = room.coverImageUrl || room.imageUrls?.[0] || DEFAULT_COVER;
                 const serviceCount = room.services?.length || 0;
 
                 return (
@@ -150,7 +155,6 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
                     }`}
                   >
                     <div className="space-y-2.5">
-                      {/* Ảnh & Tên phòng */}
                       <div className="flex gap-3">
                         <img
                           src={coverImage}
@@ -158,29 +162,28 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
                           className="w-20 h-20 rounded-lg object-cover border border-stay-border shrink-0"
                         />
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-1">
-                            <h4 className="font-semibold text-stay-text text-sm truncate">
+                          <div className="flex items-start justify-between gap-1.5">
+                            <h4 className="font-semibold text-stay-text text-sm truncate m-0">
                               {room.name}
                             </h4>
                             {isSelected && (
-                              <Tag color="indigo" className="m-0 text-xs font-medium">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stay-primary text-white shrink-0">
                                 Đang chọn
-                              </Tag>
+                              </span>
                             )}
                           </div>
                           {room.buildingName && (
-                            <p className="text-xs text-stay-text-secondary truncate mt-0.5">
+                            <p className="text-xs text-stay-text-secondary truncate mt-0.5 mb-0">
                               {room.buildingName}
                             </p>
                           )}
-                          <p className="text-xs text-stay-text-muted truncate flex items-center gap-1 mt-1">
+                          <p className="text-xs text-stay-text-muted truncate flex items-center gap-1 mt-1 mb-0">
                             <MapPin className="w-3 h-3 shrink-0 text-stay-primary" />
-                            <span>{room.addressDetail || 'Hà Nội'}</span>
+                            <span>{room.addressDetail || 'Chưa cập nhật địa chỉ'}</span>
                           </p>
                         </div>
                       </div>
 
-                      {/* Chi phí & diện tích */}
                       <div className="flex items-center justify-between pt-2 border-t border-stay-border-subtle text-xs">
                         <div>
                           <span className="text-stay-text-muted block">Giá phòng</span>
@@ -197,10 +200,9 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
                         </div>
                       </div>
 
-                      {/* Dịch vụ tiện ích đính kèm */}
                       {serviceCount > 0 && (
                         <div className="pt-1.5 flex flex-wrap gap-1">
-                          {room.services?.slice(0, 3).map((srv: any, idx: number) => (
+                          {room.services?.slice(0, 3).map((srv, idx) => (
                             <span
                               key={idx}
                               className="text-xs px-1.5 py-0.5 rounded bg-stay-bg-app border border-stay-border text-stay-text-secondary"
@@ -217,12 +219,17 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
                       )}
                     </div>
 
-                    {/* Nút hành động */}
                     <div className="pt-3 mt-2 border-t border-stay-border-subtle flex justify-end">
                       <Button
                         type={isSelected ? 'default' : 'primary'}
                         size="small"
-                        icon={isSelected ? <Check className="w-3.5 h-3.5 text-stay-primary" /> : <Sparkles className="w-3.5 h-3.5" />}
+                        icon={
+                          isSelected ? (
+                            <Check className="w-3.5 h-3.5 text-stay-primary" />
+                          ) : (
+                            <Sparkles className="w-3.5 h-3.5" />
+                          )
+                        }
                         onClick={() => {
                           onSelect(room);
                           onCancel();
@@ -243,12 +250,11 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
           )}
         </div>
 
-        {/* Phân trang */}
-        {totalElements > pageSize && (
+        {totalElements > PAGE_SIZE && (
           <div className="flex justify-end pt-2 border-t border-stay-border">
             <Pagination
               current={page + 1}
-              pageSize={pageSize}
+              pageSize={PAGE_SIZE}
               total={totalElements}
               onChange={(p) => setPage(p - 1)}
               showSizeChanger={false}

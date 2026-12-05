@@ -4,6 +4,7 @@ import { Avatar, Input, Popconfirm, Spin } from 'antd';
 import {
   ArrowLeft,
   Check,
+  CheckCircle2,
   ChevronRight,
   Lock,
   LogOut,
@@ -22,6 +23,7 @@ import {
   useApplications,
   useApproveApplication,
   useCloseRoommatePost,
+  useCompleteRoommatePost,
   useKickMember,
   useLeaveRoommatePost,
   useMyRoommatePosts,
@@ -32,6 +34,7 @@ import {
 import { RoommateApplication } from '@/shared/types/tenant';
 import { ReviewApplicantModal } from '@/features/tenant/pages/my-posts/components/ReviewApplicantModal';
 import { RejectApplicantModal } from '@/features/tenant/pages/my-posts/components/RejectApplicantModal';
+import { buildGroupMembers, splitApplications } from '@/features/tenant/pages/my-posts/utils/roommateGroupUtils';
 
 const HIDDEN_PATHS = ['/login', '/register', '/forgot-password', '/chat'];
 
@@ -137,52 +140,19 @@ export const RoommateChatDock: React.FC = () => {
   const { rejectApplication } = useRejectApplication();
   const { kickMember, isKicking } = useKickMember();
   const { closePost } = useCloseRoommatePost();
+  const { completePost } = useCompleteRoommatePost();
   const { reopenPost } = useReopenRoommatePost();
   const { leavePost, isLeaving } = useLeaveRoommatePost();
 
-  const pendingApplications = useMemo(
-    () => (applications || []).filter((app) => app.status === 'PENDING'),
+  const { pendingApplications, approvedMembers } = useMemo(
+    () => splitApplications(applications),
     [applications]
   );
 
-  const approvedMembers = useMemo(
-    () => (applications || []).filter((app) => app.status === 'APPROVED'),
-    [applications]
+  const groupMembers = useMemo(
+    () => buildGroupMembers(activePost, approvedMembers),
+    [activePost, approvedMembers]
   );
-
-  const groupMembers = useMemo(() => {
-    const list: Array<{
-      id: string | number;
-      name: string;
-      avatar?: string;
-      phone?: string;
-      isAuthor: boolean;
-      rawApplication?: RoommateApplication;
-    }> = [];
-
-    if (activePost?.author) {
-      list.push({
-        id: `author-${activePost.author.id}`,
-        name: activePost.author.fullName || 'Trưởng nhóm',
-        avatar: activePost.author.avatarUrl,
-        phone: activePost.author.phone,
-        isAuthor: true,
-      });
-    }
-
-    approvedMembers.forEach((app) => {
-      list.push({
-        id: app.id,
-        name: app.applicant?.fullName || 'Thành viên',
-        avatar: app.applicant?.avatarUrl,
-        phone: app.applicant?.phone,
-        isAuthor: false,
-        rawApplication: app,
-      });
-    });
-
-    return list;
-  }, [activePost, approvedMembers]);
 
   useEffect(() => {
     setInputText('');
@@ -246,6 +216,16 @@ export const RoommateChatDock: React.FC = () => {
     try {
       await kickMember({ postId: activePostId, applicationId: app.id });
       refetchApps();
+      refetchMyPosts();
+    } catch {
+      // Handled in mutation hook
+    }
+  };
+
+  const handleCompletePost = async () => {
+    if (!activePost) return;
+    try {
+      await completePost(activePost.id);
       refetchMyPosts();
     } catch {
       // Handled in mutation hook
@@ -469,7 +449,10 @@ export const RoommateChatDock: React.FC = () => {
                       <>
                         {activePost && !isPostOpen && (
                           <div className="p-2.5 rounded-lg bg-stay-card-bg border border-stay-border text-xs text-stay-text-secondary">
-                            Bài đăng đang đóng — tạm ngừng nhận đơn mới và duyệt thêm thành viên.
+                            {activePost.status === 'COMPLETED'
+                              ? 'Bài đăng đã hoàn thành'
+                              : 'Bài đăng đang đóng'}{' '}
+                            — tạm ngừng nhận đơn mới và duyệt thêm thành viên.
                           </div>
                         )}
 
@@ -620,10 +603,10 @@ export const RoommateChatDock: React.FC = () => {
                                   </div>
                                 </div>
 
-                                {isAuthor && !member.isAuthor && isPostOpen && member.rawApplication && (
+                                {isAuthor && !member.isAuthor && member.rawApplication && (
                                   <Popconfirm
                                     title="Mời ra khỏi nhóm?"
-                                    description={`Xác nhận mời ${member.name} ra khỏi nhóm ở ghép?`}
+                                    description={`Xác nhận mời ${member.name} ra khỏi nhóm ở ghép? Trạng thái bài đăng sẽ giữ nguyên.`}
                                     okText="Đồng ý"
                                     cancelText="Hủy"
                                     okButtonProps={{ danger: true, loading: isKicking }}
@@ -654,43 +637,66 @@ export const RoommateChatDock: React.FC = () => {
                       <span className="text-stay-text-secondary">
                         Trạng thái:{' '}
                         <strong className="text-stay-text">
-                          {isPostOpen ? 'Đang tìm' : 'Đã đóng'}
+                          {isPostOpen
+                            ? 'Đang tìm'
+                            : activePost.status === 'COMPLETED'
+                              ? 'Hoàn thành'
+                              : 'Đã đóng'}
                         </strong>
                       </span>
 
                       {isAuthor ? (
-                        <Popconfirm
-                          title={isPostOpen ? 'Đóng bài đăng?' : 'Mở lại bài đăng?'}
-                          description={
-                            isPostOpen
-                              ? 'Bài đăng sẽ ngừng hiển thị và không nhận thêm đơn mới.'
-                              : 'Bài đăng sẽ mở lại công khai để nhận đơn mới.'
-                          }
-                          okText={isPostOpen ? 'Đóng bài' : 'Mở lại'}
-                          cancelText="Hủy"
-                          okButtonProps={isPostOpen ? { danger: true } : undefined}
-                          onConfirm={handleTogglePostStatus}
-                        >
-                          <button
-                            type="button"
-                            className={`h-7 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${isPostOpen
-                              ? 'border-stay-border text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30'
-                              : 'border-stay-primary/40 text-stay-primary hover:bg-stay-primary-subtle'
-                              }`}
-                          >
-                            {isPostOpen ? (
-                              <>
+                        isPostOpen ? (
+                          <div className="flex items-center gap-1.5">
+                            <Popconfirm
+                              title="Hoàn thành bài đăng?"
+                              description="Bài đăng sẽ chuyển sang Hoàn thành và ngừng nhận đơn mới."
+                              okText="Hoàn thành"
+                              cancelText="Hủy"
+                              onConfirm={handleCompletePost}
+                            >
+                              <button
+                                type="button"
+                                className="h-7 px-2 rounded-lg border border-emerald-600/30 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Hoàn thành</span>
+                              </button>
+                            </Popconfirm>
+                            <Popconfirm
+                              title="Đóng bài đăng?"
+                              description="Bài đăng sẽ ngừng hiển thị và không nhận thêm đơn mới."
+                              okText="Đóng bài"
+                              cancelText="Hủy"
+                              okButtonProps={{ danger: true }}
+                              onConfirm={handleTogglePostStatus}
+                            >
+                              <button
+                                type="button"
+                                className="h-7 px-2 rounded-lg border border-stay-border text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                              >
                                 <XCircle className="w-3.5 h-3.5" />
                                 <span>Đóng bài</span>
-                              </>
-                            ) : (
-                              <>
-                                <RotateCcw className="w-3.5 h-3.5" />
-                                <span>Mở lại</span>
-                              </>
-                            )}
-                          </button>
-                        </Popconfirm>
+                              </button>
+                            </Popconfirm>
+                          </div>
+                        ) : (
+                          <Popconfirm
+                            title="Mở lại bài đăng?"
+                            description="Bài đăng sẽ mở lại công khai để nhận đơn mới."
+                            okText="Mở lại"
+                            cancelText="Hủy"
+                            onConfirm={handleTogglePostStatus}
+                          >
+                            <button
+                              type="button"
+                              className="h-7 px-2.5 rounded-lg border border-stay-primary/40 text-xs font-medium text-stay-primary hover:bg-stay-primary-subtle inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>Mở lại</span>
+                            </button>
+                          </Popconfirm>
+                        )
                       ) : (
                         <Popconfirm
                           title="Rời khỏi nhóm ở ghép?"

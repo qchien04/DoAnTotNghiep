@@ -26,7 +26,7 @@ public class ReportController {
 
     @PostMapping
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Gửi đơn báo xấu chủ trọ", description = "Gửi báo xấu chủ trọ kèm phòng trọ tham chiếu (tùy chọn) và ảnh bằng chứng")
+    @Operation(summary = "Gửi đơn báo xấu chủ trọ", description = "Gửi báo xấu chủ trọ kèm tệp bằng chứng (ảnh hoặc PDF)")
     public ResponseEntity<ReportResponse> createReport(@Valid @RequestBody CreateReportRequest request) {
         return ResponseEntity.ok(reportService.createReport(request));
     }

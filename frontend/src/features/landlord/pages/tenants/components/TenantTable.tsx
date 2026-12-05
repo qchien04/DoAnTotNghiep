@@ -30,15 +30,15 @@ export const TenantTable: React.FC<TenantTableProps> = ({
   onInvite,
   onCancelInvite,
 }) => {
-  const renderLinkStatus = (status: TenantLinkStatus, linkedUserName?: string) => {
+  const renderLinkStatus = (status: TenantLinkStatus) => {
     switch (status) {
       case 'LINKED':
-        return <StatusBadge status="LINKED" label={linkedUserName || 'Đã liên kết'} />;
+        return <StatusBadge status="LINKED" label={'Đã liên kết'} />;
       case 'PENDING':
         return (
           <StatusBadge
             status="PENDING"
-            label={linkedUserName ? `${linkedUserName} (chờ duyệt)` : 'Chờ xác nhận'}
+            label={'Chờ xác nhận'}
           />
         );
       default:
@@ -149,7 +149,7 @@ export const TenantTable: React.FC<TenantTableProps> = ({
       key: 'linkStatus',
       width: 150,
       ellipsis: { showTitle: true },
-      render: (_: any, r: Tenant) => renderLinkStatus(r.linkStatus, r.user?.email),
+      render: (_: any, r: Tenant) => renderLinkStatus(r.linkStatus),
     },
     {
       title: 'Thao tác',

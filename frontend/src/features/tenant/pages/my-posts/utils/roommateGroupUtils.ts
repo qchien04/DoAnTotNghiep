@@ -1,0 +1,58 @@
+import { RoommateApplication, RoommatePost } from '@/shared/types/tenant';
+
+export interface RoommateGroupMemberItem {
+  id: string | number;
+  name: string;
+  avatar?: string;
+  phone?: string;
+  isAuthor: boolean;
+  gender?: string;
+  joinedAt?: string;
+  rawApplication?: RoommateApplication;
+}
+
+export const splitApplications = (applications: RoommateApplication[] = []) => ({
+  pendingApplications: applications.filter((app) => app.status === 'PENDING'),
+  approvedMembers: applications.filter((app) => app.status === 'APPROVED'),
+});
+
+export const buildGroupMembers = (
+  post: RoommatePost | null,
+  approvedMembers: RoommateApplication[]
+): RoommateGroupMemberItem[] => {
+  if (!post) return [];
+
+  const list: RoommateGroupMemberItem[] = [];
+
+  if (post.author) {
+    list.push({
+      id: `author-${post.author.id}`,
+      name: post.author.fullName || 'Trưởng nhóm',
+      avatar: post.author.avatarUrl,
+      phone: post.author.phone,
+      isAuthor: true,
+      gender:
+        post.genderPreference === 'MALE_ONLY'
+          ? 'MALE'
+          : post.genderPreference === 'FEMALE_ONLY'
+            ? 'FEMALE'
+            : undefined,
+      joinedAt: post.createdAt,
+    });
+  }
+
+  approvedMembers.forEach((app) => {
+    list.push({
+      id: app.id,
+      name: app.applicant?.fullName || 'Thành viên',
+      avatar: app.applicant?.avatarUrl,
+      phone: app.applicant?.phone,
+      isAuthor: false,
+      gender: app.gender,
+      joinedAt: app.createdAt,
+      rawApplication: app,
+    });
+  });
+
+  return list;
+};

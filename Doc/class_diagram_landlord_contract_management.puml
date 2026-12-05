@@ -1,0 +1,858 @@
+@startuml class_diagram_landlord_contract_management
+title Biểu đồ Lớp Chi tiết Module Quản lý Hợp đồng của Chủ trọ (Landlord Contract Management)
+
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam roundcorner 6
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam classFontSize 11
+skinparam classAttributeFontSize 10
+skinparam arrowColor #2C3E50
+skinparam arrowThickness 1.2
+
+' ============================================================================
+' 1. FRONTEND VIEW LAYER (React Pages, Modals & API Service)
+' ============================================================================
+package "1. Frontend View Layer (React Pages, Modals & API Service)" #F0F9FF {
+
+    class ContractListPage {
+        - contracts : danh sách hợp đồng hiển thị
+        - selectedContract : hợp đồng đang chọn
+        - page : số trang hiện tại
+        - size : số dòng mỗi trang
+        - statusFilter : trạng thái đang lọc
+        - keyword : từ khóa đang tìm
+        - createModalOpen : boolean
+        - amendModalOpen : boolean
+        - terminateModalOpen : boolean
+        - detailModalOpen : boolean
+        --
+        + handleOpenDetail(contract)
+        + handleOpenAmend(contract)
+        + handleOpenTerminate(contract)
+        + handleCreateSubmit(values)
+        + handleAmendSubmit(contractId, dto)
+        + handleTerminateSubmit(contractId, dto)
+    }
+
+    class ContractFilter {
+        - keywordInput : ô nhập từ khóa tìm tên khách, phòng, mã HĐ
+        - statusSelect : dropdown trạng thái (ALL / ACTIVE / SUPERSEDED / TERMINATED)
+        --
+        + onKeywordChange(val)
+        + onStatusFilterChange(val)
+        + handleReset()
+        + onOpenCreate()
+    }
+
+    class ContractTable {
+        - contractRows : danh sách hợp đồng hiển thị trên bảng
+        - pagination : thông tin phân trang (page, size, total)
+        - isLoading : boolean
+        --
+        + renderStatus(status)
+        + onPageChange(page, pageSize)
+        + onOpenDetail(contract)
+        + onOpenAmend(contract)
+        + onOpenTerminate(contract)
+    }
+
+    class CreateContractModal {
+        - roomIdSelect : dropdown chọn phòng trống (AVAILABLE)
+        - representativeTenantIdSelect : dropdown chọn đại diện hợp đồng
+        - tenantIdsSelect : multi-select khách thuê ở trong phòng
+        - maxCapacityDisplay : sức chứa tối đa của phòng
+        - startDateInput : ô chọn ngày bắt đầu
+        - endDateInput : ô chọn ngày kết thúc (+3 / +6 / +12 tháng)
+        - paymentCycleDayInput : ô nhập ngày thu tiền hàng tháng (1..31)
+        - rentPriceInput : ô nhập tiền thuê phòng thỏa thuận
+        - depositAmountInput : ô nhập tiền đặt cọc giữ phòng
+        - serviceIdsSelect : multi-select dịch vụ áp dụng
+        - servicePricesInput : ô nhập đơn giá áp dụng theo dịch vụ
+        - meterReadingsInput : ô nhập chỉ số bàn giao ban đầu
+        - termsAndConditionsInput : ô nhập điều khoản & thỏa thuận chung
+        --
+        + handleQuickDuration(months)
+        + calculateEndDate(startDateStr, months)
+        + handleFinish()
+    }
+
+    class AmendContractModal {
+        - depositAmountDisplay : tiền cọc giữ nguyên
+        - contractPeriodDisplay : thời hạn hợp đồng hiện tại
+        - paymentCycleDayDisplay : ngày thu tiền hàng tháng
+        - oldRentPriceDisplay : giá thuê phòng cũ
+        - amendmentReasonInput : ô nhập lý do điều chỉnh giá
+        - rentPriceInput : ô nhập giá thuê phòng mới
+        - serviceRowsTable : bảng sửa đơn giá các dịch vụ hiện có
+        - termsAndConditionsInput : ô nhập điều khoản & thỏa thuận chung
+        --
+        + handleUpdateServiceRow(key, val)
+        + handleFinish()
+    }
+
+    class ContractDetailModal {
+        - contractOverviewDisplay : thông tin phòng, đại diện, tài chính, thời hạn
+        - terminationSettlementDisplay : kết quả thanh lý & đối soát cọc (khi TERMINATED)
+        - tenantsTable : bảng khách thuê tham gia hợp đồng
+        - servicesTable : bảng dịch vụ thỏa thuận
+        - termsAndConditionsDisplay : nội dung điều khoản & quy định
+        - versionHistoryTimeline : lịch sử các phiên bản hợp đồng
+        --
+        + handleRemoveTenant(tenantId)
+        + onOpenAmend(contract)
+        + onOpenTerminate(contract)
+    }
+
+    class TerminateContractModal {
+        - blockingInvoicesAlert : cảnh báo & bảng hóa đơn chưa hoàn tất
+        - monthlyInvoiceNotice : nhắc đã có hóa đơn định kỳ tháng hiện tại
+        - contractSummaryDisplay : tóm tắt phòng, đại diện, thời hạn, tiền cọc
+        - dynamicServicesTable : bảng nhập chỉ số mới / số lượng dịch vụ kỳ thanh lý
+        - adjustmentsTable : bảng nhập phụ thu / giảm trừ phát sinh
+        - noteInput : ô nhập ghi chú thanh lý
+        - settlementSummaryDisplay : tổng dịch vụ, phụ thu, giảm trừ, hoàn cọc / đóng thêm
+        - alreadyRefundedCheckbox : checkbox đã hoàn tiền cọc ngay
+        - refundPaymentMethodRadio : chọn phương thức hoàn tiền (Chuyển khoản / Tiền mặt)
+        --
+        + handleServiceChange(key, val)
+        + handleRemoveService(key)
+        + handleRestoreService(csId)
+        + handleAddAdjustment(type)
+        + handleAdjustmentChange(id, field, val)
+        + handleRemoveAdjustment(id)
+        + handleConfirm()
+    }
+
+    class landlordService {
+        + getContracts(params)
+        + getContractById(id)
+        + getContractHistory(id)
+        + createContract(dto)
+        + amendContract(id, dto)
+        + getTerminationPreview(id)
+        + terminateContract(id, dto)
+        + removeTenantFromContract(tenantId, contractId)
+        + getRooms(params)
+        + getRoomById(id)
+        + getTenants(params)
+        + getServices()
+    }
+}
+
+' ============================================================================
+' 2. BACKEND PRESENTATION LAYER (REST CONTROLLER)
+' ============================================================================
+package "2. Backend Presentation Layer (com.doan.core.business.controller.landlord)" #FFF7ED {
+
+    class LandlordContractController {
+        - contractService : ContractService
+        - tenantService : TenantService
+        --
+        + getContracts(filter: ContractFilterRequest) : ResponseEntity<PageResponse<ContractResponse>>
+        + getContractById(id: Long) : ResponseEntity<ContractResponse>
+        + getContractHistory(id: Long) : ResponseEntity<List<ContractResponse>>
+        + createContract(request: ContractCreateRequest) : ResponseEntity<ContractResponse>
+        + amendContract(id: Long, request: ContractAmendRequest) : ResponseEntity<ContractResponse>
+        + getTerminationPreview(id: Long) : ResponseEntity<TerminationPreviewResponse>
+        + terminateContract(id: Long, request: ContractTerminateRequest) : ResponseEntity<InvoiceResponse>
+        + removeTenantFromContract(contractId: Long, tenantId: Long) : ResponseEntity<Void>
+        + addTenantToContract(contractId: Long, tenantId: Long) : ResponseEntity<Void>
+    }
+}
+
+' ============================================================================
+' 3. BACKEND DTO LAYER (com.doan.core.business.dto)
+' ============================================================================
+package "3. Backend Data Transfer Objects (DTO Layer)" #EFF6FF {
+
+    class PagingRequest {
+        - page : int = 0
+        - size : int = 10
+        - sortBy : String = "createdAt"
+        - sortDirection : String = "desc"
+        + toPageable() : Pageable
+    }
+
+    class ContractFilterRequest {
+        - buildingId : Long
+        - status : ContractStatus
+        - keyword : String
+        + toPageable() : Pageable
+    }
+
+    class ContractCreateRequest {
+        - roomId : Long
+        - representativeTenantId : Long
+        - tenantIds : List<Long>
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - rentPrice : Long
+        - depositAmount : Long
+        - paymentCycleDay : Integer = 5
+        - termsAndConditions : String
+        - services : List<ContractServiceItemRequest>
+    }
+
+    class ContractServiceItemRequest {
+        - serviceId : Long
+        - initialIndex : Integer = 0
+        - appliedUnitPrice : Long
+    }
+
+    class ContractAmendRequest {
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - rentPrice : Long
+        - termsAndConditions : String
+        - amendmentReason : String
+        - services : List<AmendServiceItem>
+    }
+
+    class AmendServiceItem {
+        - contractServiceId : Long
+        - serviceId : Long
+        - appliedUnitPrice : Long
+        - initialIndex : Integer
+    }
+
+    class ContractTerminateRequest {
+        - items : List<InvoiceItemRequest>
+        - adjustments : List<InvoiceAdjustmentRequest>
+        - alreadyRefunded : Boolean
+        - refundPaymentMethod : String
+        - note : String
+    }
+
+    class InvoiceItemRequest {
+        - contractServiceId : Long
+        - currentIndex : Integer
+        - quantity : Integer
+    }
+
+    class InvoiceAdjustmentRequest {
+        - type : AdjustmentType
+        - reason : String
+        - quantity : Integer
+        - unitPrice : Long
+        - amount : Long
+        - unit : String
+        - note : String
+        + getAmount() : Long
+    }
+
+    class ContractResponse {
+        - id : Long
+        - room : ContractRoomInfo
+        - representativeTenant : TenantSummary
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - rentPrice : Long
+        - depositAmount : Long
+        - paymentCycleDay : Integer
+        - depositRefundAmount : Long
+        - terminatedAt : Instant
+        - terminationInvoice : InvoiceResponse
+        - status : ContractStatus
+        - rootContractId : Long
+        - parentContractId : Long
+        - version : Integer
+        - amendmentReason : String
+        - termsAndConditions : String
+        - services : List<ContractServiceResponse>
+        - tenants : List<TenantSummary>
+        - createdAt : LocalDateTime
+        + {static} fromEntity(contract: Contract) : ContractResponse
+    }
+
+    class ContractServiceResponse {
+        - id : Long
+        - serviceId : Long
+        - serviceName : String
+        - unit : String
+        - appliedUnitPrice : Long
+        - billingMethod : BillingMethod
+        - lastIndex : Integer
+    }
+
+    class ContractRoomInfo {
+        - id : Long
+        - buildingId : Long
+        - buildingName : String
+        - name : String
+        - floor : Integer
+        - area : BigDecimal
+        - listedPrice : Long
+        - standardDeposit : Long
+        - maxCapacity : Integer
+        - currentOccupancy : Integer
+        - status : RoomStatus
+        - fullAddress : String
+        + {static} fromEntity(room: Room) : ContractRoomInfo
+    }
+
+    class TenantSummary {
+        - id : Long
+        - userId : Long
+        - fullName : String
+        - phone : String
+        - idCardNumber : String
+        - gender : Gender
+        - dateOfBirth : LocalDate
+        - hometown : String
+        - isRepresentative : Boolean
+        - isResident : Boolean
+        - linkStatus : TenantLinkStatus
+        + {static} fromTenant(tenant: Tenant) : TenantSummary
+        + {static} fromContractTenant(ct: ContractTenant) : TenantSummary
+    }
+
+    class TerminationPreviewResponse {
+        - contractId : Long
+        - roomName : String
+        - buildingName : String
+        - representativeName : String
+        - depositAmount : Long
+        - canTerminate : boolean
+        - blockingInvoices : List<BlockingInvoiceItem>
+        - monthlyInvoiceExists : boolean
+        - residentCount : long
+        - services : List<ContractServiceResponse>
+    }
+
+    class BlockingInvoiceItem {
+        - id : Long
+        - billingPeriod : String
+        - totalAmount : Long
+        - paidAmount : Long
+        - remainingAmount : Long
+        - status : InvoiceStatus
+    }
+
+    class InvoiceResponse {
+        - id : Long
+        - contract : ContractBrief
+        - room : RoomBrief
+        - tenant : TenantSummary
+        - billingPeriod : String
+        - invoiceType : InvoiceType
+        - dueDate : LocalDate
+        - roomPrice : Long
+        - servicesAmount : Long
+        - totalAmount : Long
+        - paidAmount : Long
+        - remainingAmount : Long
+        - depositApplied : Long
+        - refundAmount : Long
+        - status : InvoiceStatus
+        - paymentMethod : String
+        - paidAt : Instant
+        - items : List<InvoiceItemResponse>
+        - createdAt : LocalDateTime
+        + {static} fromEntity(invoice: Invoice) : InvoiceResponse
+    }
+
+    class PageResponse <T> {
+        - items : List<T>
+        - page : int
+        - size : int
+        - totalElements : long
+        - totalPages : int
+        - last : boolean
+        + {static} from(springPage: Page<T>) : PageResponse<T>
+    }
+}
+
+' ============================================================================
+' 4. BACKEND SERVICE & COMMON LAYER
+' ============================================================================
+package "4. Backend Service & Common Layer (com.doan.core.business.service & common)" #FDF2F8 {
+
+    interface ContractService {
+        + getContracts(filter: ContractFilterRequest) : PageResponse<ContractResponse>
+        + getContractById(contractId: Long) : ContractResponse
+        + getContractHistory(contractId: Long) : List<ContractResponse>
+        + createContract(request: ContractCreateRequest) : ContractResponse
+        + amendContract(contractId: Long, request: ContractAmendRequest) : ContractResponse
+        + getTerminationPreview(contractId: Long) : TerminationPreviewResponse
+        + terminateContract(contractId: Long, request: ContractTerminateRequest) : InvoiceResponse
+        + getPendingRoomInvitation() : TenantRoomInvitationResponse
+        + acceptRoomLink(invitationId: Long) : void
+        + rejectRoomLink(invitationId: Long, request: TenantRejectRoomLinkRequest) : void
+        + getMyContracts(filter: TenantContractFilterRequest) : PageResponse<TenantContractResponse>
+        + getMyContractHistory(contractId: Long) : List<TenantContractResponse>
+    }
+
+    class ContractServiceImpl {
+        - contractRepository : ContractRepository
+        - contractServiceRepository : ContractServiceRepository
+        - roomRepository : RoomRepository
+        - tenantRepository : TenantRepository
+        - userRepository : UserRepository
+        - utilityServiceRepository : UtilityServiceRepository
+        - contractTenantRepository : ContractTenantRepository
+        - invitationRepository : TenantLinkInvitationRepository
+        - roommatePostRepository : RoommatePostRepository
+        - notificationRepository : NotificationRepository
+        - invoiceService : InvoiceService
+        --
+        + getContracts(filter: ContractFilterRequest) : PageResponse<ContractResponse>
+        + getContractById(contractId: Long) : ContractResponse
+        + getContractHistory(contractId: Long) : List<ContractResponse>
+        + createContract(request: ContractCreateRequest) : ContractResponse
+        + amendContract(contractId: Long, request: ContractAmendRequest) : ContractResponse
+        + getTerminationPreview(contractId: Long) : TerminationPreviewResponse
+        + terminateContract(contractId: Long, request: ContractTerminateRequest) : InvoiceResponse
+        --
+        - resolveResidentIds(request: ContractCreateRequest) : Set<Long>
+        - validateAndGetTenants(landlordId: Long, room: Room, request: ContractCreateRequest, residentIds: Set<Long>) : List<Tenant>
+        - linkTenantsToContract(contract: Contract, tenants: List<Tenant>, representativeTenantId: Long, residentIds: Set<Long>) : List<ContractTenant>
+        - attachServicesToContract(landlordId: Long, contract: Contract, serviceRequests: List<ContractServiceItemRequest>) : List<ContractServiceEntity>
+        - updateRoomOccupancy(room: Room, occupancy: int) : void
+        - cloneTenantsForAmendment(source: Contract, target: Contract) : List<ContractTenant>
+        - cloneServicesForAmendment(landlordId: Long, source: Contract, target: Contract, requestedServices: List<AmendServiceItem>) : List<ContractServiceEntity>
+        - notifyTenantsForCreation(contract: Contract, tenants: List<Tenant>) : void
+        - notifyTenantsForAmendment(previousContract: Contract, newContract: Contract) : void
+    }
+
+    interface TenantService {
+        + removeTenantFromContract(tenantId: Long, contractId: Long) : void
+        + addTenantToContract(tenantId: Long, contractId: Long) : void
+    }
+
+    interface InvoiceService {
+        + createTerminationInvoice(contract: Contract, request: ContractTerminateRequest) : InvoiceResponse
+        + getUnfinishedInvoices(rootContractId: Long) : List<BlockingInvoiceItem>
+        + hasMonthlyInvoice(rootContractId: Long, billingPeriod: String) : boolean
+        + findTerminationInvoice(contractId: Long) : Optional<InvoiceResponse>
+    }
+
+    class SecurityUtils {
+        + {static} getCurrentUserId() : Long
+    }
+
+    class BaseException {
+        - errorCode : ErrorCode
+        - httpStatus : HttpStatus
+        - errorDesc : String
+    }
+
+    enum ErrorCode {
+        BAD_REQUEST
+        ROOM_NOT_FOUND
+        ROOM_NOT_AVAILABLE
+        TENANT_NOT_FOUND
+        SERVICE_NOT_FOUND
+        CONTRACT_NOT_FOUND
+        CONTRACT_ALREADY_TERMINATED
+        INVALID_CONTRACT_DATES
+    }
+}
+
+' ============================================================================
+' 5. BACKEND REPOSITORY LAYER (Spring Data JPA)
+' ============================================================================
+package "5. Backend Data Access Layer (com.doan.core.business.repository)" #FEF2F2 {
+
+    interface ContractRepository {
+        + findByIdAndLandlordId(id: Long, landlordId: Long) : Optional<Contract>
+        + findByIdAndLandlordIdWithDetails(id: Long, landlordId: Long) : Optional<Contract>
+        + findHistoryByRootId(rootId: Long) : List<Contract>
+        + filterContracts(landlordId: Long, buildingId: Long, status: ContractStatus, keyword: String, pageable: Pageable) : Page<Contract>
+        + save(contract: Contract) : Contract
+    }
+
+    interface ContractServiceRepository {
+        + saveAll(entities: Iterable<ContractServiceEntity>) : List<ContractServiceEntity>
+        + findByContractId(contractId: Long) : List<ContractServiceEntity>
+    }
+
+    interface ContractTenantRepository {
+        + saveAll(entities: Iterable<ContractTenant>) : List<ContractTenant>
+        + countByContractIdAndIsResidentTrue(contractId: Long) : long
+    }
+
+    interface RoomRepository {
+        + findByIdAndBuildingLandlordId(id: Long, landlordId: Long) : Optional<Room>
+        + save(room: Room) : Room
+    }
+
+    interface TenantRepository {
+        + findAllByIdsAndLandlordId(ids: Collection<Long>, landlordId: Long) : List<Tenant>
+    }
+
+    interface UtilityServiceRepository {
+        + findAllByIdInAndLandlordId(ids: Collection<Long>, landlordId: Long) : List<UtilityService>
+    }
+
+    interface UserRepository {
+        + getReferenceById(id: Long) : User
+    }
+
+    interface TenantLinkInvitationRepository {
+        + findByContractIdAndStatus(contractId: Long, status: InvitationStatus) : List<TenantLinkInvitation>
+        + saveAll(entities: Iterable<TenantLinkInvitation>) : List<TenantLinkInvitation>
+    }
+
+    interface RoommatePostRepository {
+        + findByRoomIdAndStatus(roomId: Long, status: RoommatePostStatus) : List<RoommatePost>
+        + saveAll(entities: Iterable<RoommatePost>) : List<RoommatePost>
+    }
+
+    interface NotificationRepository {
+        + save(entity: Notification) : Notification
+    }
+}
+
+' ============================================================================
+' 6. BACKEND DOMAIN ENTITIES & ENUMS (JPA / PostgreSQL)
+' ============================================================================
+package "6. Backend Domain Entities & Enums (com.doan.core.business.entity & enums)" #F0FDF4 {
+
+    abstract class BaseEntity {
+        # id : Long
+        # createdAt : LocalDateTime
+        # updatedAt : LocalDateTime
+    }
+
+    class Contract {
+        - room : Room
+        - landlord : User
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - rentPrice : Long
+        - depositAmount : Long
+        - paymentCycleDay : Integer = 5
+        - depositRefundAmount : Long
+        - terminatedAt : Instant
+        - status : ContractStatus = ACTIVE
+        - rootContractId : Long
+        - parentContractId : Long
+        - version : Integer = 1
+        - amendmentReason : String
+        - termsAndConditions : String
+        - contractServices : List<ContractServiceEntity>
+        - contractTenants : List<ContractTenant>
+    }
+
+    class ContractTenant {
+        - contract : Contract
+        - tenant : Tenant
+        - isRepresentative : Boolean = false
+        - isResident : Boolean = true
+    }
+
+    class "ContractService" as ContractServiceEntity {
+        - id : Long
+        - contract : Contract
+        - service : UtilityService
+        - serviceName : String
+        - unit : String
+        - appliedUnitPrice : Long
+        - billingMethod : BillingMethod
+        - lastIndex : Integer = 0
+        - createdAt : Instant
+    }
+
+    class Room {
+        - building : Building
+        - landlord : User
+        - name : String
+        - floor : Integer = 1
+        - area : BigDecimal
+        - listedPrice : Long
+        - standardDeposit : Long
+        - maxCapacity : Integer = 2
+        - currentOccupancy : Integer = 0
+        - status : RoomStatus = AVAILABLE
+    }
+
+    class Building {
+        - landlord : User
+        - name : String
+        - addressDetail : String
+    }
+
+    class Tenant {
+        - landlord : User
+        - user : User
+        - fullName : String
+        - phone : String
+        - idCardNumber : String
+        - linkStatus : TenantLinkStatus
+        - contractTenants : List<ContractTenant>
+    }
+
+    class UtilityService {
+        - landlord : User
+        - name : String
+        - category : String
+        - unit : String
+        - unitPrice : Long
+        - billingMethod : BillingMethod
+    }
+
+    class User {
+        - username : String
+        - fullName : String
+        - email : String
+        - phone : String
+        - role : Role
+    }
+
+    class Invoice {
+        - contract : Contract
+        - invoiceType : InvoiceType
+        - billingPeriod : String
+        - dueDate : LocalDate
+        - roomPrice : Long
+        - servicesAmount : Long
+        - totalAmount : Long
+        - paidAmount : Long
+        - depositApplied : Long
+        - refundAmount : Long
+        - status : InvoiceStatus
+        - paymentMethod : String
+        - paidAt : Instant
+        - paymentNote : String
+    }
+
+    class TenantLinkInvitation {
+        - id : Long
+        - tenant : Tenant
+        - user : User
+        - contract : Contract
+        - invitedBy : User
+        - status : InvitationStatus
+    }
+
+    class RoommatePost {
+        - room : Room
+        - author : User
+        - title : String
+        - status : RoommatePostStatus
+    }
+
+    class Notification {
+        - user : User
+        - title : String
+        - content : String
+        - notificationType : NotificationType
+        - relatedEntityType : String
+        - relatedEntityId : Long
+        - isRead : Boolean = false
+    }
+
+    enum ContractStatus {
+        ACTIVE
+        SUPERSEDED
+        TERMINATED
+    }
+
+    enum RoomStatus {
+        AVAILABLE
+        OCCUPIED
+        UNDER_MAINTENANCE
+        STOPPED
+    }
+
+    enum BillingMethod {
+        METER_INDEX
+        FIXED_PER_ROOM
+        FIXED_PER_PERSON
+        FIXED_PER_UNIT
+    }
+
+    enum InvoiceStatus {
+        DRAFT
+        UNPAID
+        PARTIALLY_PAID
+        PAID
+        OVERDUE
+        PENDING_REFUND
+        REFUND
+        CANCELLED
+    }
+
+    enum InvoiceType {
+        MONTHLY
+        TERMINATION
+    }
+
+    enum AdjustmentType {
+        SURCHARGE
+        DISCOUNT
+    }
+
+    enum InvitationStatus {
+        PENDING
+        ACCEPTED
+        REJECTED
+        CANCELLED
+        EXPIRED
+    }
+
+    enum TenantLinkStatus {
+        NOT_LINKED
+        PENDING
+        LINKED
+        REJECTED
+        UNLINKED
+    }
+
+    enum NotificationType {
+        INVOICE
+        CONTRACT
+        COMPLAINT
+        ROOMMATE
+        ROOM_LINK
+        SYSTEM
+    }
+
+    enum RoommatePostStatus {
+        OPEN
+        COMPLETED
+        CLOSED
+    }
+}
+
+' ============================================================================
+' QUAN HỆ KẾ THỪA & TRIỂN KHAI (GENERALIZATION / REALIZATION)
+' ============================================================================
+BaseEntity <|-- Contract
+BaseEntity <|-- ContractTenant
+BaseEntity <|-- Room
+BaseEntity <|-- Building
+BaseEntity <|-- Tenant
+BaseEntity <|-- UtilityService
+BaseEntity <|-- User
+BaseEntity <|-- Invoice
+BaseEntity <|-- RoommatePost
+BaseEntity <|-- Notification
+
+PagingRequest <|-- ContractFilterRequest
+ContractService <|.. ContractServiceImpl
+
+' ============================================================================
+' QUAN HỆ FRONTEND VIEW -> API SERVICE -> BACKEND CONTROLLER
+' ============================================================================
+ContractListPage *-- ContractFilter
+ContractListPage *-- ContractTable
+ContractListPage *-- CreateContractModal
+ContractListPage *-- AmendContractModal
+ContractListPage *-- ContractDetailModal
+ContractListPage *-- TerminateContractModal
+
+ContractListPage -- landlordService : getContracts / create / amend / terminate
+CreateContractModal -- landlordService : getRooms / getRoomById / getTenants / getServices
+AmendContractModal -- landlordService : getContractById
+ContractDetailModal -- landlordService : getContractById / getContractHistory / removeTenantFromContract
+TerminateContractModal -- landlordService : getTerminationPreview
+
+landlordService -- LandlordContractController : HTTP REST (JSON + JWT)
+
+' ============================================================================
+' QUAN HỆ BACKEND: CONTROLLER -> SERVICE -> REPOSITORY
+' ============================================================================
+LandlordContractController o-- "1" ContractService : contractService
+LandlordContractController o-- "1" TenantService : tenantService
+
+LandlordContractController -- ContractFilterRequest
+LandlordContractController -- ContractCreateRequest
+LandlordContractController -- ContractAmendRequest
+LandlordContractController -- ContractTerminateRequest
+LandlordContractController -- ContractResponse
+LandlordContractController -- TerminationPreviewResponse
+LandlordContractController -- InvoiceResponse
+LandlordContractController -- PageResponse
+
+ContractServiceImpl o-- "1" ContractRepository : contractRepository
+ContractServiceImpl o-- "1" ContractServiceRepository : contractServiceRepository
+ContractServiceImpl o-- "1" RoomRepository : roomRepository
+ContractServiceImpl o-- "1" TenantRepository : tenantRepository
+ContractServiceImpl o-- "1" UserRepository : userRepository
+ContractServiceImpl o-- "1" UtilityServiceRepository : utilityServiceRepository
+ContractServiceImpl o-- "1" ContractTenantRepository : contractTenantRepository
+ContractServiceImpl o-- "1" TenantLinkInvitationRepository : invitationRepository
+ContractServiceImpl o-- "1" RoommatePostRepository : roommatePostRepository
+ContractServiceImpl o-- "1" NotificationRepository : notificationRepository
+ContractServiceImpl o-- "1" InvoiceService : invoiceService
+
+ContractServiceImpl -- SecurityUtils
+ContractServiceImpl -- BaseException
+BaseException o-- "1" ErrorCode : errorCode
+
+ContractServiceImpl -- ContractCreateRequest
+ContractServiceImpl -- ContractAmendRequest
+ContractServiceImpl -- ContractTerminateRequest
+ContractServiceImpl -- ContractFilterRequest
+ContractServiceImpl -- ContractResponse
+ContractServiceImpl -- TerminationPreviewResponse
+ContractServiceImpl -- PageResponse
+
+' ============================================================================
+' QUAN HỆ DTO COMPOSITION & MAPPING
+' ============================================================================
+ContractCreateRequest *-- "0..*" ContractServiceItemRequest : services
+ContractAmendRequest *-- "0..*" AmendServiceItem : services
+ContractTerminateRequest *-- "0..*" InvoiceItemRequest : items
+ContractTerminateRequest *-- "0..*" InvoiceAdjustmentRequest : adjustments
+
+ContractResponse *-- "0..1" ContractRoomInfo : room
+ContractResponse *-- "0..1" TenantSummary : representativeTenant
+ContractResponse *-- "0..*" TenantSummary : tenants
+ContractResponse *-- "0..*" ContractServiceResponse : services
+ContractResponse *-- "0..1" InvoiceResponse : terminationInvoice
+TerminationPreviewResponse *-- "0..*" BlockingInvoiceItem : blockingInvoices
+TerminationPreviewResponse *-- "0..*" ContractServiceResponse : services
+
+ContractResponse -- Contract : fromEntity()
+ContractRoomInfo -- Room : fromEntity()
+TenantSummary -- ContractTenant : fromContractTenant()
+InvoiceResponse -- Invoice : fromEntity()
+
+' ============================================================================
+' QUAN HỆ GIỮA CÁC ENTITY (ASSOCIATION / COMPOSITION / AGGREGATION)
+' ============================================================================
+Contract "0..*" -- "1" Room : room
+Contract "0..*" -- "1" User : landlord
+Contract "0..*" -- "0..1" Contract : parentContractId / rootContractId
+Contract "1" *-- "0..*" ContractServiceEntity : contractServices
+Contract "1" *-- "0..*" ContractTenant : contractTenants
+
+ContractTenant "0..*" -- "1" Tenant : tenant
+
+ContractServiceEntity "0..*" -- "0..1" UtilityService : service
+
+Room "0..*" -- "0..1" Building : building
+Room "0..*" -- "1" User : landlord
+Tenant "0..*" -- "1" User : landlord
+Tenant "0..*" -- "0..1" User : user
+UtilityService "0..*" -- "1" User : landlord
+
+Invoice "0..*" -- "1" Contract : contract
+TenantLinkInvitation "0..*" -- "0..1" Contract : contract
+RoommatePost "0..*" -- "0..1" Room : room
+Notification "0..*" -- "1" User : user
+
+' ============================================================================
+' QUAN HỆ SỬ DỤNG ENUM (ASSOCIATION)
+' ============================================================================
+Contract -- ContractStatus
+Room -- RoomStatus
+ContractServiceEntity -- BillingMethod
+UtilityService -- BillingMethod
+Invoice -- InvoiceStatus
+Invoice -- InvoiceType
+InvoiceAdjustmentRequest -- AdjustmentType
+Tenant -- TenantLinkStatus
+TenantLinkInvitation -- InvitationStatus
+RoommatePost -- RoommatePostStatus
+Notification -- NotificationType
+
+@enduml

@@ -32,6 +32,6 @@ public class CreateReportRequest {
     @Size(max = 2000, message = "Mô tả chi tiết tối đa 2000 ký tự")
     private String description;
 
-    @Size(max = 5, message = "Chỉ được đính kèm tối đa 5 ảnh bằng chứng")
+    @Size(max = 5, message = "Chỉ được đính kèm tối đa 5 tệp bằng chứng")
     private List<String> evidenceImages;
 }

@@ -276,7 +276,6 @@ export interface CreateTenantDto {
   gender?: string;
   dateOfBirth?: string;
   hometown?: string;
-  contractId?: number | string;
 }
 
 export interface UpdateTenantDto extends Partial<CreateTenantDto> { }

@@ -23,7 +23,7 @@ import java.util.*;
 public class FileStorageServiceImpl implements FileStorageService {
 
     private static final long MAX_FILE_SIZE = 15 * 1024 * 1024; // 15MB
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "gif", "svg");
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "gif", "svg", "pdf");
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;

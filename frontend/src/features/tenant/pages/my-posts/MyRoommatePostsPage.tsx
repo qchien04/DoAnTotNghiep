@@ -3,6 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import {
   useMyRoommatePosts,
   useCloseRoommatePost,
+  useCompleteRoommatePost,
   useReopenRoommatePost,
   useRenewRoommatePost,
   useLeaveRoommatePost,
@@ -18,6 +19,7 @@ import {
   Plus,
   Search,
   Users,
+  CheckCircle2,
   XCircle,
   RotateCcw,
   MessageSquare,
@@ -73,6 +75,7 @@ export const MyRoommatePostsPage: React.FC = () => {
   });
 
   const { closePost } = useCloseRoommatePost();
+  const { completePost } = useCompleteRoommatePost();
   const { reopenPost } = useReopenRoommatePost();
   const { renewPost, isRenewing } = useRenewRoommatePost();
   const { leavePost } = useLeaveRoommatePost();
@@ -151,6 +154,26 @@ export const MyRoommatePostsPage: React.FC = () => {
     } catch {
       // Handled in mutation hook
     }
+  };
+
+  const handleCompletePost = async (id: string) => {
+    Modal.confirm({
+      title: 'Xác nhận hoàn thành bài đăng ở ghép?',
+      content: 'Bài đăng sẽ chuyển sang trạng thái Hoàn thành và ngừng nhận đơn ứng tuyển mới.',
+      okText: 'Hoàn thành',
+      cancelText: 'Hủy',
+      onOk: async () => {
+        try {
+          await completePost(id);
+          if (selectedPost && String(selectedPost.id) === String(id)) {
+            setSelectedPost({ ...selectedPost, status: 'COMPLETED' });
+          }
+          refetch?.();
+        } catch {
+          // Handled in mutation hook
+        }
+      },
+    });
   };
 
   const handleClosePost = async (id: string) => {
@@ -321,15 +344,7 @@ export const MyRoommatePostsPage: React.FC = () => {
       dataIndex: 'status',
       key: 'status',
       width: 130,
-      render: (st: RoommatePostStatus) => {
-        if (st === 'COMPLETED') {
-          return <StatusBadge status="COMPLETED" label="Đã đủ người" />;
-        }
-        if (st === 'CLOSED') {
-          return <StatusBadge status="CLOSED" label="Đã đóng" />;
-        }
-        return <StatusBadge status="OPEN" label="Đang tìm" />;
-      },
+      render: (st: RoommatePostStatus) => <StatusBadge status={st} />,
     },
     {
       title: 'Thao tác',
@@ -364,15 +379,26 @@ export const MyRoommatePostsPage: React.FC = () => {
 
             {isAuthor ? (
               isOpen ? (
-                <Tooltip title="Đóng bài đăng">
-                  <button
-                    type="button"
-                    className="stay-action-btn text-rose-600 hover:bg-rose-50"
-                    onClick={() => handleClosePost(String(r.id))}
-                  >
-                    <XCircle className="w-4 h-4" />
-                  </button>
-                </Tooltip>
+                <>
+                  <Tooltip title="Hoàn thành bài đăng">
+                    <button
+                      type="button"
+                      className="stay-action-btn text-emerald-600 hover:bg-emerald-50"
+                      onClick={() => handleCompletePost(String(r.id))}
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                    </button>
+                  </Tooltip>
+                  <Tooltip title="Đóng bài đăng">
+                    <button
+                      type="button"
+                      className="stay-action-btn text-rose-600 hover:bg-rose-50"
+                      onClick={() => handleClosePost(String(r.id))}
+                    >
+                      <XCircle className="w-4 h-4" />
+                    </button>
+                  </Tooltip>
+                </>
               ) : (
                 <Tooltip title="Mở lại bài đăng">
                   <button
@@ -427,7 +453,7 @@ export const MyRoommatePostsPage: React.FC = () => {
           options={[
             { value: 'ALL', label: 'Tất cả trạng thái' },
             { value: 'OPEN', label: 'Đang tìm bạn' },
-            { value: 'COMPLETED', label: 'Đã đủ người' },
+            { value: 'COMPLETED', label: 'Hoàn thành' },
             { value: 'CLOSED', label: 'Đã đóng bài' },
           ]}
         />
@@ -500,6 +526,7 @@ export const MyRoommatePostsPage: React.FC = () => {
         isLoading={isAppsLoading}
         onOpenReview={handleOpenReview}
         onKickMember={handleKickMember}
+        onCompletePost={() => selectedPost && handleCompletePost(String(selectedPost.id))}
         onClosePost={() => selectedPost && handleClosePost(String(selectedPost.id))}
         onReopenPost={() => selectedPost && handleReopenPost(String(selectedPost.id))}
         onOpenChat={(p) => handleOpenChat(p)}

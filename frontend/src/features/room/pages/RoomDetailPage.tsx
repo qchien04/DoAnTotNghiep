@@ -512,8 +512,6 @@ export const RoomDetailPage: React.FC = () => {
           landlordId={room.landlordId}
           landlordName={room.landlordName}
           landlordPhone={room.landlordPhone}
-          roomId={Number(room.id) || undefined}
-          roomTitle={room.title}
         />
       )}
     </div>

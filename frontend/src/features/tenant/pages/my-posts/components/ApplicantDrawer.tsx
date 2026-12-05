@@ -3,6 +3,7 @@ import { Drawer, Table, Button, Empty, Popconfirm, Tabs } from 'antd';
 import { Link } from 'react-router-dom';
 import {
   ExternalLink,
+  CheckCircle2,
   XCircle,
   Users,
   UserX,
@@ -14,6 +15,7 @@ import { StatusBadge } from '@/shared/components';
 import { RoommatePost, RoommateApplication } from '@/shared/types/tenant';
 import { getRoommateApplicationStatusLabel } from '@/shared/utils';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { buildGroupMembers, splitApplications } from '../utils/roommateGroupUtils';
 
 interface ApplicantDrawerProps {
   open: boolean;
@@ -23,6 +25,7 @@ interface ApplicantDrawerProps {
   isLoading?: boolean;
   onOpenReview: (app: RoommateApplication) => void;
   onKickMember?: (app: RoommateApplication) => void;
+  onCompletePost?: () => void;
   onClosePost?: () => void;
   onReopenPost?: () => void;
   onOpenChat?: (post: RoommatePost) => void;
@@ -36,70 +39,28 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
   isLoading,
   onOpenReview,
   onKickMember,
+  onCompletePost,
   onClosePost,
   onReopenPost,
   onOpenChat,
 }) => {
+  const { user } = useAuthStore();
+
+  const { pendingApplications, approvedMembers } = useMemo(
+    () => splitApplications(applications),
+    [applications]
+  );
+
+  const groupMemberList = useMemo(
+    () => buildGroupMembers(post, approvedMembers),
+    [post, approvedMembers]
+  );
+
   if (!post) return null;
 
-  const { user } = useAuthStore();
   const isAuthor = Boolean(user?.id && post.author?.id && String(post.author.id) === String(user.id));
   const isOpen = post.status === 'OPEN';
   const isGroupFull = post.currentRoommates >= post.neededRoommates + 1;
-
-  // Lọc chỉ các đơn đang CHỜ DUYỆT (PENDING) để duyệt
-  // Các đơn đã từ chối (REJECTED) hoặc đã duyệt (APPROVED) được xóa khỏi danh sách chờ duyệt
-  const pendingApplications = useMemo(() => {
-    return (applications || []).filter((app) => app.status === 'PENDING');
-  }, [applications]);
-
-  // Danh sách các thành viên đã được duyệt chính thức vào nhóm
-  const approvedMembers = useMemo(() => {
-    return (applications || []).filter((app) => app.status === 'APPROVED');
-  }, [applications]);
-
-  // Danh sách toàn bộ thành viên nhóm (gồm Trưởng nhóm & các bạn đã duyệt)
-  const groupMemberList = useMemo(() => {
-    const list: Array<{
-      id: string | number;
-      name: string;
-      avatar?: string;
-      phone?: string;
-      isAuthor: boolean;
-      gender?: string;
-      joinedAt?: string;
-      rawApplication?: RoommateApplication;
-    }> = [];
-
-    // 1. Trưởng nhóm (Tác giả bài đăng)
-    if (post.author) {
-      list.push({
-        id: `author-${post.author.id}`,
-        name: post.author.fullName || 'Trưởng nhóm',
-        avatar: post.author.avatarUrl,
-        phone: post.author.phone,
-        isAuthor: true,
-        gender: post.genderPreference === 'MALE_ONLY' ? 'MALE' : post.genderPreference === 'FEMALE_ONLY' ? 'FEMALE' : undefined,
-        joinedAt: post.createdAt,
-      });
-    }
-
-    // 2. Các thành viên đã duyệt
-    approvedMembers.forEach((app) => {
-      list.push({
-        id: app.id,
-        name: app.applicant?.fullName || 'Thành viên',
-        avatar: app.applicant?.avatarUrl,
-        phone: app.applicant?.phone,
-        isAuthor: false,
-        gender: app.gender,
-        joinedAt: app.createdAt,
-        rawApplication: app,
-      });
-    });
-
-    return list;
-  }, [post, approvedMembers]);
 
   // Cột cho bảng Đơn chờ duyệt
   const applicantColumns = [
@@ -258,13 +219,13 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
       width: 100,
       align: 'right' as const,
       render: (_: any, r: any) => {
-        if (!isAuthor || r.isAuthor || !isOpen) {
+        if (!isAuthor || r.isAuthor) {
           return <span className="text-stay-text-muted text-xs">—</span>;
         }
         return (
           <Popconfirm
             title="Mời ra khỏi nhóm?"
-            description={`Xác nhận mời ${r.name} ra khỏi nhóm để nhường chỗ cho người khác?`}
+            description={`Xác nhận mời ${r.name} ra khỏi nhóm? Trạng thái bài đăng vẫn giữ nguyên theo quyết định của bạn.`}
             okText="Đồng ý"
             cancelText="Hủy"
             okButtonProps={{ danger: true }}
@@ -310,7 +271,11 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
           <div className="text-xs text-stay-text-muted">
             Trạng thái:{' '}
             <span className="font-semibold text-stay-text">
-              {isOpen ? 'Đang mở tìm người' : 'Đã đóng'}
+              {post.status === 'OPEN'
+                ? 'Đang mở tìm người'
+                : post.status === 'COMPLETED'
+                  ? 'Hoàn thành'
+                  : 'Đã đóng'}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -321,6 +286,16 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
                 className="rounded text-xs text-stay-primary border-stay-primary/30 bg-stay-primary-subtle hover:bg-stay-primary hover:text-white"
               >
                 Trò chuyện nhóm
+              </Button>
+            )}
+            {isAuthor && isOpen && onCompletePost && (
+              <Button
+                type="primary"
+                icon={<CheckCircle2 className="w-3.5 h-3.5" />}
+                onClick={onCompletePost}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs border-0"
+              >
+                Hoàn thành
               </Button>
             )}
             {isAuthor && isOpen && onClosePost && (
@@ -352,7 +327,10 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
           <div className="p-3 rounded-lg bg-stay-bg-app border border-stay-border text-stay-text-secondary text-xs flex items-center gap-2">
             <XCircle className="w-4 h-4 shrink-0 text-stay-text-muted" />
             <span>
-              Bài đăng đang đóng — ngừng nhận đơn mới và tạm khóa duyệt đơn hoặc mời thành viên.
+              {post.status === 'COMPLETED'
+                ? 'Bài đăng đã hoàn thành'
+                : 'Bài đăng đang đóng'}{' '}
+              — ngừng nhận đơn mới và tạm khóa duyệt đơn. Nếu muốn nhận thêm người, chủ bài đăng chủ động mở lại bài.
             </span>
           </div>
         )}

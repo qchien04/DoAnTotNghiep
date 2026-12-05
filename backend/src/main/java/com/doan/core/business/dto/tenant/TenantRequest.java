@@ -34,7 +34,4 @@ public class TenantRequest {
 
     @Schema(description = "Quê quán", example = "Hải Phòng")
     private String hometown;
-
-    @Schema(description = "ID của hợp đồng muốn gán khách thuê vào ngay khi tạo (tùy chọn)", example = "10")
-    private Long contractId;
 }

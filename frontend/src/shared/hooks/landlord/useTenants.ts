@@ -19,6 +19,22 @@ export const useTenants = (params?: TenantFilterParams) => {
   };
 };
 
+export const useTenantDetail = (id?: string | number | null) => {
+  const query = useQuery({
+    queryKey: landlordKeys.tenantDetail(id ? String(id) : ''),
+    queryFn: () => landlordService.getTenantById(id!),
+    enabled: !!id,
+  });
+
+  return {
+    tenant: query.data,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
+  };
+};
+
 export const useCreateTenant = () => {
   const queryClient = useQueryClient();
 
