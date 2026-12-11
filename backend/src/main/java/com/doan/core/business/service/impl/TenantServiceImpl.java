@@ -32,7 +32,6 @@ import java.util.Optional;
 public class TenantServiceImpl implements TenantService {
 
     private final TenantRepository tenantRepository;
-    private final RoomRepository roomRepository;
     private final UserRepository userRepository;
     private final TenantLinkInvitationRepository invitationRepository;
     private final NotificationRepository notificationRepository;
@@ -61,7 +60,8 @@ public class TenantServiceImpl implements TenantService {
     @Override
     @Transactional(readOnly = true)
     public TenantResponse getTenantById(Long tenantId) {
-        Tenant tenant = tenantRepository.findById(tenantId)
+        Long landlordId = SecurityUtils.getCurrentUserId();
+        Tenant tenant = tenantRepository.findByIdAndLandlordId(tenantId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.TENANT_NOT_FOUND));
 
         return TenantResponse.fromEntity(tenant);
@@ -103,10 +103,6 @@ public class TenantServiceImpl implements TenantService {
                 .build();
 
         Tenant saved = tenantRepository.save(tenant);
-        if (request.getContractId() != null) {
-            addTenantToContract(saved.getId(), request.getContractId());
-            saved = tenantRepository.findById(saved.getId()).orElse(saved);
-        }
         return TenantResponse.fromEntity(saved);
     }
 
@@ -149,21 +145,16 @@ public class TenantServiceImpl implements TenantService {
         Tenant tenant = tenantRepository.findByIdAndLandlordId(tenantId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.TENANT_NOT_FOUND));
 
-        List<ContractTenant> activeCts = contractTenantRepository.findActiveByTenantId(tenantId);
-        if (!activeCts.isEmpty()) {
+        List<ContractTenant> contractTenants = contractTenantRepository.findByTenantId(tenantId);
+        if (!contractTenants.isEmpty()) {
             throw new BaseException(ErrorCode.BAD_REQUEST,
-                    "Không thể xóa khách thuê vì đang tham gia vào " + activeCts.size() +
-                            " hợp đồng thuê phòng đang có hiệu lực! Vui lòng chuyển khách ra khỏi hợp đồng hoặc thanh lý hợp đồng trước khi xóa hồ sơ.");
+                    "Không thể xóa hồ sơ khách thuê vì khách đang có tên trong " + contractTenants.size()
+                            + " hợp đồng thuê phòng! Chỉ có thể xóa khách thuê chưa từng tham gia hợp đồng nào.");
         }
 
         List<TenantLinkInvitation> invitations = invitationRepository.findByTenantId(tenantId);
         if (!invitations.isEmpty()) {
             invitationRepository.deleteAll(invitations);
-        }
-
-        List<ContractTenant> pastCts = contractTenantRepository.findByTenantId(tenantId);
-        if (!pastCts.isEmpty()) {
-            contractTenantRepository.deleteAll(pastCts);
         }
 
         tenantRepository.delete(tenant);
@@ -214,15 +205,8 @@ public class TenantServiceImpl implements TenantService {
                     "Chỉ có thể gỡ khách thuê khỏi hợp đồng đang có hiệu lực (ACTIVE)");
         }
         contractTenantRepository.delete(ct);
-
-        if (contract != null && contract.getRoom() != null) {
-            Room room = contract.getRoom();
-            long remaining = contractTenantRepository.countByContractIdAndIsResidentTrue(contract.getId());
-            room.setCurrentOccupancy((int) remaining);
-            roomRepository.save(room);
-        }
         log.info("Đã chuyển khách thuê id: {} ra khỏi hợp đồng id: {} (hồ sơ khách vẫn được giữ nguyên)",
-                tenantId, contract != null ? contract.getId() : null);
+                tenantId, contract.getId());
     }
 
     @Override
@@ -247,13 +231,6 @@ public class TenantServiceImpl implements TenantService {
             throw new BaseException(ErrorCode.TENANT_ALREADY_IN_CONTRACT);
         }
 
-        Room room = contract.getRoom();
-        long currentCount = contractTenantRepository.countByContractIdAndIsResidentTrue(contract.getId());
-        if (room != null && room.getMaxCapacity() != null && currentCount >= room.getMaxCapacity()) {
-            throw new BaseException(ErrorCode.ROOM_MAX_OCCUPANCY_REACHED,
-                    "Phòng " + room.getName() + " đã đạt sức chứa tối đa (" + room.getMaxCapacity() + " người)");
-        }
-
         ContractTenant ct = ContractTenant.builder()
                 .contract(contract)
                 .tenant(tenant)
@@ -262,14 +239,8 @@ public class TenantServiceImpl implements TenantService {
                 .build();
         contractTenantRepository.save(ct);
 
-        if (room != null) {
-            room.setCurrentOccupancy((int) (currentCount + 1));
-            room.setStatus(RoomStatus.OCCUPIED);
-            roomRepository.save(room);
-        }
-
-        log.info("Đã thêm thành công khách thuê {} vào hợp đồng {} (phòng {})",
-                tenant.getFullName(), contract.getId(), room != null ? room.getName() : "");
+        log.info("Đã thêm thành công khách thuê {} vào hợp đồng {}",
+                tenant.getFullName(), contract.getId());
     }
 
     @Override

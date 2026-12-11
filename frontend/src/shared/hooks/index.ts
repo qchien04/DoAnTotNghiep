@@ -5,6 +5,7 @@ export * from './common/useAmenities';
 export * from './common/useNotifications';
 export * from './common/useCreateReport';
 export * from './common/useViolationReports';
+export * from './common/usePublicRooms';
 
 // Landlord hooks (UC 01 - 29)
 export * from './landlord/useBuildings';

@@ -2,6 +2,7 @@ package com.doan.core.business.repository;
 
 import com.doan.core.business.entity.Contract;
 import com.doan.core.business.enums.ContractStatus;
+import com.doan.core.business.enums.TenantLinkStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -80,6 +81,16 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                      @Param("keyword") String keyword,
                      Pageable pageable);
 
+
+       @Query("SELECT DISTINCT c FROM Contract c " +
+                     "JOIN c.contractTenants ct " +
+                     "JOIN ct.tenant tn " +
+                     "WHERE tn.user.id = :userId AND tn.linkStatus = :linkStatus " +
+                     "AND c.room.id = :roomId AND c.status = com.doan.core.business.enums.ContractStatus.ACTIVE")
+       Optional<Contract> findActiveContractByUserIdAndRoomId(
+                     @Param("userId") Long userId,
+                     @Param("linkStatus") TenantLinkStatus linkStatus,
+                     @Param("roomId") Long roomId);
 
        @Query(value = "SELECT DISTINCT c FROM Contract c " +
                      "JOIN c.contractTenants ct " +

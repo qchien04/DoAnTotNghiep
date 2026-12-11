@@ -13,6 +13,7 @@ import {
 import { Avatar, Image, Popconfirm } from 'antd';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useFloatingChatStore } from '@/stores/useFloatingChatStore';
+import { getRoommatePostStatusLabel } from '@/shared/utils';
 import { ApplyRoommateModal } from './components/ApplyRoommateModal';
 import { PostAreaCircleMap } from './components/PostAreaCircleMap';
 import { PostLocationMap } from './components/PostLocationMap';
@@ -243,7 +244,7 @@ export const RoommatePostDetailPage: React.FC = () => {
                 <div className="flex items-center justify-between py-2 border-b border-stay-border-subtle">
                   <span className="text-stay-text-secondary">Trạng thái</span>
                   <span className="text-stay-text font-medium">
-                    {post.status === 'OPEN' ? 'Đang mở' : 'Đã đóng'}
+                    {getRoommatePostStatusLabel(post.status)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-stay-border-subtle">

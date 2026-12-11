@@ -1,0 +1,916 @@
+@startuml class_diagram_landlord_tenant_management
+title Biểu đồ Lớp Chi tiết Module Quản lý Khách thuê của Chủ trọ (Landlord Tenant Management)\nHệ thống Roomi - Fullstack (React/TypeScript View ↔ REST API ↔ Spring Boot/JPA)
+
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam roundcorner 6
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam classFontSize 11
+skinparam classAttributeFontSize 10
+skinparam arrowColor #2C3E50
+skinparam arrowThickness 1.2
+
+' Style cho các tầng Frontend (không phải Java)
+skinparam class {
+    BackgroundColor<<React View>> #E0F2FE
+    BorderColor<<React View>> #0284C7
+    BackgroundColor<<React Component>> #ECFEFF
+    BorderColor<<React Component>> #0891B2
+    BackgroundColor<<Custom Hook>> #F0FDFA
+    BorderColor<<Custom Hook>> #0D9488
+    BackgroundColor<<TS Service>> #EEF2FF
+    BorderColor<<TS Service>> #4F46E5
+    BackgroundColor<<TS DTO/Model>> #F8FAFC
+    BorderColor<<TS DTO/Model>> #64748B
+    BackgroundColor<<REST API Boundary>> #FFF1F2
+    BorderColor<<REST API Boundary>> #E11D48
+    BackgroundColor<<RestController>> #FFF7ED
+    BorderColor<<RestController>> #EA580C
+    BackgroundColor<<Service Implementation>> #FDF2F8
+    BorderColor<<Service Implementation>> #DB2777
+    BackgroundColor<<Entity>> #F0FDF4
+    BorderColor<<Entity>> #16A34A
+    BackgroundColor<<MappedSuperclass>> #DCFCE7
+    BorderColor<<MappedSuperclass>> #15803D
+    BackgroundColor<<DTO Request>> #EFF6FF
+    BorderColor<<DTO Request>> #2563EB
+    BackgroundColor<<DTO Response>> #EFF6FF
+    BorderColor<<DTO Response>> #1D4ED8
+    BackgroundColor<<Repository>> #FEF2F2
+    BorderColor<<Repository>> #DC2626
+    BackgroundColor<<Utility>> #F5F5F4
+    BorderColor<<Utility>> #57534E
+    BackgroundColor<<Exception>> #FEF2F2
+    BorderColor<<Exception>> #991B1B
+}
+skinparam enum {
+    BackgroundColor #F5F3FF
+    BorderColor #7C3AED
+}
+
+' ============================================================================
+' TẦNG 1: FRONTEND VIEW LAYER (React 19 + TypeScript - KHÔNG PHẢI JAVA)
+' ============================================================================
+package "1. Frontend Presentation / View Layer (React + TypeScript)" #F0F9FF {
+
+    class TenantListPage <<React View>> {
+        .. Route: /landlord/tenants ..
+        - page : number = 0
+        - size : number = 10
+        - keyword : string = ""
+        - buildingId : string | undefined
+        - detailModalOpen : boolean = false
+        - viewingTenant : Tenant | null
+        - assignModalOpen : boolean = false
+        - assigningTenant : Tenant | null
+        - isModalOpen : boolean = false
+        - editingTenant : Tenant | null
+        - inviteModalOpen : boolean = false
+        - selectedTenant : Tenant | null
+        __ Event Handlers __
+        + handleOpenDetail(tnt: Tenant) : void
+        + handleOpenAssignContract(tnt: Tenant) : void
+        + handleAssignContract(contractId: number | string) : Promise<void>
+        + handleOpenCreate() : void
+        + handleOpenEdit(tnt: Tenant) : void
+        + handleSubmit(values: CreateTenantDto) : Promise<void>
+        + handleDelete(id: string | number) : Promise<void>
+        + handleRemoveFromContract(tenantId: string | number, contractId?: string | number) : Promise<void>
+        + handleOpenInvite(tnt: Tenant) : void
+        + handleCancelInvite(tnt: Tenant) : Promise<void>
+        + handleSendInvite(user: LinkableUser) : Promise<void>
+        + render() : JSX.Element
+    }
+
+    class TenantFilter <<React Component>> {
+        .. Props ..
+        + keyword : string
+        + buildingId : string | undefined
+        + buildings : Building[]
+        __ Callbacks __
+        + onKeywordChange(val: string) : void
+        + onBuildingIdChange(val: string | undefined) : void
+        + onReset() : void
+        + onOpenCreate() : void
+        __ Methods __
+        - handleReset() : void
+        + render() : JSX.Element
+    }
+
+    class TenantTable <<React Component>> {
+        .. Props ..
+        + pageInfo : PageResponse<Tenant> | undefined
+        + isLoading : boolean
+        + isDeleting : boolean
+        __ Callbacks __
+        + onPageChange(page: number, size: number) : void
+        + onView(tenant: Tenant) : void
+        + onEdit(tenant: Tenant) : void
+        + onDelete(id: string | number) : void
+        + onRemoveFromContract(tenantId: string | number, contractId?: string | number) : void
+        + onAssignContract(tenant: Tenant) : void
+        + onInvite(tenant: Tenant) : void
+        + onCancelInvite(tenant: Tenant) : void
+        __ Methods __
+        - renderLinkStatus(status: TenantLinkStatus) : JSX.Element
+        + render() : JSX.Element
+    }
+
+    class TenantFormModal <<React Component>> {
+        .. Props & Local State ..
+        + open : boolean
+        + editingTenant : Tenant | null
+        + confirmLoading : boolean
+        - form : FormInstance
+        - syncedDetailRef : MutableRefObject<boolean>
+        __ Callbacks __
+        + onCancel() : void
+        + onSubmit(values: CreateTenantDto) : Promise<void>
+        __ Methods __
+        - toFormValues(tenant: Tenant) : object
+        - handleFinish() : Promise<void>
+        + render() : JSX.Element
+    }
+
+    class TenantDetailModal <<React Component>> {
+        .. Props ..
+        + open : boolean
+        + tenant : Tenant | null
+        __ Callbacks __
+        + onCancel() : void
+        + onEdit(tenant: Tenant) : void
+        + onAssignContract(tenant: Tenant) : void
+        + onRemoveFromContract(tenantId: string | number, contractId: string | number) : void
+        __ Methods __
+        - renderLinkStatus(st?: TenantLinkStatus) : JSX.Element
+        + render() : JSX.Element
+    }
+
+    class AssignContractModal <<React Component>> {
+        .. Props & Local State ..
+        + open : boolean
+        + tenant : Tenant | null
+        + confirmLoading : boolean
+        - form : FormInstance
+        - selectedContractId : number | string | null
+        __ Callbacks __
+        + onCancel() : void
+        + onSubmit(contractId: number | string) : Promise<void>
+        __ Methods __
+        - handleFinish() : Promise<void>
+        - handleClose() : void
+        + render() : JSX.Element
+    }
+
+    class TenantInviteModal <<React Component>> {
+        .. Props & Local State ..
+        + open : boolean
+        + tenant : Tenant | null
+        + confirmLoading : boolean
+        - keyword : string
+        - debouncedKeyword : string
+        - selectedUser : LinkableUser | null
+        __ Callbacks __
+        + onCancel() : void
+        + onSubmit(user: LinkableUser) : Promise<void>
+        __ Methods __
+        - handleKeywordChange(value: string) : void
+        - handleOk() : Promise<void>
+        + render() : JSX.Element
+    }
+}
+
+' ============================================================================
+' TẦNG 2: FRONTEND HOOKS, SERVICE & TYPE MODELS (TypeScript)
+' ============================================================================
+package "2. Frontend State Hooks, API Service & TS Types (TypeScript)" #EEF2FF {
+
+    class UseTenantsHooks <<Custom Hook>> {
+        .. TanStack Query Hooks (useTenants.ts) ..
+        + useTenants(params?: TenantFilterParams) : TenantListHookResult
+        + useTenantDetail(id?: string | number | null) : TenantDetailHookResult
+        + useCreateTenant() : CreateTenantHookResult
+        + useUpdateTenant() : UpdateTenantHookResult
+        + useDeleteTenant() : DeleteTenantHookResult
+        + useRemoveTenantFromContract() : RemoveFromContractHookResult
+        + useAddTenantToContract() : AddToContractHookResult
+        + useSearchLinkableUsers(keyword: string, enabled?: boolean) : LinkableUsersHookResult
+        + useInviteTenantLink() : InviteTenantLinkHookResult
+        + useCancelTenantInvitation() : CancelInvitationHookResult
+    }
+
+    class UseSupportingHooks <<Custom Hook>> {
+        .. Supporting Hooks (useBuildings.ts, useContracts.ts) ..
+        + useBuildings(params?: BuildingFilterParams) : BuildingListHookResult
+        + useContracts(params?: ContractFilterParams) : ContractListHookResult
+    }
+
+    class LandlordKeys <<TS QueryKey>> {
+        + all : readonly ["landlord"]
+        + tenants() : QueryKey
+        + tenantList(params?: any) : QueryKey
+        + tenantDetail(id: string | number) : QueryKey
+        + linkableUsers(keyword: string) : QueryKey
+        + contracts() : QueryKey
+        + rooms() : QueryKey
+        + buildings() : QueryKey
+    }
+
+    class landlordService <<TS Service>> {
+        + getTenants(params?: TenantFilterParams) : Promise<PageResponse<Tenant>>
+        + getTenantById(id: string | number) : Promise<Tenant>
+        + createTenant(dto: CreateTenantDto) : Promise<Tenant>
+        + updateTenant(id: string | number, dto: UpdateTenantDto) : Promise<Tenant>
+        + deleteTenant(id: string | number) : Promise<void>
+        + removeTenantFromContract(id: string | number, contractId?: string | number) : Promise<void>
+        + addTenantToContract(tenantId: string | number, contractId: string | number) : Promise<void>
+        + searchLinkableUsers(keyword: string, page?: number, size?: number) : Promise<PageResponse<LinkableUser>>
+        + inviteTenantLink(tenantId: string | number, payload: InviteLinkPayload) : Promise<void>
+        + cancelTenantInvitation(tenantId: string | number) : Promise<void>
+        + getBuildings(params?: BuildingFilterParams) : Promise<PageResponse<Building>>
+        + getContracts(params?: ContractFilterParams) : Promise<PageResponse<RentalContract>>
+    }
+
+    class apiClient <<TS Service>> {
+        - baseURL : string
+        - timeout : number = 30000
+        - withCredentials : boolean = true
+        - isRefreshing : boolean
+        + get<T>(url: string, config?: AxiosRequestConfig) : Promise<AxiosResponse<T>>
+        + post<T>(url: string, data?: any) : Promise<AxiosResponse<T>>
+        + put<T>(url: string, data?: any) : Promise<AxiosResponse<T>>
+        + delete<T>(url: string) : Promise<AxiosResponse<T>>
+        - attachBearerTokenInterceptor() : void
+        - refreshTokenOn401Interceptor() : void
+    }
+
+    class TenantModelTS <<TS DTO/Model>> {
+        .. interface Tenant ..
+        + id : number | string
+        + user? : UserSummaryTS
+        + currentContract? : TenantContractSummaryTS
+        + fullName : string
+        + phone : string
+        + idCardNumber? : string
+        + gender? : string
+        + dateOfBirth? : string
+        + hometown? : string
+        + isRepresentative? : boolean
+        + linkStatus : TenantLinkStatusTS
+        + createdAt? : string
+        + contracts? : TenantContractSummaryTS[]
+    }
+
+    class CreateTenantDtoTS <<TS DTO/Model>> {
+        .. interface CreateTenantDto / UpdateTenantDto ..
+        + fullName : string
+        + phone : string
+        + idCardNumber? : string
+        + gender? : string
+        + dateOfBirth? : string
+        + hometown? : string
+    }
+
+    class LinkableUserTS <<TS DTO/Model>> {
+        .. interface LinkableUser ..
+        + id : number | string
+        + fullName : string
+        + username : string
+        + phone? : string
+        + email? : string
+        + avatarUrl? : string
+    }
+
+    class TenantFilterParamsTS <<TS DTO/Model>> {
+        .. interface TenantFilterParams ..
+        + keyword? : string
+        + buildingId? : number | string
+        + roomId? : number | string
+        + linkStatus? : TenantLinkStatusTS | "ALL"
+        + page? : number
+        + size? : number
+        + sortBy? : string
+        + sortDirection? : "asc" | "desc"
+    }
+}
+
+' ============================================================================
+' RANH GIỚI GIAO TIẾP REST API (HTTP + JSON + JWT Bearer)
+' ============================================================================
+package "REST API Contract Boundary (HTTP/JSON + Bearer JWT)" #FFF1F2 {
+    interface LandlordTenantApiEndpoints <<REST API Boundary>> {
+        + GET /api/v1/landlord/tenants : PageResponse<TenantResponse>
+        + GET /api/v1/landlord/tenants/{id} : TenantResponse
+        + GET /api/v1/landlord/tenants/{id}/contracts : List<TenantContractSummaryResponse>
+        + POST /api/v1/landlord/tenants : TenantResponse
+        + PUT /api/v1/landlord/tenants/{id} : TenantResponse
+        + DELETE /api/v1/landlord/tenants/{id} : void (200)
+        + DELETE /api/v1/landlord/tenants/{id}/contract : void (200)
+        + POST /api/v1/landlord/tenants/{id}/contracts/{contractId} : void (200)
+        + GET /api/v1/landlord/tenants/linkable-users : PageResponse<LinkableUserResponse>
+        + POST /api/v1/landlord/tenants/{id}/invite-link : void (200)
+        + DELETE /api/v1/landlord/tenants/{id}/cancel-invitation : void (200)
+        __ Contract-Scoped Endpoints __
+        + POST /api/v1/landlord/contracts/{contractId}/tenants/{tenantId} : void (200)
+        + DELETE /api/v1/landlord/contracts/{contractId}/tenants/{tenantId} : void (200)
+    }
+}
+
+' ============================================================================
+' TẦNG 3: BACKEND PRESENTATION LAYER (REST CONTROLLERS - JAVA)
+' ============================================================================
+package "3. Backend Presentation Layer (com.doan.core.business.controller.landlord)" #FFF7ED {
+
+    class LandlordTenantController <<RestController>> {
+        .. @RequestMapping("/api/v1/landlord/tenants") ..
+        .. @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')") ..
+        - tenantService : TenantService
+        --
+        + getTenants(filter: LandlordTenantFilterRequest) : ResponseEntity<PageResponse<TenantResponse>>
+        + getTenantById(id: Long) : ResponseEntity<TenantResponse>
+        + getTenantContracts(id: Long) : ResponseEntity<List<TenantContractSummaryResponse>>
+        + addTenant(request: TenantRequest) : ResponseEntity<TenantResponse>
+        + updateTenant(id: Long, request: TenantRequest) : ResponseEntity<TenantResponse>
+        + deleteTenant(id: Long) : ResponseEntity<Void>
+        + removeTenantFromContract(id: Long, contractId: Long) : ResponseEntity<Void>
+        + addTenantToContract(id: Long, contractId: Long) : ResponseEntity<Void>
+        + searchLinkableUsers(keyword: String, page: int, size: int) : ResponseEntity<PageResponse<LinkableUserResponse>>
+        + inviteUserLink(id: Long, request: TenantLinkInviteRequest) : ResponseEntity<Void>
+        + cancelInvitation(id: Long) : ResponseEntity<Void>
+    }
+
+    class LandlordContractController <<RestController>> {
+        .. @RequestMapping("/api/v1/landlord/contracts") ..
+        .. (Endpoint thao tác thành viên theo ngữ cảnh hợp đồng) ..
+        - contractService : ContractService
+        - tenantService : TenantService
+        --
+        + removeTenantFromContract(contractId: Long, tenantId: Long) : ResponseEntity<Void>
+        + addTenantToContract(contractId: Long, tenantId: Long) : ResponseEntity<Void>
+    }
+}
+
+' ============================================================================
+' TẦNG 4: BACKEND DTO LAYER (com.doan.core.business.dto)
+' ============================================================================
+package "4. Backend Data Transfer Objects (DTO Layer)" #EFF6FF {
+
+    class PagingRequest <<DTO Request>> {
+        - page : int = 0
+        - size : int = 10
+        - sortBy : String = "createdAt"
+        - sortDirection : String = "desc"
+        + toPageable() : Pageable
+    }
+
+    class LandlordTenantFilterRequest <<DTO Request>> {
+        - buildingId : Long
+        - roomId : Long
+        - keyword : String
+        - search : String
+        + getResolvedKeyword() : String
+        + toPageable() : Pageable
+    }
+
+    class TenantRequest <<DTO Request>> {
+        - fullName : String <<@NotBlank>>
+        - phone : String <<@NotBlank>>
+        - idCardNumber : String <<@NotBlank>>
+        - gender : Gender
+        - dateOfBirth : LocalDate
+        - hometown : String
+    }
+
+    class TenantLinkInviteRequest <<DTO Request>> {
+        - userId : Long <<@NotNull>>
+    }
+
+    class TenantResponse <<DTO Response>> {
+        - id : Long
+        - user : UserSummary
+        - currentContract : TenantContractSummaryResponse
+        - fullName : String
+        - phone : String
+        - idCardNumber : String
+        - gender : Gender
+        - dateOfBirth : LocalDate
+        - hometown : String
+        - isRepresentative : Boolean
+        - linkStatus : TenantLinkStatus
+        - createdAt : LocalDateTime
+        - contracts : List<TenantContractSummaryResponse>
+        + {static} fromEntity(tenant: Tenant) : TenantResponse
+    }
+
+    class TenantContractSummaryResponse <<DTO Response>> {
+        .. Inner static class of TenantResponse ..
+        - contractId : Long
+        - roomId : Long
+        - roomName : String
+        - buildingId : Long
+        - buildingName : String
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - rentPrice : Long
+        - depositAmount : Long
+        - isRepresentative : Boolean
+        - isResident : Boolean
+        - status : ContractStatus
+    }
+
+    class LinkableUserResponse <<DTO Response>> {
+        - id : Long
+        - fullName : String
+        - username : String
+        - phone : String
+        - email : String
+        - avatarUrl : String
+        + {static} fromEntity(user: User) : LinkableUserResponse
+    }
+
+    class UserSummary <<DTO Response>> {
+        - id : Long
+        - fullName : String
+        - avatarUrl : String
+        - phone : String
+        - email : String
+        - verified : Boolean
+        + {static} accountRef(user: User) : UserSummary
+        + {static} publicProfile(user: User) : UserSummary
+        + {static} withContact(user: User) : UserSummary
+        + {static} landlordPublic(user: User) : UserSummary
+        + {static} withVerificationContact(user: User) : UserSummary
+    }
+
+    class PageResponse <T> <<DTO Response>> {
+        - items : List<T>
+        - page : int
+        - size : int
+        - totalElements : long
+        - totalPages : int
+        - last : boolean
+        + {static} from(springPage: Page<T>) : PageResponse<T>
+    }
+}
+
+' ============================================================================
+' TẦNG 5: BACKEND SERVICE & COMMON LAYER
+' ============================================================================
+package "5. Backend Service & Common Layer (com.doan.core.business.service & common)" #FDF2F8 {
+
+    interface TenantService <<Service Interface>> {
+        + searchTenants(filter: LandlordTenantFilterRequest) : PageResponse<TenantResponse>
+        + getTenantById(tenantId: Long) : TenantResponse
+        + getTenantContracts(tenantId: Long) : List<TenantContractSummaryResponse>
+        + addTenant(request: TenantRequest) : TenantResponse
+        + updateTenant(tenantId: Long, request: TenantRequest) : TenantResponse
+        + deleteTenant(tenantId: Long) : void
+        + removeTenantFromContract(tenantId: Long) : void
+        + removeTenantFromContract(tenantId: Long, contractId: Long) : void
+        + addTenantToContract(tenantId: Long, contractId: Long) : void
+        + removeTenant(tenantId: Long) : void
+        + searchLinkableUsers(keyword: String, page: int, size: int) : PageResponse<LinkableUserResponse>
+        + inviteUserLink(tenantId: Long, request: TenantLinkInviteRequest) : void
+        + cancelInvitation(tenantId: Long) : void
+    }
+
+    class TenantServiceImpl <<Service Implementation>> {
+        - tenantRepository : TenantRepository
+        - userRepository : UserRepository
+        - invitationRepository : TenantLinkInvitationRepository
+        - notificationRepository : NotificationRepository
+        - contractTenantRepository : ContractTenantRepository
+        - contractRepository : ContractRepository
+        --
+        + searchTenants(filter: LandlordTenantFilterRequest) : PageResponse<TenantResponse>
+        + getTenantById(tenantId: Long) : TenantResponse
+        + getTenantContracts(tenantId: Long) : List<TenantContractSummaryResponse>
+        + addTenant(request: TenantRequest) : TenantResponse
+        + updateTenant(tenantId: Long, request: TenantRequest) : TenantResponse
+        + deleteTenant(tenantId: Long) : void
+        + removeTenantFromContract(tenantId: Long) : void
+        + removeTenantFromContract(tenantId: Long, contractId: Long) : void
+        + addTenantToContract(tenantId: Long, contractId: Long) : void
+        + removeTenant(tenantId: Long) : void
+        + searchLinkableUsers(keyword: String, page: int, size: int) : PageResponse<LinkableUserResponse>
+        + inviteUserLink(tenantId: Long, request: TenantLinkInviteRequest) : void
+        + cancelInvitation(tenantId: Long) : void
+    }
+
+    class SecurityUtils <<Utility>> {
+        + {static} getCurrentUserId() : Long
+        + {static} getCurrentUserIdOptional() : Optional<Long>
+        + {static} getCurrentUser() : UserPrincipal
+        + {static} getCurrentUserRole() : String
+    }
+
+    class BaseException <<Exception>> {
+        - errorCode : ErrorCode
+        - httpStatus : HttpStatus
+        - errorDesc : String
+        + BaseException(errorCode: ErrorCode)
+        + BaseException(errorCode: ErrorCode, customMessage: String)
+        + BaseException(errorCode: ErrorCode, customMessage: String, cause: Throwable)
+    }
+
+    enum ErrorCode <<enumeration>> {
+        BAD_REQUEST
+        NOT_FOUND
+        FORBIDDEN
+        USER_NOT_FOUND
+        CONTRACT_NOT_FOUND
+        CONTRACT_ALREADY_TERMINATED
+        TENANT_NOT_FOUND
+        TENANT_ID_CARD_EXISTS
+        TENANT_IS_REPRESENTATIVE
+        TENANT_ALREADY_LINKED
+        TENANT_ALREADY_IN_CONTRACT
+        - code : String
+        - message : String
+        - httpStatus : HttpStatus
+    }
+}
+
+' ============================================================================
+' TẦNG 6: BACKEND REPOSITORY LAYER (Spring Data JPA)
+' ============================================================================
+package "6. Backend Data Access Layer (com.doan.core.business.repository)" #FEF2F2 {
+
+    interface TenantRepository <<Repository>> {
+        + findByIdAndLandlordId(id: Long, landlordId: Long) : Optional<Tenant>
+        + findAllByIdsAndLandlordId(ids: Collection<Long>, landlordId: Long) : List<Tenant>
+        + existsActiveByLandlordIdAndIdCardNumber(landlordId: Long, idCardNumber: String) : boolean
+        + existsActiveByLandlordIdAndIdCardNumberAndIdNot(landlordId: Long, idCardNumber: String, id: Long) : boolean
+        + filterTenants(landlordId: Long, buildingId: Long, roomId: Long, keyword: String, pageable: Pageable) : Page<Tenant>
+        + findByRoomId(roomId: Long) : List<Tenant>
+        + countActiveTenantsByLandlordId(landlordId: Long) : long
+        + findActiveLinkedTenants(userId: Long, linkStatus: TenantLinkStatus) : List<Tenant>
+    }
+
+    interface ContractTenantRepository <<Repository>> {
+        + findByTenantId(tenantId: Long) : List<ContractTenant>
+        + findByContractId(contractId: Long) : List<ContractTenant>
+        + findByContractIdAndTenantId(contractId: Long, tenantId: Long) : Optional<ContractTenant>
+        + existsByContractIdAndTenantId(contractId: Long, tenantId: Long) : boolean
+        + findActiveByTenantId(tenantId: Long) : List<ContractTenant>
+        + save(entity: ContractTenant) : ContractTenant
+        + delete(entity: ContractTenant) : void
+    }
+
+    interface ContractRepository <<Repository>> {
+        + findByIdAndLandlordId(id: Long, landlordId: Long) : Optional<Contract>
+        + filterContracts(landlordId: Long, buildingId: Long, status: ContractStatus, keyword: String, pageable: Pageable) : Page<Contract>
+    }
+
+    interface UserRepository <<Repository>> {
+        + findById(id: Long) : Optional<User>
+        + searchLinkableUsers(keyword: String, excludeUserId: Long, pageable: Pageable) : Page<User>
+    }
+
+    interface TenantLinkInvitationRepository <<Repository>> {
+        + findByTenantId(tenantId: Long) : List<TenantLinkInvitation>
+        + findByUserIdAndStatus(userId: Long, status: InvitationStatus) : List<TenantLinkInvitation>
+        + findByContractIdAndStatus(contractId: Long, status: InvitationStatus) : List<TenantLinkInvitation>
+        + findByTenantIdAndUserIdAndStatus(tenantId: Long, userId: Long, status: InvitationStatus) : Optional<TenantLinkInvitation>
+        + save(entity: TenantLinkInvitation) : TenantLinkInvitation
+        + deleteAll(entities: Iterable<TenantLinkInvitation>) : void
+    }
+
+    interface NotificationRepository <<Repository>> {
+        + save(entity: Notification) : Notification
+        + findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(userId: Long) : List<Notification>
+    }
+}
+
+' ============================================================================
+' TẦNG 7: BACKEND DOMAIN ENTITIES & ENUMS (JPA / PostgreSQL)
+' ============================================================================
+package "7. Backend Domain Entities & Enums (com.doan.core.business.entity & enums)" #F0FDF4 {
+
+    abstract class BaseEntity <<MappedSuperclass>> {
+        # id : Long
+        # createdAt : LocalDateTime
+        # updatedAt : LocalDateTime
+    }
+
+    class Tenant <<Entity>> {
+        .. Table: tenants ..
+        - landlord : User
+        - contractTenants : List<ContractTenant>
+        - user : User
+        - fullName : String
+        - phone : String
+        - idCardNumber : String
+        - gender : Gender
+        - dateOfBirth : LocalDate
+        - hometown : String
+        - linkStatus : TenantLinkStatus = NOT_LINKED
+    }
+
+    class ContractTenant <<Entity>> {
+        .. Table: contract_tenants ..
+        - contract : Contract
+        - tenant : Tenant
+        - isRepresentative : Boolean = false
+        - isResident : Boolean = true
+    }
+
+    class Contract <<Entity>> {
+        .. Table: contracts ..
+        - room : Room
+        - landlord : User
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - rentPrice : Long
+        - depositAmount : Long
+        - paymentCycleDay : Integer = 5
+        - depositRefundAmount : Long
+        - terminatedAt : Instant
+        - status : ContractStatus = ACTIVE
+        - rootContractId : Long
+        - parentContractId : Long
+        - version : Integer = 1
+        - amendmentReason : String
+        - termsAndConditions : String
+        - contractServices : List<ContractService>
+        - contractTenants : List<ContractTenant>
+    }
+
+    class Room <<Entity>> {
+        .. Table: rooms ..
+        - building : Building
+        - landlord : User
+        - name : String
+        - floor : Integer = 1
+        - area : BigDecimal
+        - listedPrice : Long
+        - standardDeposit : Long
+        - maxCapacity : Integer = 2
+        - currentOccupancy : Integer = 0
+        - status : RoomStatus = AVAILABLE
+    }
+
+    class Building <<Entity>> {
+        .. Table: buildings ..
+        - landlord : User
+        - name : String
+        - addressDetail : String
+        - numFloors : Integer = 1
+    }
+
+    class User <<Entity>> {
+        .. Table: users ..
+        - username : String
+        - password : String
+        - fullName : String
+        - email : String
+        - phone : String
+        - avatarUrl : String
+        - idCardNumber : String
+        - dateOfBirth : LocalDate
+        - gender : Gender
+        - role : Role = ROLE_TENANT
+        - status : UserStatus = ACTIVE
+        - enabled : Boolean = true
+        - landlordVerified : Boolean = false
+    }
+
+    class TenantLinkInvitation <<Entity>> {
+        .. Table: tenant_link_invitations ..
+        - id : Long
+        - tenant : Tenant
+        - user : User
+        - contract : Contract
+        - invitedBy : User
+        - status : InvitationStatus = PENDING
+        - rejectReason : String
+        - createdAt : Instant
+        - respondedAt : Instant
+    }
+
+    class Notification <<Entity>> {
+        .. Table: notifications ..
+        - user : User
+        - title : String
+        - content : String
+        - notificationType : NotificationType
+        - relatedEntityType : String
+        - relatedEntityId : Long
+        - isRead : Boolean = false
+        - deletedAt : Instant
+    }
+
+    enum TenantLinkStatus <<enumeration>> {
+        NOT_LINKED
+        PENDING
+        LINKED
+        REJECTED
+        UNLINKED
+    }
+
+    enum InvitationStatus <<enumeration>> {
+        PENDING
+        ACCEPTED
+        REJECTED
+        CANCELLED
+        EXPIRED
+    }
+
+    enum ContractStatus <<enumeration>> {
+        ACTIVE
+        SUPERSEDED
+        TERMINATED
+    }
+
+    enum Gender <<enumeration>> {
+        MALE
+        FEMALE
+        OTHER
+    }
+
+    enum Role <<enumeration>> {
+        ROLE_ADMIN
+        ROLE_LANDLORD
+        ROLE_TENANT
+        ROLE_USER
+    }
+
+    enum UserStatus <<enumeration>> {
+        ACTIVE
+        LOCKED
+        INACTIVE
+    }
+
+    enum NotificationType <<enumeration>> {
+        INVOICE
+        CONTRACT
+        COMPLAINT
+        ROOMMATE
+        ROOM_LINK
+        SYSTEM
+    }
+
+    enum RoomStatus <<enumeration>> {
+        AVAILABLE
+        OCCUPIED
+        UNDER_MAINTENANCE
+        STOPPED
+    }
+}
+
+' ============================================================================
+' QUAN HỆ KẾ THỪA & TRIỂN KHAI (INHERITANCE & REALIZATION)
+' ============================================================================
+BaseEntity <|-- Tenant
+BaseEntity <|-- ContractTenant
+BaseEntity <|-- Contract
+BaseEntity <|-- Room
+BaseEntity <|-- Building
+BaseEntity <|-- User
+BaseEntity <|-- Notification
+
+PagingRequest <|-- LandlordTenantFilterRequest
+TenantService <|.. TenantServiceImpl : implements
+
+' ============================================================================
+' QUAN HỆ FRONTEND: VIEW -> HOOKS -> SERVICE -> REST API
+' ============================================================================
+TenantListPage *-- TenantFilter : renders & controls
+TenantListPage *-- TenantTable : renders & handles actions
+TenantListPage *-- TenantFormModal : opens create/edit modal
+TenantListPage *-- TenantDetailModal : opens detail modal
+TenantListPage *-- AssignContractModal : opens assign modal
+TenantListPage *-- TenantInviteModal : opens invite modal
+
+TenantListPage ..> UseTenantsHooks : calls queries & mutations
+TenantListPage ..> UseSupportingHooks : calls useBuildings()
+TenantFormModal ..> UseTenantsHooks : calls useTenantDetail(id)
+TenantDetailModal ..> UseTenantsHooks : calls useTenantDetail(id)
+AssignContractModal ..> UseSupportingHooks : calls useContracts(ACTIVE)
+TenantInviteModal ..> UseTenantsHooks : calls useSearchLinkableUsers()
+
+UseTenantsHooks ..> LandlordKeys : invalidates & keys
+UseTenantsHooks ..> landlordService : delegates API calls
+UseSupportingHooks ..> landlordService : delegates getBuildings/getContracts
+landlordService ..> apiClient : HTTP requests + JWT Bearer
+
+TenantListPage ..> TenantModelTS : manages state
+TenantListPage ..> CreateTenantDtoTS : submits form DTO
+TenantInviteModal ..> LinkableUserTS : selects user
+UseTenantsHooks ..> TenantFilterParamsTS : passes filter params
+
+' Kết nối lớp giao diện (TS Service + Axios) sang REST API Endpoint
+landlordService ..> LandlordTenantApiEndpoints : <<HTTP/JSON over REST>>\nGET/POST/PUT/DELETE
+
+' ============================================================================
+' QUAN HỆ BACKEND: API BOUNDARY -> CONTROLLER -> SERVICE -> REPOSITORY
+' ============================================================================
+LandlordTenantApiEndpoints <|.. LandlordTenantController : <<exposes>>
+LandlordTenantApiEndpoints <|.. LandlordContractController : <<exposes contract-tenant endpoints>>
+
+LandlordTenantController --> "1" TenantService : - tenantService
+LandlordContractController --> "1" TenantService : - tenantService
+
+LandlordTenantController ..> LandlordTenantFilterRequest : <<@ModelAttribute>>
+LandlordTenantController ..> TenantRequest : <<@Valid @RequestBody>>
+LandlordTenantController ..> TenantLinkInviteRequest : <<@Valid @RequestBody>>
+LandlordTenantController ..> TenantResponse : <<returns>>
+LandlordTenantController ..> LinkableUserResponse : <<returns>>
+LandlordTenantController ..> PageResponse : <<returns>>
+
+TenantServiceImpl --> "1" TenantRepository : - tenantRepository
+TenantServiceImpl --> "1" UserRepository : - userRepository
+TenantServiceImpl --> "1" TenantLinkInvitationRepository : - invitationRepository
+TenantServiceImpl --> "1" NotificationRepository : - notificationRepository
+TenantServiceImpl --> "1" ContractTenantRepository : - contractTenantRepository
+TenantServiceImpl --> "1" ContractRepository : - contractRepository
+
+TenantServiceImpl ..> SecurityUtils : <<gets landlordId>>
+TenantServiceImpl ..> BaseException : <<throws>>
+BaseException --> "1" ErrorCode : - errorCode
+
+TenantServiceImpl ..> TenantRequest : <<reads>>
+TenantServiceImpl ..> LandlordTenantFilterRequest : <<reads>>
+TenantServiceImpl ..> TenantLinkInviteRequest : <<reads>>
+TenantServiceImpl ..> TenantResponse : <<creates via fromEntity>>
+TenantServiceImpl ..> LinkableUserResponse : <<creates via fromEntity>>
+TenantServiceImpl ..> PageResponse : <<builds>>
+
+' ============================================================================
+' QUAN HỆ DTO COMPOSITION & MAPPING
+' ============================================================================
+TenantResponse *-- "0..1" UserSummary : - user (accountRef)
+TenantResponse *-- "0..1" TenantContractSummaryResponse : - currentContract
+TenantResponse *-- "0..*" TenantContractSummaryResponse : - contracts
+TenantResponse ..> Tenant : fromEntity()
+LinkableUserResponse ..> User : fromEntity()
+
+' ============================================================================
+' QUAN HỆ GIỮA CÁC ENTITY (DOMAIN ASSOCIATIONS & MULTIPLICITY)
+' ============================================================================
+Tenant "0..*" --> "1" User : landlord (chủ trọ sở hữu hồ sơ)
+Tenant "0..*" --> "0..1" User : user (tài khoản liên kết, nullable)
+Tenant "1" *-- "0..*" ContractTenant : contractTenants (orphanRemoval)
+
+Contract "1" *-- "0..*" ContractTenant : contractTenants (orphanRemoval)
+ContractTenant "0..*" --> "1" Contract : contract
+ContractTenant "0..*" --> "1" Tenant : tenant
+
+Contract "0..*" --> "1" Room : room
+Contract "0..*" --> "1" User : landlord
+Room "0..*" --> "0..1" Building : building
+Room "0..*" --> "1" User : landlord
+Building "1" *-- "0..*" Room : rooms
+Building "0..*" --> "1" User : landlord
+
+TenantLinkInvitation "0..*" --> "1" Tenant : tenant
+TenantLinkInvitation "0..*" --> "1" User : user (người được mời)
+TenantLinkInvitation "0..*" --> "0..1" Contract : contract (HĐ active đầu tiên, nullable)
+TenantLinkInvitation "0..*" --> "1" User : invitedBy (chủ trọ)
+
+Notification "0..*" --> "1" User : user (người nhận thông báo)
+
+' ============================================================================
+' QUAN HỆ SỬ DỤNG ENUM
+' ============================================================================
+Tenant ..> Gender
+Tenant ..> TenantLinkStatus
+Contract ..> ContractStatus
+Room ..> RoomStatus
+User ..> Gender
+User ..> Role
+User ..> UserStatus
+TenantLinkInvitation ..> InvitationStatus
+Notification ..> NotificationType
+TenantRequest ..> Gender
+TenantResponse ..> Gender
+TenantResponse ..> TenantLinkStatus
+TenantContractSummaryResponse ..> ContractStatus
+
+' ============================================================================
+' GHI CHÚ NGHIỆP VỤ QUAN TRỌNG (TỪ SOURCE CODE THỰC TẾ)
+' ============================================================================
+note bottom of TenantServiceImpl
+  **Các luồng nghiệp vụ chính (TenantServiceImpl):**
+  1. **Thêm khách (addTenant)**: Kiểm tra trùng CCCD trong các HĐ ACTIVE của chủ trọ
+     (existsActiveByLandlordIdAndIdCardNumber), tạo Tenant độc lập với linkStatus = NOT_LINKED.
+  2. **Sửa khách (updateTenant)**: Kiểm tra trùng CCCD trừ chính nó (...AndIdNot),
+     cập nhật họ tên, SĐT, CCCD, giới tính, ngày sinh, quê quán.
+  3. **Xóa hồ sơ (deleteTenant)**: Chỉ xóa được khi khách chưa từng có tên trong hợp đồng nào
+     (contractTenantRepository.findByTenantId rỗng). Xóa kèm TenantLinkInvitation trước khi xóa Tenant.
+  4. **Thêm vào HĐ (addTenantToContract)**: Kiểm tra HĐ của chủ trọ & status == ACTIVE,
+     chưa tồn tại trong ContractTenant -> tạo ContractTenant(isRepresentative=false, isResident=true).
+  5. **Gỡ khỏi HĐ (removeTenantFromContract)**: Nếu là đại diện (isRepresentative=true) -> chặn (TENANT_IS_REPRESENTATIVE).
+     Chỉ xóa bản ghi ContractTenant của HĐ ACTIVE, giữ nguyên hồ sơ Tenant.
+  6. **Liên kết tài khoản (searchLinkableUsers / inviteUserLink / cancelInvitation)**:
+     - Tìm User ACTIVE, enabled=true, role IN (ROLE_TENANT, ROLE_USER), loại trừ landlordId.
+     - inviteUserLink: Tạo TenantLinkInvitation(PENDING), đổi Tenant.linkStatus=PENDING, tạo Notification(ROOM_LINK).
+     - cancelInvitation: Đổi invitation PENDING -> CANCELLED, Tenant.linkStatus=NOT_LINKED, Tenant.user=null.
+end note
+
+@enduml

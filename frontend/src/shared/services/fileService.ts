@@ -31,9 +31,9 @@ export const fileService = {
   },
 
   /**
-   * Tải lên nhiều tệp tin / hình ảnh cùng lúc
+   * Tải lên nhiều tệp tin cùng lúc và trả về đầy đủ metadata
    */
-  uploadMultipleImages: async (files: File[], folder: string = 'rooms'): Promise<string[]> => {
+  uploadMultipleFiles: async (files: File[], folder: string = 'rooms'): Promise<FileUploadResponse[]> => {
     if (!files || files.length === 0) return [];
 
     const formData = new FormData();
@@ -52,7 +52,14 @@ export const fileService = {
       }
     );
 
-    const list: FileUploadResponse[] = res.data || [];
-    return list.map((item: FileUploadResponse) => item.url).filter(Boolean);
+    return (res.data || []).filter((item) => Boolean(item?.url));
+  },
+
+  /**
+   * Tải lên nhiều tệp tin / hình ảnh cùng lúc
+   */
+  uploadMultipleImages: async (files: File[], folder: string = 'rooms'): Promise<string[]> => {
+    const list = await fileService.uploadMultipleFiles(files, folder);
+    return list.map((item) => item.url).filter(Boolean);
   },
 };

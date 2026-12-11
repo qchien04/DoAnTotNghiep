@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { Spin } from 'antd';
 import { Modal, Form, Input, Select } from '@/shared/components';
+import { useTenantDetail } from '@/shared/hooks';
 import { CreateTenantDto, Tenant } from '@/shared/types/landlord';
-import { useContracts } from '@/shared/hooks';
 
 interface TenantFormModalProps {
   open: boolean;
@@ -19,32 +20,44 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
   onSubmit,
 }) => {
   const [form] = Form.useForm();
-  const { pageInfo: contractsPageInfo, isLoading: isContractsLoading } = useContracts({
-    status: 'ACTIVE',
-    size: 100,
+  const syncedDetailRef = useRef(false);
+  const { tenant: detailedTenant, isLoading: isFetchingDetail } = useTenantDetail(
+    open && editingTenant?.id ? editingTenant.id : undefined
+  );
+  const activeTenant = editingTenant ? (detailedTenant || editingTenant) : null;
+
+  const toFormValues = (tenant: Tenant) => ({
+    fullName: tenant.fullName,
+    phone: tenant.phone,
+    idCardNumber: tenant.idCardNumber,
+    hometown: tenant.hometown,
+    gender: tenant.gender || 'MALE',
+    dateOfBirth: tenant.dateOfBirth,
   });
-  const activeContracts = contractsPageInfo?.items ?? [];
 
   useEffect(() => {
-    if (open) {
-      form.resetFields();
-      if (editingTenant) {
-        form.setFieldsValue({
-          fullName: editingTenant.fullName,
-          phone: editingTenant.phone,
-          idCardNumber: editingTenant.idCardNumber,
-          hometown: editingTenant.hometown,
-          gender: editingTenant.gender || 'MALE',
-          dateOfBirth: editingTenant.dateOfBirth,
-        });
-      } else {
-        form.setFieldsValue({
-          gender: 'MALE',
-          hometown: 'Hà Nội',
-        });
-      }
+    if (!open) {
+      syncedDetailRef.current = false;
+      return;
     }
-  }, [open, editingTenant]);
+    form.resetFields();
+    syncedDetailRef.current = false;
+    if (editingTenant) {
+      form.setFieldsValue(toFormValues(editingTenant));
+    } else {
+      form.setFieldsValue({
+        gender: 'MALE',
+        hometown: 'Hà Nội',
+      });
+    }
+  }, [open, editingTenant, form]);
+
+  useEffect(() => {
+    if (open && editingTenant && detailedTenant && !syncedDetailRef.current) {
+      syncedDetailRef.current = true;
+      form.setFieldsValue(toFormValues(detailedTenant));
+    }
+  }, [open, editingTenant, detailedTenant, form]);
 
   const handleFinish = async () => {
     try {
@@ -57,15 +70,16 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
 
   return (
     <Modal
-      title={editingTenant ? `Cập nhật khách thuê: ${editingTenant.fullName}` : 'Thêm khách thuê'}
+      title={activeTenant ? `Cập nhật khách thuê: ${activeTenant.fullName}` : 'Thêm khách thuê'}
       open={open}
       onOk={handleFinish}
       onCancel={onCancel}
       confirmLoading={confirmLoading}
-      okText={editingTenant ? 'Lưu cập nhật' : 'Lưu khách thuê'}
+      okText={activeTenant ? 'Lưu cập nhật' : 'Lưu khách thuê'}
       cancelText="Hủy"
       width={720}
     >
+      <Spin spinning={!!editingTenant && isFetchingDetail}>
       <Form form={form} layout="vertical" className="mt-4 space-y-4">
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -131,31 +145,9 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
               <Input type="date" className="h-10" />
             </Form.Item>
           </div>
-
-          {!editingTenant && (
-            <Form.Item
-              label={
-                <span className="text-stay-text font-medium">
-                  Gán vào hợp đồng phòng (tùy chọn)
-                </span>
-              }
-              name="contractId"
-              className="mb-0"
-            >
-              <Select
-                placeholder="-- Chưa gán hợp đồng (lưu hồ sơ chờ xếp phòng) --"
-                allowClear
-                loading={isContractsLoading}
-                className="w-full h-10"
-                options={activeContracts.map((c) => ({
-                  value: c.id,
-                  label: `${c.room?.name || 'Phòng'}`,
-                }))}
-              />
-            </Form.Item>
-          )}
         </div>
       </Form>
+      </Spin>
     </Modal >
   );
 };

@@ -1,667 +1,495 @@
 ================================================================================
-HỆ THỐNG QUẢN LÝ NHÀ TRỌ HỖ TRỢ GHÉP NGƯỜI Ở CHUNG (ROOMI)
-TÀI LIỆU ĐẶC TẢ CHI TIẾT USE CASE (TÁCH RIÊNG TỪNG CHỨC NĂNG)
-(Đối chiếu theo code Backend: Controller, ServiceImpl, Repository, DTO, Enum và Frontend UI)
+TÀI LIỆU ĐẶC TẢ CHI TIẾT CÁC USE CASE (25 USE CASE)
 ================================================================================
 
-QUY ƯỚC CHUNG (ÁP DỤNG CHO MỌI USE CASE)
-  - Mọi danh sách đều phân trang phía server (page, size, sortBy, sortDirection) và lọc/sắp xếp trực tiếp dưới database.
-  - Bộ enum chuẩn theo hệ thống:
-      LandlordVerificationStatus: UNVERIFIED (Chưa nộp), PENDING (Chờ duyệt), VERIFIED (Đã duyệt), REJECTED (Từ chối).
-      LandlordVerificationType: OWNERSHIP_CERTIFICATE (Sổ đỏ / Sổ hồng), AUTHORIZATION_CONTRACT (Hợp đồng ủy quyền).
-      RoomStatus: AVAILABLE (Còn trống), OCCUPIED (Đang thuê), UNDER_MAINTENANCE (Đang sửa chữa), STOPPED (Ngừng sử dụng).
-      ContractStatus: ACTIVE (Đang hiệu lực), SUPERSEDED (Đã thay thế bởi phiên bản mới), TERMINATED (Đã thanh lý).
-      BillingMethod: METER_INDEX (Theo chỉ số công tơ), FIXED_PER_ROOM (Cố định theo phòng), FIXED_PER_PERSON (Cố định theo đầu người), FIXED_PER_UNIT (Theo số lượng đơn vị đăng ký).
-      InvoiceType: MONTHLY (Hóa đơn hàng tháng), TERMINATION (Hóa đơn thanh lý hợp đồng).
-      InvoiceStatus: DRAFT (Bản nháp), UNPAID (Chờ thanh toán), PARTIALLY_PAID (Thanh toán một phần), PAID (Đã thanh toán), OVERDUE (Quá hạn), PENDING_REFUND (Chủ còn nợ cọc), REFUND (Đã hoàn cọc), CANCELLED (Đã hủy).
-      InvoiceItemType: ROOM_RENT (Tiền thuê phòng), SERVICE (Dịch vụ), SURCHARGE (Phụ thu), DISCOUNT (Giảm trừ).
-      TenantLinkStatus: NOT_LINKED (Chưa liên kết), PENDING (Chờ xác nhận), LINKED (Đã liên kết), REJECTED (Đã từ chối), UNLINKED (Chưa liên kết).
-      InvitationStatus: PENDING (Chờ xác nhận), ACCEPTED (Đã chấp nhận), REJECTED (Đã từ chối), CANCELLED (Đã hủy).
-      ReportViolationType: DEPOSIT_FRAUD (Lừa đảo tiền cọc), FAKE_INFO (Thông tin sai thực tế), HARASSMENT (Xúc phạm / Quấy rối), OTHER (Lý do khác).
-      ReportStatus: PENDING (Chờ xử lý), RESOLVED (Đã giải quyết), REJECTED (Từ chối / Bác bỏ).
-  - Kỳ cước (billingPeriod) có định dạng chuỗi "MM/yyyy" (ví dụ 12/2026).
-
 ################################################################################
-NHÓM UC04: XÁC MINH CHỦ TRỌ (ROLE: ADMIN)
+NHÓM UC04: XÁC MINH CHỦ TRỌ (ADMIN)
 ################################################################################
 
 Header 2: 1. Chức năng xem danh sách và chi tiết hồ sơ xác minh chủ trọ
 ------------------------------------------------------------
-Use case: View Landlord Verifications (Xem danh sách và thẩm định chi tiết hồ sơ xác minh chủ trọ)
+Use case: Xem danh sách và chi tiết hồ sơ xác minh chủ trọ
 Actor: Quản trị viên (Admin)
-Tiền điều kiện: Quản trị viên đã đăng nhập với tài khoản có quyền ROLE_ADMIN.
-Hậu điều kiện: Thống kê tổng quan và danh sách hồ sơ xác minh kèm chi tiết pháp lý, ảnh tài liệu bảo mật được hiển thị đầy đủ.
+Tiền điều kiện: Admin đã đăng nhập.
+Hậu điều kiện: Danh sách hồ sơ xác minh chủ trọ và thông tin chi tiết được hiển thị.
 Kịch bản chính:
-  1. Quản trị viên chọn mục 'Duyệt xác minh chủ trọ' trên thanh điều hướng quản trị.
-  2. Hệ thống tải số liệu 4 thẻ thống kê tổng quan (Tổng hồ sơ, Chờ xét duyệt, Đã phê duyệt, Đã từ chối) và danh sách hồ sơ xác minh phân trang (mặc định 10 bản ghi/trang, sắp xếp mới nhất theo ngày nộp).
-  3. Hệ thống hiển thị thanh lọc trạng thái (ALL, PENDING, VERIFIED, REJECTED), ô tìm kiếm (theo tên, SĐT, email chủ trọ, địa chỉ, số hiệu giấy tờ), nút 'Làm mới danh sách' và bảng:
+  1. Admin sau khi đăng nhập chọn mục 'Duyệt xác minh chủ trọ'. Admin muốn xem và kiểm tra các hồ sơ xác minh do chủ trọ gửi lên.
+  2. Hệ thống hiển thị 4 ô thống kê (Tổng hồ sơ, Chờ xét duyệt, Đã phê duyệt, Đã từ chối), bộ lọc trạng thái (Tất cả, Chờ duyệt, Đã duyệt, Từ chối), ô tìm kiếm và nút 'Làm mới danh sách'.
+  3. Hệ thống hiển thị bảng danh sách hồ sơ:
   Chủ trọ | Loại tài liệu | Ảnh giấy tờ | Ngày nộp | Trạng thái | Hành động
   --- | --- | --- | --- | --- | ---
   Nguyễn Văn Thành (0912345678) | Sổ đỏ / Sổ hồng - Số: CS 884210 | 2 ảnh | 03/12/2026 09:15 | Chờ duyệt | Chi tiết & Duyệt
   Trần Thị Hoa (0988777666) | Hợp đồng ủy quyền - Số: UQ-12/2026 | 3 ảnh | 02/12/2026 16:40 | Đã duyệt | Chi tiết & Duyệt
-  4. Quản trị viên chọn tab trạng thái hoặc nhập từ khóa để lọc hồ sơ cần kiểm tra, hoặc bấm trực tiếp vào một thẻ thống kê để lọc nhanh.
-  5. Quản trị viên bấm 'Chi tiết & Duyệt' tại dòng hồ sơ của Nguyễn Văn Thành.
-  6. Hệ thống mở hộp thoại 'Thẩm Định Hồ Sơ Xác Minh Chủ Trọ' hiển thị:
-     - Thông tin chủ trọ: Ảnh đại diện, Họ tên, ID tài khoản, Email, SĐT.
-     - Thông tin pháp lý tài liệu: Loại tài liệu, Số hiệu giấy tờ, Địa chỉ bất động sản / Cơ sở trọ, Ghi chú từ chủ trọ, Lý do từ chối trước đó (nếu có).
-     - Danh sách ảnh tài liệu đính kèm tải từ vùng lưu trữ riêng tư; quản trị viên bấm vào ảnh để phóng to, xoay 90°, lật ảnh và soi con dấu.
+  4. Admin bấm 'Chi tiết & Duyệt' ở dòng hồ sơ muốn xem.
+  5. Hệ thống mở hộp thoại 'Thẩm Định Hồ Sơ Xác Minh Chủ Trọ' hiển thị thông tin chủ trọ, loại tài liệu, số hiệu giấy tờ, địa chỉ nhà trọ, ghi chú, lý do từ chối trước đó (nếu có) và bộ ảnh giấy tờ đính kèm (cho phép bấm vào ảnh để phóng to, xoay, lật ảnh).
 Ngoại lệ:
-  2. Không có hồ sơ phù hợp điều kiện lọc: Bảng hiển thị trống.
-  5. Hồ sơ không tồn tại: Hệ thống báo lỗi LANDLORD_VERIFICATION_NOT_FOUND.
-  6. Tệp ảnh không tồn tại hoặc người dùng không có quyền ROLE_ADMIN/chủ sở hữu: Hệ thống báo lỗi KYC_DOCUMENT_NOT_FOUND hoặc KYC_ACCESS_DENIED.
+  2. Chưa có hồ sơ hoặc không khớp bộ lọc: Bảng hiển thị trống.
+  5. Hồ sơ hoặc tệp ảnh không tồn tại: Hệ thống thông báo không tìm thấy dữ liệu.
 
 ============================================================
 
 Header 2: 2. Chức năng phê duyệt hồ sơ xác minh chủ trọ
 ------------------------------------------------------------
-Use case: Approve Landlord Verification (Phê duyệt hồ sơ xác minh chủ trọ)
+Use case: Phê duyệt hồ sơ xác minh chủ trọ
 Actor: Quản trị viên (Admin)
-Tiền điều kiện: Quản trị viên đã đăng nhập với quyền ROLE_ADMIN; hồ sơ xác minh tồn tại và đã được mở trong cửa sổ thẩm định.
-Hậu điều kiện: Hồ sơ chuyển sang trạng thái VERIFIED; tài khoản chủ trọ được bật cờ xác minh, gắn huy hiệu 'Chủ trọ xác minh' và mở khóa quyền đăng tin phòng công khai.
+Tiền điều kiện: Admin đã đăng nhập và đang xem chi tiết hồ sơ xác minh của chủ trọ.
+Hậu điều kiện: Hồ sơ chuyển sang trạng thái Đã duyệt; chủ trọ được gắn huy hiệu xác minh và được phép đăng tin phòng công khai.
 Kịch bản chính:
-  1. Sau khi kiểm tra thông tin pháp lý và đối chiếu ảnh chụp Sổ đỏ / Hợp đồng ủy quyền hợp lệ, quản trị viên bấm nút 'Phê duyệt xác minh' (hoặc 'Đã duyệt (Duyệt lại)' nếu cần cập nhật lại).
-  2. Hệ thống hiển thị hộp thoại xác nhận: "Xác nhận phê duyệt hồ sơ? Tài khoản này sẽ được gắn huy hiệu Chủ trọ xác minh và mở khóa quyền đăng tin phòng trọ." kèm nút 'Hủy' và 'Đồng ý duyệt'.
-  3. Quản trị viên bấm 'Đồng ý duyệt'.
-  4. Hệ thống thực hiện cập nhật:
-     - Trên hồ sơ xác minh: đặt status = VERIFIED, lưu thời điểm duyệt (verifiedAt), người duyệt (verifiedBy = Admin hiện tại), xóa rejectionReason = null.
-     - Trên tài khoản chủ trọ: đặt landlordVerified = true, landlordVerificationStatus = VERIFIED, lưu landlordVerifiedAt, landlordVerifiedBy và xóa landlordRejectionReason = null.
-  5. Hệ thống thông báo "Đã phê duyệt hồ sơ và gắn huy hiệu Chủ trọ xác minh thành công!", cập nhật lại trạng thái hồ sơ trên bảng và làm mới 4 thẻ thống kê.
+  1. Sau khi kiểm tra thông tin pháp lý và đối chiếu ảnh giấy tờ hợp lệ, Admin bấm nút 'Phê duyệt xác minh'.
+  2. Hệ thống hiển thị hộp thoại xác nhận: "Xác nhận phê duyệt hồ sơ?" kèm nút 'Hủy' và 'Đồng ý duyệt'.
+  3. Admin bấm 'Đồng ý duyệt'.
+  4. Hệ thống cập nhật trạng thái hồ sơ sang Đã duyệt, bật trạng thái đã xác minh và gắn huy hiệu Chủ trọ xác minh cho tài khoản chủ trọ.
+  5. Hệ thống thông báo phê duyệt thành công, cập nhật lại bảng và 4 ô thống kê.
 Ngoại lệ:
-  2. Quản trị viên bấm 'Hủy': Đóng hộp thoại xác nhận, không thay đổi trạng thái hồ sơ.
-  4. Hồ sơ không tồn tại trong hệ thống: Báo lỗi LANDLORD_VERIFICATION_NOT_FOUND.
+  2. Admin bấm 'Hủy': Đóng hộp thoại xác nhận, trạng thái hồ sơ giữ nguyên.
+  4. Hồ sơ không tồn tại: Hệ thống báo lỗi không tìm thấy hồ sơ xác minh.
 
 ============================================================
 
 Header 2: 3. Chức năng từ chối hồ sơ xác minh chủ trọ
 ------------------------------------------------------------
-Use case: Reject Landlord Verification (Từ chối hồ sơ xác minh chủ trọ kèm lý do)
+Use case: Từ chối hồ sơ xác minh chủ trọ
 Actor: Quản trị viên (Admin)
-Tiền điều kiện: Quản trị viên đã đăng nhập với quyền ROLE_ADMIN; hồ sơ xác minh tồn tại trong hệ thống.
-Hậu điều kiện: Hồ sơ chuyển sang trạng thái REJECTED kèm lý do từ chối; tài khoản chủ trọ cập nhật trạng thái REJECTED (landlordVerified = false) và hiển thị lý do để chủ trọ nộp lại hồ sơ.
+Tiền điều kiện: Admin đã đăng nhập và đang xem chi tiết hồ sơ xác minh của chủ trọ.
+Hậu điều kiện: Hồ sơ chuyển sang trạng thái Từ chối kèm lý do để chủ trọ xem và nộp lại.
 Kịch bản chính:
-  1. Sau khi đối chiếu ảnh tài liệu phát hiện sai sót hoặc ảnh bị mờ, quản trị viên bấm nút 'Từ chối hồ sơ' (hoặc 'Cập nhật lý do từ chối' nếu hồ sơ đang REJECTED).
-  2. Hệ thống hiển thị hộp thoại 'Từ Chối Hồ Sơ Xác Minh Chủ Trọ' kèm ô nhập văn bản nhiều dòng và nút 'Hủy', 'Gửi lý do từ chối'.
-  3. Quản trị viên nhập lý do cụ thể: "Ảnh chụp trang 2 Sổ đỏ bị mờ số thửa đất và thiếu góc con dấu đỏ, vui lòng chụp lại rõ nét".
-  4. Quản trị viên bấm 'Gửi lý do từ chối'.
-  5. Hệ thống kiểm tra lý do sau khi trim không được để trống, sau đó cập nhật:
-     - Trên hồ sơ xác minh: đặt status = REJECTED, lưu rejectionReason, verifiedAt và verifiedBy = Admin hiện tại.
-     - Trên tài khoản chủ trọ: đặt landlordVerified = false, landlordVerificationStatus = REJECTED và lưu landlordRejectionReason.
-  6. Hệ thống đóng hộp thoại nhập lý do, thông báo "Đã từ chối hồ sơ xác minh và gửi phản hồi tới chủ trọ", đồng thời cập nhật lại bảng và thống kê.
+  1. Khi phát hiện giấy tờ không hợp lệ hoặc ảnh bị mờ, Admin bấm nút 'Từ chối hồ sơ'.
+  2. Hệ thống hiển thị hộp thoại 'Từ Chối Hồ Sơ Xác Minh Chủ Trọ' có ô nhập lý do từ chối và 2 nút 'Hủy', 'Gửi lý do từ chối'.
+  3. Admin nhập lý do: "Ảnh chụp trang 2 Sổ đỏ bị mờ số thửa đất và thiếu con dấu, vui lòng chụp lại rõ nét" và bấm 'Gửi lý do từ chối'.
+  4. Hệ thống kiểm tra lý do không được để trống, cập nhật trạng thái hồ sơ sang Từ chối kèm lý do phản hồi tới chủ trọ.
+  5. Hệ thống đóng hộp thoại, thông báo từ chối thành công và làm mới danh sách.
 Ngoại lệ:
-  2. Quản trị viên bấm 'Hủy': Đóng hộp thoại, giữ nguyên trạng thái hồ sơ.
-  4. Quản trị viên bỏ trống lý do từ chối: Giao diện cảnh báo "Vui lòng nhập lý do từ chối hồ sơ" (hoặc Backend báo "Vui lòng nhập lý do từ chối hồ sơ xác minh").
-  5. Hồ sơ không tồn tại: Báo lỗi LANDLORD_VERIFICATION_NOT_FOUND.
+  2. Admin bấm 'Hủy': Giữ nguyên trạng thái hồ sơ.
+  3. Admin để trống lý do từ chối: Hệ thống báo lỗi yêu cầu nhập lý do từ chối.
 
 ################################################################################
-NHÓM UC10: TÌM KIẾM VÀ LỌC PHÒNG TRỌ (PUBLIC / NGƯỜI THUÊ)
+NHÓM UC10: TÌM KIẾM VÀ LỌC PHÒNG TRỌ
 ################################################################################
 
 Header 2: 4. Chức năng tìm kiếm và lọc phòng trọ
 ------------------------------------------------------------
-Use case: Search & Filter Public Rooms (Tìm kiếm và lọc phòng trọ công khai đa chiều)
+Use case: Tìm kiếm và lọc phòng trọ công khai
 Actor: Người thuê, Khách vãng lai
-Tiền điều kiện: Người dùng truy cập trang Tìm kiếm phòng trọ (không bắt buộc đăng nhập).
-Hậu điều kiện: Danh sách các phòng đang còn trống (AVAILABLE), bật công khai (is_public = true) và thuộc chủ trọ đang hoạt động (ACTIVE, enabled = true) khớp điều kiện lọc được hiển thị dưới dạng lưới thẻ hoặc bản đồ.
+Tiền điều kiện: Người dùng truy cập trang Tìm kiếm phòng trọ.
+Hậu điều kiện: Danh sách các phòng trọ còn trống và đang hiển thị công khai khớp điều kiện tìm kiếm được hiển thị.
 Kịch bản chính:
-  1. Người dùng truy cập trang Tìm kiếm phòng trọ (có thể đi kèm từ khóa hoặc Tỉnh/Thành phố từ thanh tìm kiếm trang chủ).
-  2. Hệ thống hiển thị giao diện 2 cột:
-     - Cột trái (Bộ lọc): nút 'Đặt lại'; ô tìm kiếm từ khóa ('Tên phòng, đường, tòa nhà...'); khu vực (Chọn Tỉnh/Thành phố, Chọn Phường/Xã); nút 'Vẽ vùng trên bản đồ'; khoảng Giá thuê Từ – Đến (VNĐ/tháng); khoảng Diện tích Từ – Đến (m²); checklist Tiện nghi (kèm nút 'Xem thêm' / 'Thu gọn').
-     - Cột phải (Kết quả): bộ chọn sắp xếp ('Mới nhất', 'Giá tăng dần', 'Giá giảm dần', 'Diện tích lớn nhất'), nút chuyển chế độ xem ('Danh sách' / 'Bản đồ'), danh sách thẻ phòng phân trang (mặc định 12 phòng/trang ở chế độ Danh sách, hoặc tối đa 1000 marker ở chế độ Bản đồ).
-  3. Người dùng chọn bộ lọc: ví dụ Chọn Tỉnh 'Thành phố Hà Nội' (lúc này danh sách Phường/Xã của Hà Nội được nạp), nhập Từ khóa 'Cầu Giấy', Giá từ 2.500.000 đến 4.500.000 đ, tick tiện nghi 'Điều hòa', 'Nóng lạnh'.
-  4. Trường hợp khoanh vùng theo bán kính trên bản đồ: Người dùng bấm 'Vẽ vùng trên bản đồ' -> Hệ thống mở cửa sổ vẽ bản đồ (mặc định bật bút vẽ); người dùng kéo chuột để tạo một hoặc nhiều vùng tròn (hoặc dùng nút định vị, hoàn tác, xóa vùng) rồi bấm áp dụng.
-  5. Hệ thống truy vấn lọc trực tiếp dưới database với các điều kiện:
-     - Bắt buộc: phòng ở trạng thái AVAILABLE, is_public = true, chủ trọ ACTIVE và enabled = true.
-     - Kết hợp từ khóa (tên phòng, tên tòa, địa chỉ phòng/tòa), Tỉnh/Phường (kế thừa từ tòa nhà nếu phòng không nhập riêng), khoảng giá, khoảng diện tích, phép đối chiếu bitmask tiện nghi, và khoảng cách Haversine (bán kính Trái Đất 6.371.000 m) theo điều kiện OR giữa các vùng tròn đã vẽ.
-  6. Hệ thống hiển thị kết quả khớp bộ lọc:
-  Mã | Tên phòng & Tòa nhà | Địa chỉ | Diện tích | Giá thuê (đ/tháng) | Tiện nghi nổi bật
+  1. Người dùng vào trang Tìm kiếm phòng trọ.
+  2. Hệ thống hiển thị cột bộ lọc bên trái gồm: nút 'Đặt lại', ô tìm kiếm từ khóa, chọn Tỉnh/Thành phố và Phường/Xã, nút 'Vẽ vùng trên bản đồ', khoảng Giá thuê, khoảng Diện tích, danh sách Tiện nghi; bên phải hiển thị bộ chọn sắp xếp (Mới nhất, Giá tăng dần, Giá giảm dần, Diện tích lớn nhất), nút chuyển chế độ 'Danh sách' / 'Bản đồ' và danh sách kết quả phân trang.
+  3. Người dùng nhập hoặc chọn các tiêu chí mong muốn: ví dụ Tỉnh 'Thành phố Hà Nội', từ khóa 'Cầu Giấy', giá từ 2.500.000 đến 4.500.000 đ, chọn tiện nghi 'Điều hòa', 'Nóng lạnh', hoặc bấm 'Vẽ vùng trên bản đồ' để khoanh vùng bán kính tìm kiếm quanh vị trí mong muốn.
+  4. Hệ thống lọc các phòng trọ còn trống, đang công khai của các chủ trọ đang hoạt động khớp với tiêu chí đã chọn và hiển thị kết quả:
+  Mã | Tên phòng & Tòa nhà | Địa chỉ | Diện tích | Giá thuê (đ/tháng) | Tiện nghi
   --- | --- | --- | --- | --- | ---
-  #102 | Phòng 102 - Tòa nhà Ánh Dương | Ngõ 80 Cầu Giấy, Dịch Vọng Hậu, Hà Nội | 28 m² | 3.800.000 | Điều hòa, Nóng lạnh, Wifi
-  #105 | Phòng 302 - Nhà trọ Cầu Giấy Xanh | Ngõ 165 Cầu Giấy, Dịch Vọng Hậu, Hà Nội | 28 m² | 3.900.000 | Điều hòa, Nóng lạnh, Ban công
-  7. Người dùng bấm vào thẻ phòng (ở chế độ Danh sách) hoặc marker phòng (ở chế độ Bản đồ) để mở trang Chi tiết phòng trọ.
+  #102 | Phòng 102 - Tòa nhà Ánh Dương | Ngõ 80 Cầu Giấy, Hà Nội | 28 m² | 3.800.000 | Điều hòa, Nóng lạnh, Wifi
+  #105 | Phòng 302 - Cầu Giấy Xanh | Ngõ 165 Cầu Giấy, Hà Nội | 28 m² | 3.900.000 | Điều hòa, Nóng lạnh, Ban công
+  5. Người dùng bấm vào thẻ phòng (hoặc ghim trên bản đồ) để xem trang chi tiết phòng trọ.
 Ngoại lệ:
-  3. Chưa chọn Tỉnh/Thành phố: Dropdown Chọn Phường/Xã bị vô hiệu hóa; khi đổi Tỉnh/Thành phố, Phường/Xã đang chọn tự động được xóa.
-  4. Trình duyệt từ chối quyền GPS khi bấm nút định vị trên bản đồ: Hệ thống thông báo cảnh báo và người dùng tự tìm/vẽ thủ công trên bản đồ.
-  5. Không có phòng khớp điều kiện lọc: Hiển thị màn hình trống kèm thông báo "Không tìm thấy phòng trọ phù hợp. Hãy thử nới lỏng mức giá, khoảng cách hoặc bỏ các tiện ích lọc bớt." và nút 'Đặt lại bộ lọc'.
+  3. Chưa chọn Tỉnh/Thành phố thì ô chọn Phường/Xã bị khóa; bấm 'Đặt lại' sẽ xóa toàn bộ bộ lọc về mặc định.
+  4. Không có phòng nào phù hợp: Hệ thống thông báo "Không tìm thấy phòng trọ phù hợp" kèm nút 'Đặt lại bộ lọc'.
 
 ################################################################################
-NHÓM UC15: LIÊN LẠC / GỬI TIN NHẮN (ROLE: NGƯỜI THUÊ)
+NHÓM UC15: GỬI TIN NHẮN
 ################################################################################
 
 Header 2: 5. Chức năng gửi tin nhắn trong nhóm ở ghép
 ------------------------------------------------------------
-Use case: Send Group Chat Message (Trao đổi tin nhắn thời gian thực trong nhóm tìm bạn ở ghép)
-Actor: Người thuê (Tác giả bài đăng ở ghép hoặc Thành viên đã được duyệt vào nhóm)
-Tiền điều kiện: Người thuê đã đăng nhập; bài đăng ở ghép tồn tại; người thuê là tác giả bài đăng hoặc ứng viên có đơn gia nhập ở trạng thái APPROVED.
-Hậu điều kiện: Tin nhắn được lưu vào cơ sở dữ liệu và phát tức thì tới tất cả thành viên đang kết nối vào kênh chat của nhóm.
+Use case: Gửi tin nhắn trao đổi trong nhóm tìm bạn ở ghép
+Actor: Người thuê (Chủ bài đăng hoặc Thành viên đã được duyệt vào nhóm)
+Tiền điều kiện: Người thuê đã đăng nhập và đã được duyệt tham gia nhóm ở ghép (hoặc là chủ bài đăng).
+Hậu điều kiện: Tin nhắn mới được lưu lại và hiển thị ngay trên màn hình chat của các thành viên trong nhóm.
 Kịch bản chính:
-  1. Người thuê bấm mở thanh chat nổi nhóm ở ghép ở góc màn hình (hoặc mở ngăn chat nhóm trong màn hình Quản lý bài đăng ở ghép), chọn nhóm cần trao đổi.
-  2. Hệ thống tải toàn bộ lịch sử tin nhắn của nhóm theo thứ tự thời gian tăng dần (từ cũ đến mới).
-  3. Hệ thống kết nối WebSocket STOMP tới máy chủ (đính kèm token xác thực), đăng ký nhận tin nhắn của nhóm và hiển thị trạng thái 'Trực tuyến'.
-  4. Người thuê gõ nội dung vào ô 'Nhập tin nhắn...' (ví dụ: "18h tối nay mọi người qua xem phòng trực tiếp nhé!") và nhấn phím Enter hoặc bấm nút Gửi.
-  5. Hệ thống kiểm tra phía máy chủ:
-     - Nội dung tin nhắn sau khi bỏ khoảng trắng đầu/cuối không được rỗng.
-     - Bài đăng tồn tại và người gửi là thành viên hợp lệ của nhóm (tác giả bài đăng hoặc ứng viên đã được duyệt APPROVED).
-  6. Hệ thống lưu tin nhắn vào cơ sở dữ liệu và phát broadcast tin nhắn mới (kèm thông tin người gửi, ảnh đại diện, thời gian tạo) tới toàn bộ thành viên trong nhóm.
-  7. Khung chat tự động chống trùng lặp tin nhắn, hiển thị tin nhắn mới ở phía phải (nếu là người gửi) hoặc phía trái (nếu là thành viên khác) và cuộn xuống tin nhắn cuối cùng.
-  8. Nếu kết nối WebSocket tạm thời chưa sẵn sàng tại thời điểm gửi, hệ thống tự động gửi tin qua API dự phòng và cập nhật ngay lên giao diện để không gián đoạn trao đổi.
+  1. Người thuê mở khung chat nhóm ở ghép và chọn cuộc trò chuyện của nhóm cần trao đổi.
+  2. Hệ thống tải lịch sử tin nhắn cũ của nhóm và thiết lập kết nối trò chuyện trực tiếp.
+  3. Người thuê nhập nội dung vào ô 'Nhập tin nhắn...' (ví dụ: "18h tối nay mọi người rảnh qua xem phòng nhé!") và nhấn Enter hoặc bấm nút gửi.
+  4. Hệ thống kiểm tra nội dung tin nhắn không được để trống và kiểm tra quyền thành viên hợp lệ trong nhóm.
+  5. Hệ thống lưu tin nhắn, gửi ngay tới toàn bộ thành viên trong nhóm và tự động cuộn khung chat xuống tin nhắn mới nhất.
 Ngoại lệ:
-  2/5. Bài đăng không tồn tại: Hệ thống báo lỗi NOT_FOUND ("Không tìm thấy bài đăng ở ghép").
-  2/5. Người dùng chưa phải thành viên chính thức của nhóm (đơn đang PENDING, bị REJECTED hoặc người ngoài): Khung chat hiển thị trạng thái khóa truy cập "Chưa thể truy cập phòng chat" và máy chủ chặn với lỗi FORBIDDEN.
-  4. Chỉ nhập khoảng trắng hoặc để trống ô tin nhắn: Nút Gửi bị vô hiệu hóa; nếu gửi qua API, máy chủ từ chối với lỗi "Nội dung tin nhắn không được để trống".
-  3. Mất kết nối WebSocket tạm thời: Trạng thái chuyển sang 'Đang kết nối...', hệ thống tự động kết nối lại sau mỗi 5 giây và dùng kênh dự phòng khi người dùng gửi tin.
+  2/4. Người dùng chưa được duyệt vào nhóm: Hệ thống khóa ô chat và báo không có quyền truy cập nhóm chat này.
+  3. Tin nhắn chỉ chứa khoảng trắng hoặc để trống: Nút gửi bị khóa, không cho gửi.
+  3. Mất kết nối mạng tạm thời: Hệ thống tự động gửi tin qua kênh dự phòng và thử kết nối lại.
 
 ################################################################################
-NHÓM UC17: TẠO VÀ XÁC NHẬN HỢP ĐỒNG THUÊ PHÒNG (CHỦ TRỌ & NGƯỜI THUÊ)
+NHÓM UC17: TẠO VÀ XÁC NHẬN HỢP ĐỒNG
 ################################################################################
 
 Header 2: 6. Chức năng xem danh sách và chi tiết hợp đồng thuê phòng
 ------------------------------------------------------------
-Use case: View Contract List & Detail (Xem danh sách, chi tiết và lịch sử phiên bản hợp đồng thuê phòng)
+Use case: Xem danh sách và chi tiết hợp đồng thuê phòng
 Actor: Chủ trọ
-Tiền điều kiện: Chủ trọ đã đăng nhập với vai trò LANDLORD.
-Hậu điều kiện: Danh sách hợp đồng của chủ trọ được hiển thị phân trang kèm thông tin chi tiết phòng, khách thuê, dịch vụ áp dụng và lịch sử các phiên bản điều chỉnh giá.
+Tiền điều kiện: Chủ trọ đã đăng nhập.
+Hậu điều kiện: Danh sách hợp đồng và thông tin chi tiết hợp đồng được hiển thị.
 Kịch bản chính:
-  1. Chủ trọ chọn mục 'Quản lý hợp đồng' trên thanh menu điều hướng.
-  2. Hệ thống hiển thị thanh lọc (Tòa nhà, Trạng thái: Tất cả / Đang hiệu lực ACTIVE / Đã điều chỉnh SUPERSEDED / Đã thanh lý TERMINATED, ô từ khóa) và nút 'Tạo hợp đồng mới'.
-  3. Hệ thống hiển thị bảng danh sách hợp đồng phân trang:
+  1. Chủ trọ sau khi đăng nhập chọn mục 'Quản lý hợp đồng'.
+  2. Hệ thống hiển thị bộ lọc Tòa nhà, Trạng thái (Tất cả, Đang hiệu lực, Đã thay thế, Đã thanh lý), ô tìm kiếm và nút 'Tạo hợp đồng mới'.
+  3. Hệ thống hiển thị bảng danh sách hợp đồng:
   Mã HĐ | Phòng & Tòa nhà | Đại diện | Tiền thuê (đ/tháng) | Tiền cọc (đ) | Ngày bắt đầu | Ngày kết thúc | Ngày thu tiền | Trạng thái | Thao tác
   --- | --- | --- | --- | --- | --- | --- | --- | --- | ---
-  HD12 | Phòng 102 (Ánh Dương) | Phạm Minh Đức | 3.800.000 | 3.800.000 | 01/12/2026 | 30/11/2027 | Ngày 5 | Đang hiệu lực | Xem | Sửa giá | Thanh lý
+  HD12 | Phòng 102 (Ánh Dương) | Phạm Minh Đức | 3.800.000 | 3.800.000 | 01/12/2026 | 30/11/2027 | Ngày 5 | Đang hiệu lực | Xem | Điều chỉnh giá | Thanh lý
   HD10 | Phòng 101 (Ánh Dương) | Nguyễn Văn An | 3.500.000 | 3.500.000 | 01/05/2026 | 31/10/2026 | Ngày 5 | Đã thanh lý | Xem
-  4. Chủ trọ bấm biểu tượng 'Xem' tại dòng hợp đồng bất kỳ; hệ thống tải chi tiết hợp đồng và chuỗi lịch sử các phiên bản (từ v1 đến phiên bản hiện tại), hiển thị thông tin phòng, bảng danh sách khách thuê (vai trò Đại diện / Thành viên, tình trạng cư trú), bảng dịch vụ thỏa thuận (đơn giá áp dụng, hình thức tính, chỉ số gần nhất) và các nút thao tác tương ứng nếu hợp đồng đang ACTIVE.
+  4. Chủ trọ bấm 'Xem' tại một hợp đồng.
+  5. Hệ thống hiển thị chi tiết hợp đồng gồm thông tin phòng, danh sách khách thuê (vai trò Đại diện / Thành viên), bảng dịch vụ áp dụng và lịch sử các phiên bản hợp đồng (nếu có điều chỉnh giá).
 Ngoại lệ:
-  2. Chưa có hợp đồng nào: Bảng hiển thị trống kèm gợi ý bấm 'Tạo hợp đồng mới'.
-  4. Hợp đồng không tồn tại hoặc không thuộc chủ trọ: Báo lỗi CONTRACT_NOT_FOUND.
+  2. Chưa có hợp đồng nào hoặc không khớp điều kiện lọc: Bảng hiển thị trống.
 
 ============================================================
 
 Header 2: 7. Chức năng tạo hợp đồng thuê phòng mới
 ------------------------------------------------------------
-Use case: Create Rental Contract (Tạo hợp đồng thuê phòng mới)
+Use case: Tạo hợp đồng thuê phòng mới
 Actor: Chủ trọ
-Tiền điều kiện: Chủ trọ đã đăng nhập; phòng được chọn đang ở trạng thái AVAILABLE; khách đại diện và các khách ở thực tế đã có hồ sơ khách thuê thuộc chủ trọ.
-Hậu điều kiện: Hợp đồng mới được tạo ở trạng thái ACTIVE (version = 1), lưu danh sách khách thuê (phân tách Đại diện và Người thực ở) và bản chụp dịch vụ tiện ích; phòng chuyển sang OCCUPIED với currentOccupancy bằng đúng số người thực ở; các khách đã liên kết tài khoản nhận thông báo loại CONTRACT.
+Tiền điều kiện: Chủ trọ đã đăng nhập; phòng chọn thuê đang còn trống; khách thuê đã có hồ sơ trên hệ thống.
+Hậu điều kiện: Hợp đồng mới được tạo ở trạng thái Đang hiệu lực, phòng chuyển sang Đang thuê và cập nhật số người ở.
 Kịch bản chính:
-  1. Tại trang Quản lý hợp đồng, chủ trọ bấm nút 'Tạo hợp đồng mới'.
-  2. Hệ thống hiển thị biểu mẫu tạo hợp đồng gồm:
-     - Phòng thuê (chọn trong các phòng đang AVAILABLE của chủ trọ).
-     - Đại diện hợp đồng (bắt buộc chọn 1 khách thuê).
-     - Khách ở thực tế trong phòng (chọn ít nhất 1 khách thuê; có thể gồm đại diện và thành viên ở cùng).
-     - Ngày bắt đầu (startDate), Ngày kết thúc (endDate; hỗ trợ các nút chọn nhanh thời hạn 3, 6, 12 tháng).
-     - Tiền thuê thỏa thuận VNĐ/tháng (bắt buộc > 0), Tiền đặt cọc VNĐ (bắt buộc >= 0), Ngày thu tiền hàng tháng (1–31, mặc định 5).
-     - Điều khoản & quy định (tùy chọn).
-     - Dịch vụ tiện ích áp dụng: chủ trọ tự chọn từng dịch vụ từ danh mục dịch vụ của mình, có thể chỉnh đơn giá thỏa thuận và nhập chỉ số đầu kỳ cho các dịch vụ tính theo công tơ (METER_INDEX).
-  3. Chủ trọ chọn Phòng 102, Đại diện Phạm Minh Đức, khách ở thực tế Phạm Minh Đức và Trần Thị Mai (2 người), từ 01/12/2026 đến 30/11/2027, tiền thuê 3.800.000 đ, tiền cọc 3.800.000 đ, ngày thu tiền 5; chọn dịch vụ Điện (chỉ số đầu 1420), Nước (85), Internet.
-  4. Chủ trọ bấm 'Tạo hợp đồng'.
-  5. Hệ thống kiểm tra:
-     - Ngày kết thúc phải sau ngày bắt đầu.
-     - Phòng tồn tại, thuộc chủ trọ và đang ở trạng thái AVAILABLE.
-     - Có ít nhất 1 khách thực ở và tổng số khách thực ở không vượt quá sức chứa tối đa (maxCapacity) của phòng.
-     - Toàn bộ khách thuê và dịch vụ được chọn đều thuộc quyền quản lý của chủ trọ.
-  6. Hệ thống lưu hợp đồng (status = ACTIVE, version = 1, rootContractId = id), lưu các dòng contract_tenants (đánh dấu rõ isRepresentative và isResident), lưu bản chụp contract_services (ghi nhận chỉ số đầu vào lastIndex cho dịch vụ METER_INDEX), cập nhật phòng sang OCCUPIED với currentOccupancy = số người thực ở và gửi thông báo CONTRACT tới các khách đã liên kết tài khoản.
-  7. Hệ thống đóng biểu mẫu, thông báo tạo hợp đồng thành công và làm mới danh sách.
+  1. Tại trang Quản lý hợp đồng, chủ trọ bấm 'Tạo hợp đồng mới'.
+  2. Hệ thống hiển thị biểu mẫu gồm: Phòng thuê (còn trống), Đại diện hợp đồng, Danh sách khách ở thực tế, Ngày bắt đầu, Ngày kết thúc (có nút chọn nhanh 3, 6, 12 tháng), Tiền thuê (đ/tháng), Tiền đặt cọc, Ngày thu tiền hàng tháng, Điều khoản bổ sung và Dịch vụ áp dụng (kèm chỉ số công tơ đầu kỳ nếu có).
+  3. Chủ trọ chọn Phòng 102, Đại diện Phạm Minh Đức, khách ở thực tế Phạm Minh Đức và Trần Thị Mai, thời hạn 01/12/2026 đến 30/11/2027, tiền thuê 3.800.000 đ, tiền cọc 3.800.000 đ, ngày thu tiền 5; chọn dịch vụ Điện (chỉ số đầu 1420), Nước (85), Internet và bấm 'Tạo hợp đồng'.
+  4. Hệ thống kiểm tra phòng đang còn trống, ngày kết thúc sau ngày bắt đầu, số người ở thực tế tối thiểu 1 người và không vượt sức chứa tối đa của phòng.
+  5. Hệ thống lưu hợp đồng, chuyển phòng sang trạng thái Đang thuê, gửi thông báo tới khách thuê đã liên kết tài khoản và làm mới danh sách.
 Ngoại lệ:
-  2. Chủ trọ bấm 'Hủy': Đóng biểu mẫu, không tạo hợp đồng.
-  5. Ngày kết thúc <= ngày bắt đầu: Lỗi INVALID_CONTRACT_DATES.
-  5. Phòng không ở trạng thái AVAILABLE: Lỗi ROOM_NOT_AVAILABLE.
-  5. Không có khách thực ở hoặc số khách vượt sức chứa phòng: Lỗi BAD_REQUEST ("Vui lòng chọn ít nhất 1 khách thuê thực tế ở trong phòng" hoặc "Số lượng khách thuê ở trong phòng (N người) vượt quá sức chứa tối đa của phòng (M người)").
-  5. Khách thuê hoặc dịch vụ không thuộc chủ trọ: Lỗi TENANT_NOT_FOUND hoặc SERVICE_NOT_FOUND.
+  3. Chủ trọ bấm 'Hủy': Không tạo hợp đồng.
+  4. Phòng đã có người thuê hoặc đang bảo trì: Hệ thống báo lỗi phòng không còn trống.
+  4. Ngày kết thúc nhỏ hơn hoặc bằng ngày bắt đầu, hoặc số người ở vượt sức chứa phòng: Hệ thống thông báo lỗi tương ứng.
 
 ============================================================
 
 Header 2: 8. Chức năng điều chỉnh giá hợp đồng
 ------------------------------------------------------------
-Use case: Amend Contract Price (Điều chỉnh giá thuê phòng và đơn giá dịch vụ trên hợp đồng đang hiệu lực)
+Use case: Điều chỉnh giá thuê phòng và đơn giá dịch vụ hợp đồng
 Actor: Chủ trọ
-Tiền điều kiện: Hợp đồng thuộc chủ trọ và đang ở trạng thái ACTIVE.
-Hậu điều kiện: Hợp đồng hiện tại chuyển sang SUPERSEDED để lưu giữ nguyên vẹn lịch sử và hóa đơn cũ; hệ thống sinh phiên bản hợp đồng mới (version + 1) ở trạng thái ACTIVE giữ nguyên đại diện, danh sách khách, tiền cọc, ngày thu tiền, thời hạn và chỉ số công tơ gần nhất, cập nhật giá mới và gửi thông báo tới khách thuê đã liên kết.
+Tiền điều kiện: Chủ trọ đã đăng nhập; hợp đồng đang ở trạng thái Đang hiệu lực.
+Hậu điều kiện: Phiên bản hợp đồng mới được tạo áp dụng mức giá mới; bản cũ chuyển sang Đã thay thế để lưu lịch sử; tiền cọc, đại diện hợp đồng và thời hạn giữ nguyên.
 Kịch bản chính:
-  1. Tại bảng hợp đồng hoặc cửa sổ chi tiết hợp đồng đang ACTIVE, chủ trọ bấm nút 'Điều chỉnh giá' (biểu tượng sửa hợp đồng).
-  2. Hệ thống hiển thị biểu mẫu 'Điều chỉnh giá hợp đồng':
-     - Khối thông tin cố định (không cho phép chỉnh sửa): Tiền cọc giữ nguyên, Thời hạn hợp đồng (ngày bắt đầu -> ngày kết thúc), Ngày thu tiền hàng tháng.
-     - Lý do điều chỉnh giá (bắt buộc).
-     - Giá thuê phòng mới (VNĐ/tháng, hiển thị kèm giá cũ để đối chiếu).
-     - Bảng 'Đơn giá dịch vụ áp dụng': chỉ cho sửa 'Đơn giá áp dụng mới' của các dịch vụ đang có trong hợp đồng, giữ nguyên danh sách dịch vụ và chỉ số công tơ hiện tại.
-     - Điều khoản & quy định bổ sung (tùy chọn).
-  3. Chủ trọ nhập lý do: "Điều chỉnh giá thuê phòng và đơn giá điện theo biểu giá mới", sửa giá thuê phòng thành 4.000.000 đ/tháng, sửa đơn giá Điện thành 4.000 đ/kWh.
-  4. Chủ trọ bấm 'Lưu thay đổi giá'.
-  5. Hệ thống kiểm tra hợp đồng đang ACTIVE, lý do điều chỉnh không trống, giá thuê > 0 và ngày kết thúc hợp lệ.
-  6. Hệ thống thực hiện giao dịch:
-     - Chuyển bản hợp đồng hiện tại sang trạng thái SUPERSEDED.
-     - Tạo bản hợp đồng mới (ACTIVE, version = v + 1, giữ nguyên rootContractId, parentContractId = id bản cũ, giữ nguyên depositAmount và paymentCycleDay của bản cũ).
-     - Sao chép toàn bộ khách thuê (giữ nguyên isRepresentative và isResident — không đổi đại diện hợp đồng) và toàn bộ dịch vụ kèm lastIndex gần nhất (chỉ cập nhật appliedUnitPrice mới).
-     - Chuyển các lời mời liên kết tài khoản đang PENDING (nếu có) từ bản cũ sang bản mới.
-     - Gửi thông báo loại CONTRACT cho tất cả khách thuê đã liên kết về phiên bản mới kèm chênh lệch giá và lý do.
-  7. Hệ thống thông báo điều chỉnh thành công và làm mới danh sách hợp đồng.
+  1. Tại bảng hoặc chi tiết hợp đồng đang hiệu lực, chủ trọ bấm 'Điều chỉnh giá'.
+  2. Hệ thống hiển thị hộp thoại 'Điều chỉnh giá hợp đồng' (hiển thị tiền cọc, thời hạn và ngày thu tiền cố định không cho sửa) cùng các ô nhập: Lý do điều chỉnh giá, Giá thuê phòng mới, Bảng đơn giá mới cho các dịch vụ trong hợp đồng và Điều khoản bổ sung.
+  3. Chủ trọ nhập lý do "Điều chỉnh giá theo biểu giá mới", sửa giá thuê phòng và đơn giá dịch vụ mong muốn rồi bấm 'Lưu thay đổi giá'.
+  4. Hệ thống kiểm tra lý do không trống, giá thuê lớn hơn 0, lưu phiên bản hợp đồng mới đang hiệu lực (giữ nguyên đại diện hợp đồng, danh sách khách, tiền cọc và chỉ số công tơ gần nhất), chuyển bản cũ sang Đã thay thế và gửi thông báo tới khách thuê đã liên kết.
+  5. Hệ thống thông báo thành công và làm mới danh sách hợp đồng.
 Ngoại lệ:
-  4. Chủ trọ bấm 'Hủy': Giữ nguyên hợp đồng cũ.
-  5. Hợp đồng không ở trạng thái ACTIVE (đã TERMINATED hoặc SUPERSEDED): Hệ thống từ chối ("Chỉ có thể điều chỉnh từ hợp đồng đang có hiệu lực (ACTIVE)").
-  5. Bỏ trống lý do điều chỉnh hoặc giá thuê <= 0: Báo lỗi validation trên biểu mẫu.
+  3. Chủ trọ bấm 'Hủy' hoặc bỏ trống lý do: Không lưu thay đổi.
+  4. Hợp đồng đã thanh lý: Hệ thống từ chối thao tác điều chỉnh.
 
 ============================================================
 
-Header 2: 9. Chức năng xác nhận hoặc từ chối liên kết phòng và hợp đồng (Người thuê)
+Header 2: 9. Chức năng xác nhận hoặc từ chối liên kết phòng và hợp đồng
 ------------------------------------------------------------
-Use case: Confirm or Reject Room & Contract Link (Người thuê xem lời mời và xác nhận hoặc từ chối liên kết hợp đồng phòng trọ)
+Use case: Người thuê xem lời mời và xác nhận hoặc từ chối liên kết hợp đồng phòng trọ
 Actor: Người thuê
-Tiền điều kiện: Người thuê đã đăng nhập; chủ trọ đã gửi lời mời liên kết tài khoản gắn với hồ sơ khách thuê (và hợp đồng ACTIVE nếu khách đang ở phòng) ở trạng thái PENDING.
-Hậu điều kiện:
-  - Nếu xác nhận: Lời mời chuyển sang ACCEPTED (ghi nhận thời điểm phản hồi), hồ sơ khách thuê chuyển sang LINKED; người thuê tra cứu được hợp đồng điện tử, lịch sử phiên bản và hóa đơn của phòng.
-  - Nếu từ chối: Lời mời chuyển sang REJECTED kèm lý do, hồ sơ khách thuê chuyển sang REJECTED.
+Tiền điều kiện: Người thuê đã đăng nhập; chủ trọ đã gửi lời mời liên kết tài khoản gắn với phòng/hợp đồng của người thuê.
+Hậu điều kiện: Người thuê chấp nhận thì tài khoản chuyển sang Đã liên kết và xem được hợp đồng, hóa đơn của phòng; nếu từ chối thì lời mời chuyển sang Đã từ chối.
 Kịch bản chính:
-  1. Người thuê mở mục 'Phòng của tôi / Hợp đồng thuê'; hệ thống tự động kiểm tra lời mời đang chờ xử lý.
-  2. Nếu có lời mời PENDING, hệ thống hiển thị biểu ngữ thông báo: "Chủ nhà <tên chủ trọ> vừa gửi lời mời bạn liên kết với Phòng <tên phòng> - <tên tòa>!" kèm nút 'Xem chi tiết lời mời'.
-  3. Người thuê bấm 'Xem chi tiết lời mời'; hệ thống mở hộp thoại 'Lời mời liên kết phòng trọ' hiển thị bảng thông tin đối chiếu:
-  Mục thông tin | Chi tiết từ chủ nhà cung cấp | Trạng thái xác thực
-  --- | --- | ---
-  Tên tòa nhà / Khu trọ | Tòa nhà Ánh Dương | Đã xác thực địa chỉ
-  Địa chỉ phòng | Phòng 102, Tòa nhà Ánh Dương... | Chính xác
-  Chủ nhà trọ | Nguyễn Văn Thành - SĐT: 0912345678 | Đã xác minh danh tính
-  Giá phòng thỏa thuận | 3.800.000 VNĐ/tháng | Theo hợp đồng thuê
-  Vai trò của bạn | Đại diện hợp đồng / Thành viên phòng | Có quyền nhận hóa đơn / Thành viên cùng phòng
-  4. Trường hợp A — Đồng ý xác nhận:
-     4a. Người thuê bấm nút 'Xác nhận liên kết'.
-     4b. Hệ thống kiểm tra lời mời đang PENDING và thuộc đúng tài khoản đang đăng nhập, chuyển trạng thái lời mời sang ACCEPTED, ghi respondedAt, cập nhật linkStatus của hồ sơ khách sang LINKED.
-     4c. Hệ thống đóng hộp thoại, ẩn biểu ngữ lời mời và hiển thị danh sách hợp đồng thuê trên trang Hợp đồng của tôi (cho phép bấm xem chi tiết và lịch sử phiên bản hợp đồng).
-  5. Trường hợp B — Từ chối liên kết:
-     5a. Người thuê bấm nút 'Từ chối liên kết'.
-     5b. Hệ thống chuyển sang khung nhập lý do từ chối (mặc định gợi ý "Tôi không thuê phòng này").
-     5c. Người thuê nhập lý do và bấm xác nhận từ chối -> Hệ thống chuyển lời mời sang REJECTED, lưu lý do + respondedAt và cập nhật linkStatus khách sang REJECTED.
+  1. Người thuê mở mục 'Hợp đồng thuê / Phòng của tôi'.
+  2. Khi có lời mời đang chờ, hệ thống hiển thị thông báo mời liên kết phòng kèm nút 'Xem chi tiết lời mời'.
+  3. Người thuê bấm 'Xem chi tiết lời mời'; hệ thống hiển thị thông tin đối chiếu gồm: Tên tòa nhà, Địa chỉ phòng, Chủ nhà trọ, Giá phòng thỏa thuận và Vai trò của bạn (Đại diện hợp đồng hoặc Thành viên cùng phòng).
+  4. Người thuê kiểm tra đúng thông tin và bấm 'Xác nhận liên kết'.
+  5. Hệ thống cập nhật trạng thái liên kết sang Đã liên kết, đóng hộp thoại và hiển thị danh sách hợp đồng thuê của người thuê để xem chi tiết bất cứ lúc nào.
 Ngoại lệ:
-  3. Người thuê bấm 'Để sau': Đóng hộp thoại, lời mời vẫn giữ nguyên trạng thái PENDING.
-  4b/5c. Lời mời không tồn tại hoặc không thuộc tài khoản đang đăng nhập: Lỗi NOT_FOUND hoặc FORBIDDEN.
-  4b/5c. Lời mời đã bị chủ trọ hủy hoặc đã được phản hồi trước đó: Lỗi BAD_REQUEST ("Lời mời này đã được xử lý trước đó").
-
-============================================================
-
-Header 2: 10. Chức năng kết thúc (thanh lý) hợp đồng và quyết toán trả phòng
-------------------------------------------------------------
-Use case: Terminate Contract & Settlement (UC18 - Chốt chỉ số cuối kỳ, quyết toán cọc, lập hóa đơn thanh lý và trả phòng)
-Actor: Chủ trọ
-Tiền điều kiện: Hợp đồng thuộc chủ trọ và đang ở trạng thái ACTIVE; toàn bộ hóa đơn của hợp đồng trên cùng chuỗi rootContractId không còn hóa đơn nào ở trạng thái DRAFT, UNPAID, PARTIALLY_PAID hoặc OVERDUE.
-Hậu điều kiện: Hợp đồng chuyển sang TERMINATED (lưu depositRefundAmount và terminatedAt); sinh 01 Hóa đơn thanh lý (TERMINATION); phòng chuyển về AVAILABLE với currentOccupancy = 0; các bài đăng ở ghép đang OPEN của phòng tự động chuyển sang CLOSED; các khách thuê đã LINKED nhận thông báo quyết toán.
-Kịch bản chính:
-  1. Tại danh sách hoặc chi tiết hợp đồng đang ACTIVE, chủ trọ bấm 'Thanh lý hợp đồng'.
-  2. Hệ thống tải dữ liệu xem trước thanh lý: kiểm tra danh sách hóa đơn chưa hoàn tất (DRAFT, UNPAID, PARTIALLY_PAID, OVERDUE) trên toàn chuỗi hợp đồng, kiểm tra đã lập hóa đơn tháng hiện tại hay chưa, lấy tiền cọc ban đầu, số người ở thực tế và danh sách dịch vụ hiện có của hợp đồng.
-  3. Hệ thống mở hộp thoại Thanh lý hợp đồng (giữ nguyên dữ liệu đang nhập kể cả khi tải lại cửa sổ trình duyệt):
-     - Tóm tắt hợp đồng (Phòng, Đại diện, Tiền cọc đã nộp) và cảnh báo nếu chưa có hóa đơn tháng hiện tại.
-     - Bảng dịch vụ kỳ cuối: hiển thị từng dịch vụ của hợp đồng (METER_INDEX nhập chỉ số chốt >= chỉ số gần nhất; FIXED_PER_PERSON mặc định theo số người ở thực tế; FIXED_PER_ROOM tính 1 phòng; FIXED_PER_UNIT nhập số lượng).
-     - Khối điều chỉnh phát sinh gồm 2 nút: '+ Phụ thu' (SURCHARGE: hư hỏng tài sản, vệ sinh, phạt...) và '- Giảm trừ' (DISCOUNT: miễn giảm, hỗ trợ...).
-     - Khối tạm tính đối trừ cọc hiển thị: Tổng chi phí thanh lý so với Tiền cọc ban đầu -> kết luận số tiền chủ cần hoàn trả hoặc số tiền khách phải đóng thêm.
-     - Nếu Tiền cọc > Tổng chi phí thanh lý: hiển thị checkbox 'Đã hoàn tiền cọc dư cho khách ngay lúc thanh lý' kèm lựa chọn phương thức Chuyển khoản / Tiền mặt.
-  4. Chủ trọ nhập chỉ số chốt cuối kỳ (ví dụ Điện 1535 -> 1605 = 266.000 đ, Nước 94 -> 99 = 150.000 đ), thêm Phụ thu 'Hỏng khóa cửa & vệ sinh phòng' 300.000 đ (tổng quyết toán = 716.000 đ, tiền cọc 3.800.000 đ -> chủ cần hoàn cọc dư = 3.084.000 đ).
-  5. Chủ trọ bấm 'Xác nhận thanh lý'.
-  6. Hệ thống kiểm tra lại hợp đồng phải ACTIVE và không còn hóa đơn chưa hoàn tất, sau đó xử lý giao dịch:
-     - Lập 01 Hóa đơn thanh lý (invoiceType = TERMINATION, roomPrice = 0, billingPeriod = MM/yyyy hiện tại, depositApplied = tiền cọc, paidAmount = min(tiền cọc, tổng quyết toán), refundAmount = max(0, tiền cọc - tổng quyết toán)):
-       + Nếu tiền cọc > tổng quyết toán: đặt trạng thái REFUND (nếu đánh dấu đã hoàn ngay) hoặc PENDING_REFUND (Chủ còn nợ cọc).
-       + Nếu tiền cọc == tổng quyết toán: đặt trạng thái PAID (khấu trừ vừa đủ).
-       + Nếu tiền cọc < tổng quyết toán: đặt trạng thái PARTIALLY_PAID (nếu có cọc > 0) hoặc UNPAID (nếu cọc = 0) cho phần khách cần đóng thêm.
-     - Cập nhật hợp đồng: status = TERMINATED, lưu depositRefundAmount và terminatedAt.
-     - Cập nhật phòng: status = AVAILABLE, currentOccupancy = 0.
-     - Đóng toàn bộ bài đăng tìm bạn ở ghép đang OPEN gắn với phòng này sang trạng thái CLOSED.
-     - Gửi thông báo loại CONTRACT tóm tắt kết quả hoàn cọc / thu thêm cho các khách thuê đã LINKED.
-  7. Hệ thống thông báo thanh lý thành công và làm mới danh sách hợp đồng, phòng và hóa đơn.
-Ngoại lệ:
-  2/6. Hợp đồng vẫn còn hóa đơn ở trạng thái DRAFT, UNPAID, PARTIALLY_PAID hoặc OVERDUE: Hộp thoại liệt kê danh sách hóa đơn đang chặn và khóa nút xác nhận; Backend từ chối với lỗi "Hợp đồng vẫn còn N hóa đơn chưa hoàn tất thanh toán/xử lý. Vui lòng hoàn tất hoặc hủy bản nháp trước khi thanh lý.".
-  2/6. Hợp đồng không ở trạng thái ACTIVE: Báo lỗi "Chỉ có thể thanh lý hợp đồng đang có hiệu lực (ACTIVE)".
-  4/6. Thiếu chỉ số chốt cho dịch vụ METER_INDEX hoặc chỉ số chốt nhỏ hơn chỉ số cũ: Báo lỗi INVALID_METER_READING.
-  5. Chủ trọ bấm 'Hủy': Đóng hộp thoại, hợp đồng giữ nguyên hiệu lực.
+  3. Người thuê bấm 'Để sau': Đóng hộp thoại, giữ nguyên trạng thái chờ xác nhận.
+  4. Thông tin phòng không đúng, người thuê bấm 'Từ chối liên kết', nhập lý do (ví dụ: "Tôi không thuê phòng này") và xác nhận từ chối: Hệ thống chuyển lời mời sang Đã từ chối.
+  4. Lời mời đã bị chủ trọ hủy hoặc đã xử lý trước đó: Hệ thống thông báo lỗi lời mời đã được xử lý.
 
 ################################################################################
-NHÓM UC19: BÁO CÁO VI PHẠM CHỦ TRỌ (NGƯỜI DÙNG / NGƯỜI THUÊ)
+NHÓM UC18: KẾT THÚC HỢP ĐỒNG
+################################################################################
+
+Header 2: 10. Chức năng thanh lý hợp đồng và quyết toán trả phòng
+------------------------------------------------------------
+Use case: Chốt chỉ số cuối kỳ, quyết toán tiền cọc và thanh lý hợp đồng
+Actor: Chủ trọ
+Tiền điều kiện: Chủ trọ đã đăng nhập; hợp đồng đang ở trạng thái Đang hiệu lực và không còn hóa đơn nào chưa hoàn tất (bản nháp, chờ thanh toán, thanh toán một phần hoặc quá hạn).
+Hậu điều kiện: Hợp đồng chuyển sang Đã thanh lý; sinh hóa đơn thanh lý quyết toán; phòng chuyển về Còn trống và đóng các bài đăng tìm bạn ở ghép đang mở của phòng.
+Kịch bản chính:
+  1. Tại danh sách hoặc chi tiết hợp đồng đang hiệu lực, chủ trọ bấm 'Thanh lý hợp đồng'.
+  2. Hệ thống kiểm tra công nợ hóa đơn của hợp đồng và hiển thị hộp thoại thanh lý gồm: Tóm tắt hợp đồng & tiền cọc ban đầu, Bảng chốt chỉ số công tơ / số lượng dịch vụ kỳ cuối, Khối điều chỉnh với 2 nút 'Phụ thu' và 'Giảm trừ', và Bảng tạm tính đối trừ tiền cọc.
+  3. Chủ trọ nhập chỉ số chốt cuối kỳ (ví dụ Điện 1535 -> 1605, Nước 94 -> 99), thêm 'Phụ thu' nếu có phát sinh hư hỏng/vệ sinh phòng 300.000 đ (hoặc 'Giảm trừ' nếu hỗ trợ khách). Nếu tiền cọc lớn hơn tổng quyết toán, chủ trọ có thể tích chọn 'Đã hoàn tiền cọc dư cho khách ngay lúc thanh lý' và chọn hình thức Chuyển khoản hoặc Tiền mặt.
+  4. Chủ trọ bấm 'Xác nhận thanh lý'.
+  5. Hệ thống lập hóa đơn thanh lý (ghi nhận trạng thái Đã hoàn cọc / Chờ hoàn cọc nếu chủ còn nợ cọc; Đã thanh toán nếu trừ vừa đủ; hoặc Chờ thanh toán / Thanh toán một phần nếu khách phải đóng thêm), chuyển hợp đồng sang Đã thanh lý, giải phóng phòng về Còn trống (số người ở về 0), đóng các bài đăng ở ghép đang mở của phòng và gửi thông báo cho khách thuê.
+Ngoại lệ:
+  2. Hợp đồng còn hóa đơn chưa thanh toán hoặc bản nháp chưa xử lý: Hệ thống liệt kê danh sách hóa đơn đang chặn và khóa nút 'Xác nhận thanh lý'.
+  3. Thiếu chỉ số chốt hoặc chỉ số chốt nhỏ hơn chỉ số cũ: Hệ thống báo lỗi yêu cầu nhập lại chỉ số hợp lệ.
+  4. Chủ trọ bấm 'Hủy': Đóng hộp thoại, hợp đồng vẫn giữ nguyên hiệu lực.
+
+################################################################################
+NHÓM UC19: GỬI BÁO CÁO VI PHẠM
 ################################################################################
 
 Header 2: 11. Chức năng gửi báo cáo vi phạm chủ trọ
 ------------------------------------------------------------
-Use case: Submit Violation Report (Gửi đơn báo xấu chủ trọ kèm phòng tham chiếu và bằng chứng)
+Use case: Gửi đơn báo xấu chủ trọ vi phạm
 Actor: Người dùng đã đăng nhập (Người thuê)
-Tiền điều kiện: Người dùng đã đăng nhập; không phải chính chủ trọ bị báo cáo; chưa có đơn báo cáo trước đó của người dùng này về cùng chủ trọ đang ở trạng thái PENDING.
-Hậu điều kiện: Đơn báo cáo được tạo mới với mã BCxxxxxx, trạng thái PENDING, lưu ảnh bằng chứng (tối đa 5 ảnh) và bản chụp thông tin phòng (nếu đính kèm) để Admin tiếp nhận xử lý.
+Tiền điều kiện: Người dùng đã đăng nhập; không phải chính chủ trọ bị báo cáo và chưa có đơn báo cáo trước đó về chủ trọ này đang chờ xử lý.
+Hậu điều kiện: Đơn báo xấu được lưu ở trạng thái Chờ xử lý kèm thông tin phòng tham chiếu và ảnh bằng chứng (nếu có).
 Kịch bản chính:
-  1. Tại trang Chi tiết phòng trọ hoặc Hồ sơ công khai của chủ trọ, người dùng bấm nút 'Báo xấu chủ trọ'.
-  2. Hệ thống mở hộp thoại 'Báo xấu chủ trọ' gồm:
-     - Thông tin chủ trọ bị báo xấu (Tên, SĐT).
-     - Checkbox 'Đính kèm phòng đang xem' (mặc định tích chọn nếu mở từ trang chi tiết phòng).
-     - Loại vi phạm (bắt buộc): 'Lừa đảo tiền cọc / Yêu cầu chuyển khoản trước' (DEPOSIT_FRAUD), 'Thông tin, giá hoặc hình ảnh phòng không đúng thực tế' (FAKE_INFO), 'Thái độ xúc phạm, quấy rối hoặc đe dọa' (HARASSMENT), 'Lý do khác' (OTHER).
-     - Mô tả chi tiết (bắt buộc, tối thiểu 10 ký tự, tối đa 2000 ký tự).
-     - Ảnh bằng chứng (tùy chọn, bấm 'Thêm ảnh' để tải tối đa 5 ảnh, mỗi ảnh <= 10MB).
-  3. Người dùng chọn loại vi phạm 'Thông tin, giá hoặc hình ảnh phòng không đúng thực tế', nhập mô tả: "Giá niêm yết là 2.800.000 đ nhưng khi gọi điện chủ nhà đòi 4.200.000 đ và ép chuyển cọc giữ chỗ trước khi xem phòng", tải lên 2 ảnh chụp tin nhắn.
-  4. Người dùng bấm 'Gửi báo xấu'.
-  5. Hệ thống kiểm tra:
-     - Người gửi khác với chủ trọ bị báo cáo; chủ trọ tồn tại.
-     - Chưa tồn tại đơn PENDING trước đó giữa người gửi và chủ trọ này.
-     - Nếu đính kèm phòng: phòng phải tồn tại và thuộc chủ trọ bị báo cáo; hệ thống chụp lại thông tin phòng (roomSnapshot) tại thời điểm báo cáo.
-  6. Hệ thống lưu bản ghi báo cáo với trạng thái PENDING, tự động cấp mã định danh dạng BCxxxxxx (ví dụ BC000015), đóng hộp thoại và thông báo gửi báo cáo thành công.
+  1. Tại trang Chi tiết phòng trọ hoặc trang thông tin chủ trọ, người dùng bấm nút 'Báo xấu chủ trọ'.
+  2. Hệ thống hiển thị hộp thoại 'Báo xấu chủ trọ' gồm: tên chủ trọ, ô tích đính kèm phòng đang xem, chọn Loại vi phạm (Lừa đảo tiền cọc, Thông tin phòng không đúng thực tế, Xúc phạm/quấy rối, Lý do khác), ô nhập Mô tả chi tiết và nút 'Thêm ảnh' (tối đa 5 ảnh bằng chứng).
+  3. Người dùng chọn loại vi phạm, nhập mô tả cụ thể tối thiểu 10 ký tự (ví dụ: "Giá niêm yết 2.800.000 đ nhưng khi hỏi thuê lại đòi 4.200.000 đ và ép chuyển cọc giữ phòng"), đính kèm ảnh chụp màn hình và bấm 'Gửi báo xấu'.
+  4. Hệ thống kiểm tra hợp lệ, chụp lại thông tin phòng đang xem (nếu người dùng tích chọn), lưu đơn ở trạng thái Chờ xử lý, cấp mã đơn và thông báo gửi báo cáo thành công.
 Ngoại lệ:
-  3. Tệp tải lên không phải ảnh, vượt quá 10MB hoặc đã đủ 5 ảnh: Giao diện cảnh báo và không thêm ảnh vượt giới hạn.
-  4. Chưa chọn loại vi phạm hoặc mô tả dưới 10 ký tự: Biểu mẫu báo lỗi validation, không cho gửi.
-  5. Tự báo xấu tài khoản của chính mình: Lỗi REPORT_SELF_FORBIDDEN ("Không thể tự báo xấu tài khoản của chính mình").
-  5. Đã có đơn báo xấu chủ trọ này đang chờ xử lý (PENDING): Lỗi REPORT_DUPLICATE_PENDING ("Bạn đã gửi báo xấu cho chủ trọ này và đang chờ quản trị viên xử lý").
-  5. Phòng đính kèm không thuộc chủ trọ bị báo cáo: Lỗi BAD_REQUEST ("Phòng được chọn không thuộc chủ trọ đang báo xấu").
+  3. Chưa chọn loại vi phạm, mô tả dưới 10 ký tự hoặc chọn quá 5 ảnh / ảnh quá 10MB: Hệ thống cảnh báo trên biểu mẫu.
+  4. Tự báo xấu chính tài khoản của mình hoặc đã có đơn đang chờ xử lý cho chủ trọ này: Hệ thống thông báo lỗi và từ chối gửi trùng.
 
 ============================================================
 
 Header 2: 12. Chức năng xem danh sách báo cáo vi phạm đã gửi
 ------------------------------------------------------------
-Use case: View My Violation Reports (Xem lịch sử các báo cáo vi phạm chủ trọ đã gửi)
+Use case: Xem lịch sử báo cáo vi phạm chủ trọ đã gửi
 Actor: Người dùng đã đăng nhập (Người thuê)
-Tiền điều kiện: Người dùng đã đăng nhập vào hệ thống.
-Hậu điều kiện: Danh sách đơn báo xấu của tài khoản hiện tại được hiển thị phân trang kèm trạng thái, biện pháp chế tài và ghi chú kết luận của Admin.
+Tiền điều kiện: Người dùng đã đăng nhập.
+Hậu điều kiện: Danh sách các đơn báo cáo đã gửi và kết quả xử lý của Admin được hiển thị.
 Kịch bản chính:
   1. Người dùng truy cập mục 'Báo cáo của tôi'.
-  2. Hệ thống tải danh sách báo cáo đã gửi của người dùng hiện tại (phân trang tối đa 50 bản ghi/trang, sắp xếp mới nhất theo ngày gửi).
-  3. Hệ thống hiển thị thanh lọc gồm: ô tìm kiếm từ khóa, bộ lọc Trạng thái (Tất cả / Chờ xử lý PENDING / Đã giải quyết RESOLVED / Từ chối REJECTED), bộ lọc Loại vi phạm, nút 'Đặt lại' và bảng:
+  2. Hệ thống hiển thị thanh lọc (ô tìm kiếm, trạng thái, loại vi phạm, nút 'Đặt lại') và bảng danh sách báo cáo đã gửi:
   Mã đơn & Ngày gửi | Chủ trọ bị báo xấu | Loại vi phạm | Trạng thái | Biện pháp xử lý | Thao tác
   --- | --- | --- | --- | --- | ---
   BC000015 (03/12/2026 10:20) | Nguyễn Văn X - Phòng 204 | Thông tin phòng sai thực tế | Chờ xử lý | — | Xem chi tiết
-  BC000009 (25/11/2026 14:05) | Trần Văn Y | Lừa đảo tiền cọc | Đã giải quyết | Đã khóa tài khoản & ẩn phòng | Xem chi tiết
-  4. Người dùng bấm 'Xem chi tiết' ở một đơn để mở hộp thoại xem lại mô tả chi tiết, ảnh bằng chứng đã gửi, phòng tham chiếu (từ roomSnapshot nếu phòng đã thay đổi), kết luận của Admin (conclusionNote) và thời điểm xử lý.
+  BC000009 (25/11/2026 14:05) | Trần Văn Y | Lừa đảo tiền cọc | Đã giải quyết | Khóa tài khoản & ẩn phòng | Xem chi tiết
+  3. Người dùng bấm 'Xem chi tiết' để xem lại mô tả, ảnh bằng chứng đã gửi và kết luận xử lý của Admin.
 Ngoại lệ:
-  2. Người dùng chưa từng gửi báo cáo nào hoặc không khớp bộ lọc: Bảng hiển thị rỗng.
+  2. Chưa từng gửi báo cáo hoặc không có đơn khớp bộ lọc: Bảng hiển thị trống.
 
 ################################################################################
-NHÓM UC20: QUẢN LÝ HÓA ĐƠN VÀ THANH TOÁN (CHỦ TRỌ & NGƯỜI THUÊ)
+NHÓM UC20: QUẢN LÝ HÓA ĐƠN VÀ THANH TOÁN
 ################################################################################
 
 Header 2: 13. Chức năng xem danh sách và chi tiết hóa đơn (Chủ trọ)
 ------------------------------------------------------------
-Use case: View Invoice List & Detail (Xem danh sách hóa đơn hàng tháng / thanh lý và bảng chiết tính chi tiết)
+Use case: Xem danh sách hóa đơn và chi tiết khoản mục thanh toán
 Actor: Chủ trọ
-Tiền điều kiện: Chủ trọ đã đăng nhập với vai trò LANDLORD.
-Hậu điều kiện: Danh sách hóa đơn thuộc chủ trọ được hiển thị phân trang kèm lọc theo kỳ cước, loại hóa đơn và trạng thái.
+Tiền điều kiện: Chủ trọ đã đăng nhập.
+Hậu điều kiện: Danh sách hóa đơn hàng tháng và thanh lý của chủ trọ được hiển thị.
 Kịch bản chính:
-  1. Chủ trọ chọn mục 'Quản lý hóa đơn & Thu tiền' trên menu điều hướng.
-  2. Hệ thống hiển thị thanh bộ lọc: Kỳ cước (Tất cả hoặc các tháng gần nhất dạng MM/yyyy), Loại hóa đơn (Tất cả / Hàng tháng / Thanh lý HĐ), Trạng thái (DRAFT, UNPAID, PARTIALLY_PAID, PAID, OVERDUE, PENDING_REFUND, REFUND, CANCELLED), nút 'Đặt lại' và nút 'Lập hóa đơn'.
+  1. Chủ trọ chọn mục 'Quản lý hóa đơn & Thu tiền'.
+  2. Hệ thống hiển thị bộ lọc Kỳ cước (tháng/năm), Loại hóa đơn (Hàng tháng / Thanh lý HĐ), Trạng thái (Bản nháp, Chờ thanh toán, Thanh toán một phần, Đã thanh toán, Quá hạn, Chờ hoàn cọc, Đã hoàn cọc, Đã hủy), nút 'Đặt lại' và nút 'Lập hóa đơn'.
   3. Hệ thống hiển thị bảng danh sách hóa đơn:
-  STT | Phòng & Tòa nhà | Đại diện | Kỳ cước & Loại | Tổng tiền & Công nợ/Hoàn cọc | Hạn nộp | Trạng thái | Thao tác
+  STT | Phòng & Tòa nhà | Đại diện | Kỳ cước | Tổng tiền & Công nợ/Hoàn cọc | Hạn nộp | Trạng thái | Thao tác
   --- | --- | --- | --- | --- | --- | --- | ---
-  1 | P102 (Ánh Dương) | Phạm Minh Đức | 12/2026 | 4.707.000 đ (Còn nợ: 4.707.000 đ) | 10/12/2026 | Chờ thanh toán | Xem | Sửa | Thu tiền | Hủy
-  2 | P101 (Ánh Dương) | Nguyễn Văn An | 12/2026 (Thanh lý HĐ) | 716.000 đ (Hoàn cọc: 3.084.000 đ) | 03/12/2026 | Chờ hoàn cọc | Xem | Xác nhận hoàn cọc
+  1 | P102 (Ánh Dương) | Phạm Minh Đức | 12/2026 | 4.657.000 đ (Còn nợ: 4.657.000 đ) | 10/12/2026 | Chờ thanh toán | Xem | Sửa | Thu tiền | Hủy
+  2 | P101 (Ánh Dương) | Nguyễn Văn An | 12/2026 (Thanh lý HĐ) | 716.000 đ (Hoàn cọc: 3.084.000 đ) | 03/12/2026 | Chờ hoàn cọc | Xem | Hoàn cọc
   3 | P201 (Ánh Dương) | Trần Quang Chế | 12/2026 | 3.910.000 đ | 13/12/2026 | Bản nháp | Xem | Sửa | Ban hành | Hủy
-  4. Chủ trọ bấm biểu tượng 'Xem chi tiết' (hoặc bấm vào tên phòng) để mở hộp thoại BillDetailModal xem thông tin hợp đồng, kỳ cước, hạn nộp, chi tiết tiền thuê phòng, bảng dịch vụ (chỉ số cũ/mới, tiêu thụ, đơn giá), phụ thu/giảm trừ, tiền cọc cấn trừ (nếu là hóa đơn thanh lý) và nút thao tác nhanh tương ứng.
+  4. Chủ trọ bấm 'Xem' (hoặc bấm vào tên phòng) để xem bảng kê chi tiết tiền phòng, chỉ số công tơ cũ/mới, dịch vụ, phụ thu/giảm trừ và tiền cọc cấn trừ (nếu có).
 Ngoại lệ:
   2. Không có hóa đơn khớp điều kiện lọc: Bảng hiển thị trống.
-  4. Hóa đơn không tồn tại hoặc không thuộc chủ trọ: Báo lỗi INVOICE_NOT_FOUND.
 
 ============================================================
 
 Header 2: 14. Chức năng ghi chỉ số công tơ và lập hóa đơn hàng tháng
 ------------------------------------------------------------
-Use case: Create Monthly Invoice (Ghi chỉ số công tơ, thêm phụ thu/giảm trừ và lưu nháp hoặc phát hành hóa đơn tháng)
+Use case: Ghi chỉ số công tơ và lập hóa đơn tiền phòng hàng tháng
 Actor: Chủ trọ
-Tiền điều kiện: Chủ trọ đã đăng nhập; hợp đồng được chọn đang ở trạng thái ACTIVE.
-Hậu điều kiện: Hóa đơn MONTHLY được tạo ở trạng thái DRAFT hoặc UNPAID; chỉ số công tơ mới của dịch vụ METER_INDEX được cập nhật vào lastIndex trên ContractService; nếu phát hành chính thức thì Đại diện hợp đồng (đã LINKED) nhận thông báo INVOICE.
+Tiền điều kiện: Chủ trọ đã đăng nhập; hợp đồng được chọn đang có hiệu lực.
+Hậu điều kiện: Hóa đơn tháng mới được lưu ở trạng thái Bản nháp hoặc Chờ thanh toán; chỉ số công tơ mới được cập nhật lên hợp đồng.
 Kịch bản chính:
-  1. Chủ trọ bấm nút 'Lập hóa đơn'.
-  2. Hệ thống mở hộp thoại lập hóa đơn gồm:
-     - Hợp đồng thuê phòng (chọn hợp đồng ACTIVE), Kỳ cước hóa đơn (MM/yyyy), Hạn nộp tiền (date).
-     - Sau khi chọn hợp đồng, hệ thống tự nạp thông tin phòng, Đại diện, Tiền thuê phòng và Bảng dịch vụ hợp đồng:
-       + METER_INDEX: hiển thị chỉ số cũ (lastIndex), cho phép nhập chỉ số mới (>= chỉ số cũ).
-       + FIXED_PER_ROOM: cố định 1 phòng.
-       + FIXED_PER_PERSON: mặc định số người ở thực tế trong hợp đồng (có thể chỉnh >= 1).
-       + FIXED_PER_UNIT: nhập số lượng đơn vị (>= 0).
-       + Có nút 'Bỏ dịch vụ này khỏi hóa đơn' và dropdown '+ Thêm lại dịch vụ hợp đồng' nếu cần bỏ bớt/khôi phục trong kỳ.
-     - Bảng 'Phụ thu & giảm trừ' với 2 nút '+ Phụ thu' và '- Giảm trừ' (nhập loại, nguyên nhân/nội dung, số lượng, đơn vị, đơn giá).
-     - Khối 'Tổng kết chi phí' tự động tính: Tiền thuê phòng + Tiền dịch vụ + Phụ thu - Giảm trừ.
-  3. Chủ trọ nhập ví dụ: Chọn HĐ phòng 102, kỳ '12/2026', hạn nộp '10/12/2026', Điện cũ 1420 -> mới 1535 (437.000 đ), Nước cũ 85 -> mới 94 (270.000 đ), Internet 100.000 đ, thêm Phụ thu 'Làm thêm thẻ từ xe' 50.000 đ; tổng tiền = 4.657.000 đ.
-  4. Chủ trọ chọn bấm 'Lưu bản nháp' (tạo DRAFT, chưa gửi thông báo cho khách) hoặc bấm 'Lập hóa đơn' (phát hành chính thức UNPAID).
-  5. Hệ thống kiểm tra:
-     - Hợp đồng thuộc chủ trọ và đang ACTIVE.
-     - Trên toàn bộ chuỗi hợp đồng (rootContractId) chưa có hóa đơn MONTHLY nào khác (chưa CANCELLED) trong cùng kỳ cước đó.
-     - Nếu phát hành chính thức: bắt buộc có hạn nộp tiền, hạn nộp không ở quá khứ và mọi dịch vụ METER_INDEX đã nhập chỉ số mới >= chỉ số cũ. (Nếu lưu nháp mà bỏ trống hạn nộp thì mặc định ngày hiện tại + 10 ngày).
-     - Đơn giá và cách tính luôn lấy từ bản chụp ContractService trong database.
-  6. Hệ thống tính tổng tiền = max(0, tiền thuê + tổng dịch vụ + phụ thu - giảm trừ), cập nhật lastIndex cho các dịch vụ METER_INDEX đã nhập chỉ số mới, lưu hóa đơn và các InvoiceItem; nếu phát hành chính thức và Đại diện đã liên kết tài khoản thì gửi thông báo loại INVOICE cho Đại diện.
+  1. Tại trang Quản lý hóa đơn, chủ trọ bấm 'Lập hóa đơn'.
+  2. Hệ thống hiển thị biểu mẫu lập hóa đơn gồm: chọn Hợp đồng đang hiệu lực, Kỳ cước (tháng/năm), Hạn nộp tiền, Bảng dịch vụ hợp đồng tự động tải sẵn (nhập chỉ số mới cho dịch vụ theo công tơ, nhập số lượng cho dịch vụ theo người/đơn vị, có nút bỏ bớt hoặc thêm lại dịch vụ trong kỳ) và bảng 'Phụ thu & giảm trừ' (2 nút 'Phụ thu', 'Giảm trừ').
+  3. Chủ trọ chọn hợp đồng Phòng 102, kỳ 12/2026, hạn nộp 10/12/2026, nhập chỉ số mới Điện 1420 -> 1535, Nước 85 -> 94, thêm Phụ thu 'Thẻ từ xe' 50.000 đ; hệ thống tự cộng tổng tiền hóa đơn là 4.657.000 đ.
+  4. Chủ trọ bấm 'Lưu bản nháp' (để kiểm tra lại sau, chưa gửi cho khách) hoặc bấm 'Lập hóa đơn' (phát hành chính thức).
+  5. Hệ thống kiểm tra hợp đồng đang hiệu lực, chưa có hóa đơn tháng nào khác chưa hủy trong cùng kỳ cước, chỉ số mới lớn hơn hoặc bằng chỉ số cũ và hạn nộp hợp lệ (khi phát hành không được ở quá khứ); lưu hóa đơn, cập nhật chỉ số mới và gửi thông báo tới khách thuê đại diện nếu phát hành chính thức.
 Ngoại lệ:
-  4. Chủ trọ bấm 'Hủy': Đóng hộp thoại, không lập hóa đơn.
-  5. Hợp đồng không ở trạng thái ACTIVE: Báo lỗi "Chỉ có thể lập hóa đơn cho hợp đồng đang có hiệu lực (ACTIVE)".
-  5. Đã tồn tại hóa đơn MONTHLY chưa hủy trong cùng kỳ cước: Lỗi INVOICE_ALREADY_EXISTS.
-  5. Phát hành thiếu hạn nộp hoặc hạn nộp ở quá khứ: Lỗi BAD_REQUEST ("Vui lòng chọn hạn thanh toán cho hóa đơn chính thức" / "Hạn thanh toán không được ở quá khứ").
-  5. Chỉ số mới < chỉ số cũ hoặc thiếu chỉ số mới khi phát hành: Lỗi INVALID_METER_READING.
+  4. Chủ trọ bấm 'Hủy': Không lưu hóa đơn.
+  5. Hợp đồng đã có hóa đơn chưa hủy trong kỳ cước này, hoặc chỉ số mới nhỏ hơn chỉ số cũ: Hệ thống thông báo lỗi và không tạo hóa đơn.
 
 ============================================================
 
 Header 2: 15. Chức năng chỉnh sửa hóa đơn và ban hành hóa đơn nháp
 ------------------------------------------------------------
-Use case: Update Invoice & Publish Draft (Điều chỉnh khoản mục hóa đơn chưa thanh toán đủ và ban hành hóa đơn bản nháp)
+Use case: Chỉnh sửa khoản mục hóa đơn và ban hành hóa đơn từ bản nháp
 Actor: Chủ trọ
-Tiền điều kiện: Hóa đơn thuộc chủ trọ, là hóa đơn MONTHLY (không phải TERMINATION), chưa ở trạng thái PAID và chưa bị CANCELLED (trên giao diện cho sửa khi là DRAFT hoặc khi UNPAID/OVERDUE với paidAmount = 0). Thao tác ban hành chỉ áp dụng cho hóa đơn DRAFT.
-Hậu điều kiện: Toàn bộ dòng khoản mục, tổng tiền và lastIndex được tính toán lại chính xác; nếu gia hạn hạn nộp cho hóa đơn OVERDUE từ hôm nay trở đi thì hóa đơn tự chuyển về UNPAID; hóa đơn DRAFT sau khi ban hành chuyển sang UNPAID và gửi thông báo cho Đại diện.
+Tiền điều kiện: Hóa đơn là hóa đơn hàng tháng, chưa thanh toán đủ và chưa bị hủy.
+Hậu điều kiện: Khoản mục và tổng tiền hóa đơn được cập nhật lại; hóa đơn nháp sau khi ban hành chuyển sang Chờ thanh toán và thông báo cho khách thuê đại diện.
 Kịch bản chính:
-  1. Trường hợp chỉnh sửa hóa đơn:
-     1a. Tại bảng hóa đơn hoặc hộp thoại chi tiết, chủ trọ bấm biểu tượng 'Chỉnh sửa bản nháp' / 'Điều chỉnh hóa đơn'.
-     1b. Hệ thống mở hộp thoại CreateBillModal ở chế độ sửa (khóa ô Hợp đồng và Kỳ cước), giữ nguyên chỉ số cũ gốc (previousIndex) trước hóa đơn này và nạp các dịch vụ, hạn nộp, phụ thu/giảm trừ hiện tại.
-     1c. Chủ trọ sửa lại hạn nộp tiền, chỉ số công tơ mới, số lượng dịch vụ hoặc thêm/xóa các dòng Phụ thu / Giảm trừ.
-     1d. Chủ trọ bấm 'Lưu bản nháp' (nếu đang là DRAFT và muốn giữ nháp), 'Lưu & Ban hành' (nếu đang DRAFT và muốn phát hành ngay), hoặc 'Lưu thay đổi' (nếu đang sửa hóa đơn đã phát hành).
-     1e. Hệ thống kiểm tra tổng tiền mới >= số tiền khách đã thanh toán (paidAmount), kiểm tra chỉ số mới >= chỉ số cũ gốc, xóa và ghi lại các khoản mục mới, cập nhật servicesAmount, totalAmount và lastIndex; nếu hóa đơn đang OVERDUE mà hạn nộp mới >= ngày hiện tại thì tự chuyển trạng thái về UNPAID.
-  2. Trường hợp ban hành trực tiếp hóa đơn nháp:
-     2a. Tại dòng hóa đơn DRAFT trên bảng hoặc trong chi tiết hóa đơn, chủ trọ bấm nút 'Ban hành hóa đơn'.
-     2b. Hệ thống kiểm tra hóa đơn đang DRAFT, kiểm tra mọi dòng dịch vụ METER_INDEX đã có đầy đủ chỉ số cũ và chỉ số mới với chỉ số mới >= chỉ số cũ.
-     2c. Hệ thống chuyển trạng thái hóa đơn từ DRAFT sang UNPAID và gửi thông báo loại INVOICE cho Người đại diện hợp đồng đã liên kết tài khoản.
+  1. Tại hóa đơn cần sửa (Bản nháp hoặc Chờ thanh toán chưa thu tiền), chủ trọ bấm biểu tượng 'Chỉnh sửa'.
+  2. Hệ thống mở lại biểu mẫu với dữ liệu hiện tại của hóa đơn (giữ nguyên hợp đồng, kỳ cước và chỉ số công tơ cũ trước hóa đơn này).
+  3. Chủ trọ sửa lại hạn nộp tiền, chỉ số công tơ mới, số lượng dịch vụ hoặc thêm/xóa phụ thu, giảm trừ.
+  4. Chủ trọ bấm 'Lưu thay đổi' (hoặc bấm 'Lưu bản nháp' / 'Lưu & Ban hành' nếu đang sửa bản nháp).
+  5. Hệ thống kiểm tra tổng tiền mới không nhỏ hơn số tiền khách đã đóng, chỉ số mới lớn hơn hoặc bằng chỉ số cũ và lưu lại; nếu hóa đơn quá hạn được gia hạn hạn nộp từ hôm nay trở đi thì tự chuyển về Chờ thanh toán.
+  6. Đối với hóa đơn Bản nháp chưa phát hành: chủ trọ bấm nút 'Ban hành hóa đơn' ngay trên bảng hoặc trong chi tiết; hệ thống kiểm tra mọi dịch vụ theo công tơ đã nhập đủ chỉ số mới hợp lệ, chuyển trạng thái sang Chờ thanh toán và gửi thông báo cho khách đại diện.
 Ngoại lệ:
-  1e. Tổng tiền sau điều chỉnh nhỏ hơn số tiền đã thanh toán: Báo lỗi BAD_REQUEST.
-  1e/2b. Hóa đơn là loại TERMINATION hoặc đã PAID / CANCELLED: Báo lỗi không cho phép sửa trực tiếp hoặc INVOICE_ALREADY_PAID.
-  2b. Hóa đơn nháp chưa chốt chỉ số công tơ cho dịch vụ METER_INDEX: Lỗi INVALID_METER_READING ("Chưa chốt chỉ số công tơ cho dịch vụ: <tên dịch vụ>").
+  1. Hóa đơn đã thanh toán đủ, đã hủy hoặc là hóa đơn thanh lý: Không cho phép chỉnh sửa.
+  5. Chỉ số mới nhỏ hơn chỉ số cũ hoặc tổng tiền mới nhỏ hơn số tiền đã trả: Hệ thống báo lỗi không cho lưu.
+  6. Bản nháp chưa chốt đủ chỉ số công tơ: Không cho phép ban hành.
 
 ============================================================
 
 Header 2: 16. Chức năng hủy hóa đơn
 ------------------------------------------------------------
-Use case: Cancel Invoice (Hủy hóa đơn hàng tháng lập sai kèm lý do và hoàn trả chỉ số công tơ)
+Use case: Hủy hóa đơn hàng tháng lập sai
 Actor: Chủ trọ
-Tiền điều kiện: Hóa đơn thuộc chủ trọ, là hóa đơn MONTHLY (không áp dụng cho hóa đơn thanh lý TERMINATION), chưa ở trạng thái PAID và chưa bị CANCELLED.
-Hậu điều kiện: Hóa đơn chuyển sang CANCELLED kèm lý do hủy; chỉ số lastIndex của các dịch vụ METER_INDEX trên hợp đồng được hoàn về previousIndex nếu hóa đơn bị hủy là lần chốt gần nhất; hóa đơn đã hủy không còn chặn việc lập lại hóa đơn cùng kỳ.
+Tiền điều kiện: Hóa đơn là hóa đơn hàng tháng, chưa ở trạng thái Đã thanh toán và chưa bị hủy.
+Hậu điều kiện: Hóa đơn chuyển sang trạng thái Đã hủy kèm lý do; chỉ số công tơ được hoàn về chỉ số cũ nếu là hóa đơn chốt gần nhất.
 Kịch bản chính:
-  1. Tại dòng hóa đơn cần hủy (DRAFT, UNPAID, PARTIALLY_PAID hoặc OVERDUE của hóa đơn MONTHLY), chủ trọ bấm nút 'Hủy hóa đơn'.
-  2. Hệ thống hiển thị hộp thoại 'Hủy hóa đơn' yêu cầu nhập lý do hủy kèm nút 'Bỏ qua' và 'Xác nhận hủy hóa đơn'.
-  3. Chủ trọ nhập lý do (ví dụ: "Lập nhầm cho phòng khác, tính sai số công tơ") và bấm 'Xác nhận hủy hóa đơn'.
-  4. Hệ thống kiểm tra hóa đơn hợp lệ, lý do hủy sau khi trim không trống, cập nhật status = CANCELLED và lưu cancelReason.
-  5. Với từng khoản mục dịch vụ METER_INDEX trong hóa đơn có previousIndex và currentIndex: nếu lastIndex hiện tại của dịch vụ hợp đồng đang khớp với currentIndex của hóa đơn này, hệ thống tự động đặt lại lastIndex về previousIndex.
-  6. Hệ thống thông báo hủy thành công và làm mới danh sách hóa đơn.
+  1. Tại hóa đơn hàng tháng cần hủy, chủ trọ bấm nút 'Hủy hóa đơn'.
+  2. Hệ thống hiển thị hộp thoại 'Hủy hóa đơn' yêu cầu nhập lý do hủy kèm 2 nút 'Bỏ qua' và 'Xác nhận hủy hóa đơn'.
+  3. Chủ trọ nhập lý do: "Lập nhầm cho phòng khác, tính sai số công tơ" và bấm 'Xác nhận hủy hóa đơn'.
+  4. Hệ thống kiểm tra lý do không được để trống, chuyển hóa đơn sang trạng thái Đã hủy và hoàn trả lại chỉ số cũ cho các dịch vụ theo công tơ trên hợp đồng (nếu hóa đơn này là lần chốt mới nhất).
+  5. Hệ thống thông báo hủy thành công; chủ trọ có thể lập lại hóa đơn mới cho kỳ cước đó.
 Ngoại lệ:
-  2. Chủ trọ bấm 'Bỏ qua': Đóng hộp thoại, hóa đơn giữ nguyên.
-  3. Để trống lý do hủy: Lỗi BAD_REQUEST ("Vui lòng nhập lý do hủy hóa đơn").
-  4. Thao tác hủy lên hóa đơn TERMINATION (hoặc PENDING_REFUND / REFUND): Báo lỗi "Không thể hủy hóa đơn thanh lý hợp đồng".
-  4. Hóa đơn đã PAID hoặc đã CANCELLED trước đó: Báo lỗi INVOICE_ALREADY_PAID hoặc "Hóa đơn này đã được hủy trước đó".
+  2. Chủ trọ bấm 'Bỏ qua': Hóa đơn giữ nguyên trạng thái.
+  3. Bỏ trống lý do hủy: Hệ thống báo lỗi yêu cầu nhập lý do.
+  4. Hóa đơn đã thanh toán hoặc là hóa đơn thanh lý: Không được phép hủy.
 
 ============================================================
 
 Header 2: 17. Chức năng xác nhận thu tiền hóa đơn
 ------------------------------------------------------------
-Use case: Confirm Invoice Payment (Xác nhận thu tiền mặt/chuyển khoản và gạch nợ hóa đơn)
+Use case: Xác nhận thu tiền và gạch nợ hóa đơn
 Actor: Chủ trọ
-Tiền điều kiện: Hóa đơn thuộc chủ trọ, đang ở trạng thái UNPAID, PARTIALLY_PAID hoặc OVERDUE (áp dụng cho cả hóa đơn tháng MONTHLY và hóa đơn thanh lý TERMINATION trường hợp khách phải đóng thêm).
-Hậu điều kiện: Số tiền thu được cộng dồn vào paidAmount kèm paymentMethod và paymentNote; hóa đơn chuyển sang PAID (khi thu đủ) hoặc PARTIALLY_PAID (khi thu một phần).
+Tiền điều kiện: Hóa đơn đang ở trạng thái Chờ thanh toán, Thanh toán một phần hoặc Quá hạn.
+Hậu điều kiện: Số tiền thực nhận được cộng dồn vào hóa đơn; hóa đơn chuyển sang Đã thanh toán (khi thu đủ) hoặc Thanh toán một phần.
 Kịch bản chính:
-  1. Khi nhận được tiền thanh toán của khách thuê, chủ trọ bấm nút 'Xác nhận thu tiền' tại bảng hóa đơn hoặc trong chi tiết hóa đơn.
-  2. Hệ thống hiển thị hộp thoại 'Xác nhận thu tiền hóa đơn' gồm:
-     - Tóm tắt hóa đơn: Kỳ cước, Phòng thuê, Đại diện, Số tiền phải thu (remainingAmount).
-     - Số tiền thực nhận (VNĐ): mặc định điền sẵn đúng số tiền còn phải thu.
-     - Hình thức thanh toán: radio chọn 'Chuyển khoản' (BANK_TRANSFER) hoặc 'Tiền mặt' (CASH).
-     - Ghi chú xác nhận (tự điền gợi ý phù hợp theo loại hóa đơn hàng tháng hoặc thanh lý hợp đồng).
-  3. Chủ trọ kiểm tra (hoặc điều chỉnh số tiền nếu khách đóng một phần) và bấm 'Xác nhận đã nhận tiền'.
-  4. Hệ thống kiểm tra số tiền thu > 0 và không vượt quá số tiền còn nợ (totalAmount - paidAmount).
-  5. Hệ thống cộng dồn paidAmount mới, lưu paymentMethod:
-     - Nếu paidAmount >= totalAmount: chuyển trạng thái sang PAID và ghi nhận thời điểm paidAt.
-     - Nếu paidAmount < totalAmount: chuyển trạng thái sang PARTIALLY_PAID.
-  6. Hệ thống đóng hộp thoại, thông báo thu tiền thành công và làm mới danh sách hóa đơn.
+  1. Khi nhận được tiền của khách thuê, chủ trọ bấm nút 'Xác nhận thu tiền' tại hóa đơn tương ứng.
+  2. Hệ thống mở hộp thoại 'Xác nhận thu tiền hóa đơn' hiển thị tóm tắt hóa đơn, ô 'Số tiền thực nhận' (tự điền số tiền còn nợ), chọn hình thức 'Chuyển khoản' hoặc 'Tiền mặt' và ô 'Ghi chú xác nhận'.
+  3. Chủ trọ kiểm tra hoặc chỉnh số tiền thực nhận (nếu khách đóng một phần) rồi bấm 'Xác nhận đã nhận tiền'.
+  4. Hệ thống kiểm tra số tiền thu phải lớn hơn 0 và không vượt quá số còn nợ; cộng dồn số tiền đã thu và cập nhật trạng thái: Đã thanh toán (nếu thu đủ) hoặc Thanh toán một phần (nếu còn thiếu).
+  5. Hệ thống thông báo thành công và làm mới danh sách hóa đơn.
 Ngoại lệ:
-  3. Chủ trọ bấm 'Hủy': Không ghi nhận giao dịch.
-  4. Hóa đơn đang DRAFT, PAID, CANCELLED, PENDING_REFUND hoặc REFUND: Từ chối thao tác thu tiền.
-  4. Số tiền thu <= 0 hoặc vượt quá số tiền còn nợ: Báo lỗi "Số tiền thanh toán phải lớn hơn 0" hoặc "Số tiền thu (...) vượt quá số tiền còn nợ (...)".
+  3. Chủ trọ bấm 'Hủy': Không ghi nhận thanh toán.
+  4. Số tiền nhập <= 0 hoặc lớn hơn số tiền còn nợ: Hệ thống báo lỗi và từ chối ghi nhận.
 
 ============================================================
 
 Header 2: 18. Chức năng xác nhận hoàn tiền cọc dư hóa đơn thanh lý
 ------------------------------------------------------------
-Use case: Confirm Deposit Refund (Chủ trọ xác nhận đã hoàn trả phần tiền cọc dư cho khách trên hóa đơn thanh lý)
+Use case: Xác nhận đã hoàn trả tiền cọc dư cho khách thuê trên hóa đơn thanh lý
 Actor: Chủ trọ
-Tiền điều kiện: Hóa đơn thuộc chủ trọ và đang ở trạng thái PENDING_REFUND (chủ trọ còn nợ tiền hoàn cọc sau khi cấn trừ ở bước thanh lý hợp đồng).
-Hậu điều kiện: Hóa đơn chuyển từ PENDING_REFUND sang REFUND, ghi nhận paymentMethod, paymentNote và thời điểm hoàn tiền paidAt; các khách thuê đã LINKED trong hợp đồng nhận thông báo loại INVOICE xác nhận đã hoàn cọc.
+Tiền điều kiện: Hóa đơn thanh lý đang ở trạng thái Chờ hoàn cọc (chủ trọ còn nợ khách tiền cọc thừa).
+Hậu điều kiện: Hóa đơn chuyển sang trạng thái Đã hoàn cọc và gửi thông báo xác nhận hoàn cọc tới khách thuê.
 Kịch bản chính:
-  1. Tại danh sách hóa đơn hoặc trong hộp thoại chi tiết hóa đơn của hóa đơn thanh lý đang ở trạng thái 'Chờ hoàn cọc' (PENDING_REFUND), chủ trọ bấm nút 'Xác nhận đã hoàn cọc'.
-  2. Hệ thống hiển thị hộp thoại xác nhận hiển thị rõ số tiền hoàn trả (refundAmount) và thông báo hóa đơn sẽ chuyển sang trạng thái REFUND.
-  3. Chủ trọ bấm 'Đã hoàn tiền' / 'Xác nhận đã hoàn'.
-  4. Hệ thống kiểm tra hóa đơn đang ở trạng thái PENDING_REFUND, đặt status = REFUND, ghi paymentMethod (mặc định BANK_TRANSFER nếu không chỉ định), paymentNote và thời điểm paidAt = hiện tại.
-  5. Hệ thống gửi thông báo loại INVOICE tới toàn bộ khách thuê đã liên kết tài khoản trong hợp đồng: "Đã hoàn trả tiền cọc phòng <tên phòng> — Chủ trọ đã xác nhận hoàn trả <số tiền> VNĐ tiền cọc dư cho hóa đơn thanh lý #<id>."
-  6. Hệ thống thông báo hoàn tất và cập nhật trạng thái hóa đơn thành 'Đã hoàn cọc' (REFUND).
+  1. Tại hóa đơn thanh lý đang ở trạng thái 'Chờ hoàn cọc', chủ trọ bấm nút 'Xác nhận đã hoàn cọc' (trên bảng hoặc trong chi tiết hóa đơn).
+  2. Hệ thống hiển thị hộp thoại xác nhận số tiền hoàn trả cho khách thuê.
+  3. Chủ trọ bấm xác nhận 'Đã hoàn tiền'.
+  4. Hệ thống chuyển trạng thái hóa đơn sang Đã hoàn cọc, ghi nhận thời gian hoàn tiền và gửi thông báo tới khách thuê trong hợp đồng.
+  5. Hệ thống thông báo thành công và làm mới bảng hóa đơn.
 Ngoại lệ:
-  2. Chủ trọ bấm 'Hủy': Giữ nguyên trạng thái PENDING_REFUND.
-  4. Hóa đơn không tồn tại hoặc không ở trạng thái PENDING_REFUND: Báo lỗi INVOICE_NOT_FOUND hoặc BAD_REQUEST.
+  2. Chủ trọ bấm 'Hủy': Hóa đơn giữ nguyên trạng thái Chờ hoàn cọc.
 
 ============================================================
 
 Header 2: 19. Chức năng xem hóa đơn và báo đã chuyển khoản (Người thuê)
 ------------------------------------------------------------
-Use case: View Bills & Report Bank Transfer (Người thuê tra cứu hóa đơn phòng trọ và gửi thông báo đã chuyển khoản)
+Use case: Người thuê xem lịch sử hóa đơn và báo đã chuyển khoản
 Actor: Người thuê
-Tiền điều kiện: Người thuê đã đăng nhập và tài khoản đang liên kết (LINKED) với ít nhất một hợp đồng thuê phòng.
-Hậu điều kiện: Người thuê xem được đầy đủ lịch sử hóa đơn hàng tháng/thanh lý; khi bấm báo đã chuyển khoản, chủ trọ nhận được thông báo loại INVOICE kèm số tiền cần thu để kiểm tra và gạch nợ.
+Tiền điều kiện: Người thuê đã đăng nhập và đã liên kết tài khoản với phòng thuê.
+Hậu điều kiện: Danh sách hóa đơn của người thuê được hiển thị; khi báo đã chuyển khoản, chủ trọ nhận được thông báo để kiểm tra và gạch nợ.
 Kịch bản chính:
-  1. Người thuê mở mục 'Hóa đơn của tôi'.
-  2. Hệ thống tải danh sách hóa đơn thuộc các hợp đồng mà người thuê đang tham gia (không bao gồm các hóa đơn không thuộc hợp đồng của mình), hỗ trợ ô tìm kiếm (mã HĐ, kỳ cước, phòng), lọc Trạng thái (UNPAID, PARTIALLY_PAID, PAID, OVERDUE, PENDING_REFUND, REFUND) và sắp xếp.
-  3. Hệ thống hiển thị bảng hóa đơn:
-  STT | Kỳ cước & Loại | Phòng & Tòa nhà | Hạn nộp | Tổng tiền & Còn nợ / Hoàn cọc | Trạng thái | Thao tác
+  1. Người thuê chọn mục 'Hóa đơn của tôi'.
+  2. Hệ thống hiển thị ô tìm kiếm, bộ lọc trạng thái, sắp xếp và bảng danh sách hóa đơn thuộc các hợp đồng của người thuê:
+  STT | Kỳ cước | Phòng & Tòa nhà | Hạn nộp | Tổng tiền & Còn nợ / Hoàn cọc | Trạng thái | Thao tác
   --- | --- | --- | --- | --- | --- | ---
   1 | 12/2026 | Phòng 102 (Ánh Dương) | 10/12/2026 | 4.657.000 đ (Còn nợ: 4.657.000 đ) | Chờ thanh toán | Xem | Báo đã chuyển khoản
   2 | 12/2026 (Thanh lý HĐ) | Phòng 101 (Ánh Dương) | 03/12/2026 | 716.000 đ (Chủ cần hoàn: 3.084.000 đ) | Chờ hoàn cọc | Xem
-  4. Người thuê bấm biểu tượng 'Xem chi tiết hóa đơn' để đối chiếu từng khoản mục tiền phòng, chỉ số công tơ cũ/mới, dịch vụ và phụ thu/giảm trừ.
-  5. Sau khi chuyển khoản thanh toán cho chủ trọ với hóa đơn ở trạng thái UNPAID, PARTIALLY_PAID hoặc OVERDUE, người thuê bấm nút 'Báo đã chuyển khoản' (trên dòng bảng hoặc trong modal chi tiết hóa đơn).
-  6. Hệ thống kiểm tra người dùng hiện tại là thành viên đã LINKED trong hợp đồng của hóa đơn và trạng thái hóa đơn thuộc diện cần thu tiền; sau đó lưu thông báo loại INVOICE gửi chủ trọ: "Khách thuê báo đã chuyển khoản hóa đơn #<id> — số tiền cần thu: <remaining> VNĐ."
-  7. Hệ thống thông báo đã gửi xác nhận chuyển khoản tới chủ trọ để chờ chủ trọ kiểm tra và gạch nợ (UC 17 phía Chủ trọ).
+  3. Người thuê bấm 'Xem chi tiết hóa đơn' để kiểm tra các khoản tiền phòng, điện nước, dịch vụ và phụ thu/giảm trừ.
+  4. Sau khi chuyển khoản tiền phòng, người thuê bấm nút 'Báo đã chuyển khoản' ở hóa đơn đang Chờ thanh toán / Thanh toán một phần / Quá hạn.
+  5. Hệ thống gửi thông báo nhắc chủ trọ kiểm tra tài khoản kèm số tiền cần thu và báo gửi xác nhận thành công.
 Ngoại lệ:
   2. Chưa có hóa đơn hoặc chưa liên kết phòng: Bảng hiển thị trống.
-  5/6. Hóa đơn đã PAID hoặc đang PENDING_REFUND / REFUND / DRAFT / CANCELLED: Nút báo chuyển khoản bị khóa; nếu gọi trực tiếp API sẽ báo lỗi BAD_REQUEST.
-  6. Người dùng không thuộc hợp đồng của hóa đơn hoặc chưa LINKED: Báo lỗi FORBIDDEN ("Bạn không có quyền thao tác trên hóa đơn này").
+  4. Hóa đơn đã thanh toán hoặc đang chờ chủ hoàn cọc: Nút báo đã chuyển khoản bị khóa.
 
 ################################################################################
-NHÓM UC21: QUẢN LÝ VÀ LIÊN KẾT NGƯỜI THUÊ (CHỦ TRỌ & NGƯỜI THUÊ)
+NHÓM UC21: QUẢN LÝ VÀ LIÊN KẾT NGƯỜI THUÊ
 ################################################################################
 
 Header 2: 20. Chức năng xem danh sách và chi tiết hồ sơ khách thuê
 ------------------------------------------------------------
-Use case: View Tenant List & Detail (Xem danh sách hồ sơ khách thuê và chi tiết các hợp đồng tham gia)
+Use case: Xem danh sách hồ sơ khách thuê và chi tiết các hợp đồng tham gia
 Actor: Chủ trọ
-Tiền điều kiện: Chủ trọ đã đăng nhập với vai trò LANDLORD.
-Hậu điều kiện: Danh sách hồ sơ khách thuê thuộc chủ trọ được hiển thị phân trang kèm phòng đang ở (suy ra từ hợp đồng ACTIVE) và trạng thái liên kết tài khoản.
+Tiền điều kiện: Chủ trọ đã đăng nhập.
+Hậu điều kiện: Danh sách hồ sơ khách thuê thuộc chủ trọ được hiển thị.
 Kịch bản chính:
-  1. Chủ trọ chọn mục 'Quản lý khách thuê'.
+  1. Chủ trọ sau khi đăng nhập chọn mục 'Quản lý khách thuê'. Chủ trọ muốn xem danh sách khách thuê.
   2. Hệ thống hiển thị ô tìm kiếm (họ tên, SĐT, CCCD, tên phòng), bộ lọc Tòa nhà và nút 'Thêm khách thuê'.
   3. Hệ thống hiển thị bảng danh sách khách thuê:
   STT | Khách thuê (Tên & SĐT) | CCCD | Quê quán | Phòng | Tài khoản | Thao tác
   --- | --- | --- | --- | --- | --- | ---
-  1 | Phạm Minh Đức (0988123456) | 001200001234 | Hà Nội | Phòng 102 (Ánh Dương) | Đã liên kết | Xem | Sửa | Xóa
-  2 | Nguyễn Văn An (0912345678) | 034200005678 | Thái Bình | Phòng 101 (Ánh Dương) | Chưa liên kết | Xem | Mời liên kết | Sửa | Xóa
-  3 | Lê Văn Cường (0905111222) | 001202008899 | Nam Định | — | Chờ xác nhận | Xem | Hủy lời mời | Sửa | Xóa
-  4. Chủ trọ bấm 'Xem chi tiết' ở một dòng để mở hộp thoại 'Chi tiết khách thuê' hiển thị đầy đủ thông tin cá nhân, trạng thái liên kết tài khoản và bảng 'Danh sách hợp đồng thuê' (Tòa nhà/Phòng, Thời hạn, Tiền thuê, Vai trò Đại diện/Thành viên, Trạng thái hợp đồng ACTIVE/SUPERSEDED/TERMINATED) cùng các nút thao tác '+ Thêm vào hợp đồng', 'Chuyển khỏi phòng' và 'Chỉnh sửa'.
+  1 | Phạm Minh Đức (0988123456) | 001200001234 | Hà Nội | Phòng 102 (Ánh Dương) | Đã liên kết | Xem
+  2 | Nguyễn Văn An (0912345678) | 034200005678 | Thái Bình | Phòng 101 (Ánh Dương) | Chưa liên kết | Xem
+  3 | Lê Văn Cường (0905111222) | 001202008899 | Nam Định | — | Chờ xác nhận | Xem
+  4. Chủ trọ bấm 'Xem chi tiết' ở một dòng.
+  5. Hệ thống hiển thị hộp thoại 'Chi tiết khách thuê' với đầy đủ thông tin cá nhân, trạng thái liên kết tài khoản và bảng 'Danh sách hợp đồng thuê' (Tòa nhà/Phòng, Thời hạn, Tiền thuê, Vai trò Đại diện/Thành viên, Trạng thái hợp đồng) cùng các nút thao tác '+ Thêm vào hợp đồng', 'Chuyển khỏi phòng' và 'Chỉnh sửa'.
 Ngoại lệ:
   2. Chưa có khách thuê hoặc không khớp từ khóa lọc: Bảng hiển thị trống.
-  4. Hồ sơ khách thuê không tồn tại hoặc không thuộc chủ trọ: Báo lỗi TENANT_NOT_FOUND.
 
 ============================================================
 
 Header 2: 21. Chức năng thêm mới hồ sơ khách thuê
 ------------------------------------------------------------
-Use case: Add Tenant Profile (Tạo mới hồ sơ khách thuê và tùy chọn gán vào hợp đồng đang hiệu lực)
+Use case: Tạo mới hồ sơ khách thuê
 Actor: Chủ trọ
-Tiền điều kiện: Chủ trọ đã đăng nhập với vai trò LANDLORD.
-Hậu điều kiện: Hồ sơ khách thuê mới được lưu với linkStatus = NOT_LINKED; nếu có chọn contractId hợp lệ thì khách được gắn ngay vào hợp đồng đó với vai trò thành viên và tăng currentOccupancy của phòng.
+Tiền điều kiện: Chủ trọ đã đăng nhập.
+Hậu điều kiện: Hồ sơ khách thuê mới được lưu.
 Kịch bản chính:
   1. Tại trang Quản lý khách thuê, chủ trọ bấm 'Thêm khách thuê'.
-  2. Hệ thống hiển thị biểu mẫu gồm: Họ và tên (bắt buộc), Số điện thoại (bắt buộc), Số định danh CCCD/CMND (bắt buộc), Giới tính (Nam / Nữ / Khác), Ngày sinh, Quê quán / Nơi thường trú và tùy chọn gán vào hợp đồng phòng đang hiệu lực (contractId).
-  3. Chủ trọ nhập: Họ tên 'Lê Văn Cường', SĐT '0905111222', CCCD '001202008899', Giới tính Nam, Quê quán 'Nam Định' và bấm lưu.
-  4. Hệ thống kiểm tra các trường bắt buộc không trống và số CCCD chưa trùng với khách nào của cùng chủ trọ đang tham gia một hợp đồng ACTIVE.
-  5. Hệ thống lưu hồ sơ khách thuê (gắn landlordId là chủ trọ, linkStatus = NOT_LINKED); nếu có chọn contractId thì tiếp tục gắn khách làm thành viên vào hợp đồng đó.
-  6. Hệ thống thông báo thêm khách thuê thành công và làm mới danh sách.
+  2. Hệ thống hiển thị biểu mẫu gồm: Họ và tên, Số điện thoại, Số định danh CCCD/CMND, Giới tính (Nam / Nữ / Khác), Ngày sinh, Quê quán / Nơi thường trú.
+  3. Chủ trọ nhập: Họ tên 'Lê Văn Cường', SĐT '0905111222', CCCD '001202008899', Giới tính Nam, Quê quán 'Nam Định' và bấm 'Lưu khách thuê'.
+  4. Hệ thống kiểm tra và lưu hồ sơ khách thuê, thông báo thành công và làm mới danh sách.
 Ngoại lệ:
-  3. Chủ trọ bấm 'Hủy': Đóng biểu mẫu, không lưu.
-  4. Thiếu họ tên / số điện thoại / số CCCD: Báo lỗi validation theo từng trường.
-  4. Trùng số CCCD với khách đang nằm trong hợp đồng ACTIVE khác của chủ trọ: Lỗi TENANT_ID_CARD_EXISTS.
+  3. Thiếu họ tên / số điện thoại / số CCCD: Báo lỗi validation theo từng trường.
+  4. Trùng số CCCD với khách đang ở hợp đồng hiệu lực khác của chủ trọ: Hệ thống trả về lỗi.
 
 ============================================================
 
 Header 2: 22. Chức năng chỉnh sửa thông tin hồ sơ khách thuê
 ------------------------------------------------------------
-Use case: Update Tenant Profile (Cập nhật thông tin cá nhân của khách thuê)
+Use case: Cập nhật thông tin cá nhân của khách thuê
 Actor: Chủ trọ
-Tiền điều kiện: Hồ sơ khách thuê tồn tại và thuộc quyền quản lý của chủ trọ.
-Hậu điều kiện: Thông tin cá nhân của khách thuê được cập nhật; vai trò Đại diện hợp đồng trên các hợp đồng đã ký được giữ nguyên không thay đổi.
+Tiền điều kiện: Chủ trọ đã đăng nhập, hồ sơ khách thuê tồn tại và thuộc quyền quản lý của chủ trọ.
+Hậu điều kiện: Thông tin cá nhân của khách thuê được cập nhật.
 Kịch bản chính:
-  1. Tại bảng danh sách hoặc hộp thoại chi tiết khách thuê, chủ trọ bấm 'Chỉnh sửa'.
-  2. Hệ thống tải thông tin hiện tại của khách vào biểu mẫu (chỉ gồm thông tin cá nhân, không có trường đổi vai trò đại diện hợp đồng).
+  1. Tại bảng danh sách hoặc hộp thoại chi tiết khách thuê, chủ trọ bấm 'Chỉnh sửa'. Chủ trọ muốn thay đổi thông tin khách thuê.
+  2. Hệ thống tải thông tin hiện tại của khách vào biểu mẫu và hiển thị lên màn hình (không cho thay đổi đại diện của hợp đồng đã ký).
   3. Chủ trọ sửa số điện thoại, quê quán hoặc chỉnh lại số CCCD cho chính xác và bấm 'Lưu thay đổi'.
-  4. Hệ thống kiểm tra họ tên, SĐT, CCCD không trống; nếu số CCCD thay đổi thì kiểm tra không trùng với khách khác đang nằm trong hợp đồng ACTIVE của chủ trọ.
-  5. Hệ thống lưu thông tin cập nhật của khách thuê (tuyệt đối không thay đổi cờ isRepresentative của bất kỳ hợp đồng đã ký nào).
-  6. Hệ thống thông báo cập nhật thành công và làm mới danh sách.
+  4. Hệ thống kiểm tra họ tên, SĐT, CCCD không trống, lưu thông tin cập nhật của khách thuê, thông báo cập nhật thành công và làm mới danh sách.
 Ngoại lệ:
   3. Chủ trọ bấm 'Hủy': Giữ nguyên thông tin cũ.
-  4. Hồ sơ không tồn tại hoặc không thuộc chủ trọ: Lỗi TENANT_NOT_FOUND.
-  4. Số CCCD mới trùng với khách đang thuộc hợp đồng ACTIVE khác: Lỗi TENANT_ID_CARD_EXISTS.
+  4. Số CCCD mới trùng với khách đang ở hợp đồng hiệu lực khác: Hệ thống thông báo lỗi.
 
 ============================================================
 
 Header 2: 23. Chức năng thêm khách vào hợp đồng và chuyển khách ra khỏi phòng
 ------------------------------------------------------------
-Use case: Assign Tenant to Contract & Remove Tenant from Room (Thêm thành viên vào hợp đồng ACTIVE hoặc chuyển thành viên ra khỏi phòng)
+Use case: Thêm thành viên vào hợp đồng hoặc chuyển thành viên ra khỏi phòng
 Actor: Chủ trọ
-Tiền điều kiện: Khách thuê và hợp đồng tồn tại, thuộc chủ trọ; hợp đồng đang ở trạng thái ACTIVE.
-Hậu điều kiện: Danh sách thành viên hợp đồng (contract_tenants) và số người đang ở của phòng (currentOccupancy) được cập nhật tương ứng; hồ sơ khách thuê vẫn được lưu giữ.
+Tiền điều kiện: Chủ trọ đã đăng nhập; khách thuê và hợp đồng đang hiệu lực cùng thuộc chủ trọ.
+Hậu điều kiện: Thành viên được thêm vào hoặc gỡ khỏi hợp đồng và số người đang ở trong phòng được cập nhật lại.
 Kịch bản chính:
-  1. Thêm khách thuê vào hợp đồng (gắn thành viên mới vào phòng đang thuê):
-     1a. Tại hộp thoại 'Chi tiết khách thuê', chủ trọ bấm nút '+ Thêm vào hợp đồng'.
-     1b. Hệ thống mở hộp thoại 'Thêm thành viên vào hợp đồng phòng', chỉ liệt kê các hợp đồng ACTIVE mà khách chưa tham gia.
-     1c. Chủ trọ chọn hợp đồng mong muốn và bấm 'Xác nhận thêm'.
-     1d. Hệ thống kiểm tra hợp đồng phải ACTIVE, khách chưa tham gia hợp đồng này và số người đang ở của phòng chưa chạm ngưỡng maxCapacity; sau đó lưu dòng contract_tenants (isRepresentative = false, isResident = true) và tăng currentOccupancy lên 1.
-  2. Chuyển khách thuê ra khỏi phòng (khi thành viên chuyển đi):
-     2a. Trong bảng 'Danh sách hợp đồng thuê' ở hộp thoại Chi tiết khách thuê, tại dòng hợp đồng ACTIVE mà khách KHÔNG phải đại diện, chủ trọ bấm nút chuyển khách ra khỏi phòng và xác nhận.
-     2b. Hệ thống kiểm tra khách không phải Người đại diện hợp đồng và hợp đồng đang ACTIVE; xóa liên kết của khách trong contract_tenants, đếm lại số thành viên còn lại (isResident = true) để cập nhật currentOccupancy của phòng. Hồ sơ khách vẫn được giữ lại trong danh sách của chủ trọ.
+  1. Chủ trọ mở chi tiết khách thuê cần xếp phòng hoặc chuyển phòng.
+  2. Để thêm khách vào phòng đang thuê: chủ trọ bấm '+ Thêm vào hợp đồng', chọn hợp đồng đang hiệu lực còn chỗ và bấm 'Xác nhận thêm'. Hệ thống kiểm tra phòng chưa đủ sức chứa tối đa, gắn khách vào hợp đồng với vai trò thành viên và tăng số người ở của phòng.
+  3. Để chuyển khách ra khỏi phòng: tại bảng hợp đồng của khách, chủ trọ bấm biểu tượng rời phòng ở dòng hợp đồng đang hiệu lực (với khách không phải đại diện) và xác nhận. Hệ thống gỡ khách khỏi hợp đồng và cập nhật lại số người ở của phòng, hồ sơ khách vẫn được giữ lại.
 Ngoại lệ:
-  1b. Khách đã tham gia hết các hợp đồng ACTIVE hoặc chủ trọ chưa có hợp đồng ACTIVE nào: Hộp thoại cảnh báo "Chưa có hợp đồng khả dụng".
-  1d. Khách đã tham gia hợp đồng này: Lỗi TENANT_ALREADY_IN_CONTRACT. Phòng đã đủ sức chứa tối đa: Lỗi ROOM_MAX_OCCUPANCY_REACHED.
-  2a/2b. Khách đang là Người đại diện hợp đồng: Hệ thống không cho chuyển và hiển thị tooltip/lỗi TENANT_IS_REPRESENTATIVE ("Đại diện hợp đồng không thể chuyển khỏi phòng (cần thanh lý hợp đồng)").
-  2b. Hợp đồng không ở trạng thái ACTIVE: Báo lỗi "Chỉ có thể gỡ khách thuê khỏi hợp đồng đang có hiệu lực (ACTIVE)".
+  2. Phòng đã đủ sức chứa tối đa hoặc khách đã nằm trong hợp đồng đó: Hệ thống báo lỗi từ chối thêm.
+  3. Khách đang là người đại diện hợp đồng: Hệ thống không cho chuyển khỏi phòng và thông báo phải thanh lý hợp đồng.
 
 ============================================================
 
 Header 2: 24. Chức năng xóa hồ sơ khách thuê
 ------------------------------------------------------------
-Use case: Delete Tenant Profile (Xóa hoàn toàn hồ sơ khách thuê khỏi hệ thống)
+Use case: Xóa hồ sơ khách thuê khỏi hệ thống
 Actor: Chủ trọ
-Tiền điều kiện: Hồ sơ khách thuê tồn tại, thuộc chủ trọ và hiện KHÔNG còn tham gia vào bất kỳ hợp đồng nào đang có hiệu lực (ACTIVE).
-Hậu điều kiện: Các lời mời liên kết và liên kết hợp đồng lịch sử của khách bị dọn sạch; hồ sơ khách thuê bị xóa vĩnh viễn khỏi cơ sở dữ liệu.
+Tiền điều kiện: Chủ trọ đã đăng nhập; khách thuê hiện không tham gia vào bất kỳ hợp đồng nào đang hiệu lực.
+Hậu điều kiện: Hồ sơ khách thuê bị xóa khỏi danh sách của chủ trọ.
 Kịch bản chính:
-  1. Tại dòng khách thuê cần xóa trên bảng danh sách, chủ trọ bấm nút 'Xóa hồ sơ khách thuê'.
-  2. Hệ thống hiển thị hộp thoại xác nhận: "Xác nhận xóa hồ sơ khách thuê?" kèm nút 'Hủy' và 'Xóa vĩnh viễn'.
+  1. Tại bảng danh sách khách thuê, chủ trọ bấm biểu tượng 'Xóa hồ sơ khách thuê'.
+  2. Hệ thống hiển thị hộp thoại xác nhận "Xác nhận xóa hồ sơ khách thuê?" kèm nút 'Hủy' và 'Xóa vĩnh viễn'.
   3. Chủ trọ bấm 'Xóa vĩnh viễn'.
-  4. Hệ thống kiểm tra khách thuê có đang nằm trong bất kỳ hợp đồng ACTIVE nào không.
-  5. Khách không có hợp đồng ACTIVE nào: hệ thống xóa các lời mời liên kết (TenantLinkInvitation) và các bản ghi contract_tenants lịch sử (của hợp đồng đã thanh lý/thay thế), sau đó xóa bản ghi khách thuê.
-  6. Hệ thống thông báo xóa thành công và loại khách khỏi danh sách.
+  4. Hệ thống kiểm tra khách không nằm trong hợp đồng đang hiệu lực nào, thực hiện xóa hồ sơ, thông báo thành công và loại khỏi bảng danh sách.
 Ngoại lệ:
   2. Chủ trọ bấm 'Hủy': Không xóa.
-  4. Khách đang tham gia ít nhất 1 hợp đồng ACTIVE: Hệ thống từ chối với lỗi BAD_REQUEST ("Không thể xóa khách thuê vì đang tham gia vào N hợp đồng thuê phòng đang có hiệu lực! Vui lòng chuyển khách ra khỏi hợp đồng hoặc thanh lý hợp đồng trước khi xóa hồ sơ.").
+  4. Khách đang tham gia hợp đồng còn hiệu lực: Hệ thống từ chối xóa và yêu cầu chuyển khách ra khỏi hợp đồng hoặc thanh lý hợp đồng trước.
 
 ============================================================
 
 Header 2: 25. Chức năng mời liên kết và hủy lời mời liên kết tài khoản khách thuê
 ------------------------------------------------------------
-Use case: Invite & Cancel Tenant Account Link (Chủ trọ tìm kiếm tài khoản người dùng để mời liên kết hoặc hủy lời mời đang chờ)
+Use case: Mời liên kết tài khoản người dùng hoặc hủy lời mời liên kết
 Actor: Chủ trọ
-Tiền điều kiện: Hồ sơ khách thuê thuộc chủ trọ; đối với mời liên kết thì khách chưa ở trạng thái LINKED và tài khoản đích phải đang ACTIVE, enabled = true với vai trò ROLE_TENANT hoặc ROLE_USER; đối với hủy lời mời thì khách phải đang ở trạng thái PENDING.
-Hậu điều kiện:
-  - Khi gửi lời mời: Tạo lời mời PENDING gắn với hợp đồng ACTIVE hiện tại của khách (nếu có), đặt linkStatus = PENDING và gửi thông báo ROOM_LINK cho tài khoản người thuê.
-  - Khi hủy lời mời: Mọi lời mời PENDING chuyển sang CANCELLED, linkStatus của khách quay về NOT_LINKED và gỡ liên kết user.
+Tiền điều kiện: Chủ trọ đã đăng nhập; khách thuê tồn tại trong danh sách của chủ trọ.
+Hậu điều kiện: Khách chưa liên kết nhận được lời mời ở trạng thái Chờ xác nhận và có thông báo gửi tới tài khoản người thuê; hoặc lời mời bị hủy và quay về Chưa liên kết.
 Kịch bản chính:
-  1. Tại dòng khách thuê đang ở trạng thái 'Chưa liên kết' (NOT_LINKED / UNLINKED), chủ trọ bấm nút 'Mời liên kết tài khoản'.
-  2. Hệ thống mở hộp thoại 'Mời liên kết tài khoản', tự điền trước số điện thoại của khách (nếu có) và hiển thị danh sách các tài khoản người dùng khả dụng khớp từ khóa (tìm theo tên, SĐT, email hoặc username).
-  3. Chủ trọ nhập hoặc sửa từ khóa tìm kiếm, bấm chọn đúng tài khoản người thuê trong danh sách và bấm 'Gửi lời mời'.
-  4. Hệ thống kiểm tra khách chưa LINKED, tài khoản đích hợp lệ (ROLE_TENANT / ROLE_USER, ACTIVE, enabled = true), tạo bản ghi TenantLinkInvitation ở trạng thái PENDING (gắn hợp đồng ACTIVE hiện tại nếu có), chuyển linkStatus của khách sang PENDING và gửi thông báo ROOM_LINK cho tài khoản được chọn.
-  5. Hệ thống đóng hộp thoại, thông báo thành công và hiển thị trạng thái 'Chờ xác nhận' trên bảng.
-  6. Trường hợp chủ trọ muốn rút lại lời mời khi khách vẫn đang ở trạng thái 'Chờ xác nhận' (PENDING):
-     6a. Chủ trọ bấm nút 'Hủy lời mời liên kết' trên dòng khách thuê đó.
-     6b. Hệ thống kiểm tra khách đang PENDING, chuyển mọi lời mời PENDING của khách sang CANCELLED (ghi respondedAt), đặt linkStatus = NOT_LINKED và xóa liên kết user = null trên hồ sơ khách.
-  (Việc người thuê xác nhận hoặc từ chối lời mời được thực hiện ở Use case 9.)
+  1. Tại dòng khách thuê có trạng thái 'Chưa liên kết', chủ trọ bấm nút 'Mời liên kết tài khoản'.
+  2. Hệ thống mở hộp thoại tìm kiếm tài khoản người dùng (mặc định điền sẵn số điện thoại của khách).
+  3. Chủ trọ tìm theo tên, SĐT hoặc email, chọn đúng tài khoản người thuê và bấm 'Gửi lời mời'.
+  4. Hệ thống tạo lời mời ở trạng thái Chờ xác nhận, gắn với hợp đồng đang hiệu lực của khách (nếu có), gửi thông báo cho tài khoản người thuê và hiển thị trạng thái 'Chờ xác nhận' trên bảng.
+  5. Khi muốn rút lại lời mời đang 'Chờ xác nhận', chủ trọ bấm nút 'Hủy lời mời liên kết'; hệ thống hủy lời mời và đưa khách quay lại trạng thái 'Chưa liên kết'.
 Ngoại lệ:
-  3. Không tìm thấy tài khoản khớp từ khóa: Hộp thoại hiển thị "Không tìm thấy tài khoản phù hợp" và khóa nút 'Gửi lời mời'.
-  4. Khách đã được liên kết trước đó: Lỗi TENANT_ALREADY_LINKED. Tài khoản được chọn bị khóa hoặc không đúng vai trò: Lỗi USER_NOT_FOUND hoặc BAD_REQUEST ("Tài khoản được chọn không hợp lệ để liên kết khách thuê").
-  6b. Khách không có lời mời nào đang chờ xử lý: Lỗi BAD_REQUEST ("Khách thuê này không có lời mời đang chờ xử lý").
+  3. Không tìm thấy tài khoản phù hợp: Hộp thoại báo không tìm thấy và khóa nút 'Gửi lời mời'.
+  4. Khách đã liên kết trước đó hoặc tài khoản được chọn bị khóa/sai vai trò: Hệ thống thông báo lỗi.
+  5. Khách không có lời mời đang chờ xử lý: Hệ thống báo lỗi không thể hủy.
 
 ================================================================================

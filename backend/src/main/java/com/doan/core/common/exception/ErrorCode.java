@@ -100,7 +100,7 @@ public enum ErrorCode {
     FILE_SIZE_EXCEEDED("FILE_004", "Kích thước tệp vượt quá giới hạn cho phép (tối đa 15MB)", HttpStatus.BAD_REQUEST),
     FILE_EMPTY("FILE_005", "Tệp tải lên không được để trống", HttpStatus.BAD_REQUEST),
     FILE_TOO_LARGE("FILE_006", "Kích thước tệp vượt quá giới hạn cho phép (tối đa 15MB)", HttpStatus.BAD_REQUEST),
-    FILE_TYPE_INVALID("FILE_007", "Định dạng tệp không được hỗ trợ. Chỉ chấp nhận ảnh (JPG, PNG, WEBP, GIF)", HttpStatus.BAD_REQUEST),
+    FILE_TYPE_INVALID("FILE_007", "Định dạng tệp không được hỗ trợ. Chỉ chấp nhận ảnh (JPG, PNG, WEBP, GIF) hoặc PDF", HttpStatus.BAD_REQUEST),
     FILE_UPLOAD_FAILED("FILE_008", "Không thể lưu tệp lên hệ thống, vui lòng thử lại sau", HttpStatus.INTERNAL_SERVER_ERROR),
 
     // Lỗi Nghiệp Vụ - KYC & CCCD

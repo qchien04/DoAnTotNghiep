@@ -143,7 +143,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
       'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
   },
   COMPLETED: {
-    label: 'Đã ghép',
+    label: 'Hoàn thành',
     className:
       'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-800',
   },

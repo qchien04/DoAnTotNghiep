@@ -76,7 +76,7 @@ public class TenantRoommateController {
     @RequestMapping(value = { "/posts/{id}/reopen" }, method = { RequestMethod.PUT, RequestMethod.POST })
     @SecurityRequirement(name = "BearerAuth")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Mở lại bài đăng tìm bạn", description = "Chuyển bài đăng từ CLOSED về OPEN để tiếp tục tìm người")
+    @Operation(summary = "Mở lại bài đăng tìm bạn", description = "Chuyển bài đăng từ CLOSED hoặc COMPLETED về OPEN để tiếp tục tìm người")
     public ResponseEntity<Void> reopenPost(@PathVariable Long id) {
         roommateService.reopenPost(id);
         return ResponseEntity.ok().build();
@@ -86,7 +86,7 @@ public class TenantRoommateController {
             RequestMethod.POST })
     @SecurityRequirement(name = "BearerAuth")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "UC 15: Chốt nhóm khi đã đủ người (2/2)", description = "Chuyển bài đăng sang Hoàn thành và đóng nhận đơn mới")
+    @Operation(summary = "UC 15: Hoàn thành bài đăng ở ghép", description = "Chủ bài đăng chủ động chuyển bài đăng sang Hoàn thành và ngừng nhận đơn mới")
     public ResponseEntity<Void> lockGroup(@PathVariable Long id) {
         roommateService.lockGroup(id);
         return ResponseEntity.ok().build();

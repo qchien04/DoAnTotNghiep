@@ -1,0 +1,782 @@
+@startuml class_diagram_roommate_post_management
+title Biểu đồ Lớp Chi tiết Module Đăng bài & Quản lý Nhóm Ở ghép (Roommate Posting)
+
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam roundcorner 6
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam classFontSize 11
+skinparam classAttributeFontSize 10
+skinparam arrowColor #2C3E50
+skinparam arrowThickness 1.2
+
+' ============================================================================
+' 1. FRONTEND VIEW LAYER (React Pages, Drawers & Modals)
+' ============================================================================
+package "1. Frontend View Layer (React Pages, Drawers & Modals)" #F0F9FF {
+
+    class MyRoommatePostsPage {
+        - posts : danh sách bài đăng ở ghép của tôi
+        - applications : danh sách đơn ứng tuyển của bài đang chọn
+        - selectedPost : bài đăng đang chọn quản lý
+        - selectedApplicant : đơn ứng tuyển đang duyệt
+        - searchKeywordInput : ô tìm theo tiêu đề, khu vực
+        - statusFilterSelect : dropdown trạng thái (ALL / OPEN / COMPLETED / CLOSED)
+        - hasRoomFilterSelect : dropdown loại tin (ALL / HAS_ROOM / NO_ROOM)
+        - page : số trang hiện tại
+        - size : số dòng mỗi trang
+        - createModalOpen : boolean
+        - drawerOpen : boolean
+        - reviewModalOpen : boolean
+        - rejectModalOpen : boolean
+        - rejectReason : lý do từ chối mặc định
+        --
+        + handleOpenChat(post)
+        + handleOpenApplications(post)
+        + handleOpenReview(app)
+        + handleApprove()
+        + handleReject()
+        + handleKickMember(app)
+        + handleCompletePost(id)
+        + handleClosePost(id)
+        + handleReopenPost(id)
+        + handleLeaveGroup(post)
+    }
+
+    class CreatePostModal {
+        - postSource : nguồn phòng (MY_ROOM / PLATFORM_ROOM / UNLISTED_ROOM / NO_ROOM)
+        - titleInput : ô nhập tiêu đề bài đăng (10..120 ký tự)
+        - descriptionInput : ô nhập mô tả chi tiết (tối đa 1000 ký tự)
+        - budgetInput : ô nhập tiền phòng/tháng (khi NO_ROOM hoặc UNLISTED_ROOM)
+        - roomPriceDisplay : tiền phòng lấy từ hợp đồng hoặc phòng trên sàn
+        - neededRoommatesStepper : bộ tăng/giảm số bạn cần tìm (1..5)
+        - sharePriceDisplay : chi phí chia đều mỗi người/tháng
+        - genderPreferenceGroup : chọn giới tính (ANY / MALE_ONLY / FEMALE_ONLY)
+        - isNoSmokingGroup : chọn tiêu chí hút thuốc
+        - isPetFriendlyGroup : chọn tiêu chí thú cưng
+        - isAutoApproveSwitch : công tắc tự động duyệt ứng viên
+        - mapModalAreaPicker : bản đồ khoanh vùng vị trí & bán kính (km)
+        - uploadedImages : danh sách URL ảnh đã tải lên (tối đa 8 ảnh)
+        --
+        + handleSelectSource(nextSource)
+        + handlePickPlatformRoom(room)
+        + handleUploadFiles(e)
+        + handleNoRoomProvinceChange(provId)
+        + handleNoRoomWardChange(wardId)
+        + confirmMapArea()
+        + handleOk()
+    }
+
+    class PostSourceSection {
+        - sourceButtons : 4 nút chọn nguồn phòng (MY_ROOM / PLATFORM_ROOM / UNLISTED_ROOM / NO_ROOM)
+        - contractSelect : dropdown chọn hợp đồng đang thuê (nếu có > 1 HĐ)
+        - myRoomDisplay : tên phòng, tòa nhà, địa chỉ, giá thuê hiện tại
+        - selectedPlatformRoomDisplay : ảnh bìa, tên phòng, địa chỉ, giá phòng trên sàn
+        - unlistedLocationInputs : chọn tỉnh/xã, địa chỉ, vị trí bản đồ và tải ảnh phòng ngoài sàn
+        - noRoomProvinceSelect : dropdown Tỉnh / Thành phố
+        - noRoomWardSelect : dropdown Phường / Xã
+        - roomAddressInput : ô nhập khu vực mong muốn
+        --
+        + onSelectSource(next)
+        + onChangeContract(contractId)
+        + onOpenPlatformModal()
+        + onUploadFiles(e)
+        + onRemoveImage(index)
+        + onNoRoomProvinceChange(provId)
+        + onNoRoomWardChange(wardId)
+        + onOpenMapModal()
+    }
+
+    class RoomSelectModal {
+        - keywordInput : ô tìm tên phòng, tòa nhà, địa chỉ
+        - provinceSelect : dropdown lọc Tỉnh / Thành phố
+        - wardSelect : dropdown lọc Phường / Xã
+        - roomsGrid : danh sách phòng công khai trên sàn Roomi
+        - selectedRoomId : ID phòng đang chọn
+        - page : số trang hiện tại
+        - totalElements : tổng số phòng phù hợp
+        --
+        + handleSearch()
+        + onSelect(room)
+        + onCancel()
+    }
+
+    class ApplicantDrawer {
+        - post : thông tin bài đăng & trạng thái (OPEN / COMPLETED / CLOSED)
+        - pendingApplicationsTable : bảng đơn ứng tuyển đang chờ duyệt
+        - groupMembersTable : bảng thành viên chính thức trong nhóm
+        --
+        + onOpenReview(app)
+        + onKickMember(app)
+        + onCompletePost()
+        + onClosePost()
+        + onReopenPost()
+        + onOpenChat(post)
+    }
+
+    class ReviewApplicantModal {
+        - applicantSummaryDisplay : tên, avatar, SĐT, giới tính, hút thuốc, thú cưng, lời giới thiệu
+        - isGroupFullWarning : cảnh báo khi nhóm đã đủ người
+        --
+        + onApprove()
+        + onOpenReject()
+        + onCancel()
+    }
+
+    class RejectApplicantModal {
+        - reasonInput : ô nhập lý do từ chối ứng viên
+        --
+        + onReasonChange(val)
+        + onConfirm()
+        + onCancel()
+    }
+}
+
+' ============================================================================
+' 2. BACKEND PRESENTATION LAYER (REST CONTROLLER)
+' ============================================================================
+package "2. Backend Presentation Layer (com.doan.core.business.controller.tenant)" #FFF7ED {
+
+    class TenantRoommateController {
+        - roommateService : RoommateServiceImpl
+        - chatService : RoommateGroupChatServiceImpl
+        --
+        + searchPosts(request: RoommatePostSearchRequest) : ResponseEntity<PageResponse<RoommatePostResponse>>
+        + getPostById(id: Long) : ResponseEntity<RoommatePostResponse>
+        + getMyPosts(filter: TenantMyRoommatePostFilterRequest) : ResponseEntity<PageResponse<RoommatePostResponse>>
+        + createPost(request: RoommatePostRequest) : ResponseEntity<RoommatePostResponse>
+        + closePost(id: Long) : ResponseEntity<Void>
+        + reopenPost(id: Long) : ResponseEntity<Void>
+        + lockGroup(id: Long) : ResponseEntity<Void>
+        + renewPost(id: Long) : ResponseEntity<Void>
+        + leavePost(id: Long) : ResponseEntity<Void>
+        + applyToGroup(request: RoommateApplicationRequest) : ResponseEntity<RoommateApplicationResponse>
+        + getPostApplications(id: Long) : ResponseEntity<List<RoommateApplicationResponse>>
+        + approveApplication(id: Long) : ResponseEntity<Void>
+        + rejectApplication(id: Long, request: TenantRejectApplicationRequest) : ResponseEntity<Void>
+        + kickMember(postId: Long, applicationId: Long) : ResponseEntity<Void>
+        + getGroupMessages(id: Long) : ResponseEntity<List<ChatMessageResponse>>
+        + sendGroupMessage(id: Long, request: SendChatMessageRequest) : ResponseEntity<ChatMessageResponse>
+    }
+}
+
+' ============================================================================
+' 3. BACKEND DTO LAYER (com.doan.core.business.dto)
+' ============================================================================
+package "3. Backend Data Transfer Objects (DTO Layer)" #EFF6FF {
+
+    class PagingRequest {
+        - page : int = 0
+        - size : int = 10
+        - sortBy : String = "createdAt"
+        - sortDirection : String = "desc"
+        + toPageable() : Pageable
+    }
+
+    class TenantMyRoommatePostFilterRequest {
+        - status : RoommatePostStatus
+        - hasRoom : Boolean
+        - keyword : String
+        - search : String
+        + getResolvedKeyword() : String
+        + toPageable() : Pageable
+    }
+
+    class RoommatePostSearchRequest {
+        - keyword : String
+        - district : String
+        - hasRoom : Boolean
+        - minPrice : BigDecimal
+        - maxPrice : BigDecimal
+        - genderPreference : GenderPreference
+        - noSmoking : Boolean
+        + getGender() : GenderPreference
+        + setGender(gender: GenderPreference) : void
+        + toPageable() : Pageable
+    }
+
+    class RoommatePostRequest {
+        - title : String
+        - description : String
+        - postType : RoommatePostType
+        - roomId : Long
+        - roomAddress : String
+        - district : String
+        - city : String
+        - sharePrice : BigDecimal
+        - totalRoomPrice : BigDecimal
+        - neededRoommates : Integer
+        - latitude : Double
+        - longitude : Double
+        - radiusKm : Double
+        - genderPreference : GenderPreference
+        - isNoSmoking : Boolean
+        - isPetFriendly : Boolean
+        - isAutoApprove : Boolean
+        - imageUrls : List<String>
+    }
+
+    class RoommatePostResponse {
+        - id : Long
+        - title : String
+        - description : String
+        - postType : RoommatePostType
+        - author : UserSummary
+        - room : PostRoomInfo
+        - areaName : String
+        - district : String
+        - city : String
+        - sharePrice : BigDecimal
+        - totalRoomPrice : BigDecimal
+        - neededRoommates : Integer
+        - currentRoommates : Integer
+        - latitude : Double
+        - longitude : Double
+        - radiusKm : Double
+        - genderPreference : GenderPreference
+        - isNoSmoking : Boolean
+        - isPetFriendly : Boolean
+        - status : RoommatePostStatus
+        - isAutoApprove : Boolean
+        - amenities : List<String>
+        - services : List<PostServiceDto>
+        - imageUrls : List<String>
+        - expiresAt : LocalDateTime
+        - createdAt : LocalDateTime
+        - currentUserApplicationStatus : RoommateApplicationStatus
+        - isMember : Boolean
+        - rejectReason : String
+        - members : List<RoommateMemberDto>
+        + {static} fromEntity(post: RoommatePost) : RoommatePostResponse
+    }
+
+    class PostRoomInfo {
+        - id : Long
+        - name : String
+        - buildingName : String
+        - floor : Integer
+        - area : BigDecimal
+        - listedPrice : Long
+        - provinceId : Integer
+        - wardId : Integer
+        - addressDetail : String
+        - fullAddress : String
+        + {static} fromEntity(room: Room) : PostRoomInfo
+    }
+
+    class PostServiceDto {
+        - name : String
+        - unitPrice : Long
+        - unit : String
+        - billingMethod : BillingMethod
+    }
+
+    class RoommateMemberDto {
+        - userId : Long
+        - fullName : String
+        - avatarUrl : String
+        - isAuthor : Boolean
+        - joinedAt : LocalDateTime
+        + {static} fromAuthor(post: RoommatePost) : RoommateMemberDto
+        + {static} fromApplication(app: RoommateApplication) : RoommateMemberDto
+    }
+
+    class RoommateApplicationRequest {
+        - postId : Long
+        - introMessage : String
+        - gender : Gender
+        - isSmoking : Boolean
+        - isPet : Boolean
+    }
+
+    class RoommateApplicationResponse {
+        - id : Long
+        - postId : Long
+        - postTitle : String
+        - applicant : UserSummary
+        - introMessage : String
+        - gender : Gender
+        - isSmoking : Boolean
+        - isPet : Boolean
+        - status : RoommateApplicationStatus
+        - rejectReason : String
+        - createdAt : LocalDateTime
+        + {static} fromEntity(app: RoommateApplication) : RoommateApplicationResponse
+    }
+
+    class TenantRejectApplicationRequest {
+        - reason : String = "Tiêu chí sinh hoạt chưa phù hợp"
+    }
+
+    class UserSummary {
+        - id : Long
+        - fullName : String
+        - avatarUrl : String
+        - phone : String
+        - email : String
+        - verified : Boolean
+        + {static} publicProfile(user: User) : UserSummary
+        + {static} withContact(user: User) : UserSummary
+    }
+
+    class PageResponse <T> {
+        - items : List<T>
+        - page : int
+        - size : int
+        - totalElements : long
+        - totalPages : int
+        - last : boolean
+        + {static} from(springPage: Page<T>) : PageResponse<T>
+    }
+}
+
+' ============================================================================
+' 4. BACKEND SERVICE, SCHEDULER & COMMON LAYER
+' ============================================================================
+package "4. Backend Service, Scheduler & Common Layer" #FDF2F8 {
+
+    class RoommateServiceImpl {
+        - postRepository : RoommatePostRepository
+        - applicationRepository : RoommateApplicationRepository
+        - userRepository : UserRepository
+        - roomRepository : RoomRepository
+        - contractRepository : ContractRepository
+        - objectMapper : ObjectMapper
+        --
+        + searchPosts(request: RoommatePostSearchRequest) : PageResponse<RoommatePostResponse>
+        + getPostById(id: Long) : RoommatePostResponse
+        + getMyPosts(filter: TenantMyRoommatePostFilterRequest) : PageResponse<RoommatePostResponse>
+        + createPost(request: RoommatePostRequest) : RoommatePostResponse
+        + closePost(postId: Long) : void
+        + reopenPost(postId: Long) : void
+        + lockGroup(postId: Long) : void
+        + applyToGroup(request: RoommateApplicationRequest) : RoommateApplicationResponse
+        + getPostApplications(postId: Long) : List<RoommateApplicationResponse>
+        + approveApplication(applicationId: Long) : void
+        + rejectApplication(applicationId: Long, request: TenantRejectApplicationRequest) : void
+        + leavePost(postId: Long) : void
+        + kickMember(postId: Long, applicationId: Long) : void
+        --
+        - findPostOrThrow(postId: Long) : RoommatePost
+        - findApplicationOrThrow(applicationId: Long) : RoommateApplication
+        - verifyAuthor(post: RoommatePost, userId: Long, message: String) : void
+        - buildServiceSnapshots(activeContract: Contract, room: Room) : List<PostServiceDto>
+        - serializeServices(roomId: Long, serviceDtos: List<PostServiceDto>) : String
+        - enrichWithUserContext(post: RoommatePost, userId: Long) : RoommatePostResponse
+    }
+
+    class RoommateGroupChatServiceImpl {
+        - chatMessageRepository : RoommateChatMessageRepository
+        - postRepository : RoommatePostRepository
+        - applicationRepository : RoommateApplicationRepository
+        - userRepository : UserRepository
+        - messagingTemplate : SimpMessagingTemplate
+        --
+        + isMemberOfGroup(userId: Long, postId: Long) : boolean
+        + getGroupMessages(postId: Long) : List<ChatMessageResponse>
+        + saveAndBroadcastMessage(postId: Long, content: String) : ChatMessageResponse
+        + renewPost(postId: Long) : void
+    }
+
+    class RoommatePostScheduler {
+        - postRepository : RoommatePostRepository
+        --
+        + autoCloseExpiredPosts() : void
+    }
+
+    class SecurityUtils {
+        + {static} getCurrentUserId() : Long
+        + {static} getCurrentUserIdOptional() : Optional<Long>
+    }
+
+    class BaseException {
+        - errorCode : ErrorCode
+        - httpStatus : HttpStatus
+        - errorDesc : String
+    }
+
+    class ObjectMapper {
+        + writeValueAsString(value: Object) : String
+        + readValue(content: String, typeRef: TypeReference) : Object
+    }
+
+    enum ErrorCode {
+        BAD_REQUEST
+        NOT_FOUND
+        FORBIDDEN
+        CONFLICT
+        USER_NOT_FOUND
+    }
+}
+
+' ============================================================================
+' 5. BACKEND REPOSITORY LAYER (Spring Data JPA)
+' ============================================================================
+package "5. Backend Data Access Layer (com.doan.core.business.repository)" #FEF2F2 {
+
+    interface RoommatePostRepository {
+        + save(post: RoommatePost) : RoommatePost
+        + findById(id: Long) : Optional<RoommatePost>
+        + findByStatusAndExpiresAtBefore(status: RoommatePostStatus, expiresAt: LocalDateTime) : List<RoommatePost>
+        + filterUserPosts(userId: Long, status: RoommatePostStatus, hasRoom: Boolean, keyword: String, pageable: Pageable) : Page<RoommatePost>
+        + searchPosts(keyword: String, district: String, hasRoom: Boolean, minPrice: BigDecimal, maxPrice: BigDecimal, gender: GenderPreference, noSmoking: Boolean, pageable: Pageable) : Page<RoommatePost>
+    }
+
+    interface RoommateApplicationRepository {
+        + findByPostIdOrderByCreatedAtDesc(postId: Long) : List<RoommateApplication>
+        + findByPostIdAndApplicantId(postId: Long, applicantId: Long) : Optional<RoommateApplication>
+        + existsByPostIdAndApplicantIdAndStatus(postId: Long, applicantId: Long, status: RoommateApplicationStatus) : boolean
+        + save(app: RoommateApplication) : RoommateApplication
+        + delete(app: RoommateApplication) : void
+    }
+
+    interface UserRepository {
+        + findById(id: Long) : Optional<User>
+    }
+
+    interface RoomRepository {
+        + findById(id: Long) : Optional<Room>
+    }
+
+    interface ContractRepository {
+        + findActiveContractByUserIdAndRoomId(userId: Long, linkStatus: TenantLinkStatus, roomId: Long) : Optional<Contract>
+    }
+
+    interface RoommateChatMessageRepository {
+        + findByPostIdOrderByCreatedAtAsc(postId: Long) : List<RoommateChatMessage>
+        + save(message: RoommateChatMessage) : RoommateChatMessage
+    }
+}
+
+' ============================================================================
+' 6. BACKEND DOMAIN ENTITIES & ENUMS (JPA / PostgreSQL)
+' ============================================================================
+package "6. Backend Domain Entities & Enums (com.doan.core.business.entity & enums)" #F0FDF4 {
+
+    abstract class BaseEntity {
+        # id : Long
+        # createdAt : LocalDateTime
+        # updatedAt : LocalDateTime
+    }
+
+    class RoommatePost {
+        - author : User
+        - title : String
+        - description : String
+        - postType : RoommatePostType = SEARCHING_ROOM
+        - room : Room
+        - areaName : String
+        - district : String
+        - city : String = "Hà Nội"
+        - sharePrice : BigDecimal
+        - totalRoomPrice : BigDecimal
+        - neededRoommates : Integer = 1
+        - currentRoommates : Integer = 1
+        - latitude : Double
+        - longitude : Double
+        - radiusKm : Double
+        - genderPreference : GenderPreference = ANY
+        - isNoSmoking : Boolean = true
+        - isPetFriendly : Boolean = false
+        - status : RoommatePostStatus = OPEN
+        - isAutoApprove : Boolean = false
+        - serviceDetails : String
+        - expiresAt : LocalDateTime
+        - images : List<RoommatePostImage>
+        + addImage(imageUrl: String, displayOrder: int) : void
+    }
+
+    class RoommatePostImage {
+        - id : Long
+        - post : RoommatePost
+        - imageUrl : String
+        - displayOrder : Integer = 0
+        - createdAt : Instant
+    }
+
+    class RoommateApplication {
+        - post : RoommatePost
+        - applicant : User
+        - introMessage : String
+        - gender : Gender
+        - isSmoking : Boolean = false
+        - isPet : Boolean = false
+        - status : RoommateApplicationStatus = PENDING
+        - rejectReason : String
+    }
+
+    class RoommateChatMessage {
+        - post : RoommatePost
+        - sender : User
+        - content : String
+    }
+
+    class User {
+        - username : String
+        - fullName : String
+        - email : String
+        - phone : String
+        - avatarUrl : String
+        - gender : Gender
+        - genderPreference : GenderPreference
+        - smokes : Boolean
+        - hasPet : Boolean
+    }
+
+    class Room {
+        - building : Building
+        - landlord : User
+        - name : String
+        - amenitiesMask : Integer = 0
+        - addressDetail : String
+        - floor : Integer = 1
+        - area : BigDecimal
+        - listedPrice : Long
+        - maxCapacity : Integer = 2
+        - status : RoomStatus
+        - latitude : BigDecimal
+        - longitude : BigDecimal
+        - images : List<RoomImage>
+        - services : List<UtilityService>
+    }
+
+    class RoomImage {
+        - id : Long
+        - room : Room
+        - imageUrl : String
+        - displayOrder : Integer = 0
+    }
+
+    class Building {
+        - name : String
+        - addressDetail : String
+        - latitude : BigDecimal
+        - longitude : BigDecimal
+    }
+
+    class Contract {
+        - room : Room
+        - rentPrice : Long
+        - status : ContractStatus
+        - contractServices : List<ContractServiceEntity>
+        - contractTenants : List<ContractTenant>
+    }
+
+    class "ContractService" as ContractServiceEntity {
+        - id : Long
+        - contract : Contract
+        - serviceName : String
+        - unit : String
+        - appliedUnitPrice : Long
+        - billingMethod : BillingMethod
+    }
+
+    class ContractTenant {
+        - contract : Contract
+        - tenant : Tenant
+    }
+
+    class Tenant {
+        - user : User
+        - linkStatus : TenantLinkStatus
+    }
+
+    class UtilityService {
+        - name : String
+        - unit : String
+        - unitPrice : Long
+        - billingMethod : BillingMethod
+    }
+
+    enum RoommatePostType {
+        HAS_ROOM
+        SEARCHING_ROOM
+    }
+
+    enum RoommatePostStatus {
+        OPEN
+        COMPLETED
+        CLOSED
+    }
+
+    enum RoommateApplicationStatus {
+        PENDING
+        APPROVED
+        REJECTED
+    }
+
+    enum GenderPreference {
+        ANY
+        MALE_ONLY
+        FEMALE_ONLY
+    }
+
+    enum Gender {
+        MALE
+        FEMALE
+        OTHER
+    }
+
+    enum BillingMethod {
+        METER_INDEX
+        FIXED_PER_ROOM
+        FIXED_PER_PERSON
+        FIXED_PER_UNIT
+    }
+
+    enum ContractStatus {
+        ACTIVE
+        SUPERSEDED
+        TERMINATED
+    }
+
+    enum TenantLinkStatus {
+        NOT_LINKED
+        PENDING
+        LINKED
+        REJECTED
+        UNLINKED
+    }
+
+    enum RoomStatus {
+        AVAILABLE
+        OCCUPIED
+        UNDER_MAINTENANCE
+        STOPPED
+    }
+}
+
+' ============================================================================
+' QUAN HỆ KẾ THỪA (GENERALIZATION)
+' ============================================================================
+BaseEntity <|-- RoommatePost
+BaseEntity <|-- RoommateApplication
+BaseEntity <|-- RoommateChatMessage
+BaseEntity <|-- User
+BaseEntity <|-- Room
+BaseEntity <|-- Building
+BaseEntity <|-- Contract
+BaseEntity <|-- ContractTenant
+BaseEntity <|-- Tenant
+BaseEntity <|-- UtilityService
+
+PagingRequest <|-- TenantMyRoommatePostFilterRequest
+PagingRequest <|-- RoommatePostSearchRequest
+
+' ============================================================================
+' QUAN HỆ FRONTEND VIEW -> BACKEND CONTROLLER
+' ============================================================================
+MyRoommatePostsPage *-- CreatePostModal
+MyRoommatePostsPage *-- ApplicantDrawer
+MyRoommatePostsPage *-- ReviewApplicantModal
+MyRoommatePostsPage *-- RejectApplicantModal
+
+CreatePostModal *-- PostSourceSection
+CreatePostModal *-- RoomSelectModal
+
+MyRoommatePostsPage -- TenantRoommateController : API getMyPosts / close / reopen / lock / renew / leave / applications / approve / reject / kick
+CreatePostModal -- TenantRoommateController : API createPost (POST /api/v1/tenant/posts)
+
+' ============================================================================
+' QUAN HỆ BACKEND: CONTROLLER -> SERVICE -> REPOSITORY
+' ============================================================================
+TenantRoommateController o-- "1" RoommateServiceImpl : roommateService
+TenantRoommateController o-- "1" RoommateGroupChatServiceImpl : chatService
+
+TenantRoommateController -- RoommatePostSearchRequest
+TenantRoommateController -- TenantMyRoommatePostFilterRequest
+TenantRoommateController -- RoommatePostRequest
+TenantRoommateController -- RoommateApplicationRequest
+TenantRoommateController -- TenantRejectApplicationRequest
+TenantRoommateController -- RoommatePostResponse
+TenantRoommateController -- RoommateApplicationResponse
+TenantRoommateController -- PageResponse
+
+RoommateServiceImpl o-- "1" RoommatePostRepository : postRepository
+RoommateServiceImpl o-- "1" RoommateApplicationRepository : applicationRepository
+RoommateServiceImpl o-- "1" UserRepository : userRepository
+RoommateServiceImpl o-- "1" RoomRepository : roomRepository
+RoommateServiceImpl o-- "1" ContractRepository : contractRepository
+RoommateServiceImpl o-- "1" ObjectMapper : objectMapper
+
+RoommateGroupChatServiceImpl o-- "1" RoommateChatMessageRepository : chatMessageRepository
+RoommateGroupChatServiceImpl o-- "1" RoommatePostRepository : postRepository
+RoommateGroupChatServiceImpl o-- "1" RoommateApplicationRepository : applicationRepository
+RoommateGroupChatServiceImpl o-- "1" UserRepository : userRepository
+
+RoommatePostScheduler o-- "1" RoommatePostRepository : postRepository
+
+RoommateServiceImpl -- SecurityUtils
+RoommateServiceImpl -- BaseException
+RoommateGroupChatServiceImpl -- SecurityUtils
+RoommateGroupChatServiceImpl -- BaseException
+BaseException o-- "1" ErrorCode : errorCode
+
+RoommateServiceImpl -- RoommatePostRequest
+RoommateServiceImpl -- RoommatePostSearchRequest
+RoommateServiceImpl -- TenantMyRoommatePostFilterRequest
+RoommateServiceImpl -- RoommateApplicationRequest
+RoommateServiceImpl -- TenantRejectApplicationRequest
+RoommateServiceImpl -- RoommatePostResponse
+RoommateServiceImpl -- RoommateApplicationResponse
+RoommateServiceImpl -- PageResponse
+
+' ============================================================================
+' QUAN HỆ DTO COMPOSITION & MAPPING
+' ============================================================================
+RoommatePostResponse *-- "0..1" UserSummary : author
+RoommatePostResponse *-- "0..1" PostRoomInfo : room
+RoommatePostResponse *-- "0..*" PostServiceDto : services
+RoommatePostResponse *-- "0..*" RoommateMemberDto : members
+RoommateApplicationResponse *-- "0..1" UserSummary : applicant
+
+RoommatePostResponse -- RoommatePost : fromEntity()
+PostRoomInfo -- Room : fromEntity()
+RoommateMemberDto -- RoommatePost : fromAuthor()
+RoommateMemberDto -- RoommateApplication : fromApplication()
+RoommateApplicationResponse -- RoommateApplication : fromEntity()
+
+' ============================================================================
+' QUAN HỆ GIỮA CÁC ENTITY (ASSOCIATION / COMPOSITION / AGGREGATION)
+' ============================================================================
+RoommatePost "0..*" -- "1" User : author
+RoommatePost "0..*" -- "0..1" Room : room
+RoommatePost "1" *-- "0..*" RoommatePostImage : images
+
+RoommateApplication "0..*" -- "1" RoommatePost : post
+RoommateApplication "0..*" -- "1" User : applicant
+
+RoommateChatMessage "0..*" -- "1" RoommatePost : post
+RoommateChatMessage "0..*" -- "1" User : sender
+
+Room "1" *-- "0..*" RoomImage : images
+Room "0..*" -- "0..1" Building : building
+Room "0..*" o-- "0..*" UtilityService : services
+
+Contract "0..*" -- "1" Room : room
+Contract "1" *-- "0..*" ContractServiceEntity : contractServices
+Contract "1" *-- "0..*" ContractTenant : contractTenants
+ContractTenant "0..*" -- "1" Tenant : tenant
+Tenant "0..*" -- "0..1" User : user
+
+' ============================================================================
+' QUAN HỆ SỬ DỤNG ENUM (ASSOCIATION)
+' ============================================================================
+RoommatePost -- RoommatePostType
+RoommatePost -- RoommatePostStatus
+RoommatePost -- GenderPreference
+RoommateApplication -- RoommateApplicationStatus
+RoommateApplication -- Gender
+Room -- RoomStatus
+Contract -- ContractStatus
+Tenant -- TenantLinkStatus
+ContractServiceEntity -- BillingMethod
+UtilityService -- BillingMethod
+PostServiceDto -- BillingMethod
+
+@enduml

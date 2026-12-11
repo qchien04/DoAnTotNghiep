@@ -67,7 +67,7 @@ public class LandlordTenantController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "UC 16: Xóa hồ sơ khách thuê khỏi hệ thống", description = "Xóa hoàn toàn hồ sơ khách thuê khỏi cơ sở dữ liệu (yêu cầu khách không có hợp đồng đang hiệu lực)")
+    @Operation(summary = "UC 16: Xóa hồ sơ khách thuê khỏi hệ thống", description = "Xóa hoàn toàn hồ sơ khách thuê khỏi cơ sở dữ liệu (yêu cầu khách chưa có trong hợp đồng nào)")
     public ResponseEntity<Void> deleteTenant(@PathVariable Long id) {
         tenantService.deleteTenant(id);
         return ResponseEntity.ok().build();

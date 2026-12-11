@@ -16,6 +16,7 @@ export const landlordKeys = {
 
   tenants: () => [...landlordKeys.all, 'tenants'] as const,
   tenantList: (params?: any) => [...landlordKeys.tenants(), 'list', params] as const,
+  tenantDetail: (id: string | number) => [...landlordKeys.tenants(), 'detail', String(id)] as const,
   linkableUsers: (keyword: string) => [...landlordKeys.tenants(), 'linkable-users', keyword] as const,
 
   contracts: () => [...landlordKeys.all, 'contracts'] as const,
@@ -75,6 +76,11 @@ export const adminKeys = {
 export const amenityKeys = {
   all: ['amenities'] as const,
   publicList: () => [...amenityKeys.all, 'public'] as const,
+};
+
+export const publicRoomKeys = {
+  all: ['public-rooms'] as const,
+  search: (params?: any) => [...publicRoomKeys.all, 'search', params] as const,
 };
 
 export const notificationKeys = {
