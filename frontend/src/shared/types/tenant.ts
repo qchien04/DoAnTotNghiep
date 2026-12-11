@@ -16,10 +16,14 @@ export type RoommatePostStatus = 'OPEN' | 'COMPLETED' | 'CLOSED';
 
 export interface RoommateMember {
   userId: number | string;
+  username?: string;
   fullName: string;
   avatarUrl?: string;
   isAuthor: boolean;
   joinedAt?: string;
+  hasBadWarning?: boolean;
+  warningCount?: number;
+  warningNote?: string | null;
 }
 
 export interface PostServiceItem {

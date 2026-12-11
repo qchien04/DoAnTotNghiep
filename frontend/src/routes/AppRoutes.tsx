@@ -27,7 +27,7 @@ import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
 import { UserListPage } from '@/features/user/pages/UserListPage';
 import { ProfilePage } from '@/features/user/pages/ProfilePage';
-import { KycVerificationPage } from '@/features/user/pages/KycVerificationPage';
+import { MemberProfilePage } from '@/features/user/pages/MemberProfilePage';
 import { ComponentShowcase } from '@/features/showcase/pages/ComponentShowcase';
 
 
@@ -80,6 +80,7 @@ export const AppRoutes: React.FC = () => {
         {/* Public Landlord Directory & Profile */}
         <Route path="/landlords" element={<LandlordDirectoryPage />} />
         <Route path="/landlords/:id" element={<LandlordProfilePage />} />
+        <Route path="/profile/:id" element={<MemberProfilePage />} />
 
         {/* Redirects to Tenant Sidebar Portal */}
         <Route path="/roommates/create" element={<Navigate to="/tenant/create-post" replace />} />
@@ -90,9 +91,6 @@ export const AppRoutes: React.FC = () => {
           <Route path="/chat" element={<ChatPage />} />
           <Route path="/chat/:conversationId" element={<ChatPage />} />
           <Route path="/profile" element={<ProfileRedirect />} />
-          <Route path="/verify" element={<KycVerificationPage />} />
-          <Route path="/kyc" element={<KycVerificationPage />} />
-          <Route path="/profile/kyc" element={<KycVerificationPage />} />
           <Route path="/users" element={<UserListPage />} />
         </Route>
 
@@ -127,6 +125,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="contracts" element={<ContractListPage />} />
           <Route path="bills" element={<BillListPage />} />
           <Route path="complaints" element={<ComplaintListPage />} />
+          <Route path="reports" element={<MyReportsPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>

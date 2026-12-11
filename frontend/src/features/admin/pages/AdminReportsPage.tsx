@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ExternalLink, Eye, Gavel, RotateCcw, Search } from 'lucide-react';
 import { Image, Tooltip } from 'antd';
 import {
+  BadWarningBadge,
   Button,
   Form,
   Input,
@@ -126,8 +127,15 @@ export const AdminReportsPage: React.FC = () => {
       key: 'landlord',
       render: (_: any, r: DisputeReport) => (
         <div className="space-y-0.5">
-          <p className="text-sm font-medium text-stay-text">{r.landlord?.fullName || '—'}</p>
-          <p className="text-xs text-stay-text-muted">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <p className="text-sm font-medium text-stay-text m-0">{r.landlord?.fullName || '—'}</p>
+            <BadWarningBadge
+              hasWarning={r.landlord?.hasBadWarning}
+              warningCount={r.landlord?.warningCount}
+              warningNote={r.landlord?.warningNote}
+            />
+          </div>
+          <p className="text-xs text-stay-text-muted m-0">
             {r.landlord?.phone || (r.landlord?.id ? `ID #${r.landlord.id}` : '—')}
             {(r.landlord?.reportCount ?? 0) > 1 ? ` · ${r.landlord?.reportCount} đơn` : ''}
           </p>
@@ -318,9 +326,16 @@ export const AdminReportsPage: React.FC = () => {
             {/* Thông tin đối tượng & người gửi */}
             <div className="p-3.5 rounded-xl bg-stay-bg-app border border-stay-border grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div>
-                <span className="text-xs text-stay-text-muted block mb-0.5">Chủ trọ bị báo xấu</span>
-                <p className="font-medium text-stay-text">{selectedReport.landlord?.fullName || '—'}</p>
-                <p className="text-xs text-stay-text-secondary">
+                <span className="text-xs text-stay-text-muted block mb-0.5">Đối tượng bị tố cáo</span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <p className="font-medium text-stay-text m-0">{selectedReport.landlord?.fullName || '—'}</p>
+                  <BadWarningBadge
+                    hasWarning={selectedReport.landlord?.hasBadWarning}
+                    warningCount={selectedReport.landlord?.warningCount}
+                    warningNote={selectedReport.landlord?.warningNote}
+                  />
+                </div>
+                <p className="text-xs text-stay-text-secondary m-0">
                   {selectedReport.landlord?.phone || (selectedReport.landlord?.id ? `ID #${selectedReport.landlord.id}` : '—')} · {selectedReport.landlord?.reportCount ?? 0} lượt báo xấu
                 </p>
               </div>

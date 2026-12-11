@@ -78,6 +78,16 @@ public class UserDto {
 
     @Schema(description = "Thời gian xác minh")
     private LocalDateTime landlordVerifiedAt;
+
+    @Schema(description = "Tài khoản có cảnh báo xấu từ Admin hay không")
+    private Boolean hasBadWarning;
+
+    @Schema(description = "Số lần bị tố cáo được duyệt cảnh báo")
+    private Integer warningCount;
+
+    @Schema(description = "Ghi chú cảnh báo xấu gần nhất")
+    private String warningNote;
+
     @Schema(description = "Thời điểm tạo tài khoản")
     private LocalDateTime createdAt;
 
@@ -101,9 +111,36 @@ public class UserDto {
                 .landlordVerificationStatus(user.getLandlordVerificationStatus())
                 .landlordRejectionReason(user.getLandlordRejectionReason())
                 .landlordVerifiedAt(user.getLandlordVerifiedAt())
+                .hasBadWarning(user.getHasBadWarning())
+                .warningCount(user.getWarningCount())
+                .warningNote(user.getWarningNote())
                 .role(user.getRole())
                 .status(user.getStatus())
                 .enabled(user.getEnabled())
+                .createdAt(user.getCreatedAt())
+                .build();
+    }
+
+    public static UserDto forPublicProfile(User user) {
+        if (user == null)
+            return null;
+        return UserDto.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .fullName(user.getFullName())
+                .avatarUrl(user.getAvatarUrl())
+                .gender(user.getGender())
+                .genderPreference(user.getGenderPreference())
+                .smokes(user.getSmokes())
+                .hasPet(user.getHasPet())
+                .bio(user.getBio())
+                .landlordVerified(user.getLandlordVerified())
+                .landlordVerificationStatus(user.getLandlordVerificationStatus())
+                .hasBadWarning(user.getHasBadWarning())
+                .warningCount(user.getWarningCount())
+                .warningNote(user.getWarningNote())
+                .role(user.getRole())
+                .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
                 .build();
     }

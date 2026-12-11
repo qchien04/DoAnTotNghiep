@@ -4,6 +4,7 @@ import { Input, Select, Pagination, Empty } from 'antd';
 import { Avatar } from 'antd';
 import { Search, MapPin, Phone } from 'lucide-react';
 import { VerifiedLandlordBadge } from '@/shared/components/VerifiedLandlordBadge';
+import { BadWarningBadge } from '@/shared/components';
 import { publicLandlordService, PublicLandlord } from '../services/publicLandlordService';
 
 const PAGE_SIZE = 12;
@@ -152,13 +153,18 @@ export const LandlordDirectoryPage: React.FC = () => {
                         </Avatar>
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <h2 className="text-[15px] font-semibold text-stay-text group-hover:text-stay-primary transition-colors truncate m-0">
                               {item.fullName}
                             </h2>
                             {item.verified && (
                               <VerifiedLandlordBadge size="sm" showText={false} className="shrink-0" />
                             )}
+                            <BadWarningBadge
+                              hasWarning={item.hasBadWarning}
+                              warningCount={item.warningCount}
+                              warningNote={item.warningNote}
+                            />
                           </div>
 
                           <div className="mt-1 flex items-center gap-2 text-[13px] text-stay-text-secondary">

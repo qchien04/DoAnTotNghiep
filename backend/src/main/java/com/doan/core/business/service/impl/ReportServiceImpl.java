@@ -2,10 +2,13 @@ package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.report.CreateReportRequest;
 import com.doan.core.business.dto.report.EnforceReportRequest;
+import com.doan.core.business.dto.report.PublicUserProfileResponse;
 import com.doan.core.business.dto.report.ReportResponse;
+import com.doan.core.business.dto.user.UserDto;
 import com.doan.core.business.dto.user.UserSummary;
 import com.doan.core.business.entity.LandlordReport;
 import com.doan.core.business.entity.Notification;
+import com.doan.core.business.entity.Role;
 import com.doan.core.business.entity.Room;
 import com.doan.core.business.entity.User;
 import com.doan.core.business.enums.NotificationType;
@@ -59,6 +62,19 @@ public class ReportServiceImpl implements ReportService {
     private final ObjectMapper objectMapper;
 
     @Override
+    @Transactional(readOnly = true)
+    public PageResponse<UserDto> searchReportableUsers(String keyword, int page, int size) {
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        int safePage = Math.max(0, page);
+        int safeSize = size > 0 ? Math.min(size, 50) : 20;
+        String cleanKeyword = keyword != null ? keyword.trim() : null;
+
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.ASC, "fullName"));
+        Page<User> users = userRepository.searchReportableUsers(cleanKeyword, currentUserId, pageable);
+        return PageResponse.from(users.map(UserDto::forPublicProfile));
+    }
+
+    @Override
     @Transactional
     public ReportResponse createReport(CreateReportRequest request) {
         Long reporterId = SecurityUtils.getCurrentUserId();
@@ -69,7 +85,11 @@ public class ReportServiceImpl implements ReportService {
         User reporter = userRepository.findById(reporterId)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
         User landlord = userRepository.findById(request.getLandlordId())
-                .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy thông tin chủ trọ"));
+                .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy thông tin tài khoản bị tố cáo"));
+
+        if (landlord.getRole() == Role.ROLE_ADMIN) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Không thể gửi tố cáo đối với tài khoản quản trị viên");
+        }
 
         if (reportRepository.existsByReporterIdAndLandlordIdAndStatus(reporterId, landlord.getId(), ReportStatus.PENDING)) {
             throw new BaseException(ErrorCode.REPORT_DUPLICATE_PENDING);
@@ -226,6 +246,10 @@ public class ReportServiceImpl implements ReportService {
                 );
             }
             case WARN_USER -> {
+                User target = report.getLandlord();
+                applyBadWarning(target, note);
+                userRepository.save(target);
+
                 report.setStatus(ReportStatus.RESOLVED);
                 report.setAdminAction(ReportEnforceAction.WARN_USER);
                 report.setConclusionNote(note);
@@ -235,20 +259,24 @@ public class ReportServiceImpl implements ReportService {
 
                 sendNotification(
                         report.getLandlord(),
-                        "Cảnh cáo vi phạm từ quản trị viên",
-                        "Tài khoản của bạn nhận được nhắc nhở từ đơn báo xấu " + report.getCode() + ": " + note,
+                        "Cảnh báo xấu từ quản trị viên",
+                        "Tài khoản của bạn vừa nhận cảnh báo xấu từ đơn tố cáo " + report.getCode() + ": " + note,
                         report.getId()
                 );
                 sendNotification(
                         report.getReporter(),
                         "Đã xử lý báo xấu " + report.getCode(),
-                        "Quản trị viên đã gửi cảnh cáo tới chủ trọ bị báo xấu. Ghi chú: " + note,
+                        "Quản trị viên đã duyệt đơn tố cáo và gắn cảnh báo xấu công khai lên tài khoản bị báo xấu. Ghi chú: " + note,
                         report.getId()
                 );
             }
             case HIDE_ROOM -> {
                 Room room = report.getRoom();
                 hideSingleRoom(room, admin, note, "REPORT_HIDE_ROOM");
+
+                User target = report.getLandlord();
+                applyBadWarning(target, note);
+                userRepository.save(target);
 
                 report.setStatus(ReportStatus.RESOLVED);
                 report.setAdminAction(ReportEnforceAction.HIDE_ROOM);
@@ -275,6 +303,7 @@ public class ReportServiceImpl implements ReportService {
                 landlord.setStatus(UserStatus.LOCKED);
                 landlord.setEnabled(false);
                 landlord.setLockedReason(note);
+                applyBadWarning(landlord, note);
                 userRepository.save(landlord);
                 refreshTokenRepository.revokeAllByUserId(landlord.getId());
 
@@ -337,6 +366,30 @@ public class ReportServiceImpl implements ReportService {
 
         log.info("Admin [{}] xử lý báo xấu [{}] với biện pháp [{}]", adminId, report.getCode(), action);
         return toResponse(report);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PublicUserProfileResponse getPublicUserProfile(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
+
+        List<ReportResponse> warningHistory = reportRepository.findResolvedWarningsByTargetUserId(userId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+
+        return PublicUserProfileResponse.builder()
+                .user(UserDto.forPublicProfile(user))
+                .warningHistory(warningHistory)
+                .build();
+    }
+
+    private void applyBadWarning(User target, String note) {
+        if (target == null) return;
+        target.setHasBadWarning(true);
+        target.setWarningCount(target.getWarningCount() + 1);
+        target.setWarningNote(note);
     }
 
     private void hideSingleRoom(Room room, User admin, String reason, String auditAction) {
@@ -452,9 +505,13 @@ public class ReportServiceImpl implements ReportService {
         ReportResponse.ReportedLandlordSummary landlordSummary = landlord != null
                 ? ReportResponse.ReportedLandlordSummary.builder()
                         .id(landlord.getId())
+                        .username(landlord.getUsername())
                         .fullName(landlord.getFullName())
                         .avatarUrl(landlord.getAvatarUrl())
                         .phone(landlord.getPhone())
+                        .hasBadWarning(landlord.getHasBadWarning())
+                        .warningCount(landlord.getWarningCount())
+                        .warningNote(landlord.getWarningNote())
                         .status(landlord.getStatus() != null ? landlord.getStatus().name() : null)
                         .reportCount(totalReports)
                         .build()

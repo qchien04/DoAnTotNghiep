@@ -10,7 +10,7 @@ import {
 import { Avatar, Image, message } from 'antd';
 import { authService } from '@/shared/services/authService';
 import { LeafletMap } from '@/shared/components/ui/LeafletMap';
-import { Button, Skeleton } from '@/shared/components';
+import { BadWarningBadge, Button, Skeleton } from '@/shared/components';
 import { PublicRoomItem } from './RoomSearchPage';
 import { formatFullAddress, getProvinceName, getWardName } from '@/shared/constants/vietnamLocations';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -114,6 +114,9 @@ export const RoomDetailPage: React.FC = () => {
         landlordPhone: found.landlord?.phone || '',
         landlordAvatarUrl: found.landlord?.avatarUrl,
         landlordVerified: Boolean(found.landlord?.verified),
+        landlordHasBadWarning: Boolean(found.landlord?.hasBadWarning),
+        landlordWarningCount: found.landlord?.warningCount,
+        landlordWarningNote: found.landlord?.warningNote,
         createdAt: found.createdAt,
       };
     };
@@ -362,9 +365,16 @@ export const RoomDetailPage: React.FC = () => {
                         {room.landlordName?.charAt(0)?.toUpperCase() || 'C'}
                       </Avatar>
                       <div className="min-w-0">
-                        <p className="text-[14px] font-medium text-stay-text group-hover:text-stay-primary transition-colors truncate m-0">
-                          {room.landlordName}
-                        </p>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-[14px] font-medium text-stay-text group-hover:text-stay-primary transition-colors truncate m-0">
+                            {room.landlordName}
+                          </p>
+                          <BadWarningBadge
+                            hasWarning={room.landlordHasBadWarning}
+                            warningCount={room.landlordWarningCount}
+                            warningNote={room.landlordWarningNote}
+                          />
+                        </div>
                         <p className="text-xs text-stay-text-secondary m-0">Xem hồ sơ chủ trọ</p>
                       </div>
                     </Link>
@@ -378,9 +388,16 @@ export const RoomDetailPage: React.FC = () => {
                         {room.landlordName?.charAt(0)?.toUpperCase() || 'C'}
                       </Avatar>
                       <div className="min-w-0">
-                        <p className="text-[14px] font-medium text-stay-text truncate m-0">
-                          {room.landlordName}
-                        </p>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-[14px] font-medium text-stay-text truncate m-0">
+                            {room.landlordName}
+                          </p>
+                          <BadWarningBadge
+                            hasWarning={room.landlordHasBadWarning}
+                            warningCount={room.landlordWarningCount}
+                            warningNote={room.landlordWarningNote}
+                          />
+                        </div>
                         <p className="text-xs text-stay-text-secondary m-0">Chủ trọ</p>
                       </div>
                     </div>

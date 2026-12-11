@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Avatar, message } from 'antd';
 import { ArrowLeft, Calendar, Copy, Flag, MapPin, Phone } from 'lucide-react';
-import { Button, Skeleton } from '@/shared/components';
+import { BadWarningBadge, Button, Skeleton } from '@/shared/components';
 import { VerifiedLandlordBadge } from '@/shared/components/VerifiedLandlordBadge';
 import { RoomCard } from '@/features/room/components/RoomCard';
 import { ReportLandlordModal } from '@/features/room/components/ReportLandlordModal';
@@ -135,6 +135,14 @@ export const LandlordProfilePage: React.FC = () => {
 
         {/* Master Card Hồ sơ chủ trọ */}
         <section className="bg-stay-card-bg rounded-2xl border border-stay-border p-5 sm:p-7 space-y-6 shadow-xs">
+          {landlord.hasBadWarning && (
+            <BadWarningBadge
+              hasWarning={landlord.hasBadWarning}
+              warningCount={landlord.warningCount}
+              warningNote={landlord.warningNote}
+              variant="banner"
+            />
+          )}
           <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
             <div className="flex flex-col sm:flex-row items-start gap-4 min-w-0">
               <Avatar
@@ -151,6 +159,11 @@ export const LandlordProfilePage: React.FC = () => {
                     {landlord.fullName}
                   </h1>
                   {landlord.verified && <VerifiedLandlordBadge size="md" showText />}
+                  <BadWarningBadge
+                    hasWarning={landlord.hasBadWarning}
+                    warningCount={landlord.warningCount}
+                    warningNote={landlord.warningNote}
+                  />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-stay-text-secondary">

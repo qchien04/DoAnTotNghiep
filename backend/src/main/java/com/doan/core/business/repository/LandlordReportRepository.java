@@ -39,6 +39,21 @@ public interface LandlordReportRepository extends JpaRepository<LandlordReport, 
            "JOIN FETCH r.landlord ll " +
            "LEFT JOIN FETCH r.room rm " +
            "LEFT JOIN FETCH r.handledBy hb " +
+           "WHERE ll.id = :targetUserId " +
+           "AND r.status = com.doan.core.business.enums.ReportStatus.RESOLVED " +
+           "AND r.adminAction IN (" +
+           "  com.doan.core.business.enums.ReportEnforceAction.WARN_USER, " +
+           "  com.doan.core.business.enums.ReportEnforceAction.HIDE_ROOM, " +
+           "  com.doan.core.business.enums.ReportEnforceAction.BAN_USER" +
+           ") " +
+           "ORDER BY r.handledAt DESC, r.id DESC")
+    List<LandlordReport> findResolvedWarningsByTargetUserId(@Param("targetUserId") Long targetUserId);
+
+    @Query("SELECT r FROM LandlordReport r " +
+           "JOIN FETCH r.reporter rep " +
+           "JOIN FETCH r.landlord ll " +
+           "LEFT JOIN FETCH r.room rm " +
+           "LEFT JOIN FETCH r.handledBy hb " +
            "WHERE r.id = :id")
     Optional<LandlordReport> findDetailById(@Param("id") Long id);
 

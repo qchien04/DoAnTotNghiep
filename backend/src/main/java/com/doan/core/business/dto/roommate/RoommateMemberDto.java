@@ -10,8 +10,12 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class RoommateMemberDto {
     private Long userId;
+    private String username;
     private String fullName;
     private String avatarUrl;
     private Boolean isAuthor;
+    private Boolean hasBadWarning;
+    private Integer warningCount;
+    private String warningNote;
     private LocalDateTime joinedAt;
 }

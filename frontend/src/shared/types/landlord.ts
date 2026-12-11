@@ -97,11 +97,15 @@ export interface TenantSummary {
 
 export interface UserSummary {
   id: number | string;
+  username?: string;
   fullName?: string;
   avatarUrl?: string;
   phone?: string;
   email?: string;
   verified?: boolean;
+  hasBadWarning?: boolean;
+  warningCount?: number;
+  warningNote?: string | null;
 }
 
 // --- 2.A. RESPONSE OBJECTS (Backend trả về) ---

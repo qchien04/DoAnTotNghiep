@@ -73,6 +73,9 @@ CREATE TABLE IF NOT EXISTS users (
     landlord_rejection_reason VARCHAR(500),
     landlord_verified_at TIMESTAMP WITH TIME ZONE,
     landlord_verified_by BIGINT,
+    has_bad_warning BOOLEAN NOT NULL DEFAULT FALSE,
+    warning_count INT NOT NULL DEFAULT 0,
+    warning_note VARCHAR(500),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_users_landlord_verifier FOREIGN KEY (landlord_verified_by) REFERENCES users (id) ON DELETE SET NULL

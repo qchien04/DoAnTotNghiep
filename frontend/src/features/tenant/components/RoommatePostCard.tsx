@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from 'antd';
+import { BadWarningBadge } from '@/shared/components';
 import { RoommatePost } from '@/shared/types/tenant';
 
 export interface RoommatePostCardProps {
@@ -111,6 +112,11 @@ export const RoommatePostCard: React.FC<RoommatePostCardProps> = ({ post, onClic
               {authorName.charAt(0).toUpperCase()}
             </Avatar>
             <span className="truncate font-medium text-stay-text">{authorName}</span>
+            <BadWarningBadge
+              hasWarning={post.author?.hasBadWarning}
+              warningCount={post.author?.warningCount}
+              warningNote={post.author?.warningNote}
+            />
           </div>
           <span className="text-stay-text-muted tabular-nums shrink-0">
             {formatDateShort(post.createdAt)}

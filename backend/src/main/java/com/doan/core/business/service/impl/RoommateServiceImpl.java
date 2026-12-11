@@ -92,9 +92,13 @@ public class RoommateServiceImpl implements RoommateService {
         if (post.getAuthor() != null) {
             memberList.add(RoommateMemberDto.builder()
                     .userId(post.getAuthor().getId())
+                    .username(post.getAuthor().getUsername())
                     .fullName(post.getAuthor().getFullName())
                     .avatarUrl(post.getAuthor().getAvatarUrl())
                     .isAuthor(true)
+                    .hasBadWarning(post.getAuthor().getHasBadWarning())
+                    .warningCount(post.getAuthor().getWarningCount())
+                    .warningNote(post.getAuthor().getWarningNote())
                     .joinedAt(post.getCreatedAt())
                     .build());
         }
@@ -107,9 +111,13 @@ public class RoommateServiceImpl implements RoommateService {
             if (a.getApplicant() != null && (post.getAuthor() == null || !a.getApplicant().getId().equals(post.getAuthor().getId()))) {
                 memberList.add(RoommateMemberDto.builder()
                         .userId(a.getApplicant().getId())
+                        .username(a.getApplicant().getUsername())
                         .fullName(a.getApplicant().getFullName())
                         .avatarUrl(a.getApplicant().getAvatarUrl())
                         .isAuthor(false)
+                        .hasBadWarning(a.getApplicant().getHasBadWarning())
+                        .warningCount(a.getApplicant().getWarningCount())
+                        .warningNote(a.getApplicant().getWarningNote())
                         .joinedAt(a.getCreatedAt())
                         .build());
             }

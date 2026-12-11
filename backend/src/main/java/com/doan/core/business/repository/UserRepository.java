@@ -105,4 +105,22 @@ public interface UserRepository extends JpaRepository<User, Long> {
            "AND u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
            "AND u.enabled = true")
     Optional<User> findPublicLandlordById(@Param("id") Long id);
+
+    @Query(value = "SELECT u FROM User u " +
+           "WHERE u.role <> com.doan.core.business.entity.Role.ROLE_ADMIN " +
+           "AND u.id <> :excludeUserId " +
+           "AND (:keyword IS NULL OR :keyword = '' OR " +
+           "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           "     LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           "     LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')))",
+           countQuery = "SELECT COUNT(u) FROM User u " +
+           "WHERE u.role <> com.doan.core.business.entity.Role.ROLE_ADMIN " +
+           "AND u.id <> :excludeUserId " +
+           "AND (:keyword IS NULL OR :keyword = '' OR " +
+           "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           "     LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           "     LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+    Page<User> searchReportableUsers(@Param("keyword") String keyword,
+                                     @Param("excludeUserId") Long excludeUserId,
+                                     Pageable pageable);
 }

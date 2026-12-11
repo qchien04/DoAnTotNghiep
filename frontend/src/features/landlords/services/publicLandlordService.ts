@@ -10,6 +10,9 @@ export interface PublicLandlord {
   bio?: string;
   verified: boolean;
   verifiedAt?: string;
+  hasBadWarning?: boolean;
+  warningCount?: number;
+  warningNote?: string | null;
   joinedAt?: string;
   buildingCount: number;
   availableRoomsCount: number;

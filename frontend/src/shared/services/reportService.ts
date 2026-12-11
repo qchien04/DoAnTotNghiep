@@ -1,9 +1,11 @@
 import apiClient from './api';
 import { PageResponse } from '@/shared/types/api';
+import { User } from '@/shared/types/auth';
 import {
   DisputeReport,
   DisputeReportStatus,
   DisputeReportType,
+  PublicUserProfileResponse,
 } from '@/shared/types/admin';
 
 export interface CreateReportPayload {
@@ -48,6 +50,24 @@ export const reportService = {
     const res = await apiClient.get<PageResponse<DisputeReport>>('/api/v1/reports/my', {
       params: queryParams,
     });
+    return res.data;
+  },
+
+  searchTargetUsers: async (
+    keyword: string = '',
+    page: number = 0,
+    size: number = 20,
+  ): Promise<PageResponse<User>> => {
+    const res = await apiClient.get<PageResponse<User>>('/api/v1/reports/search-users', {
+      params: { keyword: keyword.trim(), page, size },
+    });
+    return res.data;
+  },
+
+  getPublicUserProfile: async (userId: number | string): Promise<PublicUserProfileResponse> => {
+    const res = await apiClient.get<PublicUserProfileResponse>(
+      `/api/v1/public/users/${userId}/profile`,
+    );
     return res.data;
   },
 };

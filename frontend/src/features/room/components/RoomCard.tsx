@@ -4,6 +4,7 @@ import { Avatar } from 'antd';
 import { Room } from '@/shared/types/landlord';
 import { formatFullAddress } from '@/shared/constants/vietnamLocations';
 import { VerifiedLandlordBadge } from '@/shared/components/VerifiedLandlordBadge';
+import { BadWarningBadge } from '@/shared/components';
 
 export interface RoomCardProps {
   room: Room;
@@ -119,6 +120,11 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, onViewDetail }) => {
           {room.landlord?.verified && (
             <VerifiedLandlordBadge size="sm" showText={false} className="shrink-0" />
           )}
+          <BadWarningBadge
+            hasWarning={room.landlord?.hasBadWarning}
+            warningCount={room.landlord?.warningCount}
+            warningNote={room.landlord?.warningNote}
+          />
         </div>
       </div>
     </article>

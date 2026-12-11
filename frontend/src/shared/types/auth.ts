@@ -26,6 +26,9 @@ export interface User {
   landlordVerificationStatus?: 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
   landlordRejectionReason?: string | null;
   landlordVerifiedAt?: string | null;
+  hasBadWarning?: boolean;
+  warningCount?: number;
+  warningNote?: string | null;
   createdAt?: string;
 }
 

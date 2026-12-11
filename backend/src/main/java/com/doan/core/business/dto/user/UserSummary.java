@@ -17,11 +17,15 @@ import lombok.experimental.SuperBuilder;
 public class UserSummary {
 
     private Long id;
+    private String username;
     private String fullName;
     private String avatarUrl;
     private String phone;
     private String email;
     private Boolean verified;
+    private Boolean hasBadWarning;
+    private Integer warningCount;
+    private String warningNote;
 
     public static UserSummary publicProfile(User user) {
         if (user == null) {
@@ -29,8 +33,12 @@ public class UserSummary {
         }
         return UserSummary.builder()
                 .id(user.getId())
+                .username(user.getUsername())
                 .fullName(user.getFullName())
                 .avatarUrl(user.getAvatarUrl())
+                .hasBadWarning(user.getHasBadWarning())
+                .warningCount(user.getWarningCount())
+                .warningNote(user.getWarningNote())
                 .build();
     }
 
@@ -40,9 +48,13 @@ public class UserSummary {
         }
         return UserSummary.builder()
                 .id(user.getId())
+                .username(user.getUsername())
                 .fullName(user.getFullName())
                 .avatarUrl(user.getAvatarUrl())
                 .phone(user.getPhone())
+                .hasBadWarning(user.getHasBadWarning())
+                .warningCount(user.getWarningCount())
+                .warningNote(user.getWarningNote())
                 .build();
     }
 
@@ -52,10 +64,14 @@ public class UserSummary {
         }
         return UserSummary.builder()
                 .id(user.getId())
+                .username(user.getUsername())
                 .fullName(user.getFullName())
                 .avatarUrl(user.getAvatarUrl())
                 .phone(user.getPhone())
                 .verified(Boolean.TRUE.equals(user.getLandlordVerified()))
+                .hasBadWarning(user.getHasBadWarning())
+                .warningCount(user.getWarningCount())
+                .warningNote(user.getWarningNote())
                 .build();
     }
 

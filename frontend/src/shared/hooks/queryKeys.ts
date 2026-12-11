@@ -84,3 +84,9 @@ export const notificationKeys = {
   list: (page: number, size: number) => [...notificationKeys.all, 'list', page, size] as const,
 };
 
+export const reportKeys = {
+  all: ['reports'] as const,
+  searchUsers: (keyword: string) => [...reportKeys.all, 'search-users', keyword] as const,
+  publicUserProfile: (userId: string | number) => [...reportKeys.all, 'public-profile', String(userId)] as const,
+};
+

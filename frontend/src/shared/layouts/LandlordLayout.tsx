@@ -9,6 +9,8 @@ import {
   FileSignature,
   DollarSign,
   AlertTriangle,
+  Flag,
+  User as UserIcon,
   LogOut,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -61,11 +63,16 @@ export const LandlordLayout: React.FC = () => {
       icon: <AlertTriangle className="w-4 h-4 shrink-0" />,
       label: <Link to="/landlord/complaints">Khiếu nại & Báo hỏng</Link>,
     },
-    // {
-    //   key: '/landlord/profile',
-    //   icon: <User className="w-4 h-4 shrink-0" />,
-    //   label: <Link to="/landlord/profile">Hồ sơ cá nhân</Link>,
-    // },
+    {
+      key: '/landlord/reports',
+      icon: <Flag className="w-4 h-4 shrink-0" />,
+      label: <Link to="/landlord/reports">Tố cáo vi phạm</Link>,
+    },
+    {
+      key: '/landlord/profile',
+      icon: <UserIcon className="w-4 h-4 shrink-0" />,
+      label: <Link to="/landlord/profile">Hồ sơ cá nhân</Link>,
+    },
   ];
 
   const currentKey = landlordMenuItems.find(
@@ -89,6 +96,7 @@ export const LandlordLayout: React.FC = () => {
     if (path.startsWith('/landlord/contracts')) return 'Quản lý Hợp đồng';
     if (path.startsWith('/landlord/bills')) return 'Hóa đơn & Thu tiền';
     if (path.startsWith('/landlord/complaints')) return 'Khiếu nại & Báo hỏng';
+    if (path.startsWith('/landlord/reports')) return 'Tố cáo vi phạm';
     if (path.startsWith('/landlord/profile')) return 'Hồ sơ cá nhân';
     return 'Tổng quan';
   };

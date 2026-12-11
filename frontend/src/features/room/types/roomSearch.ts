@@ -40,6 +40,9 @@ export interface PublicRoomItem {
   landlordPhone: string;
   landlordAvatarUrl?: string;
   landlordVerified?: boolean;
+  landlordHasBadWarning?: boolean;
+  landlordWarningCount?: number;
+  landlordWarningNote?: string | null;
   latitude?: number;
   longitude?: number;
   createdAt?: string;

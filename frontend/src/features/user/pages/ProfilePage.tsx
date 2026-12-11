@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Lock,
   Edit3,
   Camera,
   LogOut,
-  ShieldCheck,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { fileService } from '@/shared/services/fileService';
+import { BadWarningBadge } from '@/shared/components';
 import { message, Modal, Input, Select, Button, Spin } from 'antd';
 
 export const ProfilePage: React.FC = () => {
@@ -190,6 +189,14 @@ export const ProfilePage: React.FC = () => {
 
       {/* PROFILE MASTER CARD */}
       <div className="w-full bg-stay-card-bg rounded-2xl border border-stay-border p-6 sm:p-8 space-y-6 shadow-xs">
+        {user?.hasBadWarning && (
+          <BadWarningBadge
+            hasWarning={user.hasBadWarning}
+            warningCount={user.warningCount}
+            warningNote={user.warningNote}
+            variant="banner"
+          />
+        )}
         {/* HEADER: Avatar, Name, Bio, and Action Buttons */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-stay-border">
           <div className="flex items-center gap-5">
@@ -226,11 +233,16 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl sm:text-2xl font-bold text-stay-text m-0">
                   {user?.fullName || 'Chưa đặt tên'}
                 </h1>
                 <span className="text-xs text-stay-text-secondary">@{user?.username}</span>
+                <BadWarningBadge
+                  hasWarning={user?.hasBadWarning}
+                  warningCount={user?.warningCount}
+                  warningNote={user?.warningNote}
+                />
               </div>
               <p className="text-xs sm:text-sm text-stay-text-secondary m-0 max-w-xl">
                 {user?.bio || 'Chưa có lời giới thiệu bản thân.'}
@@ -239,13 +251,6 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <Link
-              to="/kyc"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-stay-primary/30 bg-stay-primary-subtle text-stay-primary hover:bg-stay-primary hover:text-white text-xs font-semibold shadow-xs transition"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Xác thực CCCD</span>
-            </Link>
             <Button
               onClick={() => setIsEditModalOpen(true)}
               icon={<Edit3 className="w-3.5 h-3.5" />}

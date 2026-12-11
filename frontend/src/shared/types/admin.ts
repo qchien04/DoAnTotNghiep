@@ -127,3 +127,8 @@ export interface AdminAnalyticsData {
     successfulMatches: number;
   }[];
 }
+
+export interface PublicUserProfileResponse {
+  user: User;
+  warningHistory: DisputeReport[];
+}

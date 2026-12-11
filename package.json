@@ -1,0 +1,14 @@
+{
+  "name": "roomi-project",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Roomi - Hệ Thống Quản Lý Nhà Trọ & Hỗ Trợ Ghép Người Ở Chung Thông Minh",
+  "scripts": {
+    "dev": "npm run dev --prefix frontend",
+    "start": "npm run dev --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "preview": "npm run preview --prefix frontend",
+    "ai": "cd AI_Service && py -m uvicorn app:app --port 8001 --reload",
+    "ai:install": "cd AI_Service && py -m pip install -r requirements.txt"
+  }
+}

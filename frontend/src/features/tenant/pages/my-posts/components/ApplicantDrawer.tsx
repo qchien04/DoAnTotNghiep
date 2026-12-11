@@ -10,7 +10,7 @@ import {
   RotateCcw,
   MessageSquare,
 } from 'lucide-react';
-import { StatusBadge } from '@/shared/components';
+import { BadWarningBadge, StatusBadge } from '@/shared/components';
 import { RoommatePost, RoommateApplication } from '@/shared/types/tenant';
 import { getRoommateApplicationStatusLabel } from '@/shared/utils';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -62,12 +62,16 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
   const groupMemberList = useMemo(() => {
     const list: Array<{
       id: string | number;
+      userId?: string | number;
       name: string;
       avatar?: string;
       phone?: string;
       isAuthor: boolean;
       gender?: string;
       joinedAt?: string;
+      hasBadWarning?: boolean;
+      warningCount?: number;
+      warningNote?: string | null;
       rawApplication?: RoommateApplication;
     }> = [];
 
@@ -75,12 +79,16 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
     if (post.author) {
       list.push({
         id: `author-${post.author.id}`,
+        userId: post.author.id,
         name: post.author.fullName || 'Trưởng nhóm',
         avatar: post.author.avatarUrl,
         phone: post.author.phone,
         isAuthor: true,
         gender: post.genderPreference === 'MALE_ONLY' ? 'MALE' : post.genderPreference === 'FEMALE_ONLY' ? 'FEMALE' : undefined,
         joinedAt: post.createdAt,
+        hasBadWarning: post.author.hasBadWarning,
+        warningCount: post.author.warningCount,
+        warningNote: post.author.warningNote,
       });
     }
 
@@ -88,12 +96,16 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
     approvedMembers.forEach((app) => {
       list.push({
         id: app.id,
+        userId: app.applicant?.id,
         name: app.applicant?.fullName || 'Thành viên',
         avatar: app.applicant?.avatarUrl,
         phone: app.applicant?.phone,
         isAuthor: false,
         gender: app.gender,
         joinedAt: app.createdAt,
+        hasBadWarning: app.applicant?.hasBadWarning,
+        warningCount: app.applicant?.warningCount,
+        warningNote: app.applicant?.warningNote,
         rawApplication: app,
       });
     });
@@ -123,8 +135,22 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
               className="w-8 h-8 rounded-full object-cover border border-stay-border shrink-0"
             />
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-stay-text text-sm truncate">{name}</span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {r.applicant?.id ? (
+                  <Link
+                    to={`/profile/${r.applicant.id}`}
+                    className="font-semibold text-stay-text hover:text-stay-primary transition-colors text-sm truncate"
+                  >
+                    {name}
+                  </Link>
+                ) : (
+                  <span className="font-semibold text-stay-text text-sm truncate">{name}</span>
+                )}
+                <BadWarningBadge
+                  hasWarning={r.applicant?.hasBadWarning}
+                  warningCount={r.applicant?.warningCount}
+                  warningNote={r.applicant?.warningNote}
+                />
                 <span className="text-[11px] px-1.5 py-0.2 rounded bg-stay-bg-app border border-stay-border text-stay-text-muted">
                   {r.gender === 'MALE' ? 'Nam' : r.gender === 'FEMALE' ? 'Nữ' : 'Khác'}
                 </span>
@@ -212,7 +238,23 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
             className="w-8 h-8 rounded-full object-cover border border-stay-border shrink-0"
           />
           <div className="min-w-0">
-            <span className="font-semibold text-stay-text text-sm truncate block">{r.name}</span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {r.userId ? (
+                <Link
+                  to={`/profile/${r.userId}`}
+                  className="font-semibold text-stay-text hover:text-stay-primary transition-colors text-sm truncate"
+                >
+                  {r.name}
+                </Link>
+              ) : (
+                <span className="font-semibold text-stay-text text-sm truncate block">{r.name}</span>
+              )}
+              <BadWarningBadge
+                hasWarning={r.hasBadWarning}
+                warningCount={r.warningCount}
+                warningNote={r.warningNote}
+              />
+            </div>
             {r.gender && (
               <span className="text-[11px] text-stay-text-muted">
                 {r.gender === 'MALE' ? 'Nam' : r.gender === 'FEMALE' ? 'Nữ' : 'Khác'}

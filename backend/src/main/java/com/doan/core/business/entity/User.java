@@ -118,4 +118,23 @@ public class User extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "landlord_verified_by")
     private User landlordVerifiedBy;
+
+    @Column(name = "has_bad_warning", nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
+    @Builder.Default
+    private Boolean hasBadWarning = false;
+
+    @Column(name = "warning_count", nullable = false, columnDefinition = "INT DEFAULT 0")
+    @Builder.Default
+    private Integer warningCount = 0;
+
+    @Column(name = "warning_note", length = 500)
+    private String warningNote;
+
+    public Boolean getHasBadWarning() {
+        return Boolean.TRUE.equals(hasBadWarning);
+    }
+
+    public Integer getWarningCount() {
+        return warningCount != null ? warningCount : 0;
+    }
 }

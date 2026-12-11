@@ -25,6 +25,9 @@ public class PublicLandlordResponse {
     private String phone;
     private String bio;
     private Boolean verified;
+    private Boolean hasBadWarning;
+    private Integer warningCount;
+    private String warningNote;
     private LocalDateTime verifiedAt;
     private LocalDateTime joinedAt;
     private long buildingCount;

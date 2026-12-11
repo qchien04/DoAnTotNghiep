@@ -21,6 +21,7 @@
 | `TASK-CHAT-REALTIME-01` | Giao diện Chat Realtime, SafeChat AI lọc nội dung & Banner cảnh báo tin nhắn bị chặn | Tenant / Landlord / Chat | `implement-frontend-module` | `COMPLETED` | 2026-11-07 |
 | `TASK-KYC-07-AI-UPGRADE` | Nâng cấp eKYC AI: ArcFace + RetinaFace, Tiền xử lý CCCD, Liveness 3 tầng & Bảo mật Vector 512 chiều | Toàn sàn / eKYC | `implement-backend-module`, `implement-frontend-module` | `COMPLETED` | 2026-11-07 |
 | `TASK-CONTRACT-VERSIONING-01` | Điều chỉnh / Gia hạn hợp đồng bằng Clone phiên bản, Tự động áp dụng + Thông báo & Lịch sử công khai | Landlord / Tenant / Contract | `implement-backend-module`, `implement-frontend-module` | `COMPLETED` | 2026-12-01 |
+| `TASK-VIOLATION-WARNING-MERGE` | Hợp nhất `origin/main` + Tố cáo vi phạm Sidebar (Landlord/Tenant), Gắn cờ Cảnh báo xấu, Hồ sơ `/profile/:id` & Gỡ eKYC UI | Toàn sàn / Moderation / Profile | `implement-backend-module`, `implement-frontend-module` | `COMPLETED` | 2026-12-05 |
 
 
 *Quy ước trạng thái*:  
@@ -399,6 +400,25 @@
   - [x] Timeline lịch sử công khai so sánh diff trực quan qua từng phiên bản ở cả Chủ trọ và Người thuê.
   - [x] Backend `mvn test-compile -DskipTests` -> **BUILD SUCCESS** (0 lỗi).
   - [x] Frontend `npm run build` -> **BUILD SUCCESS** (`built in 28.07s`, 0 lỗi TypeScript).
+- **Trạng thái**: `COMPLETED`
+
+---
+
+### 🟢 [TASK-VIOLATION-WARNING-MERGE] Hợp nhất `origin/main` + Tố cáo vi phạm Sidebar, Cảnh báo xấu & Hồ sơ công khai `/profile/:id`
+- **Thời gian**: 2026-12-05 | **Actor/Phân hệ**: Landlord, Tenant, Admin / Moderation & Public Profile
+- **Mục tiêu**:
+  - Fast-forward nhánh `main` lên `origin/main` (`6274873`), hợp nhất thống nhất luồng tố cáo vào hệ thống `LandlordReport` (`reports`) + `ReportService` + `MyReportsPage` thay cho hai bảng song song.
+  - Cho phép cả Landlord (`/landlord/reports`) và Tenant (`/tenant/reports`) tìm kiếm mọi tài khoản (không phải Admin) theo tên/`@username`/email để gửi tố cáo kèm ảnh bằng chứng từ Sidebar.
+  - Khi Admin duyệt/xử lý vi phạm (`WARN_USER`, `HIDE_ROOM`, `BAN_USER`), tự động gắn cờ `hasBadWarning = true`, tăng `warningCount` và lưu `warningNote` lên `User`, đồng bộ hiển thị `BadWarningBadge` trên toàn hệ thống.
+  - Hỗ trợ trang hồ sơ công khai `/profile/:id` (`MemberProfilePage`) kèm toàn bộ **Lịch sử cảnh báo xấu** và liên kết trực tiếp từ Roommates/Reports.
+  - Gỡ bỏ giao diện và route eKYC CCCD ở Frontend; đồng bộ PostgreSQL local (`rental_room_management`).
+- **Tệp thay đổi chính**:
+  - Backend: `User.java`, `schema.sql`, `application.yml`, `UserDto.java`, `UserSummary.java`, `PublicLandlordResponse.java`, `RoommateMemberDto.java`, `PublicUserProfileResponse.java`, `UserRepository.java`, `LandlordReportRepository.java`, `ReportService.java`, `ReportServiceImpl.java`, `LandlordServiceImpl.java`, `RoommateServiceImpl.java`, `ReportController.java`, `PublicUserController.java`.
+  - Frontend: `auth.ts`, `landlord.ts`, `tenant.ts`, `admin.ts`, `roomSearch.ts`, `publicLandlordService.ts`, `reportService.ts`, `queryKeys.ts`, `useCreateReport.ts`, `useViolationReports.ts`, `BadWarningBadge.tsx`, `CreateReportModal.tsx`, `MyReportsPage.tsx`, `MemberProfilePage.tsx`, `ProfilePage.tsx`, `LandlordLayout.tsx`, `TenantLayout.tsx`, `AppRoutes.tsx`, `RoomCard.tsx`, `RoomDetailPage.tsx`, `LandlordDirectoryPage.tsx`, `LandlordProfilePage.tsx`, `HostInfoCard.tsx`, `RoommatePostCard.tsx`, `RoommatePostDetailPage.tsx`, `ApplicantDrawer.tsx`, `AdminUsersPage.tsx`, `AdminReportsPage.tsx`.
+- **Definition of Done (DOD)**:
+  - [x] Backend `mvn test`: 24/24 tests PASS (`ReportServiceTest` 7/7, `RoomRiskScoringServiceTest`, `RoomAmenityConstantsTest`, `CoreApplicationTests` 6/6) -> **BUILD SUCCESS**.
+  - [x] Frontend `npm run build`: `tsc -b` + Vite production build -> **0 lỗi TypeScript** (`dist/` built cleanly).
+  - [x] Python AI Service `python -c "import app; print('App syntax OK')"` -> **OK**.
 - **Trạng thái**: `COMPLETED`
 
 ---

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Eye, RotateCcw, Search } from 'lucide-react';
+import { ExternalLink, Eye, Plus, RotateCcw, Search } from 'lucide-react';
 import { Image, Select, Tooltip } from 'antd';
 import {
+  BadWarningBadge,
   Button,
   Input,
   Modal,
@@ -10,6 +11,7 @@ import {
   Table,
   Tag,
 } from '@/shared/components';
+import { CreateReportModal } from './CreateReportModal';
 import { useMyReports } from '@/shared/hooks';
 import {
   DisputeReport,
@@ -61,6 +63,7 @@ export const MyReportsPage: React.FC = () => {
   });
 
   const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState<DisputeReport | null>(null);
 
   const handleReset = () => {
@@ -86,20 +89,27 @@ export const MyReportsPage: React.FC = () => {
       ),
     },
     {
-      title: 'Chủ trọ bị báo xấu',
+      title: 'Đối tượng bị tố cáo',
       key: 'landlord',
       render: (_: any, r: DisputeReport) => (
         <div className="space-y-0.5">
-          {r.landlord?.id ? (
-            <Link
-              to={`/landlords/${r.landlord.id}`}
-              className="text-sm font-medium text-stay-text hover:text-stay-primary transition-colors"
-            >
-              {r.landlord.fullName || '—'}
-            </Link>
-          ) : (
-            <p className="text-sm font-medium text-stay-text m-0">{r.landlord?.fullName || '—'}</p>
-          )}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {r.landlord?.id ? (
+              <Link
+                to={`/profile/${r.landlord.id}`}
+                className="text-sm font-medium text-stay-text hover:text-stay-primary transition-colors"
+              >
+                {r.landlord.fullName || '—'}
+              </Link>
+            ) : (
+              <p className="text-sm font-medium text-stay-text m-0">{r.landlord?.fullName || '—'}</p>
+            )}
+            <BadWarningBadge
+              hasWarning={r.landlord?.hasBadWarning}
+              warningCount={r.landlord?.warningCount}
+              warningNote={r.landlord?.warningNote}
+            />
+          </div>
           <p className="text-xs text-stay-text-secondary m-0">
             {r.landlord?.phone || '—'}
           </p>
@@ -223,6 +233,15 @@ export const MyReportsPage: React.FC = () => {
         >
           Đặt lại
         </Button>
+
+        <Button
+          variant="primary"
+          icon={<Plus className="w-4 h-4" />}
+          onClick={() => setCreateModalOpen(true)}
+          className="h-[40px] rounded-[8px] ml-auto font-semibold"
+        >
+          Gửi tố cáo
+        </Button>
       </div>
 
       {/* Reports Table */}
@@ -270,19 +289,26 @@ export const MyReportsPage: React.FC = () => {
           <div className="space-y-4 py-2">
             <div className="p-3.5 rounded-xl bg-stay-bg-app border border-stay-border grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div>
-                <span className="text-xs text-stay-text-muted block mb-0.5">Chủ trọ bị báo xấu</span>
-                {selectedReport.landlord?.id ? (
-                  <Link
-                    to={`/landlords/${selectedReport.landlord.id}`}
-                    className="font-medium text-stay-text hover:text-stay-primary transition-colors"
-                  >
-                    {selectedReport.landlord.fullName || '—'}
-                  </Link>
-                ) : (
-                  <p className="font-medium text-stay-text m-0">
-                    {selectedReport.landlord?.fullName || '—'}
-                  </p>
-                )}
+                <span className="text-xs text-stay-text-muted block mb-0.5">Tài khoản bị tố cáo</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {selectedReport.landlord?.id ? (
+                    <Link
+                      to={`/profile/${selectedReport.landlord.id}`}
+                      className="font-medium text-stay-text hover:text-stay-primary transition-colors"
+                    >
+                      {selectedReport.landlord.fullName || '—'}
+                    </Link>
+                  ) : (
+                    <p className="font-medium text-stay-text m-0">
+                      {selectedReport.landlord?.fullName || '—'}
+                    </p>
+                  )}
+                  <BadWarningBadge
+                    hasWarning={selectedReport.landlord?.hasBadWarning}
+                    warningCount={selectedReport.landlord?.warningCount}
+                    warningNote={selectedReport.landlord?.warningNote}
+                  />
+                </div>
                 <p className="text-xs text-stay-text-secondary m-0">
                   {selectedReport.landlord?.phone || '—'}
                 </p>
@@ -403,6 +429,8 @@ export const MyReportsPage: React.FC = () => {
           </div>
         )}
       </Modal>
+
+      <CreateReportModal open={createModalOpen} onClose={() => setCreateModalOpen(false)} />
     </div>
   );
 };

@@ -2,6 +2,7 @@ package com.doan.core.business.controller;
 
 import com.doan.core.business.dto.report.CreateReportRequest;
 import com.doan.core.business.dto.report.ReportResponse;
+import com.doan.core.business.dto.user.UserDto;
 import com.doan.core.business.enums.ReportStatus;
 import com.doan.core.business.enums.ReportViolationType;
 import com.doan.core.business.service.ReportService;
@@ -19,10 +20,20 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/reports")
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
-@Tag(name = "Báo xấu Chủ trọ", description = "API cho phép người dùng gửi báo xấu chủ trọ")
+@Tag(name = "Báo xấu & Tố cáo Vi phạm", description = "API tìm kiếm tài khoản và gửi đơn tố cáo kèm ảnh bằng chứng")
 public class ReportController {
 
     private final ReportService reportService;
+
+    @GetMapping("/search-users")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Tìm kiếm tài khoản để tố cáo", description = "Tìm theo tên đăng nhập (@username), họ tên hoặc email (loại trừ chính mình và Admin)")
+    public ResponseEntity<PageResponse<UserDto>> searchTargetUsers(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(reportService.searchReportableUsers(keyword, page, size));
+    }
 
     @PostMapping
     @PreAuthorize("isAuthenticated()")

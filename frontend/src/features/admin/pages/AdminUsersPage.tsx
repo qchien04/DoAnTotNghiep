@@ -15,6 +15,7 @@ import {
   Tag,
   Badge,
   Alert,
+  BadWarningBadge,
   StatusBadge,
 } from '@/shared/components';
 import {
@@ -170,7 +171,14 @@ export const AdminUsersPage: React.FC = () => {
             {r.fullName.charAt(0)}
           </div>
           <div className="min-w-0">
-            <p className="font-semibold text-stay-text text-[14px] truncate">{r.fullName}</p>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <p className="font-semibold text-stay-text text-[14px] truncate">{r.fullName}</p>
+              <BadWarningBadge
+                hasWarning={r.hasBadWarning}
+                warningCount={r.warningCount}
+                warningNote={r.warningNote}
+              />
+            </div>
             <p className="text-[12px] text-slate-400 truncate">@{r.username}</p>
           </div>
         </div>
@@ -385,7 +393,14 @@ export const AdminUsersPage: React.FC = () => {
                   {viewingUser.fullName?.charAt(0) || 'U'}
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-stay-text">{viewingUser.fullName}</h3>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-base font-bold text-stay-text">{viewingUser.fullName}</h3>
+                    <BadWarningBadge
+                      hasWarning={viewingUser.hasBadWarning}
+                      warningCount={viewingUser.warningCount}
+                      warningNote={viewingUser.warningNote}
+                    />
+                  </div>
                   <p className="text-stay-text-muted text-sm">@{viewingUser.username}</p>
                 </div>
               </div>

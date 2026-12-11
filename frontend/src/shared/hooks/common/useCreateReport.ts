@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
 import { reportService, CreateReportPayload } from '@/shared/services/reportService';
-import { tenantKeys } from '../queryKeys';
+import { adminKeys, tenantKeys } from '../queryKeys';
 
 export const useCreateReport = () => {
   const queryClient = useQueryClient();
@@ -10,10 +10,11 @@ export const useCreateReport = () => {
     mutationFn: (payload: CreateReportPayload) => reportService.createReport(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tenantKeys.myReports() });
-      message.success('Đã gửi báo xấu tới quản trị viên.');
+      queryClient.invalidateQueries({ queryKey: adminKeys.reports() });
+      message.success('Đã gửi tố cáo tới Quản trị viên!');
     },
     onError: (err: any) => {
-      message.error(err?.response?.data?.message || err?.message || 'Không thể gửi báo xấu, vui lòng thử lại.');
+      message.error(err?.response?.data?.message || err?.message || 'Không thể gửi tố cáo, vui lòng thử lại.');
     },
   });
 

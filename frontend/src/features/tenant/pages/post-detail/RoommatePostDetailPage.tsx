@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useRoommatePostDetail, useApplyToGroup, useLeaveRoommatePost } from '@/shared/hooks';
-import { Skeleton } from '@/shared/components';
+import { BadWarningBadge, Skeleton } from '@/shared/components';
 import {
   MapPin,
   MessageSquare,
@@ -269,17 +269,29 @@ export const RoommatePostDetailPage: React.FC = () => {
               {/* Chủ bài đăng */}
               {post.author && (
                 <div className="flex items-center gap-3 pt-1">
-                  <Avatar
-                    src={post.author.avatarUrl}
-                    size={38}
-                    className="bg-stay-primary-subtle text-stay-primary font-medium shrink-0"
-                  >
-                    {post.author.fullName?.charAt(0)?.toUpperCase() || 'U'}
-                  </Avatar>
+                  <Link to={`/profile/${post.author.id}`} className="shrink-0">
+                    <Avatar
+                      src={post.author.avatarUrl}
+                      size={38}
+                      className="bg-stay-primary-subtle text-stay-primary font-medium"
+                    >
+                      {post.author.fullName?.charAt(0)?.toUpperCase() || 'U'}
+                    </Avatar>
+                  </Link>
                   <div className="min-w-0">
-                    <p className="text-[14px] font-medium text-stay-text truncate m-0">
-                      {post.author.fullName}
-                    </p>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Link
+                        to={`/profile/${post.author.id}`}
+                        className="text-[14px] font-medium text-stay-text hover:text-stay-primary transition-colors truncate"
+                      >
+                        {post.author.fullName}
+                      </Link>
+                      <BadWarningBadge
+                        hasWarning={post.author.hasBadWarning}
+                        warningCount={post.author.warningCount}
+                        warningNote={post.author.warningNote}
+                      />
+                    </div>
                     <p className="text-xs text-stay-text-secondary m-0">Chủ bài đăng</p>
                   </div>
                 </div>
@@ -524,14 +536,28 @@ export const RoommatePostDetailPage: React.FC = () => {
                         className="flex items-center justify-between gap-3 py-2.5 border-b border-stay-border-subtle text-[14px]"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <Avatar
-                            src={m.avatarUrl}
-                            size={30}
-                            className="bg-stay-primary-subtle text-stay-primary text-xs font-medium shrink-0"
-                          >
-                            {m.fullName?.charAt(0)?.toUpperCase() || 'U'}
-                          </Avatar>
-                          <span className="text-stay-text font-medium truncate">{m.fullName}</span>
+                          <Link to={`/profile/${m.userId}`} className="shrink-0">
+                            <Avatar
+                              src={m.avatarUrl}
+                              size={30}
+                              className="bg-stay-primary-subtle text-stay-primary text-xs font-medium"
+                            >
+                              {m.fullName?.charAt(0)?.toUpperCase() || 'U'}
+                            </Avatar>
+                          </Link>
+                          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                            <Link
+                              to={`/profile/${m.userId}`}
+                              className="text-stay-text hover:text-stay-primary transition-colors font-medium truncate"
+                            >
+                              {m.fullName}
+                            </Link>
+                            <BadWarningBadge
+                              hasWarning={m.hasBadWarning}
+                              warningCount={m.warningCount}
+                              warningNote={m.warningNote}
+                            />
+                          </div>
                         </div>
                         <span className="text-xs text-stay-text-secondary shrink-0">
                           {m.isAuthor ? 'Chủ bài đăng' : 'Thành viên'}
