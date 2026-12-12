@@ -1,6 +1,6 @@
 package com.doan.core.business.controller.landlord;
 
-import com.doan.core.business.dto.kyc.KycFileResource;
+import com.doan.core.business.dto.storage.SecureFileResource;
 import com.doan.core.business.dto.verification.LandlordVerificationResponse;
 import com.doan.core.business.entity.LandlordVerificationType;
 import com.doan.core.business.service.LandlordVerificationService;
@@ -71,7 +71,7 @@ public class LandlordVerificationController {
 
         Long currentUserId = SecurityUtils.getCurrentUserId();
         String role = SecurityUtils.getCurrentUserRole();
-        KycFileResource fileResource = verificationService.loadDocumentForView(
+        SecureFileResource fileResource = verificationService.loadDocumentForView(
                 currentUserId, role, fileKey
         );
 
@@ -99,7 +99,7 @@ public class LandlordVerificationController {
 
         Long currentUserId = SecurityUtils.getCurrentUserId();
         String role = SecurityUtils.getCurrentUserRole();
-        KycFileResource fileResource = verificationService.loadDocumentForDownload(
+        SecureFileResource fileResource = verificationService.loadDocumentForDownload(
                 currentUserId, role, fileKey
         );
 

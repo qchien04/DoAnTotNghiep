@@ -112,7 +112,23 @@ Mọi form nhập liệu (Input, Select, Textarea) phải tuân thủ cấu trú
 
 ---
 
-## 🔍 5. CHECKLIST TRƯỚC KHI BÀN GIAO CODE FRONTEND
+## 🚫 5. LUẬT CẤM "AI SLOP" TRONG THIẾT KẾ UI & LANDING PAGE
+
+Mọi giao diện mới hoặc chỉnh sửa (đặc biệt là trang Landing / trang giới thiệu sản phẩm) **TUYỆT ĐỐI KHÔNG** được mắc các lỗi thiết kế kiểu "AI slop" dưới đây:
+
+1. **Cấm Hero ảnh nền + lớp phủ tối đè chữ**: Không dùng ảnh stock làm background cả section rồi phủ scrim tối (`bg-black/50`, `bg-gradient-to-t from-black...`) để viết chữ trắng đè lên. Hero phải dùng nền theme chuẩn (`bg-stay-bg` hoặc `bg-stay-card-bg`), chữ rõ ràng trên nền tương phản sạch.
+2. **Cấm gradient, glow, và màu sắc tạp nham**: Không dùng `bg-gradient-to-*`, `shadow` phát sáng, blur trang trí lơ lửng, hay trộn nhiều màu nhấn khác nhau trên cùng một màn hình. Toàn trang chỉ dùng nền `stay-bg` / `stay-card-bg`, viền `stay-border`, và **1 màu nhấn duy nhất `stay-primary`**.
+3. **Cấm loạn font và chữ nhỏ chi chít**: Giữ nguyên 1 font hệ thống (`--font-sans`), không trộn font, không lạm dụng quá nhiều cỡ chữ lắt nhắt (`11px`, `12px`, `13px`, `15px`...) hay nhồi nhét nhiều đoạn văn/danh sách chữ nhỏ dày đặc. Nội dung đọc chính trên Landing dùng cỡ chữ thoáng, dễ đọc (`text-base` trở lên), câu chữ ngắn gọn súc tích.
+4. **Cấm badge, pill, icon-box trang trí thừa**: Không tự bịa các nhãn pill (`Mới nhất`, `Nổi bật`, `Hot`, `AI`, v.v.), không bọc mọi icon trong khung vuông/tròn tô màu nền nhạt lòe loẹt, không chèn các khối thống kê/con số tiếp thị bịa đặt (`10.000+ người dùng`, `99% hài lòng`).
+5. **Trang Landing tối giản, giới thiệu sản phẩm rõ ràng**:
+   - Không đưa ảnh chụp màn hình trang quản trị/bảng biểu admin lên trang Landing (trông thô và rối mắt). Dùng ảnh không gian/nội thất thực tế sạch sẽ đặt tách biệt cạnh khối chữ (không phủ tối lên ảnh làm nền chữ).
+   - Không vẽ minh họa SVG giả UI sơ sài.
+   - Hạn chế tối đa việc đưa danh sách thông tin cá nhân / hồ sơ người dùng (chủ trọ, người thuê) lên trang Landing.
+   - Giữ bố cục đơn giản, khoảng thở rộng, độ dài vừa phải (khoảng 2–3 màn hình trên desktop), tránh chia quá nhiều section chữ vụn.
+
+---
+
+## 🔍 6. CHECKLIST TRƯỚC KHI BÀN GIAO CODE FRONTEND
 
 Mỗi khi tạo mới hoặc sửa bất kỳ component nào, Agent **BẮT BUỘC** phải tự kiểm tra:
 1. [ ] Có xuất hiện bất kỳ class `bg-white` đơn lẻ nào không? ➡️ Phải đổi thành `bg-stay-card-bg`.
@@ -120,5 +136,6 @@ Mỗi khi tạo mới hoặc sửa bất kỳ component nào, Agent **BẮT BU�
 3. [ ] Có xuất hiện bất kỳ class `text-slate-800` / `text-gray-900` nào không? ➡️ Phải đổi thành `text-stay-text`.
 4. [ ] Có xuất hiện bất kỳ class `border-slate-200` nào không? ➡️ Phải đổi thành `border-stay-border`.
 5. [ ] Có fix cứng mã màu xanh/tím/cam như `bg-blue-600`, `bg-indigo-600` không? ➡️ Phải đổi thành `bg-stay-primary`.
-6. [ ] Mở ThemeSwitcher đổi sang **`Midnight Dark (Chế Độ Tối)`**: Giao diện có bị lóa, chữ có bị chìm hay vỡ màu không?
-7. [ ] Chạy `npm run build` để kiểm tra toàn vẹn không có lỗi cú pháp hoặc TypeScript.
+6. [ ] Có dùng gradient trang trí, badge/pill thừa, icon box màu mè, loạn cỡ chữ, hoặc background ảnh phủ lớp tối ở Hero không? ➡️ Phải loại bỏ hoàn toàn.
+7. [ ] Mở ThemeSwitcher đổi sang **`Midnight Dark (Chế Độ Tối)`**: Giao diện có bị lóa, chữ có bị chìm hay vỡ màu không?
+8. [ ] Chạy `npm run build` để kiểm tra toàn vẹn không có lỗi cú pháp hoặc TypeScript.

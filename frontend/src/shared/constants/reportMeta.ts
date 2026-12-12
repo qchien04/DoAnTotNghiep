@@ -23,7 +23,6 @@ export const REPORT_STATUS_LABELS: Record<DisputeReportStatus, string> = {
 export const REPORT_ACTION_LABELS: Record<ReportEnforceAction, string> = {
   DISMISS: 'Bác bỏ đơn báo xấu',
   WARN_USER: 'Gửi cảnh cáo tới chủ trọ',
-  HIDE_ROOM: 'Ẩn phòng liên quan khỏi sàn',
   BAN_USER: 'Khóa tài khoản chủ trọ & ẩn toàn bộ phòng',
 };
 

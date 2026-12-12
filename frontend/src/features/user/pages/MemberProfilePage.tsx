@@ -28,7 +28,6 @@ const VIOLATION_TYPE_MAP: Record<
 
 const ACTION_BADGE_MAP: Partial<Record<ReportEnforceAction, string>> = {
   WARN_USER: 'Cảnh cáo xấu',
-  HIDE_ROOM: 'Cảnh cáo & Ẩn phòng',
   BAN_USER: 'Đã khóa tài khoản',
 };
 

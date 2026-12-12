@@ -1,0 +1,156 @@
+@startuml sequence_diagram_amend_contract_main
+title sd SuaHopDong: UC-20 (Luồng chính)
+autonumber
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+actor "Chủ trọ" as Actor
+participant ":ContractListPage" as ListPage
+participant ":AmendContractModal" as Modal
+participant ":LandlordContractController" as Controller
+participant ":ContractService" as Service
+participant ":ContractRepository" as ContractRepo
+participant "activeContract:Contract" as ActiveContract
+participant "ct[i]:ContractTenant" as NewCT
+participant ":ContractTenantRepository" as CTRepo
+participant ":UtilityServiceRepository" as USRepo
+participant "cs[i]:ContractService" as NewCS
+participant ":ContractServiceRepository" as CSRepo
+participant ":TenantLinkInvitationRepository" as InviteRepo
+participant "inv[i]:TenantLinkInvitation" as Invite
+participant "noti[i]:Notification" as Noti
+participant ":NotificationRepository" as NotiRepo
+participant ":ContractResponse" as Resp
+
+' --- 1. Mở modal & gửi yêu cầu chỉnh sửa hợp đồng ---
+Actor -> ListPage : bấm "Sửa" trên hợp đồng
+activate ListPage
+ListPage -> Modal : open(true)
+activate Modal
+Modal --> ListPage : mở modal thành công
+deactivate Modal
+ListPage --> Actor : hiển thị biểu mẫu điều chỉnh hợp đồng
+deactivate ListPage
+
+Actor -> Modal : nhập thông tin điều chỉnh & bấm "Lưu thay đổi giá"
+activate Modal
+Modal -> Modal : form.validateFields() & handleAmendSubmit(contractId, dto)
+Modal -> Controller : amendContract(id, request)
+activate Controller
+Controller -> Service : amendContract(contractId, request)
+activate Service
+
+' --- 2. Xác thực hợp đồng ACTIVE & tính phiên bản mới ---
+Service -> Service : lấy landlordId hiện tại
+Service -> ContractRepo : findByIdAndLandlordIdWithDetails(contractId, landlordId)
+activate ContractRepo
+ContractRepo --> Service : activeContract
+deactivate ContractRepo
+
+Service -> Service : kiểm tra activeContract.status == ACTIVE & newEndDate > newStartDate
+Service -> ContractRepo : findHistoryByRootId(rootId)
+activate ContractRepo
+ContractRepo --> Service : history
+deactivate ContractRepo
+Service -> Service : tính nextVersion = max(version) + 1
+
+' --- 3. Đánh dấu bản cũ SUPERSEDED & tạo bản mới ACTIVE ---
+Service -> ActiveContract : setStatus(SUPERSEDED)
+activate ActiveContract
+ActiveContract --> Service : đã cập nhật status = SUPERSEDED
+deactivate ActiveContract
+Service -> ContractRepo : save(activeContract)
+activate ContractRepo
+ContractRepo --> Service : activeContract
+deactivate ContractRepo
+
+create participant "clonedContract:Contract" as ClonedContract
+Service -->> ClonedContract : create(activeContract, request, ACTIVE, nextVersion)
+activate ClonedContract
+ClonedContract --> Service : clonedContract
+deactivate ClonedContract
+
+Service -> ContractRepo : save(clonedContract)
+activate ContractRepo
+ContractRepo --> Service : savedClone
+deactivate ContractRepo
+
+' --- 4. Clone khách thuê sang phiên bản mới ---
+loop từng ct trong activeContract.contractTenants
+    Service -->> NewCT : create(savedClone, ct.tenant, ct.isRepresentative, ct.isResident)
+    activate NewCT
+    NewCT --> Service : clonedCt
+    deactivate NewCT
+end
+Service -> CTRepo : saveAll(clonedTenants)
+activate CTRepo
+CTRepo --> Service : clonedTenants
+deactivate CTRepo
+Service -> ClonedContract : setContractTenants(clonedTenants)
+activate ClonedContract
+ClonedContract --> Service : đã gán contractTenants
+deactivate ClonedContract
+
+' --- 5. Clone / cập nhật đơn giá dịch vụ (kế thừa lastIndex) ---
+Service -> USRepo : findAllByIdInAndLandlordId(masterIdsToFetch, landlordId)
+activate USRepo
+USRepo --> Service : utilityServices
+deactivate USRepo
+
+loop từng item trong request.services
+    Service -->> NewCS : create(savedClone, service, price, initIdx)
+    activate NewCS
+    NewCS --> Service : clonedCs
+    deactivate NewCS
+end
+Service -> CSRepo : saveAll(clonedServices)
+activate CSRepo
+CSRepo --> Service : clonedServices
+deactivate CSRepo
+Service -> ClonedContract : setContractServices(clonedServices)
+activate ClonedContract
+ClonedContract --> Service : đã gán contractServices
+deactivate ClonedContract
+
+' --- 6. Chuyển lời mời liên kết PENDING sang bản mới ---
+Service -> InviteRepo : findByContractIdAndStatus(activeContract.id, PENDING)
+activate InviteRepo
+InviteRepo --> Service : pendingInvites
+deactivate InviteRepo
+
+loop từng inv trong pendingInvites
+    Service -> Invite : setContract(savedClone)
+    activate Invite
+    Invite --> Service : đã gán sang hợp đồng mới
+    deactivate Invite
+end
+Service -> InviteRepo : saveAll(pendingInvites)
+activate InviteRepo
+InviteRepo --> Service : updatedInvites
+deactivate InviteRepo
+
+' --- 7. Gửi thông báo cho khách thuê đã liên kết ---
+loop từng ct có tenant đã liên kết (linkStatus == LINKED)
+    Service -->> Noti : create(tenant.user, title, content, CONTRACT, savedClone.id)
+    activate Noti
+    Noti --> Service : notification
+    deactivate Noti
+    Service -> NotiRepo : save(notification)
+    activate NotiRepo
+    NotiRepo --> Service : savedNotification
+    deactivate NotiRepo
+end
+
+' --- 8. Ánh xạ DTO phản hồi & trả kết quả ---
+Service -> Resp : fromEntity(savedClone)
+activate Resp
+Resp --> Service : contractResponse
+deactivate Resp
+
+Service --> Controller : contractResponse
+deactivate Service
+Controller --> Modal : 200 OK (contractResponse)
+deactivate Controller
+Modal --> Actor : thông báo thành công & cập nhật danh sách
+deactivate Modal
+@enduml

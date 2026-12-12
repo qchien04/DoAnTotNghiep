@@ -84,8 +84,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         ErrorResponse errorResponse = ErrorResponse.of(
                 ex.getErrorCode().getCode(),
-                ex.getMessage(),
-                ex.getErrorDesc()
+                ex.getMessage()
         );
 
         response.getWriter().write(objectMapper.writeValueAsString(errorResponse));

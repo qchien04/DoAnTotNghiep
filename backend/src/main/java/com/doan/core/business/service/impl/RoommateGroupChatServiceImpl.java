@@ -6,6 +6,7 @@ import com.doan.core.business.entity.RoommatePost;
 import com.doan.core.business.entity.User;
 import com.doan.core.business.enums.RoommateApplicationStatus;
 import com.doan.core.business.enums.RoommatePostStatus;
+import com.doan.core.business.repository.ContractRepository;
 import com.doan.core.business.repository.RoommateApplicationRepository;
 import com.doan.core.business.repository.RoommateChatMessageRepository;
 import com.doan.core.business.repository.RoommatePostRepository;
@@ -33,6 +34,7 @@ public class RoommateGroupChatServiceImpl implements RoommateGroupChatService {
     private final RoommatePostRepository postRepository;
     private final RoommateApplicationRepository applicationRepository;
     private final UserRepository userRepository;
+    private final ContractRepository contractRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
     @Override
@@ -154,8 +156,9 @@ public class RoommateGroupChatServiceImpl implements RoommateGroupChatService {
 
         post.setExpiresAt(baseTime.plusDays(30));
 
-        // Nếu bài đăng đang bị đóng (do hết hạn), mở lại trạng thái OPEN
+        // Nếu bài đăng đang bị đóng (do hết hạn), kiểm tra điều kiện phòng/hợp đồng trước khi mở lại OPEN
         if (post.getStatus() == RoommatePostStatus.CLOSED) {
+            RoommateServiceImpl.validateCanReopenRoomPost(post, userId, contractRepository);
             post.setStatus(RoommatePostStatus.OPEN);
         }
 

@@ -85,10 +85,10 @@ public class RoomRequest {
     private List<String> imageHashes;
 
     @Schema(description = "Vĩ độ vị trí địa lý (Latitude)", example = "21.033333")
-    private BigDecimal latitude;
+    private Double latitude;
 
     @Schema(description = "Kinh độ vị trí địa lý (Longitude)", example = "105.800000")
-    private BigDecimal longitude;
+    private Double longitude;
 
     @Schema(description = "Trạng thái công khai phòng lên trang chủ tìm kiếm", example = "true")
     private Boolean isPublic;

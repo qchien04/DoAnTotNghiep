@@ -1,0 +1,60 @@
+Sơ đồ tuần tự: Tạo bài đăng tìm bạn ở ghép (Luồng chính - Chọn phòng trên sàn)
+Tổng số bước: 53 (khớp 1-1 theo thứ tự và số đánh tự động trong file sequence_diagram_create_roommate_post.puml)
+
+1. Người thuê bấm nút "Đăng tin tìm bạn" trên giao diện MyRoommatePostsPage.
+2. MyRoommatePostsPage gọi open(true) để mở CreatePostModal.
+3. CreatePostModal xác nhận mở modal thành công về cho MyRoommatePostsPage.
+4. MyRoommatePostsPage hiển thị biểu mẫu đăng tin tìm bạn ở ghép cho Người thuê.
+5. Người thuê chọn nguồn phòng "Phòng trên sàn" trên CreatePostModal.
+6. CreatePostModal tự gọi handleSelectSource("PLATFORM_ROOM") để chuyển sang chế độ chọn phòng trên sàn.
+7. CreatePostModal gọi open(true) để mở RoomSelectModal.
+8. RoomSelectModal xác nhận mở modal chọn phòng về cho CreatePostModal.
+9. CreatePostModal hiển thị cửa sổ tìm phòng trên sàn cho Người thuê.
+10. Người thuê nhập từ khóa, chọn Tỉnh/Thành phố hoặc Phường/Xã và bấm nút "Tìm kiếm" trên RoomSelectModal.
+11. RoomSelectModal tự gọi handleSearch() để thiết lập tham số tìm kiếm.
+12. RoomSelectModal gọi API searchRooms(filterRequest) tới RoomPublicController.
+13. RoomPublicController gọi searchRooms(request) sang RoomService.
+14. RoomService tự gọi toPageable(request) để tạo thông tin phân trang.
+15. RoomService gọi searchPublicRooms(request, pageable) trên RoomRepository.
+16. RoomRepository trả về trang dữ liệu roomPage cho RoomService.
+Vòng lặp: từng room trong roomPage
+17. RoomService gọi publicView(room) trên RoomResponse để chuyển đổi phòng sang dữ liệu hiển thị công khai.
+18. RoomResponse trả về đối tượng roomResponse cho RoomService.
+Kết thúc vòng lặp
+19. RoomService trả về PageResponse<RoomResponse> cho RoomPublicController.
+20. RoomPublicController trả về phản hồi 200 OK (PageResponse<RoomResponse>) cho RoomSelectModal.
+21. RoomSelectModal hiển thị danh sách phòng trọ công khai phù hợp cho Người thuê.
+22. Người thuê chọn phòng trọ mong muốn và bấm nút "Chọn phòng này" trên RoomSelectModal.
+23. RoomSelectModal gọi handlePickPlatformRoom(room) gửi đối tượng phòng đã chọn sang CreatePostModal.
+24. CreatePostModal xác nhận đã gắn selectedPlatformRoom về cho RoomSelectModal.
+25. RoomSelectModal đóng cửa sổ chọn phòng và điền sẵn địa chỉ khu vực, giá thuê niêm yết lên biểu mẫu cho Người thuê.
+26. Người thuê nhập tiêu đề, mô tả chi tiết, số người cần tìm, tiêu chí sinh hoạt và bấm nút "Đăng bài" trên CreatePostModal.
+27. CreatePostModal tự gọi form.validateFields() & handleOk() để kiểm tra biểu mẫu và đóng gói RoommatePostRequest.
+28. CreatePostModal gọi API createPost(request) tới TenantRoommateController.
+29. TenantRoommateController gọi createPost(request) sang RoommateService.
+30. RoommateService tự lấy userId đang đăng nhập hiện tại.
+31. RoommateService gọi findById(userId) trên UserRepository.
+32. UserRepository trả về đối tượng author cho RoommateService.
+33. RoommateService gọi findById(request.roomId) trên RoomRepository.
+34. RoomRepository trả về đối tượng room cho RoommateService.
+35. RoommateService gọi findActiveContractByUserIdAndRoomId(userId, LINKED, room.id) trên ContractRepository.
+36. ContractRepository trả về kết quả activeContract (null, vì người thuê chưa ký hợp đồng thuê phòng này) cho RoommateService.
+37. RoommateService gọi getServices() trên room:Room để lấy danh sách dịch vụ của phòng.
+38. room:Room trả về danh sách roomServices cho RoommateService.
+Vòng lặp: từng us trong roomServices
+39. RoommateService khởi tạo (create) phần tử dto[i]:PostServiceDto với us.name, us.unitPrice, us.unit và us.billingMethod.
+40. dto[i]:PostServiceDto trả về đối tượng serviceDto vừa khởi tạo cho RoommateService.
+Kết thúc vòng lặp
+41. RoommateService tự chuyển đổi danh sách serviceDtos sang chuỗi JSON serviceDetails.
+42. RoommateService gọi getListedPrice(), getAddressDetail(), getLatitude(), getLongitude() trên room:Room.
+43. room:Room trả về listedPrice, addressDetail, latitude và longitude cho RoommateService.
+44. RoommateService tự bổ sung địa chỉ từ Building (nếu room thiếu) và kiểm tra điều kiện sharePrice <= totalRoomPrice.
+45. RoommateService khởi tạo mới (create) đối tượng post:RoommatePost với author, room, loại HAS_ROOM, thông tin request, serviceDetailsJson, currentRoommates = 1, trạng thái OPEN và hạn 30 ngày.
+46. post:RoommatePost trả về đối tượng post vừa khởi tạo cho RoommateService.
+47. RoommateService gọi save(post) trên RoommatePostRepository.
+48. RoommatePostRepository trả về đối tượng savedPost đã lưu cho RoommateService.
+49. RoommateService gọi fromEntity(savedPost) trên RoommatePostResponse.
+50. RoommatePostResponse trả về đối tượng roommatePostResponse cho RoommateService.
+51. RoommateService trả về roommatePostResponse cho TenantRoommateController.
+52. TenantRoommateController trả về phản hồi 200 OK (roommatePostResponse) cho CreatePostModal.
+53. CreatePostModal hiển thị thông báo đăng bài thành công và cập nhật danh sách cho Người thuê.

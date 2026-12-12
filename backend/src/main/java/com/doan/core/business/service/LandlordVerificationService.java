@@ -1,6 +1,6 @@
 package com.doan.core.business.service;
 
-import com.doan.core.business.dto.kyc.KycFileResource;
+import com.doan.core.business.dto.storage.SecureFileResource;
 import com.doan.core.business.dto.verification.LandlordVerificationOverviewStats;
 import com.doan.core.business.dto.verification.LandlordVerificationResponse;
 import com.doan.core.business.entity.LandlordVerificationStatus;
@@ -30,12 +30,12 @@ public interface LandlordVerificationService {
     /**
      * Tải tệp tin tài liệu an toàn để xem preview (kiểm tra quyền sở hữu hoặc quyền Admin)
      */
-    KycFileResource loadDocumentForView(Long requesterId, String requesterRole, String fileKey);
+    SecureFileResource loadDocumentForView(Long requesterId, String requesterRole, String fileKey);
 
     /**
      * Tải tệp tin tài liệu an toàn để download
      */
-    KycFileResource loadDocumentForDownload(Long requesterId, String requesterRole, String fileKey);
+    SecureFileResource loadDocumentForDownload(Long requesterId, String requesterRole, String fileKey);
 
     /**
      * Quản trị viên lấy danh sách các hồ sơ xác minh có lọc và phân trang

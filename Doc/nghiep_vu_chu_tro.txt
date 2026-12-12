@@ -451,8 +451,7 @@ Kịch bản chính:
   5. Hệ thống kiểm tra:
      - Ngày kết thúc phải sau ngày bắt đầu.
      - Phòng thuộc chủ trọ và đang ở trạng thái AVAILABLE.
-     - Tổng số khách (đại diện + khách ở cùng, không trùng) không vượt sức chứa tối đa của phòng.
-     - Tất cả khách thuộc quyền quản lý của chủ trọ.
+     - Có ít nhất 1 khách thuê thực tế ở trong phòng và tất cả khách thuộc quyền quản lý của chủ trọ.
      - Mỗi dịch vụ được chọn phải thuộc danh mục của chủ trọ.
   6. Hệ thống lưu hợp đồng (status ACTIVE), lưu liên kết khách-hợp đồng, lưu dịch vụ hợp đồng dưới dạng bản chụp (tên, đơn vị, đơn giá áp dụng, billingMethod; chỉ số ban đầu chỉ ghi nhận cho dịch vụ METER_INDEX, các dịch vụ khác bằng 0), rồi chuyển phòng sang OCCUPIED và cập nhật currentOccupancy.
   7. Hệ thống thông báo thành công và hiển thị hợp đồng mới trong danh sách.
@@ -461,7 +460,6 @@ Ngoại lệ:
   4. Chủ trọ bấm 'Hủy': không tạo hợp đồng.
   5. Phòng không ở trạng thái AVAILABLE: lỗi ROOM_NOT_AVAILABLE.
   5. Ngày kết thúc <= ngày bắt đầu: lỗi INVALID_CONTRACT_DATES.
-  5. Số khách vượt sức chứa: "Số lượng khách thuê (N người) vượt quá sức chứa tối đa của phòng (M người)".
   5. Khách không tồn tại hoặc không thuộc chủ trọ: TENANT_NOT_FOUND.
   5. Dịch vụ không tồn tại hoặc không thuộc chủ trọ: SERVICE_NOT_FOUND.
 

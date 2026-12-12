@@ -103,7 +103,15 @@ export const RoommatePostCard: React.FC<RoommatePostCardProps> = ({ post, onClic
 
         {/* Tác giả & ngày đăng */}
         <div className="mt-auto pt-3 border-t border-stay-border-subtle flex items-center justify-between gap-2 text-xs text-stay-text-secondary">
-          <div className="flex items-center gap-2 min-w-0">
+          <div
+            className="flex items-center gap-2 min-w-0 hover:text-stay-primary transition-colors"
+            onClick={(e) => {
+              if (post.author?.id) {
+                e.stopPropagation();
+                navigate(`/tenants/${post.author.id}`);
+              }
+            }}
+          >
             <Avatar
               src={post.author?.avatarUrl}
               size={20}
@@ -111,7 +119,7 @@ export const RoommatePostCard: React.FC<RoommatePostCardProps> = ({ post, onClic
             >
               {authorName.charAt(0).toUpperCase()}
             </Avatar>
-            <span className="truncate font-medium text-stay-text">{authorName}</span>
+            <span className="truncate font-medium text-stay-text hover:text-stay-primary">{authorName}</span>
             <BadWarningBadge
               hasWarning={post.author?.hasBadWarning}
               warningCount={post.author?.warningCount}

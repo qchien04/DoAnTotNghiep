@@ -4,8 +4,6 @@ import com.doan.core.business.enums.NotificationType;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.Instant;
-
 /**
  * Entity Thông báo hệ thống
  */
@@ -41,7 +39,4 @@ public class Notification extends BaseEntity {
     @Column(name = "is_read", nullable = false)
     @Builder.Default
     private Boolean isRead = false;
-
-    @Column(name = "deleted_at")
-    private Instant deletedAt;
 }

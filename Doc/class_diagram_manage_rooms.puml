@@ -1,0 +1,464 @@
+@startuml class_diagram_manage_rooms
+title Biểu đồ Lớp Backend Module Quản lý Phòng trọ (Chủ trọ)
+
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam roundcorner 6
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam classFontSize 11
+skinparam classAttributeFontSize 10
+skinparam arrowColor #2C3E50
+skinparam arrowThickness 1.2
+
+' ============================================================================
+' 1. BACKEND PRESENTATION LAYER (REST CONTROLLER)
+' ============================================================================
+package "1. Backend Presentation Layer (com.doan.core.business.controller.landlord)" #FFF7ED {
+
+    class LandlordRoomController {
+        - roomService : RoomService
+        --
+        + getRooms(filter: RoomFilterRequest) : ResponseEntity<PageResponse<RoomResponse>>
+        + getRoomById(id: Long) : ResponseEntity<RoomResponse>
+        + createRoom(request: RoomRequest) : ResponseEntity<RoomResponse>
+        + uploadImages(files: MultipartFile[]) : ResponseEntity<List<RoomImageUploadResponse>>
+        + updateRoom(id: Long, request: RoomRequest) : ResponseEntity<RoomResponse>
+        + deleteRoom(id: Long) : ResponseEntity<Void>
+    }
+}
+
+' ============================================================================
+' 2. BACKEND DTO LAYER (com.doan.core.business.dto)
+' ============================================================================
+package "2. Backend Data Transfer Objects (DTO Layer)" #EFF6FF {
+
+    class PagingRequest {
+        - page : int = 0
+        - size : int = 10
+        - sortBy : String = "createdAt"
+        - sortDirection : String = "desc"
+        + toPageable() : Pageable
+    }
+
+    class RoomFilterRequest {
+        - buildingId : Long
+        - floor : Integer
+        - status : RoomStatus
+        - keyword : String
+        - search : String
+        + getResolvedKeyword() : String
+        + toPageable() : Pageable
+    }
+
+    class RoomRequest {
+        - buildingId : Long
+        - provinceId : Integer
+        - wardId : Integer
+        - addressDetail : String
+        - name : String
+        - floor : Integer
+        - area : BigDecimal
+        - listedPrice : Long
+        - standardDeposit : Long
+        - maxCapacity : Integer
+        - furnishingLevel : String
+        - amenities : List<String>
+        - serviceIds : List<Long>
+        - description : String
+        - status : RoomStatus
+        - coverImageUrl : String
+        - imageUrls : List<String>
+        - imageHashes : List<String>
+        - latitude : Double
+        - longitude : Double
+        - isPublic : Boolean
+    }
+
+    class RoomResponse {
+        - id : Long
+        - buildingId : Long
+        - buildingName : String
+        - name : String
+        - floor : Integer
+        - area : BigDecimal
+        - listedPrice : Long
+        - standardDeposit : Long
+        - maxCapacity : Integer
+        - currentOccupancy : Integer
+        - furnishingLevel : String
+        - amenities : List<String>
+        - services : List<UtilityServiceResponse>
+        - description : String
+        - status : RoomStatus
+        - provinceId : Integer
+        - wardId : Integer
+        - province : String
+        - ward : String
+        - addressDetail : String
+        - fullAddress : String
+        - coverImageUrl : String
+        - imageUrls : List<String>
+        - watermarkedImageUrls : List<String>
+        - latitude : Double
+        - longitude : Double
+        - landlord : UserSummary
+        - amenitiesMask : Integer
+        - serviceIds : List<Long>
+        - isPublic : Boolean
+        - riskScore : Integer
+        - moderationStatus : String
+        - moderationReason : String
+        + {static} fromEntity(room: Room) : RoomResponse
+        + {static} publicView(room: Room) : RoomResponse
+    }
+
+    class RoomImageUploadResponse {
+        - fileKey : String
+        - originalFilename : String
+        - storagePath : String
+        - watermarkedUrl : String
+        - imageHash : String
+        - duplicateWithOtherLandlord : boolean
+        - duplicateWarningMessage : String
+    }
+
+    class RoomRiskEvaluationResult {
+        - totalRiskScore : int
+        - moderationAction : String
+        - roomStatus : RoomStatus
+        - isPublic : boolean
+        - moderationReason : String
+        - hasStolenImages : boolean
+        - stolenFromRoomInfo : String
+        - triggeredRules : List<RuleViolationDetail>
+    }
+
+    class RoomAuditLogResponse {
+        - id : Long
+        - roomId : Long
+        - roomName : String
+        - actorId : Long
+        - actorName : String
+        - actorRole : String
+        - action : String
+        - oldStatus : String
+        - newStatus : String
+        - oldModerationStatus : String
+        - newModerationStatus : String
+        - riskScore : Integer
+        - reason : String
+        - changedSummary : String
+        - createdAt : LocalDateTime
+        + {static} fromEntity(log: RoomAuditLog) : RoomAuditLogResponse
+    }
+
+    class UtilityServiceResponse {
+        - id : Long
+        - name : String
+        - category : String
+        - unit : String
+        - unitPrice : Long
+        - billingMethod : BillingMethod
+        - createdAt : LocalDateTime
+        + {static} fromEntity(service: UtilityService) : UtilityServiceResponse
+    }
+
+    class UserSummary {
+        - id : Long
+        - fullName : String
+        - avatarUrl : String
+        - phone : String
+        - email : String
+        - verified : Boolean
+        + {static} landlordPublic(user: User) : UserSummary
+    }
+
+    class PageResponse <T> {
+        - items : List<T>
+        - page : int
+        - size : int
+        - totalElements : long
+        - totalPages : int
+        - last : boolean
+        + {static} from(springPage: Page<T>) : PageResponse<T>
+    }
+}
+
+' ============================================================================
+' 3. BACKEND SERVICE & COMMON LAYER
+' ============================================================================
+package "3. Backend Service & Common Layer (com.doan.core.business.service & common)" #FDF2F8 {
+
+    class RoomService {
+        + getRooms(filter: RoomFilterRequest) : PageResponse<RoomResponse>
+        + getRoomById(roomId: Long) : RoomResponse
+        + createRoom(request: RoomRequest) : RoomResponse
+        + updateRoom(roomId: Long, request: RoomRequest) : RoomResponse
+        + uploadRoomImages(landlordId: Long, files: MultipartFile[]) : List<RoomImageUploadResponse>
+        + deleteRoom(roomId: Long) : void
+    }
+
+    class RoomRiskScoringService {
+        + evaluateRoomRisk(landlordId: Long, currentRoomId: Long, request: RoomRequest) : RoomRiskEvaluationResult
+    }
+
+    class RoomAuditLogService {
+        + logAction(room: Room, actor: User, action: String, oldStatus: String, newStatus: String, oldModerationStatus: String, newModerationStatus: String, riskScore: Integer, reason: String, changedSummary: String) : void
+        + getRoomAuditLogs(roomId: Long) : List<RoomAuditLogResponse>
+    }
+
+    class SecureStorageService {
+        + storeSecureFile(file: MultipartFile, subFolder: String) : StoredFileInfo
+        + loadSecureFileAsResource(storagePath: String) : Resource
+        + deleteSecureFile(storagePath: String) : boolean
+    }
+
+    class RoomAmenityConstants {
+        + {static} encode(amenities: List<String>) : int
+        + {static} decode(mask: int) : List<String>
+    }
+
+    class VietnamLocationConstants {
+        + {static} validateLocation(provinceId: Integer, wardId: Integer) : void
+        + {static} formatAddress(addressDetail: String, wardId: Integer, provinceId: Integer) : String
+    }
+
+    class SecurityUtils {
+        + {static} getCurrentUserId() : Long
+    }
+
+    class BaseException {
+        - errorCode : ErrorCode
+        - httpStatus : HttpStatus
+        - errorDesc : String
+    }
+}
+
+' ============================================================================
+' 4. BACKEND REPOSITORY LAYER (Spring Data JPA)
+' ============================================================================
+package "4. Backend Data Access Layer (com.doan.core.business.repository)" #FEF2F2 {
+
+    interface RoomRepository {
+        + filterRooms(landlordId: Long, buildingId: Long, floor: Integer, status: RoomStatus, keyword: String, pageable: Pageable) : Page<Room>
+        + findByIdAndBuildingLandlordId(id: Long, landlordId: Long) : Optional<Room>
+        + existsByBuildingIdAndName(buildingId: Long, name: String) : boolean
+        + existsByBuildingIdAndNameAndIdNot(buildingId: Long, name: String, id: Long) : boolean
+        + existsByBuildingIsNullAndLandlordIdAndName(landlordId: Long, name: String) : boolean
+        + existsByBuildingIsNullAndLandlordIdAndNameAndIdNot(landlordId: Long, name: String, id: Long) : boolean
+        + save(room: Room) : Room
+        + delete(room: Room) : void
+    }
+
+    interface BuildingRepository {
+        + findByIdAndLandlordId(id: Long, landlordId: Long) : Optional<Building>
+    }
+
+    interface UtilityServiceRepository {
+        + findAllByIdInAndLandlordId(ids: Collection<Long>, landlordId: Long) : List<UtilityService>
+    }
+
+    interface RoomImageRepository {
+        + findImagesOfOtherLandlords(landlordId: Long) : List<RoomImage>
+        + findByRoomIdOrderByDisplayOrderAsc(roomId: Long) : List<RoomImage>
+    }
+
+    interface RoomAuditLogRepository {
+        + findByRoomIdOrderByCreatedAtDesc(roomId: Long) : List<RoomAuditLog>
+        + save(log: RoomAuditLog) : RoomAuditLog
+    }
+
+    interface ContractRepository {
+        + existsByRoomIdAndStatus(roomId: Long, status: ContractStatus) : boolean
+        + findByRoomId(roomId: Long) : List<Contract>
+    }
+
+    interface UserRepository {
+        + findById(id: Long) : Optional<User>
+    }
+}
+
+' ============================================================================
+' 5. BACKEND DOMAIN ENTITIES (com.doan.core.business.entity)
+' ============================================================================
+package "5. Backend Domain Entities (com.doan.core.business.entity)" #F0FDF4 {
+
+    abstract class BaseEntity {
+        # id : Long
+        # createdAt : LocalDateTime
+        # updatedAt : LocalDateTime
+    }
+
+    class Room {
+        - building : Building
+        - landlord : User
+        - provinceId : Integer
+        - wardId : Integer
+        - amenitiesMask : Integer = 0
+        - addressDetail : String
+        - name : String
+        - floor : Integer = 1
+        - area : BigDecimal
+        - listedPrice : Long
+        - standardDeposit : Long
+        - maxCapacity : Integer = 2
+        - currentOccupancy : Integer = 0
+        - furnishingLevel : String = "BASIC"
+        - description : String
+        - status : RoomStatus = AVAILABLE
+        - coverImageUrl : String
+        - latitude : Double
+        - longitude : Double
+        - isPublic : Boolean = true
+        - riskScore : Integer = 0
+        - riskEvaluationDetails : String
+        - moderationStatus : String = "APPROVED"
+        - moderationReason : String
+        - moderatedAt : LocalDateTime
+        - moderatedBy : User
+        - images : List<RoomImage>
+        - services : List<UtilityService>
+    }
+
+    class RoomImage {
+        - id : Long
+        - room : Room
+        - imageUrl : String
+        - displayOrder : Integer = 0
+        - imageHash : String
+        - storagePath : String
+        - fileKey : String
+        - createdAt : Instant
+    }
+
+    class RoomAuditLog {
+        - id : Long
+        - room : Room
+        - actor : User
+        - action : String
+        - oldStatus : String
+        - newStatus : String
+        - oldModerationStatus : String
+        - newModerationStatus : String
+        - riskScore : Integer = 0
+        - reason : String
+        - changedSummary : String
+        - createdAt : LocalDateTime
+    }
+
+    class Building {
+        - landlord : User
+        - name : String
+        - provinceId : Integer
+        - wardId : Integer
+        - addressDetail : String
+        - numFloors : Integer = 1
+        - generalRules : String
+        - latitude : Double
+        - longitude : Double
+        - rooms : List<Room>
+    }
+
+    class UtilityService {
+        - landlord : User
+        - name : String
+        - category : String
+        - unit : String
+        - unitPrice : Long
+        - billingMethod : BillingMethod
+    }
+
+    class User {
+        - fullName : String
+        - phone : String
+        - email : String
+        - avatarUrl : String
+    }
+}
+
+' ============================================================================
+' QUAN HỆ KẾ THỪA (GENERALIZATION)
+' ============================================================================
+BaseEntity <|-- Room
+BaseEntity <|-- Building
+BaseEntity <|-- UtilityService
+BaseEntity <|-- User
+
+PagingRequest <|-- RoomFilterRequest
+
+' ============================================================================
+' QUAN HỆ CONTROLLER -> SERVICE -> REPOSITORY -> ENTITIES
+' ============================================================================
+LandlordRoomController o-- "1" RoomService : roomService
+
+LandlordRoomController -- RoomFilterRequest
+LandlordRoomController -- RoomRequest
+LandlordRoomController -- RoomResponse
+LandlordRoomController -- RoomImageUploadResponse
+LandlordRoomController -- PageResponse
+
+RoomService o-- "1" RoomRepository : roomRepository
+RoomService o-- "1" BuildingRepository : buildingRepository
+RoomService o-- "1" ContractRepository : contractRepository
+RoomService o-- "1" UtilityServiceRepository : utilityServiceRepository
+RoomService o-- "1" UserRepository : userRepository
+RoomService o-- "1" RoomImageRepository : roomImageRepository
+RoomService o-- "1" RoomRiskScoringService : roomRiskScoringService
+RoomService o-- "1" SecureStorageService : secureStorageService
+RoomService o-- "1" RoomAuditLogService : roomAuditLogService
+
+RoomRiskScoringService o-- "1" RoomImageRepository : roomImageRepository
+RoomAuditLogService o-- "1" RoomAuditLogRepository : roomAuditLogRepository
+
+RoomService -- RoomAmenityConstants
+RoomService -- VietnamLocationConstants
+RoomService -- SecurityUtils
+RoomService -- BaseException
+RoomRiskScoringService -- BaseException
+
+RoomService -- RoomFilterRequest
+RoomService -- RoomRequest
+RoomService -- RoomResponse
+RoomService -- RoomImageUploadResponse
+RoomService -- RoomRiskEvaluationResult
+RoomService -- PageResponse
+RoomRiskScoringService -- RoomRiskEvaluationResult
+RoomAuditLogService -- RoomAuditLogResponse
+
+RoomRepository -- Room
+BuildingRepository -- Building
+UtilityServiceRepository -- UtilityService
+RoomImageRepository -- RoomImage
+RoomAuditLogRepository -- RoomAuditLog
+UserRepository -- User
+
+' ============================================================================
+' QUAN HỆ DTO COMPOSITION & MAPPING
+' ============================================================================
+RoomResponse *-- "0..*" UtilityServiceResponse : services
+RoomResponse *-- "0..1" UserSummary : landlord
+
+RoomResponse -- Room : fromEntity() / publicView()
+UtilityServiceResponse -- UtilityService : fromEntity()
+UserSummary -- User : landlordPublic()
+RoomAuditLogResponse -- RoomAuditLog : fromEntity()
+
+' ============================================================================
+' QUAN HỆ GIỮA CÁC ENTITY (ASSOCIATION / COMPOSITION / AGGREGATION)
+' ============================================================================
+Building "0..*" -- "1" User : landlord
+Building "1" o-- "0..*" Room : rooms
+Room "0..*" -- "0..1" User : landlord
+Room "1" *-- "0..*" RoomImage : images
+Room "0..*" o-- "0..*" UtilityService : services
+UtilityService "0..*" -- "1" User : landlord
+
+RoomAuditLog "0..*" -- "1" Room : room
+RoomAuditLog "0..*" -- "1" User : actor
+
+@enduml

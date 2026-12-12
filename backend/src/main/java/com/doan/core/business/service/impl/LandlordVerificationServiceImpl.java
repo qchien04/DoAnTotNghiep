@@ -1,7 +1,7 @@
 package com.doan.core.business.service.impl;
 
-import com.doan.core.business.dto.kyc.KycFileResource;
-import com.doan.core.business.dto.kyc.StoredFileInfo;
+import com.doan.core.business.dto.storage.SecureFileResource;
+import com.doan.core.business.dto.storage.StoredFileInfo;
 import com.doan.core.business.dto.verification.LandlordVerificationOverviewStats;
 import com.doan.core.business.dto.verification.LandlordVerificationResponse;
 import com.doan.core.business.dto.user.UserSummary;
@@ -131,9 +131,9 @@ public class LandlordVerificationServiceImpl implements LandlordVerificationServ
 
     @Override
     @Transactional(readOnly = true)
-    public KycFileResource loadDocumentForView(Long requesterId, String requesterRole, String fileKey) {
+    public SecureFileResource loadDocumentForView(Long requesterId, String requesterRole, String fileKey) {
         LandlordVerificationDocument document = documentRepository.findByFileKey(fileKey)
-                .orElseThrow(() -> new BaseException(ErrorCode.KYC_DOCUMENT_NOT_FOUND, "Không tìm thấy tệp tin giấy tờ xác minh"));
+                .orElseThrow(() -> new BaseException(ErrorCode.FILE_NOT_FOUND, "Không tìm thấy tệp tin giấy tờ xác minh"));
 
         // Kiểm tra quyền hạn: Chỉ Admin hoặc chính chủ tài khoản mới được truy cập
         boolean isAdmin = "ROLE_ADMIN".equalsIgnoreCase(requesterRole);
@@ -141,7 +141,7 @@ public class LandlordVerificationServiceImpl implements LandlordVerificationServ
 
         if (!isAdmin && !isOwner) {
             log.warn("Truy cập trái phép tệp xác minh: User ID [{}] không sở hữu fileKey [{}]", requesterId, fileKey);
-            throw new BaseException(ErrorCode.KYC_ACCESS_DENIED, "Bạn không có quyền truy cập vào tài liệu xác minh này");
+            throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền truy cập vào tài liệu xác minh này");
         }
 
         Resource resource = secureStorageService.loadSecureFileAsResource(document.getStoragePath());
@@ -153,7 +153,7 @@ public class LandlordVerificationServiceImpl implements LandlordVerificationServ
             log.warn("Không thể xác định kích thước tệp: {}", document.getStoragePath());
         }
 
-        return KycFileResource.builder()
+        return SecureFileResource.builder()
                 .resource(resource)
                 .contentType(document.getContentType())
                 .originalFilename(document.getOriginalFilename())
@@ -163,7 +163,7 @@ public class LandlordVerificationServiceImpl implements LandlordVerificationServ
 
     @Override
     @Transactional(readOnly = true)
-    public KycFileResource loadDocumentForDownload(Long requesterId, String requesterRole, String fileKey) {
+    public SecureFileResource loadDocumentForDownload(Long requesterId, String requesterRole, String fileKey) {
         return loadDocumentForView(requesterId, requesterRole, fileKey);
     }
 
@@ -242,7 +242,6 @@ public class LandlordVerificationServiceImpl implements LandlordVerificationServ
         landlord.setLandlordVerified(true);
         landlord.setLandlordVerificationStatus(LandlordVerificationStatus.VERIFIED.name());
         landlord.setLandlordVerifiedAt(now);
-        landlord.setLandlordVerifiedBy(admin);
         landlord.setLandlordRejectionReason(null);
         userRepository.save(landlord);
 

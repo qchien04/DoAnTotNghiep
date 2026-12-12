@@ -54,9 +54,6 @@ public class RoomAuditLog {
     @Column(name = "changed_summary", columnDefinition = "TEXT")
     private String changedSummary;
 
-    @Column(name = "snapshot_json", columnDefinition = "TEXT")
-    private String snapshotJson;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

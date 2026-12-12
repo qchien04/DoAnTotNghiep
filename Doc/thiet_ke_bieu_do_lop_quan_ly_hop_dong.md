@@ -59,7 +59,7 @@ Các thành phần giao diện được biểu diễn đúng bản chất **View
 2. **Backend (`ContractServiceImpl.createContract`)**:
    - Kiểm tra `endDate != null && endDate.isAfter(startDate)` (lỗi → `INVALID_CONTRACT_DATES`).
    - Tìm phòng thuộc chủ trọ (`roomRepository.findByIdAndBuildingLandlordId`), kiểm tra `room.getStatus() == RoomStatus.AVAILABLE` (nếu không → `ROOM_NOT_AVAILABLE`).
-   - `resolveResidentIds` & `validateAndGetTenants`: tách rõ **người thực tế cư trú (`tenantIds`)** và **người đại diện (`representativeTenantId`)** (đại diện có thể chỉ đứng tên, không ở trong phòng). Kiểm tra `residentIds.size() <= room.getMaxCapacity()` và toàn bộ khách thuê phải thuộc quyền quản lý của chủ trọ (`tenantRepository.findAllByIdsAndLandlordId`).
+   - `resolveResidentIds` & `validateAndGetTenants`: tách rõ **người thực tế cư trú (`tenantIds`)** và **người đại diện (`representativeTenantId`)** (đại diện có thể chỉ đứng tên, không ở trong phòng), đảm bảo toàn bộ khách thuê phải thuộc quyền quản lý của chủ trọ (`tenantRepository.findAllByIdsAndLandlordId`).
    - Lưu `Contract` mới với `status = ContractStatus.ACTIVE`, `version = 1`, sau đó cập nhật `rootContractId = savedContract.getId()`.
    - `linkTenantsToContract`: tạo các bản ghi `ContractTenant` đánh dấu chính xác cờ `isRepresentative` và `isResident`.
    - `attachServicesToContract`: truy vấn batch các `UtilityService` của chủ trọ (`findAllByIdInAndLandlordId`), lưu snapshot `ContractService` (`serviceName`, `unit`, `appliedUnitPrice`, `billingMethod`, `lastIndex`).

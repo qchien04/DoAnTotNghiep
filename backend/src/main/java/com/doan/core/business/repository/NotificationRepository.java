@@ -14,15 +14,15 @@ import java.util.List;
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
-    List<Notification> findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
+    List<Notification> findByUserIdOrderByCreatedAtDesc(Long userId);
 
-    List<Notification> findTop20ByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
+    List<Notification> findTop20ByUserIdOrderByCreatedAtDesc(Long userId);
 
-    Page<Notification> findByUserIdAndDeletedAtIsNull(Long userId, Pageable pageable);
+    Page<Notification> findByUserId(Long userId, Pageable pageable);
 
-    long countByUserIdAndIsReadFalseAndDeletedAtIsNull(Long userId);
+    long countByUserIdAndIsReadFalse(Long userId);
 
     @Modifying
-    @Query("UPDATE Notification n SET n.isRead = true WHERE n.user.id = :userId AND n.isRead = false AND n.deletedAt IS NULL")
+    @Query("UPDATE Notification n SET n.isRead = true WHERE n.user.id = :userId AND n.isRead = false")
     void markAllAsReadByUserId(@Param("userId") Long userId);
 }

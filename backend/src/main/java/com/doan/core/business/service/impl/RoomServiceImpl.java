@@ -5,7 +5,7 @@ import com.doan.core.business.dto.room.RoomFilterRequest;
 import com.doan.core.business.dto.room.RoomImageUploadResponse;
 import com.doan.core.business.dto.room.RoomRequest;
 import com.doan.core.business.dto.room.RoomResponse;
-import com.doan.core.business.dto.kyc.StoredFileInfo;
+import com.doan.core.business.dto.storage.StoredFileInfo;
 import com.doan.core.business.dto.room.RoomRiskEvaluationResult;
 import com.doan.core.business.entity.Building;
 import com.doan.core.business.entity.Room;
@@ -13,12 +13,9 @@ import com.doan.core.business.entity.RoomImage;
 import com.doan.core.business.entity.User;
 import com.doan.core.business.entity.UtilityService;
 import com.doan.core.business.enums.ContractStatus;
-import com.doan.core.business.enums.ReportEnforceAction;
-import com.doan.core.business.enums.ReportStatus;
 import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.repository.BuildingRepository;
 import com.doan.core.business.repository.ContractRepository;
-import com.doan.core.business.repository.LandlordReportRepository;
 import com.doan.core.business.repository.RoomImageRepository;
 import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.repository.UserRepository;
@@ -66,7 +63,6 @@ public class RoomServiceImpl implements RoomService {
     private final SecureStorageService secureStorageService;
     private final ObjectMapper objectMapper;
     private final RoomAuditLogService roomAuditLogService;
-    private final LandlordReportRepository landlordReportRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -163,8 +159,8 @@ public class RoomServiceImpl implements RoomService {
             services = utilityServiceRepository.findAllByIdInAndLandlordId(request.getServiceIds(), landlordId);
         }
 
-        BigDecimal lat = request.getLatitude();
-        BigDecimal lng = request.getLongitude();
+        Double lat = request.getLatitude();
+        Double lng = request.getLongitude();
         if (building != null) {
             if (lat == null) {
                 lat = building.getLatitude();
@@ -265,8 +261,7 @@ public class RoomServiceImpl implements RoomService {
                 saved.getModerationStatus(),
                 saved.getRiskScore(),
                 saved.getModerationReason(),
-                createSummary,
-                riskDetailsJson
+                createSummary
         );
 
         // Trường hợp phát hiện trộm ảnh chủ trọ khác: Khóa tin B ngay lập tức và ném lỗi 403 Forbidden
@@ -487,8 +482,7 @@ public class RoomServiceImpl implements RoomService {
                     updated.getModerationStatus(),
                     updated.getRiskScore(),
                     updated.getModerationReason(),
-                    updateSummary,
-                    riskDetailsJson
+                    updateSummary
             );
         }
 
@@ -582,15 +576,6 @@ public class RoomServiceImpl implements RoomService {
         boolean hasContracts = contractRepository.existsByRoomIdAndStatus(roomId, ContractStatus.ACTIVE);
         if (hasContracts || !contractRepository.findByRoomId(roomId).isEmpty()) {
             throw new BaseException(ErrorCode.ROOM_HAS_HISTORY);
-        }
-
-        // Chặn xóa phòng đang bị báo xấu hoặc đã bị xử lý vi phạm
-        boolean hasPendingReport = landlordReportRepository.existsByRoomIdAndStatus(roomId, ReportStatus.PENDING);
-        boolean hasEnforcedReport = landlordReportRepository.existsByRoomIdAndAdminActionIn(
-                roomId, List.of(ReportEnforceAction.HIDE_ROOM, ReportEnforceAction.BAN_USER));
-        if (hasPendingReport || hasEnforcedReport) {
-            throw new BaseException(ErrorCode.ROOM_HAS_HISTORY,
-                    "Phòng đang có báo xấu chờ xử lý hoặc từng bị xử lý vi phạm, không thể xóa");
         }
 
         roomRepository.delete(room);

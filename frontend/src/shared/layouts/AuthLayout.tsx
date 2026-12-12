@@ -26,10 +26,6 @@ export const AuthLayout: React.FC = () => {
       <div className="w-full max-w-md bg-stay-card-bg rounded-2xl shadow-xl border border-stay-border p-8">
         <Outlet />
       </div>
-
-      <div className="mt-8 text-center  text-stay-text-muted">
-        <p>Đồ Án Tốt Nghiệp • Spring Boot & ReactJS Architecture</p>
-      </div>
     </div>
   );
 };

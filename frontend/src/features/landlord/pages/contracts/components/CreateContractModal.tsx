@@ -252,12 +252,7 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
                 <div className="flex items-center justify-between w-full">
                   <span className="text-stay-text font-medium">Khách thuê ở trong phòng</span>
                   {detailedRoom?.maxCapacity && (
-                    <span
-                      className={`text-xs ${watchedTenantIds.length > detailedRoom.maxCapacity
-                        ? 'text-red-500 font-semibold'
-                        : 'text-stay-text-secondary'
-                        } font-normal`}
-                    >
+                    <span className="text-xs text-stay-text-secondary font-normal">
                       Sức chứa phòng: {detailedRoom.maxCapacity} người (Đang chọn:{' '}
                       {watchedTenantIds.length})
                     </span>
@@ -272,16 +267,6 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
               }
               rules={[
                 { required: true, message: 'Vui lòng chọn ít nhất 1 khách thuê ở trong phòng' },
-                {
-                  validator: async (_, val) => {
-                    const list = Array.isArray(val) ? val : [];
-                    if (detailedRoom?.maxCapacity && list.length > detailedRoom.maxCapacity) {
-                      throw new Error(
-                        `Số người ở (${list.length}) vượt quá sức chứa tối đa của phòng (${detailedRoom.maxCapacity} người)`
-                      );
-                    }
-                  },
-                },
               ]}
               className="mb-0 md:col-span-2"
             >

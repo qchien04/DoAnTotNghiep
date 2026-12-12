@@ -81,9 +81,6 @@ export const AdminReportsPage: React.FC = () => {
     ? [
         { label: REPORT_ACTION_LABELS.DISMISS, value: 'DISMISS' },
         { label: REPORT_ACTION_LABELS.WARN_USER, value: 'WARN_USER' },
-        ...(selectedReport.room?.id
-          ? [{ label: REPORT_ACTION_LABELS.HIDE_ROOM, value: 'HIDE_ROOM' }]
-          : []),
         { label: REPORT_ACTION_LABELS.BAN_USER, value: 'BAN_USER' },
       ]
     : [];

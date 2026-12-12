@@ -4,7 +4,6 @@ import {
   Card,
   Button,
   Table,
-  Badge,
   Skeleton,
 } from '@/shared/components';
 import {
@@ -23,10 +22,53 @@ export const AdminDashboardPage: React.FC = () => {
   const { analytics, isLoading, refetch } = useAdminAnalytics();
 
   const handleExport = () => {
-    message.loading({ content: 'Đang trích xuất dữ liệu phân tích hệ thống...', key: 'export' });
-    setTimeout(() => {
-      message.success({ content: 'Đã xuất file báo cáo phân tích toàn sàn thành công!', key: 'export' });
-    }, 800);
+    if (!analytics) return;
+
+    const escapeCsv = (value: string | number) => {
+      const str = String(value ?? '');
+      return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+    };
+
+    const lines: string[] = [
+      'BÁO CÁO THỐNG KÊ TOÀN SÀN ROOMI',
+      `Ngày xuất,${new Date().toLocaleDateString('vi-VN')}`,
+      '',
+      'CHỈ SỐ TỔNG QUAN,GIÁ TRỊ',
+      `Tổng người dùng,${analytics.totalUsers}`,
+      `Người dùng mới tháng này,${analytics.newUsersThisMonth}`,
+      `Tổng tòa nhà / khu trọ,${analytics.totalBuildings}`,
+      `Chủ nhà đã xác thực,${analytics.totalLandlords}`,
+      `Tổng bài đăng ở ghép,${analytics.totalRoommatePosts}`,
+      `Bài đăng mới tháng này,${analytics.newPostsThisMonth}`,
+      `Tỷ lệ ghép thành công (%),${analytics.successfulMatchRate}`,
+      `Số nhóm chốt thành công,${analytics.successfulGroupsCount}`,
+      '',
+      'TĂNG TRƯỞNG THEO THÁNG,NGƯỜI DÙNG MỚI,GHÉP PHÒNG THÀNH CÔNG',
+      ...(analytics.monthlyGrowthTrend || []).map(
+        (m: { month: string; users: number; successfulMatches: number }) =>
+          `${escapeCsv(m.month)},${m.users},${m.successfulMatches}`,
+      ),
+      '',
+      'KHU VỰC NHU CẦU CAO,THÀNH PHỐ,SỐ BÀI ĐĂNG,THỊ PHẦN (%)',
+      ...(analytics.topAreas || []).map(
+        (a: { district: string; city: string; postCount: number; percentage: number }) =>
+          `${escapeCsv(a.district)},${escapeCsv(a.city)},${a.postCount},${a.percentage}`,
+      ),
+    ];
+
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `roomi-admin-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    message.success('Đã xuất file báo cáo CSV thành công!');
   };
 
   if (isLoading || !analytics) {
@@ -61,13 +103,13 @@ export const AdminDashboardPage: React.FC = () => {
       key: 'percentage',
       render: (val: number) => (
         <div className="flex items-center gap-2">
-          <div className="w-24 h-2 rounded-full bg-slate-100 overflow-hidden">
+          <div className="w-24 h-2 rounded-full bg-stay-bg overflow-hidden border border-stay-border">
             <div
               style={{ width: `${val}%` }}
               className="h-full bg-stay-primary rounded-full"
             />
           </div>
-          <span className=" font-bold text-stay-text">{val}%</span>
+          <span className="text-sm font-semibold text-stay-text">{val}%</span>
         </div>
       ),
     },
@@ -78,14 +120,11 @@ export const AdminDashboardPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge variant="primary">Roomi Admin Center</Badge>
-          </div>
           <h1 className="text-xl sm:text-2xl font-semibold text-stay-text">
             Thống Kê & Phân Tích Toàn Sàn
           </h1>
-          <p className="text-sm text-stay-text-secondary mt-0.5">
-            Theo dõi tốc độ tăng trưởng người dùng, hiệu quả thuật toán ghép phòng và các điểm nóng khu vực.
+          <p className="text-sm text-stay-text-secondary mt-1">
+            Theo dõi tốc độ tăng trưởng người dùng, hiệu quả ghép phòng và các khu vực có nhu cầu cao.
           </p>
         </div>
 
@@ -97,7 +136,7 @@ export const AdminDashboardPage: React.FC = () => {
             variant="primary"
             icon={<FileSpreadsheet className="w-4 h-4" />}
             onClick={handleExport}
-            className="shadow-md shadow-stay-primary/20 font-medium"
+            className="font-medium"
           >
             Xuất Báo Cáo
           </Button>
@@ -107,32 +146,28 @@ export const AdminDashboardPage: React.FC = () => {
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Users */}
-        <div className="p-5 rounded-2xl bg-stay-card-bg border border-stay-border shadow-xs hover:shadow-md transition-shadow">
+        <div className="p-5 rounded-xl bg-stay-card-bg border border-stay-border">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium text-stay-text-secondary">
               Tổng người dùng
             </span>
-            <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600">
-              <Users className="w-5 h-5" />
-            </div>
+            <Users className="w-5 h-5 text-stay-primary" />
           </div>
           <p className="text-2xl font-bold text-stay-text">
             {analytics.totalUsers.toLocaleString()}
           </p>
-          <p className="text-xs text-emerald-600 mt-2 flex items-center gap-1 font-medium">
-            <TrendingUp className="w-3.5 h-3.5" /> +{analytics.newUsersThisMonth} đăng ký tháng này
+          <p className="text-xs text-stay-text-secondary mt-2 flex items-center gap-1">
+            <TrendingUp className="w-3.5 h-3.5 text-stay-primary" /> +{analytics.newUsersThisMonth} đăng ký tháng này
           </p>
         </div>
 
         {/* Total Buildings */}
-        <div className="p-5 rounded-2xl bg-stay-card-bg border border-stay-border shadow-xs hover:shadow-md transition-shadow">
+        <div className="p-5 rounded-xl bg-stay-card-bg border border-stay-border">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium text-stay-text-secondary">
               Tòa nhà / Khu trọ
             </span>
-            <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600">
-              <Building2 className="w-5 h-5" />
-            </div>
+            <Building2 className="w-5 h-5 text-stay-primary" />
           </div>
           <p className="text-2xl font-bold text-stay-text">
             {analytics.totalBuildings}
@@ -143,44 +178,40 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
 
         {/* Roommate Posts */}
-        <div className="p-5 rounded-2xl bg-stay-card-bg border border-stay-border shadow-xs hover:shadow-md transition-shadow">
+        <div className="p-5 rounded-xl bg-stay-card-bg border border-stay-border">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium text-stay-text-secondary">
               Bài đăng ở ghép
             </span>
-            <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600">
-              <Home className="w-5 h-5" />
-            </div>
+            <Home className="w-5 h-5 text-stay-primary" />
           </div>
           <p className="text-2xl font-bold text-stay-text">
             {analytics.totalRoommatePosts}
           </p>
-          <p className="text-xs text-amber-600 mt-2 font-medium">
+          <p className="text-xs text-stay-text-secondary mt-2">
             +{analytics.newPostsThisMonth} bài đăng mới tháng này
           </p>
         </div>
 
         {/* Matching Rate */}
-        <div className="p-5 rounded-2xl bg-stay-card-bg border border-stay-border shadow-xs hover:shadow-md transition-shadow">
+        <div className="p-5 rounded-xl bg-stay-card-bg border border-stay-border">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium text-stay-text-secondary">
               Tỷ lệ ghép thành công
             </span>
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-600">
-              <Sparkles className="w-5 h-5" />
-            </div>
+            <Sparkles className="w-5 h-5 text-stay-primary" />
           </div>
-          <p className="text-2xl font-bold text-stay-secondary">
+          <p className="text-2xl font-bold text-stay-text">
             {analytics.successfulMatchRate}%
           </p>
           <p className="text-xs text-stay-text-secondary mt-2 flex items-center gap-1">
-            <CheckCircle className="w-3.5 h-3.5 text-stay-secondary" /> {analytics.successfulGroupsCount} nhóm đã chốt thành công
+            <CheckCircle className="w-3.5 h-3.5 text-stay-primary" /> {analytics.successfulGroupsCount} nhóm đã chốt thành công
           </p>
         </div>
       </div>
 
       {/* Growth Trend Bar Chart */}
-      <div className="p-6 rounded-2xl bg-stay-card-bg border border-stay-border shadow-xs space-y-4">
+      <div className="p-6 rounded-xl bg-stay-card-bg border border-stay-border space-y-4">
         <h2 className="text-base font-semibold text-stay-text flex items-center gap-2">
           <TrendingUp className="w-5 h-5 text-stay-primary" />
           Xu Hướng Tăng Trưởng Toàn Sàn (6 Tháng Gần Nhất)
@@ -203,23 +234,23 @@ export const AdminDashboardPage: React.FC = () => {
                   />
                   <div
                     style={{ height: `${matchHeight}%` }}
-                    className="w-5 rounded-t-lg bg-stay-secondary group-hover:brightness-110 transition-all cursor-pointer"
+                    className="w-5 rounded-t-lg bg-stay-text-muted/40 group-hover:brightness-110 transition-all cursor-pointer"
                     title={`Ghép thành công: ${item.successfulMatches}`}
                   />
                 </div>
-                <span className=" font-semibold text-stay-text mt-2">{item.month}</span>
+                <span className="text-sm font-semibold text-stay-text mt-2">{item.month}</span>
               </div>
             );
           })}
         </div>
 
-        <div className="flex items-center justify-center gap-6  text-stay-text-secondary pt-2">
+        <div className="flex items-center justify-center gap-6 text-sm text-stay-text-secondary pt-2">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-sm bg-stay-primary" />
             <span>Người dùng mới</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-sm bg-stay-secondary" />
+            <span className="w-3 h-3 rounded-sm bg-stay-text-muted/40" />
             <span>Ghép phòng thành công</span>
           </div>
         </div>
@@ -233,7 +264,7 @@ export const AdminDashboardPage: React.FC = () => {
               <MapPin className="w-5 h-5 text-stay-primary" />
               Khu Vực Có Nhu Cầu Tìm Phòng & Ở Ghép Cao Nhất
             </h3>
-            <p className=" text-stay-text-secondary mt-0.5">
+            <p className="text-sm text-stay-text-secondary mt-0.5">
               Dữ liệu phân tích dựa trên lượng tìm kiếm và bài đăng của sinh viên và người đi làm.
             </p>
           </div>

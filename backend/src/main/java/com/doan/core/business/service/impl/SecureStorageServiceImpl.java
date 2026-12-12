@@ -1,6 +1,6 @@
 package com.doan.core.business.service.impl;
 
-import com.doan.core.business.dto.kyc.StoredFileInfo;
+import com.doan.core.business.dto.storage.StoredFileInfo;
 import com.doan.core.business.service.SecureStorageService;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;

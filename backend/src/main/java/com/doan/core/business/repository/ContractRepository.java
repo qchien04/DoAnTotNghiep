@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -91,6 +92,19 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                      @Param("userId") Long userId,
                      @Param("linkStatus") TenantLinkStatus linkStatus,
                      @Param("roomId") Long roomId);
+
+       @Query("SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END FROM Contract c " +
+                     "JOIN c.contractTenants ct " +
+                     "JOIN ct.tenant tn " +
+                     "WHERE tn.user.id = :userId AND tn.linkStatus = :linkStatus " +
+                     "AND c.room.id = :roomId " +
+                     "AND c.status = com.doan.core.business.enums.ContractStatus.TERMINATED " +
+                     "AND c.terminatedAt >= :since")
+       boolean existsTerminatedContractByUserIdAndRoomIdSince(
+                     @Param("userId") Long userId,
+                     @Param("linkStatus") TenantLinkStatus linkStatus,
+                     @Param("roomId") Long roomId,
+                     @Param("since") Instant since);
 
        @Query(value = "SELECT DISTINCT c FROM Contract c " +
                      "JOIN c.contractTenants ct " +

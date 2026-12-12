@@ -31,7 +31,7 @@ public class NotificationServiceImpl implements NotificationService {
     public PageResponse<NotificationResponse> getMyNotifications(int page, int size) {
         Long userId = SecurityUtils.getCurrentUserId();
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<Notification> result = notificationRepository.findByUserIdAndDeletedAtIsNull(userId, pageable);
+        Page<Notification> result = notificationRepository.findByUserId(userId, pageable);
         return PageResponse.from(result.map(NotificationResponse::from));
     }
 
@@ -39,7 +39,7 @@ public class NotificationServiceImpl implements NotificationService {
     @Transactional(readOnly = true)
     public List<NotificationResponse> getMyRecentNotifications() {
         Long userId = SecurityUtils.getCurrentUserId();
-        List<Notification> list = notificationRepository.findTop20ByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(userId);
+        List<Notification> list = notificationRepository.findTop20ByUserIdOrderByCreatedAtDesc(userId);
         return list.stream().map(NotificationResponse::from).toList();
     }
 
@@ -47,7 +47,7 @@ public class NotificationServiceImpl implements NotificationService {
     @Transactional(readOnly = true)
     public long getUnreadCount() {
         Long userId = SecurityUtils.getCurrentUserId();
-        return notificationRepository.countByUserIdAndIsReadFalseAndDeletedAtIsNull(userId);
+        return notificationRepository.countByUserIdAndIsReadFalse(userId);
     }
 
     @Override

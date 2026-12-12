@@ -99,9 +99,6 @@ export const ForgotPasswordPage: React.FC = () => {
     <div className="space-y-6">
       <div className="text-center space-y-1">
         <h2 className="text-xl font-bold text-stay-text">Khôi Phục Mật Khẩu</h2>
-        <p className=" text-stay-text-secondary">
-          Nhập email tài khoản để nhận mã OTP xác thực đặt lại mật khẩu
-        </p>
       </div>
 
       {error && (
@@ -160,7 +157,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
         <div>
           <label className="block  font-semibold text-stay-text mb-1.5">
-            Mã OTP (6 chữ số)
+            Mã OTP
           </label>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stay-text-muted">
@@ -176,7 +173,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 setOtpCode(e.target.value);
               }}
               placeholder="Nhập 6 số mã OTP từ email"
-              className="w-full pl-9 pr-3 py-2 bg-stay-bg-app border border-stay-border rounded-lg  text-stay-text placeholder:text-stay-text-muted tracking-widest font-mono focus:outline-none focus:ring-2 focus:ring-stay-primary focus:border-transparent transition-all"
+              className="w-full pl-9 pr-3 py-2 bg-stay-bg-app border border-stay-border rounded-lg text-sm text-stay-text placeholder:text-stay-text-muted focus:outline-none focus:ring-2 focus:ring-stay-primary focus:border-transparent transition-all"
             />
           </div>
         </div>

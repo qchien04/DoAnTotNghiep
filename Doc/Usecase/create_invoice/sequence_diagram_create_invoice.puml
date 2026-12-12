@@ -1,0 +1,149 @@
+@startuml sequence_diagram_create_invoice_main
+title sd TaoHoaDon: UC-23 (Luồng chính)
+autonumber
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+actor "Chủ trọ" as Actor
+participant ":BillListPage" as ListPage
+participant ":CreateBillModal" as Modal
+participant ":LandlordInvoiceController" as Controller
+participant ":InvoiceService" as Service
+participant ":ContractRepository" as ContractRepo
+participant "item[i]:InvoiceItem" as InvItem
+participant ":ContractServiceRepository" as CSRepo
+participant ":ContractTenantRepository" as CTRepo
+participant "cs[i]:ContractService" as CS
+participant ":InvoiceRepository" as InvoiceRepo
+participant ":InvoiceItemRepository" as InvItemRepo
+participant ":NotificationRepository" as NotiRepo
+participant ":InvoiceResponse" as InvResp
+
+' --- 1. Mở modal & gửi yêu cầu lập hóa đơn ---
+Actor -> ListPage : bấm "Lập hóa đơn"
+activate ListPage
+ListPage -> Modal : open(true)
+activate Modal
+Modal --> ListPage : mở modal thành công
+deactivate Modal
+ListPage --> Actor : hiển thị biểu mẫu lập hóa đơn
+deactivate ListPage
+
+Actor -> Modal : chọn hợp đồng, nhập kỳ cước, chốt chỉ số/dịch vụ & bấm "Lập hóa đơn"
+activate Modal
+Modal -> Modal : handleCreateFinish(false) & handleCreateSubmit(payload)
+Modal -> Controller : createInvoice(request)
+activate Controller
+Controller -> Service : createInvoice(request)
+activate Service
+
+' --- 2. Xác thực hợp đồng, kỳ cước & hạn thanh toán ---
+Service -> Service : lấy landlordId hiện tại
+Service -> ContractRepo : findByIdAndLandlordIdWithDetails(contractId, landlordId)
+activate ContractRepo
+ContractRepo --> Service : contract
+deactivate ContractRepo
+Service -> Service : kiểm tra contract.status == ACTIVE
+
+Service -> InvoiceRepo : existsByContractRootContractIdAndBillingPeriodAndInvoiceTypeAndStatusNot(rootContractId, billingPeriod, MONTHLY, CANCELLED)
+activate InvoiceRepo
+InvoiceRepo --> Service : exists (false)
+deactivate InvoiceRepo
+Service -> Service : kiểm tra dueDate hợp lệ (>= hôm nay)
+
+' --- 3. Tạo khoản mục tiền phòng, dịch vụ & phụ thu/giảm trừ ---
+Service -->> InvItem : create(ROOM_RENT, itemName, 1, rentPrice, rentPrice)
+activate InvItem
+InvItem --> Service : roomRentItem
+deactivate InvItem
+
+Service -> CSRepo : findByContractId(contract.id)
+activate CSRepo
+CSRepo --> Service : contractServices
+deactivate CSRepo
+
+loop từng itemReq trong request.items
+    Service -> CTRepo : countByContractIdAndIsResidentTrue(contract.id)
+    activate CTRepo
+    CTRepo --> Service : residentCount
+    deactivate CTRepo
+    Service -> CS : setLastIndex(currentIndex)
+    activate CS
+    CS --> Service : đã cập nhật lastIndex
+    deactivate CS
+    Service -->> InvItem : create(cs, SERVICE, previousIndex, currentIndex, qty, unitPrice, amount)
+    activate InvItem
+    InvItem --> Service : serviceItem
+    deactivate InvItem
+end
+
+Service -> CSRepo : saveAll(updatedMeterServices)
+activate CSRepo
+CSRepo --> Service : savedMeterServices
+deactivate CSRepo
+
+loop từng adjReq trong request.adjustments
+    Service -->> InvItem : create(itemType, reason, qty, unitPrice, amount)
+    activate InvItem
+    InvItem --> Service : adjustmentItem
+    deactivate InvItem
+end
+
+' --- 4. Khởi tạo & lưu Hóa đơn cùng danh sách khoản mục ---
+Service -> Service : tính totalAmount = max(0, rentPrice + servicesAmount + adjustmentTotal)
+
+create participant "invoice:Invoice" as Inv
+Service -->> Inv : create(contract, MONTHLY, billingPeriod, dueDate, totalAmount, UNPAID)
+activate Inv
+Inv --> Service : invoice
+deactivate Inv
+
+Service -> InvoiceRepo : save(invoice)
+activate InvoiceRepo
+InvoiceRepo --> Service : savedInvoice
+deactivate InvoiceRepo
+
+loop từng item trong items
+    Service -> InvItem : setInvoice(savedInvoice)
+    activate InvItem
+    InvItem --> Service : đã gán savedInvoice
+    deactivate InvItem
+end
+
+Service -> InvItemRepo : saveAll(items)
+activate InvItemRepo
+InvItemRepo --> Service : savedItems
+deactivate InvItemRepo
+
+Service -> Inv : setItems(savedItems)
+activate Inv
+Inv --> Service : đã gán items
+deactivate Inv
+
+' --- 5. Gửi thông báo cho khách thuê đại diện ---
+Service -> Service : tìm khách thuê đại diện (isRepresentative == true) có tài khoản user
+
+create participant "noti:Notification" as Noti
+Service -->> Noti : create(repCt.tenant.user, title, content, INVOICE, savedInvoice.id)
+activate Noti
+Noti --> Service : notification
+deactivate Noti
+
+Service -> NotiRepo : save(notification)
+activate NotiRepo
+NotiRepo --> Service : savedNotification
+deactivate NotiRepo
+
+' --- 6. Ánh xạ DTO phản hồi & trả kết quả ---
+Service -> InvResp : fromEntity(savedInvoice)
+activate InvResp
+InvResp --> Service : invoiceResponse
+deactivate InvResp
+
+Service --> Controller : invoiceResponse
+deactivate Service
+Controller --> Modal : 200 OK (invoiceResponse)
+deactivate Controller
+Modal --> Actor : thông báo lập hóa đơn thành công & cập nhật danh sách
+deactivate Modal
+@enduml

@@ -75,7 +75,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch (err: any) {
       const message =
         err.response?.data?.message ||
-        err.response?.data?.errorDesc ||
         'Tên đăng nhập hoặc mật khẩu không chính xác';
       set({ isLoading: false, error: message });
       return false;
@@ -91,7 +90,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch (err: any) {
       const message =
         err.response?.data?.message ||
-        err.response?.data?.errorDesc ||
         'Không thể đăng ký tài khoản';
       set({ isLoading: false, error: message });
       return false;
@@ -128,7 +126,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch (err: any) {
       const message =
         err.response?.data?.message ||
-        err.response?.data?.errorDesc ||
         'Không thể cập nhật thông tin cá nhân';
       set({ isLoading: false, error: message });
       return false;
@@ -144,7 +141,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch (err: any) {
       const message =
         err.response?.data?.message ||
-        err.response?.data?.errorDesc ||
         'Đổi mật khẩu thất bại';
       set({ isLoading: false, error: message });
       return false;

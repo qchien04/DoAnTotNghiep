@@ -10,7 +10,6 @@ import {
 
 export interface CreateReportPayload {
   landlordId: number;
-  roomId?: number | null;
   violationType: DisputeReportType;
   description: string;
   evidenceImages?: string[];

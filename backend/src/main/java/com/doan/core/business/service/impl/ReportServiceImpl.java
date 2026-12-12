@@ -23,7 +23,6 @@ import com.doan.core.business.repository.RefreshTokenRepository;
 import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.repository.UserRepository;
 import com.doan.core.business.service.ReportService;
-import com.doan.core.business.service.RoomAuditLogService;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
@@ -58,7 +57,6 @@ public class ReportServiceImpl implements ReportService {
     private final RoomRepository roomRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final NotificationRepository notificationRepository;
-    private final RoomAuditLogService roomAuditLogService;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -95,20 +93,6 @@ public class ReportServiceImpl implements ReportService {
             throw new BaseException(ErrorCode.REPORT_DUPLICATE_PENDING);
         }
 
-        Room attachedRoom = null;
-        String roomSnapshotJson = null;
-        if (request.getRoomId() != null) {
-            attachedRoom = roomRepository.findById(request.getRoomId())
-                    .orElseThrow(() -> new BaseException(ErrorCode.ROOM_NOT_FOUND));
-            User roomOwner = attachedRoom.getBuilding() != null
-                    ? attachedRoom.getBuilding().getLandlord()
-                    : attachedRoom.getLandlord();
-            if (roomOwner != null && !Objects.equals(roomOwner.getId(), landlord.getId())) {
-                throw new BaseException(ErrorCode.BAD_REQUEST, "Phòng được chọn không thuộc chủ trọ đang báo xấu");
-            }
-            roomSnapshotJson = serializeRoomSnapshot(attachedRoom);
-        }
-
         List<String> cleanImages = request.getEvidenceImages() == null
                 ? Collections.emptyList()
                 : request.getEvidenceImages().stream()
@@ -126,8 +110,6 @@ public class ReportServiceImpl implements ReportService {
                 .code(tempCode)
                 .reporter(reporter)
                 .landlord(landlord)
-                .room(attachedRoom)
-                .roomSnapshot(roomSnapshotJson)
                 .violationType(request.getViolationType())
                 .description(request.getDescription().trim())
                 .evidenceImages(evidenceJson)
@@ -138,8 +120,8 @@ public class ReportServiceImpl implements ReportService {
         saved.setCode(String.format("BC%06d", saved.getId()));
         saved = reportRepository.save(saved);
 
-        log.info("Người dùng [{}] đã gửi báo xấu [{}] về chủ trọ [{}], roomId={}",
-                reporterId, saved.getCode(), landlord.getId(), request.getRoomId());
+        log.info("Người dùng [{}] đã gửi báo xấu [{}] về chủ trọ [{}]",
+                reporterId, saved.getCode(), landlord.getId());
 
         return toResponse(saved);
     }
@@ -225,10 +207,6 @@ public class ReportServiceImpl implements ReportService {
         String note = request.getConclusionNote().trim();
         LocalDateTime now = LocalDateTime.now();
 
-        if (action == ReportEnforceAction.HIDE_ROOM && report.getRoom() == null) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Đơn báo xấu không đính kèm phòng trọ để ẩn");
-        }
-
         switch (action) {
             case DISMISS -> {
                 report.setStatus(ReportStatus.REJECTED);
@@ -267,34 +245,6 @@ public class ReportServiceImpl implements ReportService {
                         report.getReporter(),
                         "Đã xử lý báo xấu " + report.getCode(),
                         "Quản trị viên đã duyệt đơn tố cáo và gắn cảnh báo xấu công khai lên tài khoản bị báo xấu. Ghi chú: " + note,
-                        report.getId()
-                );
-            }
-            case HIDE_ROOM -> {
-                Room room = report.getRoom();
-                hideSingleRoom(room, admin, note, "REPORT_HIDE_ROOM");
-
-                User target = report.getLandlord();
-                applyBadWarning(target, note);
-                userRepository.save(target);
-
-                report.setStatus(ReportStatus.RESOLVED);
-                report.setAdminAction(ReportEnforceAction.HIDE_ROOM);
-                report.setConclusionNote(note);
-                report.setHandledBy(admin);
-                report.setHandledAt(now);
-                report = reportRepository.save(report);
-
-                sendNotification(
-                        report.getLandlord(),
-                        "Phòng trọ đã bị ẩn do vi phạm",
-                        "Phòng \"" + room.getName() + "\" đã bị tạm gỡ khỏi danh sách công khai (" + report.getCode() + "): " + note,
-                        room.getId()
-                );
-                sendNotification(
-                        report.getReporter(),
-                        "Đã xử lý báo xấu " + report.getCode(),
-                        "Quản trị viên đã gỡ/ẩn phòng trọ vi phạm theo báo cáo của bạn.",
                         report.getId()
                 );
             }
@@ -392,35 +342,6 @@ public class ReportServiceImpl implements ReportService {
         target.setWarningNote(note);
     }
 
-    private void hideSingleRoom(Room room, User admin, String reason, String auditAction) {
-        String oldStatus = room.getStatus() != null ? room.getStatus().name() : null;
-        String oldModStatus = room.getModerationStatus();
-
-        room.setIsPublic(false);
-        room.setStatus(RoomStatus.STOPPED);
-        room.setModerationStatus("REJECTED");
-        room.setModerationReason(reason);
-        room.setModeratedAt(LocalDateTime.now());
-        room.setModeratedBy(admin);
-        Room savedRoom = roomRepository.save(room);
-
-        if (admin != null) {
-            roomAuditLogService.logAction(
-                    savedRoom,
-                    admin,
-                    auditAction,
-                    oldStatus,
-                    savedRoom.getStatus() != null ? savedRoom.getStatus().name() : null,
-                    oldModStatus,
-                    savedRoom.getModerationStatus(),
-                    savedRoom.getRiskScore(),
-                    reason,
-                    "Ẩn phòng do báo xấu từ người dùng: " + reason,
-                    null
-            );
-        }
-    }
-
     private void sendNotification(User recipient, String title, String content, Long relatedId) {
         if (recipient == null) return;
         Notification notification = Notification.builder()
@@ -435,39 +356,11 @@ public class ReportServiceImpl implements ReportService {
         notificationRepository.save(notification);
     }
 
-    private String serializeRoomSnapshot(Room room) {
-        try {
-            RoomSnapshotPayload snapshot = new RoomSnapshotPayload(
-                    room.getId(),
-                    room.getName(),
-                    room.getBuilding() != null ? room.getBuilding().getName() : null,
-                    room.getListedPrice(),
-                    room.getStandardDeposit(),
-                    room.getAddressDetail() != null
-                            ? room.getAddressDetail()
-                            : (room.getBuilding() != null ? room.getBuilding().getAddressDetail() : null)
-            );
-            return objectMapper.writeValueAsString(snapshot);
-        } catch (Exception e) {
-            log.warn("Không thể serialize roomSnapshot cho roomId={}", room.getId(), e);
-            return null;
-        }
-    }
-
     private String serializeEvidenceImages(List<String> images) {
         try {
             return objectMapper.writeValueAsString(images);
         } catch (Exception e) {
             return "[]";
-        }
-    }
-
-    private RoomSnapshotPayload deserializeRoomSnapshot(String json) {
-        if (json == null || json.isBlank()) return null;
-        try {
-            return objectMapper.readValue(json, RoomSnapshotPayload.class);
-        } catch (Exception e) {
-            return null;
         }
     }
 
@@ -493,8 +386,6 @@ public class ReportServiceImpl implements ReportService {
     private ReportResponse toResponse(LandlordReport r, Map<Long, Long> landlordCountMap) {
         User reporter = r.getReporter();
         User landlord = r.getLandlord();
-        Room liveRoom = r.getRoom();
-        RoomSnapshotPayload snapshot = deserializeRoomSnapshot(r.getRoomSnapshot());
 
         long totalReports = landlord != null
                 ? landlordCountMap.getOrDefault(landlord.getId(), 0L)
@@ -517,39 +408,11 @@ public class ReportServiceImpl implements ReportService {
                         .build()
                 : null;
 
-        ReportResponse.RoomReportInfo roomInfo = null;
-        if (liveRoom != null || snapshot != null) {
-            String buildingName = snapshot != null && snapshot.buildingName() != null
-                    ? snapshot.buildingName()
-                    : (liveRoom != null && liveRoom.getBuilding() != null ? liveRoom.getBuilding().getName() : null);
-            String addr = snapshot != null && snapshot.addressDetail() != null
-                    ? snapshot.addressDetail()
-                    : (liveRoom != null ? (liveRoom.getAddressDetail() != null ? liveRoom.getAddressDetail()
-                            : (liveRoom.getBuilding() != null ? liveRoom.getBuilding().getAddressDetail() : null)) : null);
-
-            roomInfo = ReportResponse.RoomReportInfo.builder()
-                    .id(liveRoom != null ? liveRoom.getId() : snapshot.roomId())
-                    .name(snapshot != null && snapshot.roomName() != null
-                            ? snapshot.roomName()
-                            : (liveRoom != null ? liveRoom.getName() : null))
-                    .isPublic(liveRoom != null ? liveRoom.getIsPublic() : null)
-                    .buildingName(buildingName)
-                    .listedPrice(snapshot != null && snapshot.listedPrice() != null
-                            ? snapshot.listedPrice()
-                            : (liveRoom != null ? liveRoom.getListedPrice() : null))
-                    .standardDeposit(snapshot != null && snapshot.standardDeposit() != null
-                            ? snapshot.standardDeposit()
-                            : (liveRoom != null ? liveRoom.getStandardDeposit() : null))
-                    .addressDetail(addr)
-                    .build();
-        }
-
         return ReportResponse.builder()
                 .id(r.getId())
                 .code(r.getCode())
                 .reporter(reporterSummary)
                 .landlord(landlordSummary)
-                .room(roomInfo)
                 .violationType(r.getViolationType())
                 .description(r.getDescription())
                 .evidenceImages(deserializeEvidenceImages(r.getEvidenceImages()))
@@ -560,15 +423,5 @@ public class ReportServiceImpl implements ReportService {
                 .handledAt(r.getHandledAt())
                 .createdAt(r.getCreatedAt())
                 .build();
-    }
-
-    private record RoomSnapshotPayload(
-            Long roomId,
-            String roomName,
-            String buildingName,
-            Long listedPrice,
-            Long standardDeposit,
-            String addressDetail
-    ) {
     }
 }

@@ -1,6 +1,6 @@
 package com.doan.core.business.service;
 
-import com.doan.core.business.dto.kyc.StoredFileInfo;
+import com.doan.core.business.dto.storage.StoredFileInfo;
 import org.springframework.core.io.Resource;
 import org.springframework.web.multipart.MultipartFile;
 

@@ -604,7 +604,7 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
                       </div>
 
                       {/* Đánh số thứ tự ảnh */}
-                      <div className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-mono">
+                      <div className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px]">
                         #{idx + 1}
                       </div>
                     </div>

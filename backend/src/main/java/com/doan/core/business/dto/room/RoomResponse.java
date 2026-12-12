@@ -54,8 +54,8 @@ public class RoomResponse {
     private String coverImageUrl;
     private List<String> imageUrls;
     private List<String> watermarkedImageUrls;
-    private BigDecimal latitude;
-    private BigDecimal longitude;
+    private Double latitude;
+    private Double longitude;
     private UserSummary landlord;
     private LocalDateTime createdAt;
 
@@ -145,9 +145,9 @@ public class RoomResponse {
         String wrd = VietnamLocationConstants.getWardName(wrdId);
         String fullAddress = VietnamLocationConstants.formatAddress(addr, wrdId, provId);
 
-        BigDecimal lat = room.getLatitude() != null ? room.getLatitude()
+        Double lat = room.getLatitude() != null ? room.getLatitude()
                 : (building != null ? building.getLatitude() : null);
-        BigDecimal lng = room.getLongitude() != null ? room.getLongitude()
+        Double lng = room.getLongitude() != null ? room.getLongitude()
                 : (building != null ? building.getLongitude() : null);
 
         User landlord = building != null ? building.getLandlord() : room.getLandlord();

@@ -7,7 +7,6 @@ import com.doan.core.business.entity.*;
 import com.doan.core.business.enums.*;
 import com.doan.core.business.repository.*;
 import com.doan.core.business.service.InvoiceService;
-import com.doan.core.business.service.helper.InvoiceCalculationHelper;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
@@ -36,8 +35,8 @@ public class InvoiceServiceImpl implements InvoiceService {
     private final InvoiceItemRepository invoiceItemRepository;
     private final ContractServiceRepository contractServiceRepository;
     private final ContractRepository contractRepository;
+    private final ContractTenantRepository contractTenantRepository;
     private final NotificationRepository notificationRepository;
-    private final InvoiceCalculationHelper invoiceCalculationHelper;
 
     @Override
     @Transactional(readOnly = true)
@@ -122,14 +121,14 @@ public class InvoiceServiceImpl implements InvoiceService {
         List<ContractService> updatedMeterServices = new ArrayList<>();
 
         // 3. Xử lý danh sách khoản mục dịch vụ
-        long servicesAmount = invoiceCalculationHelper.appendServiceItems(
+        long servicesAmount = appendServiceItems(
                 contract, null, request.getItems(), Collections.emptyMap(), isDraft, true, items, updatedMeterServices);
         if (!updatedMeterServices.isEmpty()) {
             contractServiceRepository.saveAll(updatedMeterServices);
         }
 
         // 4. Các khoản phụ thu & giảm trừ phát sinh
-        long adjustmentTotal = invoiceCalculationHelper.appendAdjustmentItems(null, request.getAdjustments(), items);
+        long adjustmentTotal = appendAdjustmentItems(null, request.getAdjustments(), items);
 
         long totalAmount = Math.max(0L, contract.getRentPrice() + servicesAmount + adjustmentTotal);
 
@@ -240,14 +239,14 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .note("1 tháng")
                 .build());
 
-        long servicesAmount = invoiceCalculationHelper.appendServiceItems(
+        long servicesAmount = appendServiceItems(
                 contract, invoice, request.getItems(), preservedPrevIndexMap, isDraft, true, items, updatedMeterServices);
 
         if (!updatedMeterServices.isEmpty()) {
             contractServiceRepository.saveAll(updatedMeterServices);
         }
 
-        long adjustmentTotal = invoiceCalculationHelper.appendAdjustmentItems(invoice, request.getAdjustments(), items);
+        long adjustmentTotal = appendAdjustmentItems(invoice, request.getAdjustments(), items);
 
         long grandTotal = Math.max(0L, invoice.getRoomPrice() + servicesAmount + adjustmentTotal);
         if (grandTotal < invoice.getPaidAmount()) {
@@ -524,9 +523,9 @@ public class InvoiceServiceImpl implements InvoiceService {
         String billingPeriod = String.format("%02d/%d", today.getMonthValue(), today.getYear());
 
         List<InvoiceItem> items = new ArrayList<>();
-        long servicesAmount = invoiceCalculationHelper.appendServiceItems(
+        long servicesAmount = appendServiceItems(
                 contract, null, request.getItems(), Collections.emptyMap(), false, false, items, new ArrayList<>());
-        long adjustmentTotal = invoiceCalculationHelper.appendAdjustmentItems(null, request.getAdjustments(), items);
+        long adjustmentTotal = appendAdjustmentItems(null, request.getAdjustments(), items);
 
         long totalAmount = Math.max(0L, servicesAmount + adjustmentTotal);
         long deposit = contract.getDepositAmount();
@@ -658,5 +657,156 @@ public class InvoiceServiceImpl implements InvoiceService {
         }
 
         log.info("Người thuê userId={} xác nhận đã chuyển khoản cho hóa đơn {}", userId, invoiceId);
+    }
+
+    /**
+     * Tính toán và bổ sung các khoản mục dịch vụ theo từng phương thức tính phí của hợp đồng.
+     */
+    private long appendServiceItems(Contract contract,
+                                    Invoice invoice,
+                                    List<CreateInvoiceRequest.InvoiceItemRequest> itemRequests,
+                                    Map<Long, Integer> preservedPrevIndexMap,
+                                    boolean isDraft,
+                                    boolean updateLastIndex,
+                                    List<InvoiceItem> items,
+                                    List<ContractService> updatedMeterServices) {
+        if (itemRequests == null || itemRequests.isEmpty()) {
+            return 0L;
+        }
+
+        List<ContractService> contractServices = contractServiceRepository.findByContractId(contract.getId());
+        Map<Long, ContractService> contractServiceMap = contractServices.stream()
+                .filter(s -> s.getId() != null)
+                .collect(Collectors.toMap(ContractService::getId, Function.identity(), (a, b) -> a));
+
+        Set<Long> seenCsIds = new HashSet<>();
+        long servicesAmount = 0L;
+
+        for (CreateInvoiceRequest.InvoiceItemRequest itemReq : itemRequests) {
+            if (itemReq.getContractServiceId() == null) {
+                throw new BaseException(ErrorCode.BAD_REQUEST, "Vui lòng chọn dịch vụ hợp đồng");
+            }
+            if (!seenCsIds.add(itemReq.getContractServiceId())) {
+                throw new BaseException(ErrorCode.BAD_REQUEST,
+                        "Dịch vụ tiện ích (id=" + itemReq.getContractServiceId() + ") bị trùng lặp trong hóa đơn");
+            }
+            ContractService cs = contractServiceMap.get(itemReq.getContractServiceId());
+            if (cs == null) {
+                throw new BaseException(ErrorCode.BAD_REQUEST,
+                        "Dịch vụ tiện ích (id=" + itemReq.getContractServiceId() + ") không thuộc về hợp đồng này");
+            }
+
+            long price = cs.getAppliedUnitPrice();
+            int qty = 0;
+            Integer pIdx = null;
+            Integer cIdx = null;
+            String note = cs.getUnit();
+            BillingMethod method = cs.getBillingMethod();
+
+            if (method == BillingMethod.METER_INDEX) {
+                pIdx = preservedPrevIndexMap.getOrDefault(cs.getId(), cs.getLastIndex());
+                cIdx = itemReq.getCurrentIndex();
+
+                if (cIdx != null) {
+                    if (cIdx < pIdx) {
+                        throw new BaseException(ErrorCode.INVALID_METER_READING,
+                                "Chỉ số mới (" + cIdx + ") không được nhỏ hơn chỉ số cũ (" + pIdx
+                                        + ") cho dịch vụ: " + cs.getServiceName());
+                    }
+                    qty = cIdx - pIdx;
+                    if (updateLastIndex && !Objects.equals(cs.getLastIndex(), cIdx)) {
+                        cs.setLastIndex(cIdx);
+                        updatedMeterServices.add(cs);
+                    }
+                    note = qty + " " + cs.getUnit() + " (Từ số " + pIdx + " đến " + cIdx + ")";
+                } else {
+                    if (!isDraft) {
+                        throw new BaseException(ErrorCode.INVALID_METER_READING,
+                                "Vui lòng nhập chỉ số mới cho dịch vụ: " + cs.getServiceName());
+                    }
+                    qty = 0;
+                    cIdx = null;
+                    note = "Chưa chốt số mới (số cũ: " + pIdx + ")";
+                    if (updateLastIndex && preservedPrevIndexMap.containsKey(cs.getId()) && !Objects.equals(cs.getLastIndex(), pIdx)) {
+                        cs.setLastIndex(pIdx);
+                        updatedMeterServices.add(cs);
+                    }
+                }
+            } else if (method == BillingMethod.FIXED_PER_PERSON) {
+                long stayingCount = contractTenantRepository.countByContractIdAndIsResidentTrue(contract.getId());
+                int defaultOccupancy = stayingCount > 0 ? (int) stayingCount : 1;
+                qty = (itemReq.getQuantity() != null && itemReq.getQuantity() > 0)
+                        ? itemReq.getQuantity()
+                        : defaultOccupancy;
+                note = qty + " người";
+            } else if (method == BillingMethod.FIXED_PER_UNIT) {
+                qty = itemReq.getQuantity() != null ? itemReq.getQuantity() : 0;
+                note = qty + " " + cs.getUnit();
+            } else {
+                qty = 1;
+                note = "Cố định / phòng";
+            }
+
+            long amount = (long) qty * price;
+            servicesAmount += amount;
+
+            items.add(InvoiceItem.builder()
+                    .invoice(invoice)
+                    .contractService(cs)
+                    .itemType(InvoiceItemType.SERVICE)
+                    .itemName(cs.getServiceName())
+                    .previousIndex(pIdx)
+                    .currentIndex(cIdx)
+                    .quantity(qty)
+                    .unitPrice(price)
+                    .amount(amount)
+                    .note(note)
+                    .build());
+        }
+
+        return servicesAmount;
+    }
+
+    /**
+     * Tính tổng cộng/trừ và bổ sung các khoản mục phụ thu hoặc giảm trừ phát sinh.
+     */
+    private long appendAdjustmentItems(Invoice invoice,
+                                       List<CreateInvoiceRequest.InvoiceAdjustmentRequest> adjustments,
+                                       List<InvoiceItem> items) {
+        if (adjustments == null || adjustments.isEmpty()) {
+            return 0L;
+        }
+        long adjustmentTotal = 0L;
+        for (CreateInvoiceRequest.InvoiceAdjustmentRequest adjReq : adjustments) {
+            InvoiceItemType itemType = (adjReq.getType() == AdjustmentType.DISCOUNT)
+                    ? InvoiceItemType.DISCOUNT
+                    : InvoiceItemType.SURCHARGE;
+
+            int qty = (adjReq.getQuantity() != null && adjReq.getQuantity() > 0)
+                    ? adjReq.getQuantity()
+                    : 1;
+            long unitPrice = adjReq.getUnitPrice() != null ? adjReq.getUnitPrice() : 0L;
+            long amount = unitPrice > 0
+                    ? (long) qty * unitPrice
+                    : (adjReq.getAmount() != null ? adjReq.getAmount() : 0L);
+
+            if (itemType == InvoiceItemType.DISCOUNT) {
+                adjustmentTotal -= amount;
+            } else {
+                adjustmentTotal += amount;
+            }
+
+            items.add(InvoiceItem.builder()
+                    .invoice(invoice)
+                    .contractService(null)
+                    .itemType(itemType)
+                    .itemName(adjReq.getReason().trim())
+                    .quantity(qty)
+                    .unitPrice(unitPrice)
+                    .amount(amount)
+                    .note(adjReq.getNote())
+                    .build());
+        }
+        return adjustmentTotal;
     }
 }

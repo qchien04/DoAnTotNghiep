@@ -246,7 +246,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
         {/* Keyboard Shortcut Badge */}
         {shortcut && !searchValue && (
-          <div className="shrink-0 hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-stay-bg-app border border-stay-border text-[10px] font-mono text-stay-text-muted">
+          <div className="shrink-0 hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-stay-bg-app border border-stay-border text-[10px] text-stay-text-muted">
             <Command className="w-2.5 h-2.5" />
             <span>K</span>
           </div>
@@ -286,7 +286,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               >
                 <span>{tag.label}</span>
                 {tag.count !== undefined && (
-                  <span className="text-[10px] opacity-75 font-mono">({tag.count})</span>
+                  <span className="text-[10px] opacity-75">({tag.count})</span>
                 )}
               </button>
             );
@@ -304,7 +304,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 <span className="flex items-center gap-1">
                   <Sparkles className="w-3 h-3 text-stay-primary" /> Kết quả gợi ý
                 </span>
-                <span className="font-mono text-[9px]">Dùng phím ↑ ↓ để duyệt</span>
+                <span className="text-[9px]">Dùng phím ↑ ↓ để duyệt</span>
               </div>
               {suggestions.map((item, index) => {
                 const isHighlighted = highlightedIndex === index;

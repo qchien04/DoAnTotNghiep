@@ -1,0 +1,72 @@
+Sơ đồ tuần tự: Chấm dứt / thanh lý hợp đồng (UC-21 - Luồng chính)
+Tổng số bước: 59 (khớp 1-1 theo thứ tự và số đánh tự động trong file sequence_diagram_terminate_contract.puml)
+
+1. Chủ trọ bấm nút "Thanh lý" trên dòng hợp đồng đang hiệu lực tại giao diện ContractListPage.
+2. ContractListPage gọi open(true) để mở TerminateContractModal.
+3. TerminateContractModal xác nhận mở modal thành công về cho ContractListPage.
+4. ContractListPage hiển thị biểu mẫu thanh lý hợp đồng cho Chủ trọ.
+5. Chủ trọ chốt chỉ số/số lượng dịch vụ, nhập khoản phụ thu/giảm trừ, chọn trạng thái hoàn cọc (nếu có) và bấm xác nhận thanh lý trên TerminateContractModal.
+6. TerminateContractModal tự gọi handleConfirm() & handleTerminateSubmit(contractId, dto) để kiểm tra dữ liệu và đóng gói yêu cầu thanh lý.
+7. TerminateContractModal gọi API terminateContract(id, request) tới LandlordContractController.
+8. LandlordContractController gọi terminateContract(contractId, request) sang ContractService.
+9. ContractService tự lấy landlordId hiện tại.
+10. ContractService gọi findByIdAndLandlordIdWithDetails(contractId, landlordId) trên ContractRepository.
+11. ContractRepository trả về đối tượng contract cho ContractService.
+12. ContractService tự kiểm tra điều kiện contract.status == ACTIVE.
+13. ContractService gọi createTerminationInvoice(contract, request) sang InvoiceService để lập hóa đơn thanh lý.
+14. InvoiceService gọi findByContractRootContractIdAndStatusInOrderByIdDesc(rootContractId, UNFINISHED_INVOICE_STATUSES) trên InvoiceRepository.
+15. InvoiceRepository trả về danh sách hóa đơn chưa hoàn tất unfinished cho InvoiceService.
+16. InvoiceService tự kiểm tra điều kiện không còn hóa đơn chưa hoàn tất (unfinished.isEmpty()).
+17. InvoiceService gọi findByContractId(contract.id) trên ContractServiceRepository để lấy các dịch vụ của hợp đồng.
+18. ContractServiceRepository trả về danh sách contractServices cho InvoiceService.
+Vòng lặp: từng itemReq trong request.items
+19. InvoiceService gọi countByContractIdAndIsResidentTrue(contract.id) trên ContractTenantRepository (khi tính dịch vụ theo đầu người FIXED_PER_PERSON).
+20. ContractTenantRepository trả về số lượng residentCount cho InvoiceService.
+21. InvoiceService khởi tạo (create) phần tử item[i]:InvoiceItem loại SERVICE với thông tin dịch vụ, số lượng, đơn giá và thành tiền.
+22. item[i]:InvoiceItem trả về đối tượng invoiceItem vừa khởi tạo cho InvoiceService.
+Kết thúc vòng lặp
+Vòng lặp: từng adjReq trong request.adjustments
+23. InvoiceService khởi tạo (create) phần tử item[i]:InvoiceItem loại SURCHARGE hoặc DISCOUNT theo nội dung, số lượng, đơn giá và thành tiền.
+24. item[i]:InvoiceItem trả về đối tượng adjustmentItem vừa khởi tạo cho InvoiceService.
+Kết thúc vòng lặp
+25. InvoiceService tự tính totalAmount, depositApplied, refundAmount và xác định trạng thái hóa đơn InvoiceStatus.
+26. InvoiceService khởi tạo mới (create) đối tượng terminationInvoice:Invoice với loại TERMINATION, tổng tiền, tiền cọc đã khấu trừ, tiền hoàn trả và trạng thái tương ứng.
+27. terminationInvoice:Invoice trả về đối tượng terminationInvoice vừa khởi tạo cho InvoiceService.
+28. InvoiceService gọi save(terminationInvoice) trên InvoiceRepository.
+29. InvoiceRepository trả về đối tượng savedInvoice đã lưu cho InvoiceService.
+Vòng lặp: từng item trong items
+30. InvoiceService gọi setInvoice(savedInvoice) trên item[i]:InvoiceItem để gắn khóa ngoại hóa đơn.
+31. item[i]:InvoiceItem xác nhận đã gán savedInvoice về cho InvoiceService.
+Kết thúc vòng lặp
+32. InvoiceService gọi saveAll(items) trên InvoiceItemRepository.
+33. InvoiceItemRepository trả về danh sách savedItems đã lưu cho InvoiceService.
+34. InvoiceService gọi setItems(savedItems) trên terminationInvoice:Invoice.
+35. terminationInvoice:Invoice xác nhận đã gán items về cho InvoiceService.
+36. InvoiceService gọi fromEntity(savedInvoice) trên InvoiceResponse.
+37. InvoiceResponse trả về đối tượng invoiceResponse cho InvoiceService.
+38. InvoiceService trả về savedInvoice (InvoiceResponse) cho ContractService.
+39. ContractService gọi setDepositRefundAmount(refundAmount), setTerminatedAt(now) và setStatus(TERMINATED) trên contract:Contract.
+40. contract:Contract xác nhận đã cập nhật thông tin thanh lý hợp đồng về cho ContractService.
+41. ContractService gọi save(contract) trên ContractRepository.
+42. ContractRepository trả về đối tượng savedContract cho ContractService.
+43. ContractService gọi setStatus(AVAILABLE) & setCurrentOccupancy(0) trên room:Room.
+44. room:Room xác nhận đã cập nhật trạng thái phòng trống về cho ContractService.
+45. ContractService gọi save(room) trên RoomRepository.
+46. RoomRepository trả về đối tượng updatedRoom cho ContractService.
+47. ContractService gọi findByRoomIdAndStatus(room.id, OPEN) trên RoommatePostRepository.
+48. RoommatePostRepository trả về danh sách openPosts đang mở gắn với phòng cho ContractService.
+Vòng lặp: từng post trong openPosts
+49. ContractService gọi setStatus(CLOSED) trên post[i]:RoommatePost.
+50. post[i]:RoommatePost xác nhận đã cập nhật status = CLOSED về cho ContractService.
+Kết thúc vòng lặp
+51. ContractService gọi saveAll(openPosts) trên RoommatePostRepository.
+52. RoommatePostRepository trả về danh sách closedPosts đã đóng cho ContractService.
+Vòng lặp: từng ct có tenant đã liên kết (linkStatus == LINKED)
+53. ContractService khởi tạo (create) phần tử noti[i]:Notification với tenant.user, tiêu đề, nội dung quyết toán tiền cọc, loại CONTRACT và contract.id.
+54. noti[i]:Notification trả về đối tượng notification vừa khởi tạo cho ContractService.
+55. ContractService gọi save(notification) trên NotificationRepository.
+56. NotificationRepository trả về đối tượng savedNotification đã lưu cho ContractService.
+Kết thúc vòng lặp
+57. ContractService trả về savedInvoice cho LandlordContractController.
+58. LandlordContractController trả về phản hồi 200 OK (invoiceResponse) cho TerminateContractModal.
+59. TerminateContractModal hiển thị thông báo thanh lý thành công và cập nhật danh sách cho Chủ trọ.

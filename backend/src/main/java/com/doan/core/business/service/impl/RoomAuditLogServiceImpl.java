@@ -33,8 +33,7 @@ public class RoomAuditLogServiceImpl implements RoomAuditLogService {
                           String newModerationStatus,
                           Integer riskScore,
                           String reason,
-                          String changedSummary,
-                          String snapshotJson) {
+                          String changedSummary) {
 
         if (room == null || actor == null) {
             log.warn("Không thể ghi log audit do room hoặc actor null");
@@ -52,7 +51,6 @@ public class RoomAuditLogServiceImpl implements RoomAuditLogService {
                 .riskScore(riskScore != null ? riskScore : 0)
                 .reason(reason)
                 .changedSummary(changedSummary)
-                .snapshotJson(snapshotJson)
                 .createdAt(LocalDateTime.now())
                 .build();
 

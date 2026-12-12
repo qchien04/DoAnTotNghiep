@@ -1,6 +1,6 @@
 package com.doan.core.business.controller.admin;
 
-import com.doan.core.business.dto.kyc.KycFileResource;
+import com.doan.core.business.dto.storage.SecureFileResource;
 import com.doan.core.business.dto.verification.LandlordVerificationOverviewStats;
 import com.doan.core.business.dto.verification.LandlordVerificationRejectRequest;
 import com.doan.core.business.dto.verification.LandlordVerificationResponse;
@@ -93,7 +93,7 @@ public class AdminVerificationController {
 
         Long currentUserId = SecurityUtils.getCurrentUserId();
         String role = SecurityUtils.getCurrentUserRole();
-        KycFileResource fileResource = verificationService.loadDocumentForView(
+        SecureFileResource fileResource = verificationService.loadDocumentForView(
                 currentUserId, role, fileKey
         );
 

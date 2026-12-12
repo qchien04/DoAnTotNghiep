@@ -347,7 +347,7 @@ export const ProfilePage: React.FC = () => {
             <div className="flex items-center justify-between py-1 border-b border-stay-border-subtle">
               <div>
                 <span className="text-xs text-stay-text-secondary block">Mật khẩu tài khoản</span>
-                <span className="font-mono text-xs tracking-widest text-stay-text">••••••••••••</span>
+                <span className="text-xs tracking-widest text-stay-text">••••••••••••</span>
               </div>
               <Button
                 onClick={() => setIsPasswordModalOpen(true)}

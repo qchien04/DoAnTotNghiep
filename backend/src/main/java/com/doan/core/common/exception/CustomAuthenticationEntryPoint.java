@@ -34,8 +34,7 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
 
         ErrorResponse errorResponse = ErrorResponse.of(
                 ErrorCode.UNAUTHORIZED.getCode(),
-                ErrorCode.UNAUTHORIZED.getMessage(),
-                authException.getMessage()
+                ErrorCode.UNAUTHORIZED.getMessage()
         );
 
         response.getWriter().write(objectMapper.writeValueAsString(errorResponse));

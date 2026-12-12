@@ -336,7 +336,7 @@ export const ChatPage: React.FC = () => {
                         <ShieldAlert className="w-4 h-4 shrink-0" />
                         <span>Tin nhắn bị chặn gửi</span>
                       </div>
-                      <p className="text-xs line-through opacity-70 italic font-mono bg-rose-500/5 p-2 rounded-lg border border-rose-500/20">
+                      <p className="text-xs line-through opacity-70 italic bg-rose-500/5 p-2 rounded-lg border border-rose-500/20">
                         {msg.content}
                       </p>
                       {msg.detectedViolations && msg.detectedViolations.length > 0 && (
@@ -459,7 +459,7 @@ export const ChatPage: React.FC = () => {
                         {activeWarning.violations.map((v, i) => (
                           <span
                             key={i}
-                            className="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-semibold font-mono"
+                            className="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-semibold"
                           >
                             {v}
                           </span>

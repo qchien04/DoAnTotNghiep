@@ -351,10 +351,10 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
         <div className="p-3.5 rounded-xl bg-stay-card-bg border border-stay-border space-y-2 ">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Tag color="blue" className="font-mono  px-2 py-0.5 m-0 font-bold">
+              <Tag color="blue" className="px-2 py-0.5 m-0 font-bold">
                 LAT: {position[0].toFixed(6)}
               </Tag>
-              <Tag color="cyan" className="font-mono  px-2 py-0.5 m-0 font-bold">
+              <Tag color="cyan" className="px-2 py-0.5 m-0 font-bold">
                 LNG: {position[1].toFixed(6)}
               </Tag>
               <Button

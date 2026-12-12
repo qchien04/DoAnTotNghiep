@@ -141,12 +141,11 @@ public class RoommatePostResponse {
         return List.of();
     }
 
-    private static Double resolveCoordinate(Double postCoord, BigDecimal roomCoord, BigDecimal buildingCoord) {
+    private static Double resolveCoordinate(Double postCoord, Double roomCoord, Double buildingCoord) {
         if (postCoord != null) {
             return postCoord;
         }
-        BigDecimal fallback = roomCoord != null ? roomCoord : buildingCoord;
-        return fallback != null ? fallback.doubleValue() : null;
+        return roomCoord != null ? roomCoord : buildingCoord;
     }
 
     @Data

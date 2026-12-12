@@ -1,31 +1,33 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Input, Select, Avatar } from 'antd';
-import { Search, ArrowRight, MapPin } from 'lucide-react';
-import { Room } from '@/shared/types/landlord';
-import { RoommatePost } from '@/shared/types/tenant';
-import { RoomCard } from '@/features/room/components/RoomCard';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Input, Select } from 'antd';
+import { ArrowRight, FileText, MapPin, Search, Users } from 'lucide-react';
 import { publicRoomService } from '@/features/room/services/publicRoomService';
-import { publicLandlordService, PublicLandlord } from '@/features/landlords/services/publicLandlordService';
-import { tenantService } from '@/shared/services/tenantService';
-import { VerifiedLandlordBadge } from '@/shared/components/VerifiedLandlordBadge';
+import { RoomCard } from '@/features/room/components/RoomCard';
+import { Room } from '@/shared/types/landlord';
 import { getProvinces } from '@/shared/constants/vietnamLocations';
 import { useAuthStore } from '@/stores/useAuthStore';
 
-const QUICK_CITIES = [
-  { id: 1, label: 'Hà Nội' },
-  { id: 79, label: 'TP. Hồ Chí Minh' },
-  { id: 48, label: 'Đà Nẵng' },
+const PRODUCT_PILLARS = [
+  {
+    icon: MapPin,
+    title: 'Tìm phòng trực quan theo khu vực',
+    description:
+      'Lọc phòng trống theo mức giá, diện tích, tiện ích và khoanh vùng trực tiếp trên bản đồ trước khi hẹn xem.',
+  },
+  {
+    icon: Users,
+    title: 'Kết nối bạn ở ghép phù hợp',
+    description:
+      'Đăng tin tìm người ở cùng hoặc tham gia nhóm có sẵn, trao đổi rõ ràng về chi phí và thói quen sinh hoạt.',
+  },
+  {
+    icon: FileText,
+    title: 'Hợp đồng và hóa đơn minh bạch',
+    description:
+      'Lưu giữ thông tin hợp đồng, đơn giá dịch vụ và hóa đơn điện nước hàng tháng ngay trên tài khoản cá nhân.',
+  },
 ];
-
-const formatPriceShort = (price?: number | null): string => {
-  const num = Number(price || 0);
-  if (num <= 0) return 'Thỏa thuận';
-  if (num >= 1000000) {
-    return `${(num / 1000000).toFixed(1).replace(/\.0$/, '')} tr/tháng`;
-  }
-  return `${num.toLocaleString('vi-VN')} đ/tháng`;
-};
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -33,55 +35,42 @@ export const HomePage: React.FC = () => {
 
   const [keyword, setKeyword] = useState('');
   const [selectedProvinceId, setSelectedProvinceId] = useState<number | undefined>(undefined);
+  const [latestRooms, setLatestRooms] = useState<Room[]>([]);
+  const [loadingRooms, setLoadingRooms] = useState(true);
 
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [posts, setPosts] = useState<RoommatePost[]>([]);
-  const [landlords, setLandlords] = useState<PublicLandlord[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-
-  const provinceOptions = useMemo(
-    () => getProvinces().map((p) => ({ value: p.id, label: p.name })),
-    [],
-  );
+  const provinces = useMemo(() => getProvinces(), []);
 
   useEffect(() => {
-    let active = true;
-
-    const loadData = async () => {
-      setLoading(true);
-      const [roomRes, postRes, landlordRes] = await Promise.allSettled([
-        publicRoomService.searchRooms({
+    let mounted = true;
+    const fetchLatestRooms = async () => {
+      setLoadingRooms(true);
+      try {
+        const res = await publicRoomService.searchRooms({
           page: 0,
           size: 6,
           sortBy: 'id',
           sortDirection: 'desc',
-        }),
-        tenantService.searchPosts({ page: 0, size: 3 }),
-        publicLandlordService.searchLandlords({ page: 0, size: 4 }),
-      ]);
-
-      if (!active) return;
-
-      if (roomRes.status === 'fulfilled' && roomRes.value) {
-        setRooms(roomRes.value.items || []);
+        });
+        if (mounted) {
+          setLatestRooms(res?.items || []);
+        }
+      } catch {
+        if (mounted) {
+          setLatestRooms([]);
+        }
+      } finally {
+        if (mounted) {
+          setLoadingRooms(false);
+        }
       }
-      if (postRes.status === 'fulfilled' && postRes.value) {
-        setPosts(postRes.value.items || []);
-      }
-      if (landlordRes.status === 'fulfilled' && landlordRes.value) {
-        setLandlords(landlordRes.value.items || []);
-      }
-      setLoading(false);
     };
-
-    loadData();
+    fetchLatestRooms();
     return () => {
-      active = false;
+      mounted = false;
     };
   }, []);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleHeroSearch = () => {
     const params = new URLSearchParams();
     if (keyword.trim()) {
       params.set('keyword', keyword.trim());
@@ -89,251 +78,202 @@ export const HomePage: React.FC = () => {
     if (selectedProvinceId) {
       params.set('provinceId', String(selectedProvinceId));
     }
-    const qs = params.toString();
-    navigate(qs ? `/rooms?${qs}` : '/rooms');
+    const query = params.toString();
+    navigate(query ? `/rooms?${query}` : '/rooms');
   };
 
-  const landlordTargetPath =
-    isAuthenticated && user?.role === 'ROLE_LANDLORD' ? '/landlord/rooms' : '/register';
+  const handleManageEntry = () => {
+    if (isAuthenticated && user?.role === 'ROLE_LANDLORD') {
+      navigate('/landlord/rooms');
+      return;
+    }
+    if (isAuthenticated) {
+      navigate('/tenant/posts');
+      return;
+    }
+    navigate('/register');
+  };
 
   return (
-    <div className="bg-stay-bg-app text-stay-text">
-      {/* Search Hero */}
-      <section className="bg-stay-card-bg border-b border-stay-border">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-center space-y-6">
-          <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-stay-text m-0">
-            Tìm phòng trọ &amp; bạn ở ghép
-          </h1>
+    <div className="bg-stay-bg text-stay-text">
+      {/* 1. Hero — Giới thiệu ngắn gọn + tìm kiếm nhanh + ảnh không gian thực tế */}
+      <section className="bg-stay-bg border-b border-stay-border py-14 lg:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <div className="lg:col-span-6">
+              <h1 className="text-3xl sm:text-[42px] font-bold text-stay-text tracking-tight leading-[1.18]">
+                Tìm phòng trọ và bạn ở ghép dễ dàng.
+              </h1>
+              <p className="mt-5 text-base text-stay-text-secondary leading-relaxed max-w-xl">
+                Tra cứu phòng trống theo khu vực, kết nối người ở ghép cùng nhu cầu và theo dõi hợp
+                đồng, hóa đơn hàng tháng trên một nền tảng.
+              </p>
 
-          <form
-            onSubmit={handleSearch}
-            className="bg-stay-bg-app border border-stay-border rounded-xl p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-left"
-          >
-            <div className="flex-1 min-w-0">
-              <Input
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Tên đường, quận, khu vực..."
-                prefix={<Search className="w-4 h-4 text-stay-text-muted" />}
-                variant="borderless"
-                allowClear
-                className="h-10 text-[14px]"
-              />
+              <div className="mt-8 rounded-xl border border-stay-border bg-stay-card-bg p-2 flex flex-col sm:flex-row gap-2">
+                <Select
+                  showSearch
+                  allowClear
+                  placeholder="Tỉnh / Thành phố"
+                  optionFilterProp="label"
+                  value={selectedProvinceId}
+                  onChange={(val) => setSelectedProvinceId(val)}
+                  options={provinces.map((p) => ({ value: p.id, label: p.name }))}
+                  style={{ height: 44 }}
+                  className="w-full sm:w-48"
+                />
+                <Input
+                  prefix={<Search className="w-4 h-4 text-stay-text-muted" />}
+                  placeholder="Khu vực, tên đường..."
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  onPressEnter={handleHeroSearch}
+                  style={{ height: 44 }}
+                  className="flex-1 rounded-lg border-stay-border"
+                />
+                <button
+                  type="button"
+                  onClick={handleHeroSearch}
+                  className="h-11 px-6 rounded-lg bg-stay-primary text-white text-base font-medium hover:opacity-95 transition-opacity shrink-0 cursor-pointer"
+                >
+                  Tìm phòng
+                </button>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-6 text-base">
+                <button
+                  type="button"
+                  onClick={() => navigate('/rooms')}
+                  className="inline-flex items-center gap-1.5 font-medium text-stay-primary hover:underline cursor-pointer"
+                >
+                  Xem phòng trống
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/roommates')}
+                  className="font-medium text-stay-text-secondary hover:text-stay-text cursor-pointer"
+                >
+                  Tìm người ở ghép
+                </button>
+              </div>
             </div>
 
-            <div className="hidden sm:block w-px h-6 bg-stay-border shrink-0" />
-
-            <div className="sm:w-48 shrink-0">
-              <Select
-                value={selectedProvinceId}
-                onChange={(val) => setSelectedProvinceId(val)}
-                options={provinceOptions}
-                placeholder="Tỉnh / Thành phố"
-                allowClear
-                showSearch
-                optionFilterProp="label"
-                variant="borderless"
-                className="w-full h-10"
-              />
+            <div className="lg:col-span-6">
+              <div className="rounded-2xl border border-stay-border overflow-hidden aspect-[4/3] bg-stay-card-bg">
+                <img
+                  src="/images/hero-studio.jpg"
+                  alt="Không gian phòng trọ sạch sẽ và đầy đủ ánh sáng trên Roomi"
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
-
-            <button
-              type="submit"
-              className="h-10 px-6 rounded-lg bg-stay-primary hover:bg-stay-primary-hover text-white text-[14px] font-medium transition-colors shrink-0 cursor-pointer"
-            >
-              Tìm phòng
-            </button>
-          </form>
-
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-stay-text-secondary">
-            {QUICK_CITIES.map((city) => (
-              <Link
-                key={city.id}
-                to={`/rooms?provinceId=${city.id}`}
-                className="hover:text-stay-primary transition-colors"
-              >
-                {city.label}
-              </Link>
-            ))}
-            <span className="text-stay-border">·</span>
-            <Link to="/roommates" className="hover:text-stay-primary transition-colors">
-              Ở ghép
-            </Link>
-            <Link to="/landlords" className="hover:text-stay-primary transition-colors">
-              Chủ trọ
-            </Link>
           </div>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
-        {/* Phòng mới */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg sm:text-xl font-semibold text-stay-text m-0">
-              Phòng mới đăng
-            </h2>
-            <Link
-              to="/rooms"
-              className="text-[13px] font-medium text-stay-primary hover:text-stay-primary-hover inline-flex items-center gap-1"
+      {/* 2. Giới thiệu 3 tính năng chính */}
+      <section className="bg-stay-card-bg border-b border-stay-border py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-2xl sm:text-3xl font-bold text-stay-text tracking-tight">
+            Roomi hỗ trợ trọn vẹn việc thuê và cho thuê
+          </h2>
+
+          <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
+            {PRODUCT_PILLARS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title}>
+                  <Icon className="w-6 h-6 text-stay-primary" />
+                  <h3 className="mt-4 text-lg font-semibold text-stay-text">{item.title}</h3>
+                  <p className="mt-2 text-base text-stay-text-secondary leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Danh sách phòng mới đăng */}
+      <section className="bg-stay-bg border-b border-stay-border py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-bold text-stay-text tracking-tight">
+                Phòng mới đăng
+              </h2>
+              <p className="mt-2 text-base text-stay-text-secondary">
+                Các phòng đang mở cho thuê gần đây trên hệ thống.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/rooms')}
+              className="inline-flex items-center gap-1.5 text-base font-medium text-stay-primary hover:underline cursor-pointer shrink-0"
             >
-              <span>Xem tất cả</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+              Xem tất cả
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
 
-          {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {Array.from({ length: 3 }).map((_, idx) => (
+          {loadingRooms ? (
+            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((item) => (
                 <div
-                  key={idx}
-                  className="bg-stay-card-bg border border-stay-border rounded-2xl overflow-hidden animate-pulse"
-                >
-                  <div className="h-48 bg-stay-border-subtle" />
-                  <div className="p-4 space-y-2.5">
-                    <div className="h-4 w-3/4 bg-stay-border-subtle rounded" />
-                    <div className="h-3 w-1/2 bg-stay-border-subtle rounded" />
-                  </div>
-                </div>
+                  key={item}
+                  className="h-72 rounded-xl border border-stay-border bg-stay-card-bg animate-pulse"
+                />
               ))}
             </div>
-          ) : rooms.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {rooms.map((room) => (
+          ) : latestRooms.length > 0 ? (
+            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {latestRooms.map((room) => (
                 <RoomCard key={room.id} room={room} />
               ))}
             </div>
           ) : (
-            <div className="bg-stay-card-bg border border-stay-border rounded-xl py-10 px-4 text-center text-[14px] text-stay-text-secondary">
-              Chưa có phòng nào đang mở.{' '}
-              <Link to="/rooms" className="text-stay-primary font-medium">
-                Đến trang tìm phòng
-              </Link>
+            <div className="mt-8 rounded-xl border border-stay-border bg-stay-card-bg p-10 text-center">
+              <p className="text-base text-stay-text-secondary">
+                Hiện chưa có phòng nào được hiển thị. Bạn có thể mở trang tìm phòng để lọc theo khu vực khác.
+              </p>
             </div>
           )}
-        </section>
-
-        {/* Tin ở ghép */}
-        {posts.length > 0 && (
-          <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg sm:text-xl font-semibold text-stay-text m-0">
-                Tìm bạn ở ghép
-              </h2>
-              <Link
-                to="/roommates"
-                className="text-[13px] font-medium text-stay-primary hover:text-stay-primary-hover inline-flex items-center gap-1"
-              >
-                <span>Xem tất cả</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {posts.map((post) => (
-                <Link
-                  key={post.id}
-                  to={`/roommates/${post.id}`}
-                  className="group bg-stay-card-bg border border-stay-border hover:border-stay-primary/60 rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors"
-                >
-                  <div className="space-y-1.5">
-                    <h3 className="text-[15px] font-medium text-stay-text group-hover:text-stay-primary transition-colors line-clamp-2 m-0">
-                      {post.title}
-                    </h3>
-                    <p className="text-[13px] text-stay-text-secondary flex items-center gap-1 m-0 truncate">
-                      <MapPin className="w-3.5 h-3.5 text-stay-text-muted shrink-0" />
-                      <span className="truncate">{post.areaName || post.district || 'Chưa rõ'}</span>
-                    </p>
-                  </div>
-
-                  <div className="pt-3 border-t border-stay-border-subtle flex items-center justify-between gap-2 text-[13px]">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Avatar
-                        src={post.author?.avatarUrl}
-                        size={22}
-                        className="bg-stay-primary-subtle text-stay-primary text-xs shrink-0"
-                      >
-                        {post.author?.fullName?.charAt(0)?.toUpperCase() || 'U'}
-                      </Avatar>
-                      <span className="text-stay-text-secondary truncate">
-                        {post.author?.fullName || 'Thành viên'}
-                      </span>
-                    </div>
-                    <span className="font-semibold text-stay-text tabular-nums shrink-0">
-                      {formatPriceShort(post.sharePrice)}
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Chủ trọ */}
-        {landlords.length > 0 && (
-          <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg sm:text-xl font-semibold text-stay-text m-0">
-                Chủ trọ
-              </h2>
-              <Link
-                to="/landlords"
-                className="text-[13px] font-medium text-stay-primary hover:text-stay-primary-hover inline-flex items-center gap-1"
-              >
-                <span>Xem tất cả</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {landlords.map((item) => (
-                <Link
-                  key={item.id}
-                  to={`/landlords/${item.id}`}
-                  className="group bg-stay-card-bg border border-stay-border hover:border-stay-primary/60 rounded-xl p-4 flex items-center gap-3 transition-colors"
-                >
-                  <Avatar
-                    src={item.avatarUrl}
-                    size={40}
-                    className="bg-stay-primary-subtle text-stay-primary font-medium shrink-0"
-                  >
-                    {item.fullName?.charAt(0)?.toUpperCase() || 'C'}
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1">
-                      <p className="text-[14px] font-medium text-stay-text group-hover:text-stay-primary transition-colors truncate m-0">
-                        {item.fullName}
-                      </p>
-                      {item.verified && (
-                        <VerifiedLandlordBadge size="sm" showText={false} className="shrink-0" />
-                      )}
-                    </div>
-                    <p className="text-xs text-stay-text-secondary mt-0.5 mb-0 tabular-nums">
-                      {item.availableRoomsCount} phòng trống
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Single-line landlord footer bar */}
-        <div className="border-t border-stay-border pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[14px]">
-          <span className="text-stay-text-secondary">Bạn có phòng cho thuê?</span>
-          <Link
-            to={landlordTargetPath}
-            className="font-medium text-stay-primary hover:text-stay-primary-hover inline-flex items-center gap-1"
-          >
-            <span>
-              {isAuthenticated && user?.role === 'ROLE_LANDLORD'
-                ? 'Đăng phòng ngay'
-                : 'Tạo tài khoản chủ trọ'}
-            </span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
         </div>
-      </div>
+      </section>
+
+      {/* 4. CTA cuối trang */}
+      <section className="bg-stay-card-bg py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="max-w-xl">
+            <h2 className="text-2xl font-bold text-stay-text tracking-tight">
+              Bắt đầu tìm phòng hoặc quản lý khu trọ ngay hôm nay
+            </h2>
+            <p className="mt-2 text-base text-stay-text-secondary">
+              Tạo tài khoản miễn phí để tìm phòng, đăng tin ở ghép và quản lý hợp đồng cho thuê.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('/rooms')}
+              className="h-11 px-6 rounded-lg bg-stay-primary text-white text-base font-medium hover:opacity-95 transition-opacity cursor-pointer"
+            >
+              Khám phá phòng trọ
+            </button>
+            <button
+              type="button"
+              onClick={handleManageEntry}
+              className="h-11 px-6 rounded-lg border border-stay-border bg-stay-bg text-stay-text text-base font-medium hover:border-stay-primary transition-colors cursor-pointer"
+            >
+              {isAuthenticated ? 'Vào trang quản lý' : 'Đăng ký tài khoản'}
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };
+
+export default HomePage;

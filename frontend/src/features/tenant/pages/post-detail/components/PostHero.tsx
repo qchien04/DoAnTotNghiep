@@ -31,7 +31,7 @@ export const PostHero: React.FC<PostHeroProps> = ({ post }) => {
             </span>
           )}
 
-          <span className="px-2 py-0.5 rounded-md  font-mono bg-stay-bg-app border border-stay-border text-stay-text-secondary">
+          <span className="px-2 py-0.5 rounded-md bg-stay-bg-app border border-stay-border text-stay-text-secondary">
             Mã tin: #{post.id}
           </span>
 

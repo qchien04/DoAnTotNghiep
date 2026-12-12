@@ -142,12 +142,12 @@ Kịch bản chính:
   1. Tại trang Quản lý hợp đồng, chủ trọ bấm 'Tạo hợp đồng mới'.
   2. Hệ thống hiển thị biểu mẫu gồm: Phòng thuê (còn trống), Đại diện hợp đồng, Danh sách khách ở thực tế, Ngày bắt đầu, Ngày kết thúc (có nút chọn nhanh 3, 6, 12 tháng), Tiền thuê (đ/tháng), Tiền đặt cọc, Ngày thu tiền hàng tháng, Điều khoản bổ sung và Dịch vụ áp dụng (kèm chỉ số công tơ đầu kỳ nếu có).
   3. Chủ trọ chọn Phòng 102, Đại diện Phạm Minh Đức, khách ở thực tế Phạm Minh Đức và Trần Thị Mai, thời hạn 01/12/2026 đến 30/11/2027, tiền thuê 3.800.000 đ, tiền cọc 3.800.000 đ, ngày thu tiền 5; chọn dịch vụ Điện (chỉ số đầu 1420), Nước (85), Internet và bấm 'Tạo hợp đồng'.
-  4. Hệ thống kiểm tra phòng đang còn trống, ngày kết thúc sau ngày bắt đầu, số người ở thực tế tối thiểu 1 người và không vượt sức chứa tối đa của phòng.
+  4. Hệ thống kiểm tra phòng đang còn trống, ngày kết thúc sau ngày bắt đầu và số người ở thực tế tối thiểu 1 người.
   5. Hệ thống lưu hợp đồng, chuyển phòng sang trạng thái Đang thuê, gửi thông báo tới khách thuê đã liên kết tài khoản và làm mới danh sách.
 Ngoại lệ:
   3. Chủ trọ bấm 'Hủy': Không tạo hợp đồng.
   4. Phòng đã có người thuê hoặc đang bảo trì: Hệ thống báo lỗi phòng không còn trống.
-  4. Ngày kết thúc nhỏ hơn hoặc bằng ngày bắt đầu, hoặc số người ở vượt sức chứa phòng: Hệ thống thông báo lỗi tương ứng.
+  4. Ngày kết thúc nhỏ hơn hoặc bằng ngày bắt đầu: Hệ thống thông báo lỗi tương ứng.
 
 ============================================================
 

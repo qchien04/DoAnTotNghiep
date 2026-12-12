@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import {
   BarChart3,
+  Building2,
   Users2,
   FileWarning,
   LogOut,
   Shield,
+  ShieldCheck,
   User,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -17,19 +19,33 @@ export const AdminLayout: React.FC = () => {
   const location = useLocation();
   const { user, logout } = useAuthStore();
 
-  const currentKey = location.pathname.startsWith('/admin/users')
-    ? '/admin/users'
-    : location.pathname.startsWith('/admin/reports')
-      ? '/admin/reports'
-      : location.pathname.startsWith('/admin/profile')
-        ? '/admin/profile'
-        : '/admin';
+  const currentKey = location.pathname.startsWith('/admin/rooms/moderation')
+    ? '/admin/rooms/moderation'
+    : location.pathname.startsWith('/admin/verifications')
+      ? '/admin/verifications'
+      : location.pathname.startsWith('/admin/users')
+        ? '/admin/users'
+        : location.pathname.startsWith('/admin/reports')
+          ? '/admin/reports'
+          : location.pathname.startsWith('/admin/profile')
+            ? '/admin/profile'
+            : '/admin';
 
   const adminMenuItems: MenuItemType[] = [
     {
       key: '/admin',
       icon: <BarChart3 className="w-4 h-4 shrink-0" />,
       label: <Link to="/admin">Dashboard Quản trị</Link>,
+    },
+    {
+      key: '/admin/rooms/moderation',
+      icon: <Building2 className="w-4 h-4 shrink-0" />,
+      label: <Link to="/admin/rooms/moderation">Kiểm duyệt Phòng trọ</Link>,
+    },
+    {
+      key: '/admin/verifications',
+      icon: <ShieldCheck className="w-4 h-4 shrink-0" />,
+      label: <Link to="/admin/verifications">Xác minh Chủ trọ</Link>,
     },
     {
       key: '/admin/users',
@@ -58,6 +74,8 @@ export const AdminLayout: React.FC = () => {
   ];
 
   const getPageTitle = (path: string) => {
+    if (path.startsWith('/admin/rooms/moderation')) return 'Kiểm duyệt Phòng trọ';
+    if (path.startsWith('/admin/verifications')) return 'Xác minh Chủ trọ';
     if (path.startsWith('/admin/users')) return 'Quản lý Người dùng';
     if (path.startsWith('/admin/reports')) return 'Báo cáo & Vi phạm sàn';
     if (path.startsWith('/admin/profile')) return 'Hồ sơ cá nhân';
@@ -84,7 +102,7 @@ export const AdminLayout: React.FC = () => {
             </Link>
           ) : (
             <div className="w-full flex items-center justify-center py-1">
-              <Shield className="w-7 h-7 text-purple-600" />
+              <Shield className="w-7 h-7 text-stay-primary" />
             </div>
           )
         }
@@ -110,13 +128,13 @@ export const AdminLayout: React.FC = () => {
               <div className="flex items-center gap-2 cursor-pointer p-1.5 pl-2.5 rounded-xl border border-stay-border hover:bg-stay-bg-app transition-colors">
                 <Avatar
                   size={32}
-                  style={{ backgroundColor: '#9333ea', color: '#fff' }}
+                  style={{ backgroundColor: 'var(--stay-primary)', color: '#fff' }}
                 >
                   {(user?.fullName || 'Admin').charAt(0).toUpperCase()}
                 </Avatar>
                 <div className="text-left hidden md:block leading-tight">
                   <p className="text-sm font-medium text-stay-text">{user?.fullName || 'Quản Trị Viên'}</p>
-                  <p className="text-xs text-purple-600 font-medium">Quản trị viên</p>
+                  <p className="text-xs text-stay-primary font-medium">Quản trị viên</p>
                 </div>
               </div>
             </Dropdown>

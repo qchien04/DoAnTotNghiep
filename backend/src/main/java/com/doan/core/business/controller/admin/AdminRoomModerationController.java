@@ -132,8 +132,7 @@ public class AdminRoomModerationController {
                     saved.getModerationStatus(),
                     saved.getRiskScore(),
                     "Quản trị viên phê duyệt tin đăng hợp lệ",
-                    "Phê duyệt công khai hiển thị trên toàn sàn",
-                    null
+                    "Phê duyệt công khai hiển thị trên toàn sàn"
             );
         }
 
@@ -181,8 +180,7 @@ public class AdminRoomModerationController {
                     saved.getModerationStatus(),
                     saved.getRiskScore(),
                     reason,
-                    "Quản trị viên từ chối tin đăng: " + reason,
-                    null
+                    "Quản trị viên từ chối tin đăng: " + reason
             );
         }
 
@@ -225,8 +223,7 @@ public class AdminRoomModerationController {
                     saved.getModerationStatus(),
                     saved.getRiskScore(),
                     "Quản trị viên xác minh và mở khóa",
-                    "Đã xác minh chính chủ và mở khóa hiển thị tin đăng",
-                    null
+                    "Đã xác minh chính chủ và mở khóa hiển thị tin đăng"
             );
         }
 

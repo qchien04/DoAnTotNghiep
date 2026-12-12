@@ -296,7 +296,6 @@ public class TenantServiceImpl implements TenantService {
                 .tenant(tenant)
                 .user(targetUser)
                 .contract(activeContract)
-                .invitedBy(landlord)
                 .status(InvitationStatus.PENDING)
                 .build();
         invitationRepository.save(invitation);

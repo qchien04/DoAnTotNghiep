@@ -1,0 +1,156 @@
+@startuml sequence_diagram_create_contract_main
+title sd TaoHopDong: UC-19 (Luồng chính)
+autonumber
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+actor "Chủ trọ" as Actor
+participant ":ContractListPage" as ListPage
+participant ":CreateContractModal" as Modal
+participant ":LandlordContractController" as Controller
+participant ":ContractService" as Service
+participant ":RoomRepository" as RoomRepo
+participant "room:Room" as Room
+participant ":TenantRepository" as TenantRepo
+participant ":UserRepository" as UserRepo
+participant ":ContractRepository" as ContractRepo
+participant "ct[i]:ContractTenant" as CT
+participant ":ContractTenantRepository" as CTRepo
+participant ":UtilityServiceRepository" as USRepo
+participant "cs[i]:ContractService" as CS
+participant ":ContractServiceRepository" as CSRepo
+participant "noti[i]:Notification" as Noti
+participant ":NotificationRepository" as NotiRepo
+participant ":ContractResponse" as Resp
+
+' --- 1. Mở modal & gửi yêu cầu tạo hợp đồng ---
+Actor -> ListPage : bấm "Tạo hợp đồng mới"
+activate ListPage
+ListPage -> Modal : open(true)
+activate Modal
+Modal --> ListPage : mở modal thành công
+deactivate Modal
+ListPage --> Actor : hiển thị biểu mẫu tạo hợp đồng
+deactivate ListPage
+
+Actor -> Modal : nhập thông tin & bấm "Tạo và ký hợp đồng"
+activate Modal
+Modal -> Modal : form.validateFields() & handleCreateSubmit(payload)
+Modal -> Controller : createContract(request)
+activate Controller
+Controller -> Service : createContract(request)
+activate Service
+
+' --- 2. Kiểm tra ngày hiệu lực & lấy phòng AVAILABLE ---
+Service -> Service : lấy landlordId & kiểm tra endDate > startDate
+Service -> RoomRepo : findByIdAndBuildingLandlordId(roomId, landlordId)
+activate RoomRepo
+RoomRepo --> Service : room
+deactivate RoomRepo
+
+' --- 3. Xác định người ở thực tế & lấy khách thuê ---
+Service -> Service : kiểm tra room.status == AVAILABLE & xác định residentIds
+Service -> TenantRepo : findAllByIdsAndLandlordId(allTenantIds, landlordId)
+activate TenantRepo
+TenantRepo --> Service : contractTenants
+deactivate TenantRepo
+
+' --- 4. Lấy tham chiếu chủ trọ, khởi tạo & lưu Contract (2 lần) ---
+Service -> UserRepo : getReferenceById(landlordId)
+activate UserRepo
+UserRepo --> Service : landlord
+deactivate UserRepo
+
+create participant "contract:Contract" as Contract
+Service -->> Contract : create(room, landlord, request, ACTIVE, version=1)
+activate Contract
+Contract --> Service : contract
+deactivate Contract
+
+Service -> ContractRepo : save(contract)
+activate ContractRepo
+ContractRepo --> Service : savedContract
+deactivate ContractRepo
+
+Service -> Contract : setRootContractId(savedContract.id)
+activate Contract
+Contract --> Service : đã gán rootContractId
+deactivate Contract
+
+Service -> ContractRepo : save(savedContract)
+activate ContractRepo
+ContractRepo --> Service : savedContract
+deactivate ContractRepo
+
+' --- 5. Liên kết khách thuê vào hợp đồng ---
+loop từng tenant trong contractTenants
+    Service -->> CT : create(savedContract, tenant, isRep, isResident)
+    activate CT
+    CT --> Service : ct
+    deactivate CT
+end
+Service -> CTRepo : saveAll(ctList)
+activate CTRepo
+CTRepo --> Service : ctList
+deactivate CTRepo
+Service -> Contract : setContractTenants(ctList)
+activate Contract
+Contract --> Service : đã gán contractTenants
+deactivate Contract
+
+' --- 6. Gắn dịch vụ thỏa thuận vào hợp đồng ---
+Service -> USRepo : findAllByIdInAndLandlordId(serviceIds, landlordId)
+activate USRepo
+USRepo --> Service : utilityServices
+deactivate USRepo
+
+loop từng item trong request.services
+    Service -->> CS : create(savedContract, us, appliedUnitPrice, initIndex)
+    activate CS
+    CS --> Service : cs
+    deactivate CS
+end
+Service -> CSRepo : saveAll(csList)
+activate CSRepo
+CSRepo --> Service : csList
+deactivate CSRepo
+Service -> Contract : setContractServices(csList)
+activate Contract
+Contract --> Service : đã gán contractServices
+deactivate Contract
+
+' --- 7. Cập nhật trạng thái phòng & số người đang ở ---
+Service -> Room : setStatus(OCCUPIED) & setCurrentOccupancy(residentIds.size())
+activate Room
+Room --> Service : đã cập nhật thông tin phòng
+deactivate Room
+Service -> RoomRepo : save(room)
+activate RoomRepo
+RoomRepo --> Service : updatedRoom
+deactivate RoomRepo
+
+' --- 8. Gửi thông báo cho khách thuê đã liên kết ---
+loop từng tenant đã liên kết (linkStatus == LINKED)
+    Service -->> Noti : create(tenant.user, title, content, CONTRACT, savedContract.id)
+    activate Noti
+    Noti --> Service : noti
+    deactivate Noti
+    Service -> NotiRepo : save(noti)
+    activate NotiRepo
+    NotiRepo --> Service : savedNoti
+    deactivate NotiRepo
+end
+
+' --- 9. Ánh xạ DTO phản hồi & trả kết quả ---
+Service -> Resp : fromEntity(savedContract)
+activate Resp
+Resp --> Service : contractResponse
+deactivate Resp
+
+Service --> Controller : contractResponse
+deactivate Service
+Controller --> Modal : 200 OK (contractResponse)
+deactivate Controller
+Modal --> Actor : thông báo thành công & cập nhật danh sách
+deactivate Modal
+@enduml

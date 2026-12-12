@@ -4,6 +4,7 @@ import com.doan.core.business.dto.roommate.RoommateApplicationRequest;
 import com.doan.core.business.dto.roommate.RoommateApplicationResponse;
 import com.doan.core.business.dto.roommate.RoommatePostRequest;
 import com.doan.core.business.dto.roommate.RoommatePostResponse;
+import com.doan.core.business.entity.Contract;
 import com.doan.core.business.entity.Role;
 import com.doan.core.business.entity.Room;
 import com.doan.core.business.entity.RoommateApplication;
@@ -12,6 +13,7 @@ import com.doan.core.business.entity.User;
 import com.doan.core.business.entity.UtilityService;
 import com.doan.core.business.enums.BillingMethod;
 import com.doan.core.business.enums.Gender;
+import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.enums.RoommateApplicationStatus;
 import com.doan.core.business.enums.RoommatePostStatus;
 import com.doan.core.business.enums.RoommatePostType;
@@ -23,6 +25,7 @@ import com.doan.core.business.repository.RoommateApplicationRepository;
 import com.doan.core.business.repository.RoommatePostRepository;
 import com.doan.core.business.repository.UserRepository;
 import com.doan.core.business.service.impl.RoommateServiceImpl;
+import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.security.UserPrincipal;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -38,12 +41,17 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -256,5 +264,72 @@ class RoommateServiceTest {
         assertEquals("Điện sinh hoạt", res.getServices().get(0).getName());
         assertEquals(BigDecimal.valueOf(4500000L), res.getTotalRoomPrice());
         assertEquals(RoommatePostType.HAS_ROOM, res.getPostType());
+    }
+
+    @Test
+    @DisplayName("Không cho mở lại bài đăng đã đóng sau khi hợp đồng thuê phòng bị thanh lý")
+    void reopenPost_TerminatedContractPost_ThrowsBadRequest() {
+        Room room = Room.builder().name("Phòng 101").status(RoomStatus.AVAILABLE).build();
+        room.setId(55L);
+        post.setRoom(room);
+        post.setStatus(RoommatePostStatus.CLOSED);
+        post.setCreatedAt(LocalDateTime.now().minusDays(5));
+
+        mockAuthUser(author);
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(contractRepository.findActiveContractByUserIdAndRoomId(1L, TenantLinkStatus.LINKED, 55L))
+                .thenReturn(Optional.empty());
+        when(contractRepository.existsTerminatedContractByUserIdAndRoomIdSince(
+                eq(1L), eq(TenantLinkStatus.LINKED), eq(55L), any(Instant.class)))
+                .thenReturn(true);
+
+        assertThrows(BaseException.class, () -> roommateService.reopenPost(10L));
+        verify(postRepository, never()).save(any(RoommatePost.class));
+        assertEquals(RoommatePostStatus.CLOSED, post.getStatus());
+    }
+
+    @Test
+    @DisplayName("Không cho mở lại bài đăng phòng trên sàn nếu phòng đã có người khác thuê")
+    void reopenPost_PlatformRoomOccupiedByOther_ThrowsBadRequest() {
+        Room room = Room.builder().name("Phòng 102").status(RoomStatus.OCCUPIED).build();
+        room.setId(56L);
+        post.setRoom(room);
+        post.setStatus(RoommatePostStatus.CLOSED);
+        post.setCreatedAt(LocalDateTime.now().minusDays(2));
+
+        mockAuthUser(author);
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(contractRepository.findActiveContractByUserIdAndRoomId(1L, TenantLinkStatus.LINKED, 56L))
+                .thenReturn(Optional.empty());
+        when(contractRepository.existsTerminatedContractByUserIdAndRoomIdSince(
+                eq(1L), eq(TenantLinkStatus.LINKED), eq(56L), any(Instant.class)))
+                .thenReturn(false);
+
+        assertThrows(BaseException.class, () -> roommateService.reopenPost(10L));
+        verify(postRepository, never()).save(any(RoommatePost.class));
+    }
+
+    @Test
+    @DisplayName("Cho phép mở lại bài đăng phòng trên sàn khi phòng vẫn đang trống (AVAILABLE)")
+    void reopenPost_PlatformRoomStillAvailable_ReopensSuccessfully() {
+        Room room = Room.builder().name("Phòng 103").status(RoomStatus.AVAILABLE).build();
+        room.setId(57L);
+        post.setRoom(room);
+        post.setStatus(RoommatePostStatus.CLOSED);
+        post.setCreatedAt(LocalDateTime.now().minusDays(2));
+
+        mockAuthUser(author);
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(contractRepository.findActiveContractByUserIdAndRoomId(1L, TenantLinkStatus.LINKED, 57L))
+                .thenReturn(Optional.empty());
+        when(contractRepository.existsTerminatedContractByUserIdAndRoomIdSince(
+                eq(1L), eq(TenantLinkStatus.LINKED), eq(57L), any(Instant.class)))
+                .thenReturn(false);
+        when(postRepository.save(any(RoommatePost.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        roommateService.reopenPost(10L);
+
+        assertEquals(RoommatePostStatus.OPEN, post.getStatus());
+        verify(postRepository, times(1)).save(post);
     }
 }

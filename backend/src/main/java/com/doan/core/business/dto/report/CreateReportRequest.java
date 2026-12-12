@@ -22,9 +22,6 @@ public class CreateReportRequest {
     @NotNull(message = "Vui lòng xác định chủ trọ bị báo xấu")
     private Long landlordId;
 
-    @Schema(description = "ID phòng trọ liên quan (tùy chọn)")
-    private Long roomId;
-
     @NotNull(message = "Vui lòng chọn loại vi phạm")
     private ReportViolationType violationType;
 

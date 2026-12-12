@@ -88,6 +88,4 @@ app:
     author: "Sinh Viên Thực Hiện"
   storage:
     secure-dir: uploads/secure
-  ai-service:
-    url: ${AI_SERVICE_URL:http://localhost:8001}
 

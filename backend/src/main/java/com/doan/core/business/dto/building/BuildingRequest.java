@@ -7,8 +7,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import java.math.BigDecimal;
-
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Schema(description = "Yêu cầu thêm mới / cập nhật tòa nhà")
@@ -39,8 +37,8 @@ public class BuildingRequest {
     private String generalRules;
 
     @Schema(description = "Vĩ độ vị trí tòa nhà (Latitude)", example = "21.033333")
-    private BigDecimal latitude;
+    private Double latitude;
 
     @Schema(description = "Kinh độ vị trí tòa nhà (Longitude)", example = "105.783333")
-    private BigDecimal longitude;
+    private Double longitude;
 }

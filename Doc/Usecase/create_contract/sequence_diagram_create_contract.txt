@@ -1,0 +1,60 @@
+ đôSơ đồ tuần tự: Tạo hợp đồng thuê phòng mới (UC-19 - Luồng chính)
+Tổng số bước: 51 (khớp 1-1 theo thứ tự và số đánh tự động trong file sequence_diagram_create_contract.puml)
+
+1. Chủ trọ bấm nút "Tạo hợp đồng mới" trên giao diện ContractListPage.
+2. ContractListPage gọi open(true) để mở CreateContractModal.
+3. CreateContractModal xác nhận mở modal thành công về cho ContractListPage.
+4. ContractListPage hiển thị biểu mẫu tạo hợp đồng cho Chủ trọ.
+5. Chủ trọ nhập thông tin hợp đồng và bấm nút "Tạo và ký hợp đồng" trên CreateContractModal.
+6. CreateContractModal tự gọi form.validateFields() & handleCreateSubmit(payload) để kiểm tra dữ liệu và đóng gói yêu cầu.
+7. CreateContractModal gọi API createContract(request) tới LandlordContractController.
+8. LandlordContractController gọi createContract(request) sang ContractService.
+9. ContractService tự lấy landlordId hiện tại và kiểm tra điều kiện endDate > startDate.
+10. ContractService gọi findByIdAndBuildingLandlordId(roomId, landlordId) trên RoomRepository.
+11. RoomRepository trả về đối tượng room cho ContractService.
+12. ContractService tự kiểm tra room.status == AVAILABLE và xác định tập residentIds (khách thực tế ở trong phòng).
+13. ContractService gọi findAllByIdsAndLandlordId(allTenantIds, landlordId) trên TenantRepository.
+14. TenantRepository trả về danh sách contractTenants cho ContractService.
+15. ContractService gọi getReferenceById(landlordId) trên UserRepository.
+16. UserRepository trả về tham chiếu landlord cho ContractService.
+17. ContractService khởi tạo mới (create) đối tượng contract:Contract với room, landlord, request, trạng thái ACTIVE và version=1.
+18. contract:Contract trả về đối tượng contract vừa khởi tạo cho ContractService.
+19. ContractService gọi save(contract) trên ContractRepository để lưu hợp đồng lần đầu.
+20. ContractRepository trả về đối tượng savedContract đã có id cho ContractService.
+21. ContractService gọi setRootContractId(savedContract.id) trên contract:Contract.
+22. contract:Contract xác nhận đã gán rootContractId về cho ContractService.
+23. ContractService gọi save(savedContract) trên ContractRepository để lưu cập nhật rootContractId.
+24. ContractRepository trả về đối tượng savedContract cho ContractService.
+Vòng lặp: từng tenant trong contractTenants
+25. ContractService khởi tạo (create) phần tử ct[i]:ContractTenant với savedContract, tenant, cờ isRep và isResident.
+26. ct[i]:ContractTenant trả về đối tượng ct vừa khởi tạo cho ContractService.
+Kết thúc vòng lặp
+27. ContractService gọi saveAll(ctList) trên ContractTenantRepository.
+28. ContractTenantRepository trả về danh sách ctList đã lưu cho ContractService.
+29. ContractService gọi setContractTenants(ctList) trên contract:Contract.
+30. contract:Contract xác nhận đã gán contractTenants về cho ContractService.
+31. ContractService gọi findAllByIdInAndLandlordId(serviceIds, landlordId) trên UtilityServiceRepository.
+32. UtilityServiceRepository trả về danh sách utilityServices cho ContractService.
+Vòng lặp: từng item trong request.services
+33. ContractService khởi tạo (create) phần tử cs[i]:ContractService với savedContract, us, appliedUnitPrice và initIndex.
+34. cs[i]:ContractService trả về đối tượng cs vừa khởi tạo cho ContractService.
+Kết thúc vòng lặp
+35. ContractService gọi saveAll(csList) trên ContractServiceRepository.
+36. ContractServiceRepository trả về danh sách csList đã lưu cho ContractService.
+37. ContractService gọi setContractServices(csList) trên contract:Contract.
+38. contract:Contract xác nhận đã gán contractServices về cho ContractService.
+39. ContractService gọi setStatus(OCCUPIED) & setCurrentOccupancy(residentIds.size()) trên room:Room.
+40. room:Room xác nhận đã cập nhật thông tin phòng về cho ContractService.
+41. ContractService gọi save(room) trên RoomRepository.
+42. RoomRepository trả về đối tượng updatedRoom cho ContractService.
+Vòng lặp: từng tenant đã liên kết (linkStatus == LINKED)
+43. ContractService khởi tạo (create) phần tử noti[i]:Notification với tenant.user, title, content, loại CONTRACT và savedContract.id.
+44. noti[i]:Notification trả về đối tượng noti vừa khởi tạo cho ContractService.
+45. ContractService gọi save(noti) trên NotificationRepository.
+46. NotificationRepository trả về đối tượng savedNoti đã lưu cho ContractService.
+Kết thúc vòng lặp
+47. ContractService gọi fromEntity(savedContract) trên ContractResponse.
+48. ContractResponse trả về đối tượng contractResponse cho ContractService.
+49. ContractService trả về contractResponse cho LandlordContractController.
+50. LandlordContractController trả về phản hồi 200 OK (contractResponse) cho CreateContractModal.
+51. CreateContractModal hiển thị thông báo thành công và cập nhật danh sách cho Chủ trọ.

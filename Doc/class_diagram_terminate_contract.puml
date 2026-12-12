@@ -1,0 +1,461 @@
+@startuml class_diagram_terminate_contract
+title Biểu đồ Lớp Backend Chức năng Thanh lý Hợp đồng (Terminate Contract)
+
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam roundcorner 6
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam classFontSize 11
+skinparam classAttributeFontSize 10
+skinparam arrowColor #2C3E50
+skinparam arrowThickness 1.2
+
+' ============================================================================
+' 1. CONTROLLER
+' ============================================================================
+namespace controller #FFF7ED {
+
+    class LandlordContractController {
+        - contractService : ContractService
+        --
+        + terminateContract(id: Long, request: ContractTerminateRequest) : ResponseEntity<InvoiceResponse>
+    }
+}
+
+' ============================================================================
+' 2. DTO
+' ============================================================================
+namespace dto #EFF6FF {
+
+    class ContractTerminateRequest {
+        - items : List<InvoiceItemRequest>
+        - adjustments : List<InvoiceAdjustmentRequest>
+        - alreadyRefunded : Boolean
+        - refundPaymentMethod : String
+        - note : String
+    }
+
+    class InvoiceItemRequest {
+        - contractServiceId : Long
+        - currentIndex : Integer
+        - quantity : Integer
+    }
+
+    class InvoiceAdjustmentRequest {
+        - type : AdjustmentType
+        - reason : String
+        - quantity : Integer
+        - unitPrice : Long
+        - amount : Long
+        - unit : String
+        - note : String
+        --
+        + getAmount() : Long
+    }
+
+    class InvoiceResponse {
+        - id : Long
+        - contract : ContractBrief
+        - room : RoomBrief
+        - tenant : TenantSummary
+        - billingPeriod : String
+        - invoiceType : InvoiceType
+        - dueDate : LocalDate
+        - roomPrice : Long
+        - servicesAmount : Long
+        - totalAmount : Long
+        - paidAmount : Long
+        - remainingAmount : Long
+        - depositApplied : Long
+        - refundAmount : Long
+        - status : InvoiceStatus
+        - paymentMethod : String
+        - paidAt : Instant
+        - cancelReason : String
+        - paymentNote : String
+        - items : List<InvoiceItemResponse>
+        - createdAt : LocalDateTime
+        --
+        + {static} fromEntity(invoice: Invoice) : InvoiceResponse
+    }
+
+    class InvoiceItemResponse {
+        - id : Long
+        - contractServiceId : Long
+        - itemType : InvoiceItemType
+        - itemName : String
+        - previousIndex : Integer
+        - currentIndex : Integer
+        - quantity : Integer
+        - unitPrice : Long
+        - amount : Long
+        - note : String
+    }
+
+    class ContractBrief {
+        - id : Long
+        - status : ContractStatus
+        --
+        + {static} fromEntity(contract: Contract) : ContractBrief
+    }
+
+    class RoomBrief {
+        - id : Long
+        - name : String
+        - buildingName : String
+        --
+        + {static} fromEntity(room: Room) : RoomBrief
+    }
+
+    class TenantSummary {
+        - id : Long
+        - userId : Long
+        - fullName : String
+        - phone : String
+        - idCardNumber : String
+        - gender : Gender
+        - dateOfBirth : LocalDate
+        - hometown : String
+        - isRepresentative : Boolean
+        - isResident : Boolean
+        - linkStatus : TenantLinkStatus
+        --
+        + {static} fromTenant(tenant: Tenant) : TenantSummary
+        + {static} fromContractTenant(ct: ContractTenant) : TenantSummary
+    }
+}
+
+' ============================================================================
+' 3. SERVICE
+' ============================================================================
+namespace service #FDF2F8 {
+
+    class ContractService {
+        + terminateContract(contractId: Long, request: ContractTerminateRequest) : InvoiceResponse
+    }
+
+    class InvoiceService {
+        + createTerminationInvoice(contract: Contract, request: ContractTerminateRequest) : InvoiceResponse
+        - appendServiceItems(contract: Contract, invoice: Invoice, itemRequests: List<InvoiceItemRequest>, preservedPrevIndexMap: Map<Long, Integer>, isDraft: boolean, updateLastIndex: boolean, items: List<InvoiceItem>, updatedMeterServices: List<ContractService>) : long
+        - appendAdjustmentItems(invoice: Invoice, adjustments: List<InvoiceAdjustmentRequest>, items: List<InvoiceItem>) : long
+    }
+}
+
+' ============================================================================
+' 4. REPOSITORY
+' ============================================================================
+namespace repository #FEF2F2 {
+
+    interface ContractRepository {
+        + findByIdAndLandlordIdWithDetails(id: Long, landlordId: Long) : Optional<Contract>
+        + save(contract: Contract) : Contract
+    }
+
+    interface ContractServiceRepository {
+        + findByContractId(contractId: Long) : List<ContractService>
+    }
+
+    interface ContractTenantRepository {
+        + countByContractIdAndIsResidentTrue(contractId: Long) : long
+    }
+
+    interface InvoiceRepository {
+        + findByContractRootContractIdAndStatusInOrderByIdDesc(rootContractId: Long, statuses: List<InvoiceStatus>) : List<Invoice>
+        + save(invoice: Invoice) : Invoice
+    }
+
+    interface InvoiceItemRepository {
+        + saveAll(items: Iterable<InvoiceItem>) : List<InvoiceItem>
+    }
+
+    interface RoomRepository {
+        + save(room: Room) : Room
+    }
+
+    interface RoommatePostRepository {
+        + findByRoomIdAndStatus(roomId: Long, status: RoommatePostStatus) : List<RoommatePost>
+        + saveAll(posts: Iterable<RoommatePost>) : List<RoommatePost>
+    }
+
+    interface NotificationRepository {
+        + save(notification: Notification) : Notification
+    }
+}
+
+' ============================================================================
+' 5. ENTITY
+' ============================================================================
+namespace entity #F0FDF4 {
+
+    class Contract {
+        - id : Long
+        - room : Room
+        - landlord : User
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - rentPrice : Long
+        - depositAmount : Long
+        - paymentCycleDay : Integer = 5
+        - depositRefundAmount : Long
+        - terminatedAt : Instant
+        - status : ContractStatus = ACTIVE
+        - rootContractId : Long
+        - parentContractId : Long
+        - version : Integer = 1
+        - amendmentReason : String
+        - termsAndConditions : String
+        - contractServices : List<ContractService>
+        - contractTenants : List<ContractTenant>
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+
+    class ContractService {
+        - id : Long
+        - contract : Contract
+        - serviceName : String
+        - unit : String
+        - appliedUnitPrice : Long
+        - billingMethod : BillingMethod
+        - lastIndex : Integer = 0
+        - createdAt : Instant
+    }
+
+    class ContractTenant {
+        - id : Long
+        - contract : Contract
+        - tenant : Tenant
+        - isRepresentative : Boolean = false
+        - isResident : Boolean = true
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+
+    class Tenant {
+        - id : Long
+        - landlord : User
+        - contractTenants : List<ContractTenant>
+        - user : User
+        - fullName : String
+        - phone : String
+        - idCardNumber : String
+        - gender : Gender
+        - dateOfBirth : LocalDate
+        - hometown : String
+        - linkStatus : TenantLinkStatus = NOT_LINKED
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+
+    class Invoice {
+        - id : Long
+        - contract : Contract
+        - invoiceType : InvoiceType = MONTHLY
+        - billingPeriod : String
+        - dueDate : LocalDate
+        - roomPrice : Long
+        - servicesAmount : Long = 0
+        - totalAmount : Long
+        - paidAmount : Long = 0
+        - depositApplied : Long = 0
+        - refundAmount : Long = 0
+        - status : InvoiceStatus = UNPAID
+        - paymentMethod : String
+        - paidAt : Instant
+        - cancelReason : String
+        - paymentNote : String
+        - items : List<InvoiceItem>
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+
+    class InvoiceItem {
+        - id : Long
+        - invoice : Invoice
+        - contractService : ContractService
+        - itemType : InvoiceItemType = SERVICE
+        - itemName : String
+        - previousIndex : Integer
+        - currentIndex : Integer
+        - quantity : Integer
+        - unitPrice : Long
+        - amount : Long
+        - note : String
+    }
+
+    class Room {
+        - id : Long
+        - building : Building
+        - landlord : User
+        - provinceId : Integer
+        - wardId : Integer
+        - amenitiesMask : Integer = 0
+        - addressDetail : String
+        - name : String
+        - floor : Integer = 1
+        - area : BigDecimal
+        - listedPrice : Long
+        - standardDeposit : Long
+        - maxCapacity : Integer = 2
+        - currentOccupancy : Integer = 0
+        - furnishingLevel : String = "BASIC"
+        - description : String
+        - status : RoomStatus = AVAILABLE
+        - coverImageUrl : String
+        - latitude : Double
+        - longitude : Double
+        - isPublic : Boolean = true
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+
+    class Building {
+        - id : Long
+        - landlord : User
+        - name : String
+        - provinceId : Integer
+        - wardId : Integer
+        - addressDetail : String
+        - numFloors : Integer = 1
+        - generalRules : String
+        - latitude : Double
+        - longitude : Double
+        - rooms : List<Room>
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+
+    class RoommatePost {
+        - id : Long
+        - author : User
+        - title : String
+        - description : String
+        - postType : RoommatePostType = SEARCHING_ROOM
+        - room : Room
+        - areaName : String
+        - district : String
+        - city : String = "Hà Nội"
+        - sharePrice : BigDecimal
+        - totalRoomPrice : BigDecimal
+        - neededRoommates : Integer = 1
+        - currentRoommates : Integer = 1
+        - latitude : Double
+        - longitude : Double
+        - radiusKm : Double
+        - genderPreference : GenderPreference = ANY
+        - isNoSmoking : Boolean = true
+        - isPetFriendly : Boolean = false
+        - status : RoommatePostStatus = OPEN
+        - isAutoApprove : Boolean = false
+        - serviceDetails : String
+        - expiresAt : LocalDateTime
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+
+    class Notification {
+        - id : Long
+        - user : User
+        - title : String
+        - content : String
+        - notificationType : NotificationType
+        - relatedEntityType : String
+        - relatedEntityId : Long
+        - isRead : Boolean = false
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+
+    class User {
+        - id : Long
+        - username : String
+        - fullName : String
+        - email : String
+        - phone : String
+        - avatarUrl : String
+        - role : Role
+        - status : UserStatus
+        - enabled : Boolean = true
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+}
+
+' ============================================================================
+' QUAN HỆ ASSOCIATION (CONTROLLER <-> SERVICE <-> REPOSITORY <-> ENTITY / DTO)
+' ============================================================================
+controller.LandlordContractController -- service.ContractService : contractService
+controller.LandlordContractController -- dto.ContractTerminateRequest
+controller.LandlordContractController -- dto.InvoiceResponse
+
+service.ContractService -- service.InvoiceService : invoiceService
+service.ContractService -- repository.ContractRepository : contractRepository
+service.ContractService -- repository.RoomRepository : roomRepository
+service.ContractService -- repository.RoommatePostRepository : roommatePostRepository
+service.ContractService -- repository.NotificationRepository : notificationRepository
+
+service.ContractService -- dto.ContractTerminateRequest
+service.ContractService -- dto.InvoiceResponse
+
+service.InvoiceService -- repository.InvoiceRepository : invoiceRepository
+service.InvoiceService -- repository.InvoiceItemRepository : invoiceItemRepository
+service.InvoiceService -- repository.ContractServiceRepository : contractServiceRepository
+service.InvoiceService -- repository.ContractTenantRepository : contractTenantRepository
+
+service.InvoiceService -- dto.ContractTerminateRequest
+service.InvoiceService -- dto.InvoiceResponse
+service.InvoiceService -- entity.Contract
+
+repository.ContractRepository -- entity.Contract
+repository.ContractServiceRepository -- entity.ContractService
+repository.ContractTenantRepository -- entity.ContractTenant
+repository.InvoiceRepository -- entity.Invoice
+repository.InvoiceItemRepository -- entity.InvoiceItem
+repository.RoomRepository -- entity.Room
+repository.RoommatePostRepository -- entity.RoommatePost
+repository.NotificationRepository -- entity.Notification
+
+dto.InvoiceResponse -- entity.Invoice : fromEntity()
+dto.ContractBrief -- entity.Contract : fromEntity()
+dto.RoomBrief -- entity.Room : fromEntity()
+dto.TenantSummary -- entity.ContractTenant : fromContractTenant()
+
+' ============================================================================
+' QUAN HỆ COMPOSITION / AGGREGATION GIỮA CÁC DTO
+' ============================================================================
+dto.ContractTerminateRequest *-- "0..*" dto.InvoiceItemRequest : items
+dto.ContractTerminateRequest *-- "0..*" dto.InvoiceAdjustmentRequest : adjustments
+
+dto.InvoiceResponse *-- "0..1" dto.ContractBrief : contract
+dto.InvoiceResponse *-- "0..1" dto.RoomBrief : room
+dto.InvoiceResponse o-- "0..1" dto.TenantSummary : tenant
+dto.InvoiceResponse *-- "0..*" dto.InvoiceItemResponse : items
+
+' ============================================================================
+' QUAN HỆ GIỮA CÁC ENTITY (ASSOCIATION / COMPOSITION / AGGREGATION)
+' ============================================================================
+entity.Contract "0..*" -- "1" entity.Room : room
+entity.Contract "0..*" -- "1" entity.User : landlord
+entity.Contract "1" *-- "0..*" entity.ContractService : contractServices
+entity.Contract "1" *-- "0..*" entity.ContractTenant : contractTenants
+entity.ContractTenant "0..*" -- "1" entity.Tenant : tenant
+entity.Tenant "0..*" -- "1" entity.User : landlord
+entity.Tenant "0..*" -- "0..1" entity.User : user
+
+entity.Invoice "0..*" -- "1" entity.Contract : contract
+entity.Invoice "1" *-- "0..*" entity.InvoiceItem : items
+entity.InvoiceItem "0..*" -- "0..1" entity.ContractService : contractService
+
+entity.Building "1" o-- "0..*" entity.Room : rooms
+entity.Building "0..*" -- "1" entity.User : landlord
+entity.Room "0..*" -- "0..1" entity.User : landlord
+entity.RoommatePost "0..*" -- "0..1" entity.Room : room
+entity.RoommatePost "0..*" -- "1" entity.User : author
+entity.Notification "0..*" -- "1" entity.User : user
+
+@enduml

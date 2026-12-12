@@ -27,8 +27,7 @@ public interface RoomImageRepository extends JpaRepository<RoomImage, Long> {
            "LEFT JOIN r.building b " +
            "WHERE ((r.landlord IS NOT NULL AND r.landlord.id <> :landlordId) " +
            "   OR (b IS NOT NULL AND b.landlord.id <> :landlordId)) " +
-           "AND ri.imageHash IS NOT NULL " +
-           "AND (ri.deletedAt IS NULL)")
+           "AND ri.imageHash IS NOT NULL")
     List<RoomImage> findImagesOfOtherLandlords(@Param("landlordId") Long landlordId);
 
     /**
@@ -37,8 +36,7 @@ public interface RoomImageRepository extends JpaRepository<RoomImage, Long> {
     @Query("SELECT ri FROM RoomImage ri " +
            "JOIN ri.room r " +
            "WHERE (:roomId IS NULL OR r.id <> :roomId) " +
-           "AND ri.imageHash IS NOT NULL " +
-           "AND (ri.deletedAt IS NULL)")
+           "AND ri.imageHash IS NOT NULL")
     List<RoomImage> findImagesOfOtherRooms(@Param("roomId") Long roomId);
 }
 

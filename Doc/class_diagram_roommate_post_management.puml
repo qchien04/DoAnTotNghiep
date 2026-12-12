@@ -539,8 +539,8 @@ package "6. Backend Domain Entities & Enums (com.doan.core.business.entity & enu
         - listedPrice : Long
         - maxCapacity : Integer = 2
         - status : RoomStatus
-        - latitude : BigDecimal
-        - longitude : BigDecimal
+        - latitude : Double
+        - longitude : Double
         - images : List<RoomImage>
         - services : List<UtilityService>
     }
@@ -555,8 +555,8 @@ package "6. Backend Domain Entities & Enums (com.doan.core.business.entity & enu
     class Building {
         - name : String
         - addressDetail : String
-        - latitude : BigDecimal
-        - longitude : BigDecimal
+        - latitude : Double
+        - longitude : Double
     }
 
     class Contract {

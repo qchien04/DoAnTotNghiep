@@ -20,8 +20,7 @@ public interface RoomAuditLogService {
                    String newModerationStatus,
                    Integer riskScore,
                    String reason,
-                   String changedSummary,
-                   String snapshotJson);
+                   String changedSummary);
 
     /**
      * Lấy toàn bộ lịch sử chỉnh sửa và kiểm duyệt của một phòng trọ

@@ -134,8 +134,29 @@ public class ContractServiceImpl implements ContractService {
         }
 
         // 1. Xác thực và phân tách đại diện hợp đồng vs khách thực tế ở trong phòng
-        Set<Long> residentIds = resolveResidentIds(request);
-        List<Tenant> contractTenants = validateAndGetTenants(landlordId, room, request, residentIds);
+        Set<Long> residentIds = new LinkedHashSet<>();
+        if (request.getTenantIds() != null) {
+            request.getTenantIds().stream()
+                    .filter(Objects::nonNull)
+                    .forEach(residentIds::add);
+            if (residentIds.isEmpty()) {
+                throw new BaseException(ErrorCode.BAD_REQUEST,
+                        "Vui lòng chọn ít nhất 1 khách thuê thực tế ở trong phòng");
+            }
+        } else if (request.getRepresentativeTenantId() != null) {
+            residentIds.add(request.getRepresentativeTenantId());
+        }
+
+        Set<Long> allTenantIds = new LinkedHashSet<>(residentIds);
+        if (request.getRepresentativeTenantId() != null) {
+            allTenantIds.add(request.getRepresentativeTenantId());
+        }
+
+        List<Tenant> contractTenants = tenantRepository.findAllByIdsAndLandlordId(allTenantIds, landlordId);
+        if (contractTenants.size() != allTenantIds.size()) {
+            throw new BaseException(ErrorCode.TENANT_NOT_FOUND,
+                    "Một hoặc nhiều khách thuê không tồn tại hoặc không thuộc quyền quản lý của bạn");
+        }
 
         // 2. Khởi tạo và lưu Hợp đồng chính
         User landlord = userRepository.getReferenceById(landlordId);
@@ -156,148 +177,99 @@ public class ContractServiceImpl implements ContractService {
         savedContract = contractRepository.save(savedContract);
 
         // 3. Liên kết khách thuê vào hợp đồng (đánh dấu rõ đại diện & người thực ở)
-        List<ContractTenant> ctList = linkTenantsToContract(
-                savedContract, contractTenants, request.getRepresentativeTenantId(), residentIds);
-        savedContract.setContractTenants(ctList);
-
-        // 4. Liên kết danh sách dịch vụ tiện ích vào hợp đồng (bảng contract_services)
-        List<com.doan.core.business.entity.ContractService> csList = attachServicesToContract(
-                landlordId, savedContract, request.getServices());
-        savedContract.setContractServices(csList);
-
-        // 5. Cập nhật trạng thái phòng sang ĐANG THUÊ và lưu đúng số người thực tế cư trú
-        updateRoomOccupancy(room, residentIds.size());
-
-        // 6. Thông báo cho khách thuê đã liên kết tài khoản
-        notifyTenantsForCreation(savedContract, contractTenants);
-
-        return ContractResponse.fromEntity(savedContract);
-    }
-
-    private Set<Long> resolveResidentIds(ContractCreateRequest request) {
-        Set<Long> residentIds = new LinkedHashSet<>();
-        if (request.getTenantIds() != null) {
-            request.getTenantIds().stream()
-                    .filter(Objects::nonNull)
-                    .forEach(residentIds::add);
-            if (residentIds.isEmpty()) {
-                throw new BaseException(ErrorCode.BAD_REQUEST,
-                        "Vui lòng chọn ít nhất 1 khách thuê thực tế ở trong phòng");
-            }
-        } else if (request.getRepresentativeTenantId() != null) {
-            residentIds.add(request.getRepresentativeTenantId());
-        }
-        return residentIds;
-    }
-
-    /**
-     * Xác thực thông tin khách thuê: kiểm tra sức chứa theo số người thực ở và quyền quản lý của chủ trọ
-     */
-    private List<Tenant> validateAndGetTenants(Long landlordId,
-                                               Room room,
-                                               ContractCreateRequest request,
-                                               Set<Long> residentIds) {
-        if (room.getMaxCapacity() != null && residentIds.size() > room.getMaxCapacity()) {
-            throw new BaseException(ErrorCode.BAD_REQUEST,
-                    "Số lượng khách thuê ở trong phòng (" + residentIds.size()
-                            + " người) vượt quá sức chứa tối đa của phòng (" + room.getMaxCapacity() + " người)");
-        }
-
-        Set<Long> allTenantIds = new LinkedHashSet<>(residentIds);
-        if (request.getRepresentativeTenantId() != null) {
-            allTenantIds.add(request.getRepresentativeTenantId());
-        }
-
-        List<Tenant> contractTenants = tenantRepository.findAllByIdsAndLandlordId(allTenantIds, landlordId);
-        if (contractTenants.size() != allTenantIds.size()) {
-            throw new BaseException(ErrorCode.TENANT_NOT_FOUND,
-                    "Một hoặc nhiều khách thuê không tồn tại hoặc không thuộc quyền quản lý của bạn");
-        }
-        return contractTenants;
-    }
-
-    /**
-     * Lưu danh sách khách thuê liên kết với hợp đồng (tách vai trò đại diện và người ở thực tế)
-     */
-    private List<ContractTenant> linkTenantsToContract(Contract contract,
-                                                       List<Tenant> tenants,
-                                                       Long representativeTenantId,
-                                                       Set<Long> residentIds) {
         List<ContractTenant> ctList = new ArrayList<>();
-        for (Tenant t : tenants) {
-            boolean isRep = t.getId().equals(representativeTenantId);
+        for (Tenant t : contractTenants) {
+            boolean isRep = t.getId().equals(request.getRepresentativeTenantId());
             boolean isRes = residentIds.contains(t.getId());
             ContractTenant ct = ContractTenant.builder()
-                    .contract(contract)
+                    .contract(savedContract)
                     .tenant(t)
                     .isRepresentative(isRep)
                     .isResident(isRes)
                     .build();
             ctList.add(ct);
         }
-        return contractTenantRepository.saveAll(ctList);
-    }
+        ctList = contractTenantRepository.saveAll(ctList);
+        savedContract.setContractTenants(ctList);
 
-    /**
-     * Gắn danh sách dịch vụ tiện ích vào hợp đồng (batch query tối ưu tránh N+1)
-     */
-    private List<com.doan.core.business.entity.ContractService> attachServicesToContract(Long landlordId, Contract contract,
-            List<ContractServiceItemRequest> serviceRequests) {
-        if (serviceRequests == null || serviceRequests.isEmpty()) {
-            return Collections.emptyList();
-        }
+        // 4. Liên kết danh sách dịch vụ tiện ích vào hợp đồng (bảng contract_services)
+        List<com.doan.core.business.entity.ContractService> csList = Collections.emptyList();
+        List<ContractServiceItemRequest> serviceRequests = request.getServices();
+        if (serviceRequests != null && !serviceRequests.isEmpty()) {
+            Set<Long> serviceIds = serviceRequests.stream()
+                    .map(ContractServiceItemRequest::getServiceId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
 
-        Set<Long> serviceIds = serviceRequests.stream()
-                .map(ContractServiceItemRequest::getServiceId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+            if (!serviceIds.isEmpty()) {
+                Map<Long, UtilityService> serviceMap = utilityServiceRepository
+                        .findAllByIdInAndLandlordId(serviceIds, landlordId).stream()
+                        .collect(Collectors.toMap(UtilityService::getId, Function.identity()));
 
-        if (serviceIds.isEmpty()) {
-            return Collections.emptyList();
-        }
+                List<com.doan.core.business.entity.ContractService> createdServices = new ArrayList<>();
+                for (ContractServiceItemRequest item : serviceRequests) {
+                    UtilityService us = serviceMap.get(item.getServiceId());
+                    if (us == null) {
+                        throw new BaseException(ErrorCode.SERVICE_NOT_FOUND,
+                                "Dịch vụ tiện ích (ID: " + item.getServiceId()
+                                        + ") không tồn tại hoặc không thuộc quyền quản lý của bạn");
+                    }
 
-        Map<Long, UtilityService> serviceMap = utilityServiceRepository
-                .findAllByIdInAndLandlordId(serviceIds, landlordId).stream()
-                .collect(Collectors.toMap(UtilityService::getId, Function.identity()));
+                    BillingMethod method = us.getBillingMethod();
+                    long price = item.getAppliedUnitPrice() != null ? item.getAppliedUnitPrice() : us.getUnitPrice();
+                    int initIndex = (method == BillingMethod.METER_INDEX && item.getInitialIndex() != null)
+                            ? item.getInitialIndex()
+                            : 0;
 
-        List<com.doan.core.business.entity.ContractService> csList = new ArrayList<>();
-        for (ContractServiceItemRequest item : serviceRequests) {
-            UtilityService us = serviceMap.get(item.getServiceId());
-            if (us == null) {
-                throw new BaseException(ErrorCode.SERVICE_NOT_FOUND,
-                        "Dịch vụ tiện ích (ID: " + item.getServiceId()
-                                + ") không tồn tại hoặc không thuộc quyền quản lý của bạn");
+                    com.doan.core.business.entity.ContractService cs = com.doan.core.business.entity.ContractService.builder()
+                            .contract(savedContract)
+                            .service(us)
+                            .serviceName(us.getName())
+                            .unit(us.getUnit())
+                            .appliedUnitPrice(price)
+                            .billingMethod(method)
+                            .lastIndex(initIndex)
+                            .build();
+                    createdServices.add(cs);
+                }
+                if (!createdServices.isEmpty()) {
+                    csList = contractServiceRepository.saveAll(createdServices);
+                }
             }
+        }
+        savedContract.setContractServices(csList);
 
-            BillingMethod method = us.getBillingMethod();
-            long price = item.getAppliedUnitPrice() != null ? item.getAppliedUnitPrice() : us.getUnitPrice();
-            int initIndex = (method == BillingMethod.METER_INDEX && item.getInitialIndex() != null)
-                    ? item.getInitialIndex()
-                    : 0;
+        // 5. Cập nhật trạng thái phòng sang ĐANG THUÊ và lưu đúng số người thực tế cư trú
+        room.setStatus(RoomStatus.OCCUPIED);
+        room.setCurrentOccupancy(residentIds.size());
+        roomRepository.save(room);
 
-            com.doan.core.business.entity.ContractService cs = com.doan.core.business.entity.ContractService.builder()
-                    .contract(contract)
-                    .service(us)
-                    .serviceName(us.getName())
-                    .unit(us.getUnit())
-                    .appliedUnitPrice(price)
-                    .billingMethod(method)
-                    .lastIndex(initIndex)
-                    .build();
-            csList.add(cs);
+        // 6. Thông báo cho khách thuê đã liên kết tài khoản
+        if (!contractTenants.isEmpty()) {
+            String roomName = savedContract.getRoom() != null ? savedContract.getRoom().getName() : "";
+            Set<Long> notifiedUserIds = new HashSet<>();
+            for (Tenant tenant : contractTenants) {
+                if (tenant != null && tenant.getUser() != null && tenant.getLinkStatus() == TenantLinkStatus.LINKED) {
+                    Long userId = tenant.getUser().getId();
+                    if (!notifiedUserIds.add(userId)) {
+                        continue;
+                    }
+                    Notification notification = Notification.builder()
+                            .user(tenant.getUser())
+                            .title("Bạn có hợp đồng thuê phòng " + roomName + " mới")
+                            .content("Hợp đồng thuê phòng " + roomName + " đã được tạo (từ "
+                                    + savedContract.getStartDate() + " đến " + savedContract.getEndDate() + ").")
+                            .notificationType(NotificationType.CONTRACT)
+                            .relatedEntityType("CONTRACT")
+                            .relatedEntityId(savedContract.getId())
+                            .isRead(false)
+                            .build();
+                    notificationRepository.save(notification);
+                }
+            }
         }
 
-        return csList.isEmpty() ? Collections.emptyList() : contractServiceRepository.saveAll(csList);
-    }
-
-    /**
-     * Chuyển trạng thái phòng sang ĐANG THUÊ (OCCUPIED) và lưu số lượng khách đang
-     * ở
-     */
-    private void updateRoomOccupancy(Room room, int occupancy) {
-        room.setStatus(RoomStatus.OCCUPIED);
-        room.setCurrentOccupancy(occupancy);
-        roomRepository.save(room);
+        return ContractResponse.fromEntity(savedContract);
     }
 
     @Override
@@ -355,12 +327,122 @@ public class ContractServiceImpl implements ContractService {
         Contract savedClone = contractRepository.save(clonedContract);
 
         // 3. Clone toàn bộ khách thuê (đại diện + thành viên) sang bản mới
-        List<ContractTenant> clonedTenants = cloneTenantsForAmendment(activeContract, savedClone);
+        List<ContractTenant> clonedTenants = Collections.emptyList();
+        if (activeContract.getContractTenants() != null && !activeContract.getContractTenants().isEmpty()) {
+            List<ContractTenant> tenantList = new ArrayList<>();
+            for (ContractTenant ct : activeContract.getContractTenants()) {
+                tenantList.add(ContractTenant.builder()
+                        .contract(savedClone)
+                        .tenant(ct.getTenant())
+                        .isRepresentative(ct.getIsRepresentative())
+                        .isResident(ct.getIsResident())
+                        .build());
+            }
+            clonedTenants = contractTenantRepository.saveAll(tenantList);
+        }
         savedClone.setContractTenants(clonedTenants);
 
         // 4. Clone hoặc cập nhật danh sách dịch vụ tiện ích (kế thừa chỉ số công tơ cũ)
-        List<com.doan.core.business.entity.ContractService> clonedServices = cloneServicesForAmendment(
-                landlordId, activeContract, savedClone, request.getServices());
+        List<com.doan.core.business.entity.ContractService> existingServices = activeContract.getContractServices() != null
+                ? activeContract.getContractServices()
+                : Collections.emptyList();
+        List<ContractAmendRequest.AmendServiceItem> requestedServices = request.getServices();
+        List<com.doan.core.business.entity.ContractService> clonedServices;
+
+        if (requestedServices == null) {
+            if (existingServices.isEmpty()) {
+                clonedServices = Collections.emptyList();
+            } else {
+                List<com.doan.core.business.entity.ContractService> cloned = new ArrayList<>();
+                for (com.doan.core.business.entity.ContractService cs : existingServices) {
+                    cloned.add(com.doan.core.business.entity.ContractService.builder()
+                            .contract(savedClone)
+                            .service(cs.getService())
+                            .serviceName(cs.getServiceName())
+                            .unit(cs.getUnit())
+                            .appliedUnitPrice(cs.getAppliedUnitPrice())
+                            .billingMethod(cs.getBillingMethod())
+                            .lastIndex(cs.getLastIndex())
+                            .build());
+                }
+                clonedServices = contractServiceRepository.saveAll(cloned);
+            }
+        } else if (requestedServices.isEmpty()) {
+            clonedServices = Collections.emptyList();
+        } else {
+            Map<Long, com.doan.core.business.entity.ContractService> parentByCsId = existingServices.stream()
+                    .filter(cs -> cs.getId() != null)
+                    .collect(Collectors.toMap(com.doan.core.business.entity.ContractService::getId, Function.identity(), (a, b) -> a));
+            Map<Long, com.doan.core.business.entity.ContractService> parentByServiceId = existingServices.stream()
+                    .filter(cs -> cs.getService() != null && cs.getService().getId() != null)
+                    .collect(Collectors.toMap(cs -> cs.getService().getId(), Function.identity(), (a, b) -> a));
+
+            Set<Long> masterIdsToFetch = requestedServices.stream()
+                    .map(ContractAmendRequest.AmendServiceItem::getServiceId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+
+            Map<Long, UtilityService> masterMap = masterIdsToFetch.isEmpty()
+                    ? Collections.emptyMap()
+                    : utilityServiceRepository.findAllByIdInAndLandlordId(masterIdsToFetch, landlordId).stream()
+                            .collect(Collectors.toMap(UtilityService::getId, Function.identity()));
+
+            List<com.doan.core.business.entity.ContractService> result = new ArrayList<>();
+            for (ContractAmendRequest.AmendServiceItem item : requestedServices) {
+                com.doan.core.business.entity.ContractService parentCs = null;
+                if (item.getContractServiceId() != null) {
+                    parentCs = parentByCsId.get(item.getContractServiceId());
+                } else if (item.getServiceId() != null) {
+                    parentCs = parentByServiceId.get(item.getServiceId());
+                }
+
+                if (parentCs != null) {
+                    BillingMethod method = parentCs.getBillingMethod();
+                    long price = item.getAppliedUnitPrice() != null
+                            ? item.getAppliedUnitPrice()
+                            : parentCs.getAppliedUnitPrice();
+                    int initIdx = (method == BillingMethod.METER_INDEX)
+                            ? (item.getInitialIndex() != null ? item.getInitialIndex() : parentCs.getLastIndex())
+                            : 0;
+
+                    result.add(com.doan.core.business.entity.ContractService.builder()
+                            .contract(savedClone)
+                            .service(parentCs.getService())
+                            .serviceName(parentCs.getServiceName())
+                            .unit(parentCs.getUnit())
+                            .appliedUnitPrice(price)
+                            .billingMethod(method)
+                            .lastIndex(initIdx)
+                            .build());
+                } else if (item.getServiceId() != null) {
+                    UtilityService us = masterMap.get(item.getServiceId());
+                    if (us == null) {
+                        throw new BaseException(ErrorCode.SERVICE_NOT_FOUND,
+                                "Dịch vụ tiện ích (ID: " + item.getServiceId()
+                                        + ") không tồn tại hoặc không thuộc quyền quản lý của bạn");
+                    }
+                    BillingMethod method = us.getBillingMethod();
+                    long price = item.getAppliedUnitPrice() != null ? item.getAppliedUnitPrice() : us.getUnitPrice();
+                    int initIdx = (method == BillingMethod.METER_INDEX && item.getInitialIndex() != null)
+                            ? item.getInitialIndex()
+                            : 0;
+
+                    result.add(com.doan.core.business.entity.ContractService.builder()
+                            .contract(savedClone)
+                            .service(us)
+                            .serviceName(us.getName())
+                            .unit(us.getUnit())
+                            .appliedUnitPrice(price)
+                            .billingMethod(method)
+                            .lastIndex(initIdx)
+                            .build());
+                } else {
+                    throw new BaseException(ErrorCode.BAD_REQUEST,
+                            "Thông tin dịch vụ điều chỉnh phải có serviceId hoặc contractServiceId");
+                }
+            }
+            clonedServices = contractServiceRepository.saveAll(result);
+        }
         savedClone.setContractServices(clonedServices);
 
         // Chuyển các lời mời liên kết phòng đang chờ (PENDING) từ bản cũ sang bản mới
@@ -371,198 +453,40 @@ public class ContractServiceImpl implements ContractService {
             invitationRepository.saveAll(pendingInvites);
         }
 
-        // 5. Tự động gửi thông báo công khai cho tất cả khách thuê đã liên kết tài
-        // khoản
-        notifyTenantsForAmendment(activeContract, savedClone);
+        // 5. Tự động gửi thông báo công khai cho tất cả khách thuê đã liên kết tài khoản
+        if (activeContract.getContractTenants() != null) {
+            String roomName = activeContract.getRoom() != null ? activeContract.getRoom().getName() : "";
+            String priceDiffNote = !Objects.equals(activeContract.getRentPrice(), savedClone.getRentPrice())
+                    ? String.format(" Giá thuê: %,d đ → %,d đ/tháng.",
+                            activeContract.getRentPrice(), savedClone.getRentPrice())
+                    : "";
+            Set<Long> notifiedUserIds = new HashSet<>();
+            for (ContractTenant ct : activeContract.getContractTenants()) {
+                Tenant tenant = ct.getTenant();
+                if (tenant != null && tenant.getUser() != null && tenant.getLinkStatus() == TenantLinkStatus.LINKED) {
+                    Long userId = tenant.getUser().getId();
+                    if (!notifiedUserIds.add(userId)) {
+                        continue;
+                    }
+                    Notification notification = Notification.builder()
+                            .user(tenant.getUser())
+                            .title("Hợp đồng phòng " + roomName + " đã được cập nhật (v" + savedClone.getVersion() + ")")
+                            .content("Chủ trọ vừa điều chỉnh hợp đồng sang phiên bản v" + savedClone.getVersion()
+                                    + " (áp dụng từ " + savedClone.getStartDate() + " đến " + savedClone.getEndDate()
+                                    + ")."
+                                    + priceDiffNote
+                                    + " Lý do: " + savedClone.getAmendmentReason() + ".")
+                            .notificationType(NotificationType.CONTRACT)
+                            .relatedEntityType("CONTRACT")
+                            .relatedEntityId(savedClone.getId())
+                            .isRead(false)
+                            .build();
+                    notificationRepository.save(notification);
+                }
+            }
+        }
 
         return ContractResponse.fromEntity(savedClone);
-    }
-
-    private List<ContractTenant> cloneTenantsForAmendment(Contract source, Contract target) {
-        if (source.getContractTenants() == null || source.getContractTenants().isEmpty()) {
-            return Collections.emptyList();
-        }
-        List<ContractTenant> list = new ArrayList<>();
-        for (ContractTenant ct : source.getContractTenants()) {
-            list.add(ContractTenant.builder()
-                    .contract(target)
-                    .tenant(ct.getTenant())
-                    .isRepresentative(ct.getIsRepresentative())
-                    .isResident(ct.getIsResident())
-                    .build());
-        }
-        return contractTenantRepository.saveAll(list);
-    }
-
-    private List<com.doan.core.business.entity.ContractService> cloneServicesForAmendment(
-            Long landlordId,
-            Contract source,
-            Contract target,
-            List<ContractAmendRequest.AmendServiceItem> requestedServices) {
-
-        List<com.doan.core.business.entity.ContractService> existingServices = source.getContractServices() != null
-                ? source.getContractServices()
-                : Collections.emptyList();
-
-        // Nếu không truyền danh sách services -> giữ nguyên toàn bộ dịch vụ của hợp
-        // đồng hiện tại
-        if (requestedServices == null) {
-            if (existingServices.isEmpty()) {
-                return Collections.emptyList();
-            }
-            List<com.doan.core.business.entity.ContractService> cloned = new ArrayList<>();
-            for (com.doan.core.business.entity.ContractService cs : existingServices) {
-                cloned.add(com.doan.core.business.entity.ContractService.builder()
-                        .contract(target)
-                        .service(cs.getService())
-                        .serviceName(cs.getServiceName())
-                        .unit(cs.getUnit())
-                        .appliedUnitPrice(cs.getAppliedUnitPrice())
-                        .billingMethod(cs.getBillingMethod())
-                        .lastIndex(cs.getLastIndex())
-                        .build());
-            }
-            return contractServiceRepository.saveAll(cloned);
-        }
-
-        if (requestedServices.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        Map<Long, com.doan.core.business.entity.ContractService> parentByCsId = existingServices.stream()
-                .filter(cs -> cs.getId() != null)
-                .collect(Collectors.toMap(com.doan.core.business.entity.ContractService::getId, Function.identity(), (a, b) -> a));
-        Map<Long, com.doan.core.business.entity.ContractService> parentByServiceId = existingServices.stream()
-                .filter(cs -> cs.getService() != null && cs.getService().getId() != null)
-                .collect(Collectors.toMap(cs -> cs.getService().getId(), Function.identity(), (a, b) -> a));
-
-        Set<Long> masterIdsToFetch = requestedServices.stream()
-                .map(ContractAmendRequest.AmendServiceItem::getServiceId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        Map<Long, UtilityService> masterMap = masterIdsToFetch.isEmpty()
-                ? Collections.emptyMap()
-                : utilityServiceRepository.findAllByIdInAndLandlordId(masterIdsToFetch, landlordId).stream()
-                        .collect(Collectors.toMap(UtilityService::getId, Function.identity()));
-
-        List<com.doan.core.business.entity.ContractService> result = new ArrayList<>();
-        for (ContractAmendRequest.AmendServiceItem item : requestedServices) {
-            com.doan.core.business.entity.ContractService parentCs = null;
-            if (item.getContractServiceId() != null) {
-                parentCs = parentByCsId.get(item.getContractServiceId());
-            } else if (item.getServiceId() != null) {
-                parentCs = parentByServiceId.get(item.getServiceId());
-            }
-
-            if (parentCs != null) {
-                BillingMethod method = parentCs.getBillingMethod();
-                long price = item.getAppliedUnitPrice() != null
-                        ? item.getAppliedUnitPrice()
-                        : parentCs.getAppliedUnitPrice();
-                int initIdx = (method == BillingMethod.METER_INDEX)
-                        ? (item.getInitialIndex() != null ? item.getInitialIndex() : parentCs.getLastIndex())
-                        : 0;
-
-                result.add(com.doan.core.business.entity.ContractService.builder()
-                        .contract(target)
-                        .service(parentCs.getService())
-                        .serviceName(parentCs.getServiceName())
-                        .unit(parentCs.getUnit())
-                        .appliedUnitPrice(price)
-                        .billingMethod(method)
-                        .lastIndex(initIdx)
-                        .build());
-            } else if (item.getServiceId() != null) {
-                UtilityService us = masterMap.get(item.getServiceId());
-                if (us == null) {
-                    throw new BaseException(ErrorCode.SERVICE_NOT_FOUND,
-                            "Dịch vụ tiện ích (ID: " + item.getServiceId()
-                                    + ") không tồn tại hoặc không thuộc quyền quản lý của bạn");
-                }
-                BillingMethod method = us.getBillingMethod();
-                long price = item.getAppliedUnitPrice() != null ? item.getAppliedUnitPrice() : us.getUnitPrice();
-                int initIdx = (method == BillingMethod.METER_INDEX && item.getInitialIndex() != null)
-                        ? item.getInitialIndex()
-                        : 0;
-
-                result.add(com.doan.core.business.entity.ContractService.builder()
-                        .contract(target)
-                        .service(us)
-                        .serviceName(us.getName())
-                        .unit(us.getUnit())
-                        .appliedUnitPrice(price)
-                        .billingMethod(method)
-                        .lastIndex(initIdx)
-                        .build());
-            } else {
-                throw new BaseException(ErrorCode.BAD_REQUEST,
-                        "Thông tin dịch vụ điều chỉnh phải có serviceId hoặc contractServiceId");
-            }
-        }
-        return contractServiceRepository.saveAll(result);
-    }
-
-    private void notifyTenantsForCreation(Contract contract, List<Tenant> tenants) {
-        if (tenants == null || tenants.isEmpty()) {
-            return;
-        }
-        String roomName = contract.getRoom() != null ? contract.getRoom().getName() : "";
-        Set<Long> notifiedUserIds = new HashSet<>();
-        for (Tenant tenant : tenants) {
-            if (tenant != null && tenant.getUser() != null && tenant.getLinkStatus() == TenantLinkStatus.LINKED) {
-                Long userId = tenant.getUser().getId();
-                if (!notifiedUserIds.add(userId)) {
-                    continue;
-                }
-                Notification notification = Notification.builder()
-                        .user(tenant.getUser())
-                        .title("Bạn có hợp đồng thuê phòng " + roomName + " mới")
-                        .content("Hợp đồng thuê phòng " + roomName + " đã được tạo (từ "
-                                + contract.getStartDate() + " đến " + contract.getEndDate() + ").")
-                        .notificationType(NotificationType.CONTRACT)
-                        .relatedEntityType("CONTRACT")
-                        .relatedEntityId(contract.getId())
-                        .isRead(false)
-                        .build();
-                notificationRepository.save(notification);
-            }
-        }
-    }
-
-    private void notifyTenantsForAmendment(Contract previousContract, Contract newContract) {
-        if (previousContract.getContractTenants() == null) {
-            return;
-        }
-        String roomName = previousContract.getRoom() != null ? previousContract.getRoom().getName() : "";
-        String priceDiffNote = !Objects.equals(previousContract.getRentPrice(), newContract.getRentPrice())
-                ? String.format(" Giá thuê: %,d đ → %,d đ/tháng.",
-                        previousContract.getRentPrice(), newContract.getRentPrice())
-                : "";
-        Set<Long> notifiedUserIds = new HashSet<>();
-        for (ContractTenant ct : previousContract.getContractTenants()) {
-            Tenant tenant = ct.getTenant();
-            if (tenant != null && tenant.getUser() != null && tenant.getLinkStatus() == TenantLinkStatus.LINKED) {
-                Long userId = tenant.getUser().getId();
-                if (!notifiedUserIds.add(userId)) {
-                    continue;
-                }
-                Notification notification = Notification.builder()
-                        .user(tenant.getUser())
-                        .title("Hợp đồng phòng " + roomName + " đã được cập nhật (v" + newContract.getVersion() + ")")
-                        .content("Chủ trọ vừa điều chỉnh hợp đồng sang phiên bản v" + newContract.getVersion()
-                                + " (áp dụng từ " + newContract.getStartDate() + " đến " + newContract.getEndDate()
-                                + ")."
-                                + priceDiffNote
-                                + " Lý do: " + newContract.getAmendmentReason() + ".")
-                        .notificationType(NotificationType.CONTRACT)
-                        .relatedEntityType("CONTRACT")
-                        .relatedEntityId(newContract.getId())
-                        .isRead(false)
-                        .build();
-                notificationRepository.save(notification);
-            }
-        }
     }
 
     @Override
@@ -683,7 +607,7 @@ public class ContractServiceImpl implements ContractService {
             Contract contract = invite.getContract();
             Room room = (contract != null) ? contract.getRoom() : null;
             Building building = (room != null) ? room.getBuilding() : null;
-            User landlord = invite.getInvitedBy();
+            User landlord = invite.getTenant() != null ? invite.getTenant().getLandlord() : null;
             if (landlord == null && building != null) {
                 landlord = building.getLandlord();
             }

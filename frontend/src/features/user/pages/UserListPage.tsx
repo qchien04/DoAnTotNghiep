@@ -64,7 +64,7 @@ export const UserListPage: React.FC = () => {
               <tbody className="divide-y divide-stay-border-subtle  text-stay-text">
                 {users.map((u) => (
                   <tr key={u.id} className="hover:bg-stay-bg-app transition-colors">
-                    <td className="py-3 px-4 font-mono text-stay-text-muted">#{u.id}</td>
+                    <td className="py-3 px-4 text-stay-text-muted">#{u.id}</td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-stay-text">{u.fullName}</div>
                       <div className="text-[11px] text-stay-text-muted">@{u.username}</div>

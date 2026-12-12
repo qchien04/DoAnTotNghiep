@@ -7,7 +7,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -24,8 +23,8 @@ public class BuildingResponse {
     private String addressDetail;
     private Integer numFloors;
     private String generalRules;
-    private BigDecimal latitude;
-    private BigDecimal longitude;
+    private Double latitude;
+    private Double longitude;
     private LocalDateTime createdAt;
 
     @Schema(description = "Tổng số phòng của tòa nhà", example = "20")

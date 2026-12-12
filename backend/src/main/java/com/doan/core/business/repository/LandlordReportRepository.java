@@ -1,7 +1,6 @@
 package com.doan.core.business.repository;
 
 import com.doan.core.business.entity.LandlordReport;
-import com.doan.core.business.enums.ReportEnforceAction;
 import com.doan.core.business.enums.ReportStatus;
 import com.doan.core.business.enums.ReportViolationType;
 import org.springframework.data.domain.Page;
@@ -20,10 +19,6 @@ public interface LandlordReportRepository extends JpaRepository<LandlordReport, 
 
     boolean existsByReporterIdAndLandlordIdAndStatus(Long reporterId, Long landlordId, ReportStatus status);
 
-    boolean existsByRoomIdAndStatus(Long roomId, ReportStatus status);
-
-    boolean existsByRoomIdAndAdminActionIn(Long roomId, Collection<ReportEnforceAction> actions);
-
     long countByLandlordId(Long landlordId);
 
     @Query("SELECT r.landlord.id, COUNT(r) FROM LandlordReport r " +
@@ -37,7 +32,6 @@ public interface LandlordReportRepository extends JpaRepository<LandlordReport, 
     @Query("SELECT r FROM LandlordReport r " +
            "JOIN FETCH r.reporter rep " +
            "JOIN FETCH r.landlord ll " +
-           "LEFT JOIN FETCH r.room rm " +
            "LEFT JOIN FETCH r.handledBy hb " +
            "WHERE ll.id = :targetUserId " +
            "AND r.status = com.doan.core.business.enums.ReportStatus.RESOLVED " +
@@ -60,7 +54,6 @@ public interface LandlordReportRepository extends JpaRepository<LandlordReport, 
     @Query(value = "SELECT r FROM LandlordReport r " +
            "JOIN FETCH r.reporter rep " +
            "JOIN FETCH r.landlord ll " +
-           "LEFT JOIN FETCH r.room rm " +
            "WHERE (:status IS NULL OR r.status = :status) " +
            "AND (:violationType IS NULL OR r.violationType = :violationType) " +
            "AND (:keyword IS NULL OR :keyword = '' OR " +
@@ -86,7 +79,6 @@ public interface LandlordReportRepository extends JpaRepository<LandlordReport, 
     @Query(value = "SELECT r FROM LandlordReport r " +
            "JOIN FETCH r.reporter rep " +
            "JOIN FETCH r.landlord ll " +
-           "LEFT JOIN FETCH r.room rm " +
            "LEFT JOIN FETCH r.handledBy hb " +
            "WHERE rep.id = :reporterId " +
            "AND (:status IS NULL OR r.status = :status) " +

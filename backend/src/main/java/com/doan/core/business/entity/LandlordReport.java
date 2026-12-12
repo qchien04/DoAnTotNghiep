@@ -9,7 +9,7 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 /**
- * Entity lưu đơn báo xấu chủ trọ (kèm phòng trọ tham chiếu tùy chọn)
+ * Entity lưu đơn báo xấu chủ trọ
  */
 @Getter
 @Setter
@@ -30,13 +30,6 @@ public class LandlordReport extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "landlord_id", nullable = false)
     private User landlord;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "room_id")
-    private Room room;
-
-    @Column(name = "room_snapshot", columnDefinition = "TEXT")
-    private String roomSnapshot;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "violation_type", nullable = false, length = 40)

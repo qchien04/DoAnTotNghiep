@@ -34,8 +34,7 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
 
         ErrorResponse errorResponse = ErrorResponse.of(
                 ErrorCode.FORBIDDEN.getCode(),
-                ErrorCode.FORBIDDEN.getMessage(),
-                accessDeniedException.getMessage()
+                ErrorCode.FORBIDDEN.getMessage()
         );
 
         response.getWriter().write(objectMapper.writeValueAsString(errorResponse));

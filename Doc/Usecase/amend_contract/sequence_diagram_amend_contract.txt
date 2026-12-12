@@ -1,0 +1,63 @@
+Sơ đồ tuần tự: Chỉnh sửa / gia hạn hợp đồng (UC-20 - Luồng chính)
+Tổng số bước: 52 (khớp 1-1 theo thứ tự và số đánh tự động trong file sequence_diagram_amend_contract.puml)
+
+1. Chủ trọ bấm nút "Sửa" trên dòng hợp đồng đang hiệu lực tại giao diện ContractListPage.
+2. ContractListPage gọi open(true) để mở AmendContractModal.
+3. AmendContractModal xác nhận mở modal thành công về cho ContractListPage.
+4. ContractListPage hiển thị biểu mẫu điều chỉnh hợp đồng cho Chủ trọ.
+5. Chủ trọ nhập lý do điều chỉnh, giá thuê mới, điều khoản, đơn giá dịch vụ và bấm nút "Lưu thay đổi giá" trên AmendContractModal.
+6. AmendContractModal tự gọi form.validateFields() & handleAmendSubmit(contractId, dto) để kiểm tra biểu mẫu và đóng gói dữ liệu điều chỉnh.
+7. AmendContractModal gọi API amendContract(id, request) tới LandlordContractController.
+8. LandlordContractController gọi amendContract(contractId, request) sang ContractService.
+9. ContractService tự lấy landlordId hiện tại.
+10. ContractService gọi findByIdAndLandlordIdWithDetails(contractId, landlordId) trên ContractRepository.
+11. ContractRepository trả về đối tượng activeContract cho ContractService.
+12. ContractService tự kiểm tra activeContract.status == ACTIVE và điều kiện newEndDate > newStartDate.
+13. ContractService gọi findHistoryByRootId(rootId) trên ContractRepository để lấy chuỗi lịch sử các phiên bản của hợp đồng.
+14. ContractRepository trả về danh sách history cho ContractService.
+15. ContractService tự tính nextVersion = max(version) + 1 từ danh sách history.
+16. ContractService gọi setStatus(SUPERSEDED) trên activeContract:Contract.
+17. activeContract:Contract xác nhận đã cập nhật status = SUPERSEDED về cho ContractService.
+18. ContractService gọi save(activeContract) trên ContractRepository để lưu trạng thái bản hợp đồng cũ.
+19. ContractRepository trả về activeContract đã cập nhật cho ContractService.
+20. ContractService khởi tạo mới (create) đối tượng clonedContract:Contract kế thừa activeContract với thông tin điều chỉnh mới, trạng thái ACTIVE và version = nextVersion.
+21. clonedContract:Contract trả về đối tượng clonedContract vừa khởi tạo cho ContractService.
+22. ContractService gọi save(clonedContract) trên ContractRepository để lưu phiên bản hợp đồng mới.
+23. ContractRepository trả về đối tượng savedClone cho ContractService.
+Vòng lặp: từng ct trong activeContract.contractTenants
+24. ContractService khởi tạo (create) phần tử ct[i]:ContractTenant gắn với savedClone, giữ nguyên ct.tenant, cờ ct.isRepresentative và ct.isResident.
+25. ct[i]:ContractTenant trả về đối tượng clonedCt vừa khởi tạo cho ContractService.
+Kết thúc vòng lặp
+26. ContractService gọi saveAll(clonedTenants) trên ContractTenantRepository.
+27. ContractTenantRepository trả về danh sách clonedTenants đã lưu cho ContractService.
+28. ContractService gọi setContractTenants(clonedTenants) trên clonedContract:Contract.
+29. clonedContract:Contract xác nhận đã gán contractTenants về cho ContractService.
+30. ContractService gọi findAllByIdInAndLandlordId(masterIdsToFetch, landlordId) trên UtilityServiceRepository để nạp danh mục dịch vụ gốc (trường hợp có dịch vụ mới).
+31. UtilityServiceRepository trả về danh sách utilityServices cho ContractService.
+Vòng lặp: từng item trong request.services
+32. ContractService khởi tạo (create) phần tử cs[i]:ContractService gắn với savedClone, áp dụng đơn giá mới và kế thừa chỉ số lastIndex (cho dịch vụ METER_INDEX).
+33. cs[i]:ContractService trả về đối tượng clonedCs vừa khởi tạo cho ContractService.
+Kết thúc vòng lặp
+34. ContractService gọi saveAll(clonedServices) trên ContractServiceRepository.
+35. ContractServiceRepository trả về danh sách clonedServices đã lưu cho ContractService.
+36. ContractService gọi setContractServices(clonedServices) trên clonedContract:Contract.
+37. clonedContract:Contract xác nhận đã gán contractServices về cho ContractService.
+38. ContractService gọi findByContractIdAndStatus(activeContract.id, PENDING) trên TenantLinkInvitationRepository.
+39. TenantLinkInvitationRepository trả về danh sách pendingInvites cho ContractService.
+Vòng lặp: từng inv trong pendingInvites
+40. ContractService gọi setContract(savedClone) trên inv[i]:TenantLinkInvitation.
+41. inv[i]:TenantLinkInvitation xác nhận đã gán sang hợp đồng mới về cho ContractService.
+Kết thúc vòng lặp
+42. ContractService gọi saveAll(pendingInvites) trên TenantLinkInvitationRepository.
+43. TenantLinkInvitationRepository trả về danh sách updatedInvites đã lưu cho ContractService.
+Vòng lặp: từng ct có tenant đã liên kết (linkStatus == LINKED)
+44. ContractService khởi tạo (create) phần tử noti[i]:Notification với tenant.user, title, content (ghi chú chênh lệch giá và lý do điều chỉnh), loại CONTRACT và savedClone.id.
+45. noti[i]:Notification trả về đối tượng notification vừa khởi tạo cho ContractService.
+46. ContractService gọi save(notification) trên NotificationRepository.
+47. NotificationRepository trả về đối tượng savedNotification đã lưu cho ContractService.
+Kết thúc vòng lặp
+48. ContractService gọi fromEntity(savedClone) trên ContractResponse.
+49. ContractResponse trả về đối tượng contractResponse cho ContractService.
+50. ContractService trả về contractResponse cho LandlordContractController.
+51. LandlordContractController trả về phản hồi 200 OK (contractResponse) cho AmendContractModal.
+52. AmendContractModal hiển thị thông báo thành công và cập nhật danh sách cho Chủ trọ.

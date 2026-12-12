@@ -47,6 +47,7 @@ import { RoommateSearchPage } from '@/features/tenant/pages/RoommateSearchPage';
 import { CreateRoommatePostPage } from '@/features/tenant/pages/CreateRoommatePostPage';
 import { MyRoommatePostsPage } from '@/features/tenant/pages/MyRoommatePostsPage';
 import { RoommatePostDetailPage } from '@/features/tenant/pages/RoommatePostDetailPage';
+import { TenantPublicProfilePage } from '@/features/tenant/pages/TenantPublicProfilePage';
 import { TenantContractsPage } from '@/features/tenant';
 import { MyComplaintsPage } from '@/features/tenant/pages/MyComplaintsPage';
 import { MyReportsPage } from '@/features/tenant/pages/reports/MyReportsPage';
@@ -81,6 +82,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/landlords" element={<LandlordDirectoryPage />} />
         <Route path="/landlords/:id" element={<LandlordProfilePage />} />
         <Route path="/profile/:id" element={<MemberProfilePage />} />
+        <Route path="/tenants/:id" element={<TenantPublicProfilePage />} />
 
         {/* Redirects to Tenant Sidebar Portal */}
         <Route path="/roommates/create" element={<Navigate to="/tenant/create-post" replace />} />

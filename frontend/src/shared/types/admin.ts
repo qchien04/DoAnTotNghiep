@@ -51,7 +51,7 @@ export interface AdminUserFilterParams {
 // 3. Quản lý Báo xấu chủ trọ (UC 55 - 56)
 export type DisputeReportType = 'DEPOSIT_FRAUD' | 'FAKE_INFO' | 'HARASSMENT' | 'OTHER';
 export type DisputeReportStatus = 'PENDING' | 'RESOLVED' | 'REJECTED';
-export type ReportEnforceAction = 'DISMISS' | 'WARN_USER' | 'HIDE_ROOM' | 'BAN_USER';
+export type ReportEnforceAction = 'DISMISS' | 'WARN_USER' | 'BAN_USER';
 
 export interface ReportLandlordSummary extends UserSummary {
   id: number;
@@ -60,22 +60,11 @@ export interface ReportLandlordSummary extends UserSummary {
   reportCount: number;
 }
 
-export interface ReportRoomInfo {
-  id?: number | null;
-  name?: string | null;
-  isPublic?: boolean | null;
-  buildingName?: string | null;
-  listedPrice?: number | null;
-  standardDeposit?: number | null;
-  addressDetail?: string | null;
-}
-
 export interface DisputeReport {
   id: number;
   code: string;
   reporter?: UserSummary | null;
   landlord?: ReportLandlordSummary | null;
-  room?: ReportRoomInfo | null;
   violationType: DisputeReportType;
   description: string;
   evidenceImages: string[];

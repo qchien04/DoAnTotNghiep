@@ -1,0 +1,59 @@
+Sơ đồ tuần tự: Tạo hóa đơn định kỳ mới (UC-23 - Luồng chính)
+Tổng số bước: 50 (khớp 1-1 theo thứ tự và số đánh tự động trong file sequence_diagram_create_invoice.puml)
+
+1. Chủ trọ bấm nút "Lập hóa đơn" trên giao diện BillListPage.
+2. BillListPage gọi open(true) để mở CreateBillModal.
+3. CreateBillModal xác nhận mở modal thành công về cho BillListPage.
+4. BillListPage hiển thị biểu mẫu lập hóa đơn cho Chủ trọ.
+5. Chủ trọ chọn hợp đồng thuê, nhập kỳ cước, hạn nộp tiền, chốt chỉ số/số lượng dịch vụ, thêm phụ thu/giảm trừ (nếu có) và bấm nút "Lập hóa đơn" trên CreateBillModal.
+6. CreateBillModal tự gọi handleCreateFinish(false) & handleCreateSubmit(payload) để kiểm tra dữ liệu và đóng gói yêu cầu tạo hóa đơn.
+7. CreateBillModal gọi API createInvoice(request) tới LandlordInvoiceController.
+8. LandlordInvoiceController gọi createInvoice(request) sang InvoiceService.
+9. InvoiceService tự lấy landlordId hiện tại.
+10. InvoiceService gọi findByIdAndLandlordIdWithDetails(contractId, landlordId) trên ContractRepository.
+11. ContractRepository trả về đối tượng contract cho InvoiceService.
+12. InvoiceService tự kiểm tra điều kiện contract.status == ACTIVE.
+13. InvoiceService gọi existsByContractRootContractIdAndBillingPeriodAndInvoiceTypeAndStatusNot(rootContractId, billingPeriod, MONTHLY, CANCELLED) trên InvoiceRepository.
+14. InvoiceRepository trả về kết quả exists (false) xác nhận chưa có hóa đơn kỳ này cho InvoiceService.
+15. InvoiceService tự kiểm tra dueDate hợp lệ (>= hôm nay).
+16. InvoiceService khởi tạo (create) phần tử item[i]:InvoiceItem loại ROOM_RENT với đơn giá và thành tiền theo tiền thuê phòng của hợp đồng.
+17. item[i]:InvoiceItem trả về đối tượng roomRentItem vừa khởi tạo cho InvoiceService.
+18. InvoiceService gọi findByContractId(contract.id) trên ContractServiceRepository.
+19. ContractServiceRepository trả về danh sách contractServices cho InvoiceService.
+Vòng lặp: từng itemReq trong request.items
+20. InvoiceService gọi countByContractIdAndIsResidentTrue(contract.id) trên ContractTenantRepository (khi tính dịch vụ theo đầu người FIXED_PER_PERSON).
+21. ContractTenantRepository trả về số lượng residentCount cho InvoiceService.
+22. InvoiceService gọi setLastIndex(currentIndex) trên cs[i]:ContractService (khi dịch vụ là METER_INDEX và chỉ số mới thay đổi).
+23. cs[i]:ContractService xác nhận đã cập nhật lastIndex về cho InvoiceService.
+24. InvoiceService khởi tạo (create) phần tử item[i]:InvoiceItem loại SERVICE với chỉ số cũ, chỉ số mới, số lượng, đơn giá và thành tiền.
+25. item[i]:InvoiceItem trả về đối tượng serviceItem vừa khởi tạo cho InvoiceService.
+Kết thúc vòng lặp
+26. InvoiceService gọi saveAll(updatedMeterServices) trên ContractServiceRepository để lưu chỉ số công tơ mới.
+27. ContractServiceRepository trả về danh sách savedMeterServices đã lưu cho InvoiceService.
+Vòng lặp: từng adjReq trong request.adjustments
+28. InvoiceService khởi tạo (create) phần tử item[i]:InvoiceItem loại SURCHARGE hoặc DISCOUNT theo nội dung, số lượng, đơn giá và thành tiền.
+29. item[i]:InvoiceItem trả về đối tượng adjustmentItem vừa khởi tạo cho InvoiceService.
+Kết thúc vòng lặp
+30. InvoiceService tự tính totalAmount = max(0, rentPrice + servicesAmount + adjustmentTotal).
+31. InvoiceService khởi tạo mới (create) đối tượng invoice:Invoice với loại MONTHLY, kỳ cước, hạn thanh toán, tổng tiền và trạng thái UNPAID.
+32. invoice:Invoice trả về đối tượng invoice vừa khởi tạo cho InvoiceService.
+33. InvoiceService gọi save(invoice) trên InvoiceRepository.
+34. InvoiceRepository trả về đối tượng savedInvoice đã lưu cho InvoiceService.
+Vòng lặp: từng item trong items
+35. InvoiceService gọi setInvoice(savedInvoice) trên item[i]:InvoiceItem để gắn khóa ngoại hóa đơn.
+36. item[i]:InvoiceItem xác nhận đã gán savedInvoice về cho InvoiceService.
+Kết thúc vòng lặp
+37. InvoiceService gọi saveAll(items) trên InvoiceItemRepository.
+38. InvoiceItemRepository trả về danh sách savedItems đã lưu cho InvoiceService.
+39. InvoiceService gọi setItems(savedItems) trên invoice:Invoice.
+40. invoice:Invoice xác nhận đã gán items về cho InvoiceService.
+41. InvoiceService tự tìm khách thuê đại diện hợp đồng (isRepresentative == true) có tài khoản user liên kết.
+42. InvoiceService khởi tạo mới (create) đối tượng noti:Notification với tài khoản đại diện, tiêu đề, nội dung kỳ cước/tổng tiền, loại INVOICE và savedInvoice.id.
+43. noti:Notification trả về đối tượng notification vừa khởi tạo cho InvoiceService.
+44. InvoiceService gọi save(notification) trên NotificationRepository.
+45. NotificationRepository trả về đối tượng savedNotification đã lưu cho InvoiceService.
+46. InvoiceService gọi fromEntity(savedInvoice) trên InvoiceResponse.
+47. InvoiceResponse trả về đối tượng invoiceResponse cho InvoiceService.
+48. InvoiceService trả về invoiceResponse cho LandlordInvoiceController.
+49. LandlordInvoiceController trả về phản hồi 200 OK (invoiceResponse) cho CreateBillModal.
+50. CreateBillModal hiển thị thông báo lập hóa đơn thành công và cập nhật danh sách cho Chủ trọ.

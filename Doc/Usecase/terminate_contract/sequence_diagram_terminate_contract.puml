@@ -1,0 +1,183 @@
+@startuml sequence_diagram_terminate_contract_main
+title sd ChamDutHopDong: UC-21 (Luồng chính)
+autonumber
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+actor "Chủ trọ" as Actor
+participant ":ContractListPage" as ListPage
+participant ":TerminateContractModal" as Modal
+participant ":LandlordContractController" as Controller
+participant ":ContractService" as ContractSvc
+participant ":ContractRepository" as ContractRepo
+participant "contract:Contract" as Contract
+participant ":InvoiceService" as InvoiceSvc
+participant ":InvoiceRepository" as InvoiceRepo
+participant ":ContractServiceRepository" as CSRepo
+participant ":ContractTenantRepository" as CTRepo
+participant "item[i]:InvoiceItem" as InvItem
+participant ":InvoiceItemRepository" as InvItemRepo
+participant ":InvoiceResponse" as InvResp
+participant "room:Room" as Room
+participant ":RoomRepository" as RoomRepo
+participant ":RoommatePostRepository" as PostRepo
+participant "post[i]:RoommatePost" as Post
+participant "noti[i]:Notification" as Noti
+participant ":NotificationRepository" as NotiRepo
+
+' --- 1. Mở modal & gửi yêu cầu thanh lý hợp đồng ---
+Actor -> ListPage : bấm "Thanh lý" trên hợp đồng
+activate ListPage
+ListPage -> Modal : open(true)
+activate Modal
+Modal --> ListPage : mở modal thành công
+deactivate Modal
+ListPage --> Actor : hiển thị biểu mẫu thanh lý hợp đồng
+deactivate ListPage
+
+Actor -> Modal : chốt dịch vụ, phụ thu/giảm trừ & bấm xác nhận thanh lý
+activate Modal
+Modal -> Modal : handleConfirm() & handleTerminateSubmit(contractId, dto)
+Modal -> Controller : terminateContract(id, request)
+activate Controller
+Controller -> ContractSvc : terminateContract(contractId, request)
+activate ContractSvc
+
+' --- 2. Xác thực hợp đồng ACTIVE ---
+ContractSvc -> ContractSvc : lấy landlordId hiện tại
+ContractSvc -> ContractRepo : findByIdAndLandlordIdWithDetails(contractId, landlordId)
+activate ContractRepo
+ContractRepo --> ContractSvc : contract
+deactivate ContractRepo
+ContractSvc -> ContractSvc : kiểm tra contract.status == ACTIVE
+
+' --- 3. Khởi tạo hóa đơn thanh lý (InvoiceService) ---
+ContractSvc -> InvoiceSvc : createTerminationInvoice(contract, request)
+activate InvoiceSvc
+
+InvoiceSvc -> InvoiceRepo : findByContractRootContractIdAndStatusInOrderByIdDesc(rootContractId, UNFINISHED_INVOICE_STATUSES)
+activate InvoiceRepo
+InvoiceRepo --> InvoiceSvc : unfinished
+deactivate InvoiceRepo
+InvoiceSvc -> InvoiceSvc : kiểm tra unfinished.isEmpty()
+
+InvoiceSvc -> CSRepo : findByContractId(contract.id)
+activate CSRepo
+CSRepo --> InvoiceSvc : contractServices
+deactivate CSRepo
+
+loop từng itemReq trong request.items
+    InvoiceSvc -> CTRepo : countByContractIdAndIsResidentTrue(contract.id)
+    activate CTRepo
+    CTRepo --> InvoiceSvc : residentCount
+    deactivate CTRepo
+    InvoiceSvc -->> InvItem : create(cs, SERVICE, qty, unitPrice, amount)
+    activate InvItem
+    InvItem --> InvoiceSvc : invoiceItem
+    deactivate InvItem
+end
+
+loop từng adjReq trong request.adjustments
+    InvoiceSvc -->> InvItem : create(itemType, reason, qty, unitPrice, amount)
+    activate InvItem
+    InvItem --> InvoiceSvc : adjustmentItem
+    deactivate InvItem
+end
+
+InvoiceSvc -> InvoiceSvc : tính totalAmount, depositApplied, refundAmount & xác định InvoiceStatus
+
+create participant "terminationInvoice:Invoice" as Inv
+InvoiceSvc -->> Inv : create(contract, TERMINATION, totalAmount, paidAmount, deposit, refundAmount, status)
+activate Inv
+Inv --> InvoiceSvc : terminationInvoice
+deactivate Inv
+
+InvoiceSvc -> InvoiceRepo : save(terminationInvoice)
+activate InvoiceRepo
+InvoiceRepo --> InvoiceSvc : savedInvoice
+deactivate InvoiceRepo
+
+loop từng item trong items
+    InvoiceSvc -> InvItem : setInvoice(savedInvoice)
+    activate InvItem
+    InvItem --> InvoiceSvc : đã gán savedInvoice
+    deactivate InvItem
+end
+
+InvoiceSvc -> InvItemRepo : saveAll(items)
+activate InvItemRepo
+InvItemRepo --> InvoiceSvc : savedItems
+deactivate InvItemRepo
+
+InvoiceSvc -> Inv : setItems(savedItems)
+activate Inv
+Inv --> InvoiceSvc : đã gán items
+deactivate Inv
+
+InvoiceSvc -> InvResp : fromEntity(savedInvoice)
+activate InvResp
+InvResp --> InvoiceSvc : invoiceResponse
+deactivate InvResp
+
+InvoiceSvc --> ContractSvc : savedInvoice
+deactivate InvoiceSvc
+
+' --- 4. Cập nhật hợp đồng TERMINATED & giải phóng phòng AVAILABLE ---
+ContractSvc -> Contract : setDepositRefundAmount(refundAmount), setTerminatedAt(now), setStatus(TERMINATED)
+activate Contract
+Contract --> ContractSvc : đã cập nhật thông tin thanh lý hợp đồng
+deactivate Contract
+
+ContractSvc -> ContractRepo : save(contract)
+activate ContractRepo
+ContractRepo --> ContractSvc : savedContract
+deactivate ContractRepo
+
+ContractSvc -> Room : setStatus(AVAILABLE) & setCurrentOccupancy(0)
+activate Room
+Room --> ContractSvc : đã cập nhật phòng trống
+deactivate Room
+
+ContractSvc -> RoomRepo : save(room)
+activate RoomRepo
+RoomRepo --> ContractSvc : updatedRoom
+deactivate RoomRepo
+
+' --- 5. Đóng các bài đăng ở ghép đang OPEN của phòng ---
+ContractSvc -> PostRepo : findByRoomIdAndStatus(room.id, OPEN)
+activate PostRepo
+PostRepo --> ContractSvc : openPosts
+deactivate PostRepo
+
+loop từng post trong openPosts
+    ContractSvc -> Post : setStatus(CLOSED)
+    activate Post
+    Post --> ContractSvc : đã cập nhật status = CLOSED
+    deactivate Post
+end
+
+ContractSvc -> PostRepo : saveAll(openPosts)
+activate PostRepo
+PostRepo --> ContractSvc : closedPosts
+deactivate PostRepo
+
+' --- 6. Gửi thông báo cho khách thuê đã liên kết ---
+loop từng ct có tenant đã liên kết (linkStatus == LINKED)
+    ContractSvc -->> Noti : create(tenant.user, title, content, CONTRACT, contract.id)
+    activate Noti
+    Noti --> ContractSvc : notification
+    deactivate Noti
+    ContractSvc -> NotiRepo : save(notification)
+    activate NotiRepo
+    NotiRepo --> ContractSvc : savedNotification
+    deactivate NotiRepo
+end
+
+' --- 7. Trả kết quả hóa đơn thanh lý về giao diện ---
+ContractSvc --> Controller : savedInvoice
+deactivate ContractSvc
+Controller --> Modal : 200 OK (invoiceResponse)
+deactivate Controller
+Modal --> Actor : thông báo thanh lý thành công & cập nhật danh sách
+deactivate Modal
+@enduml

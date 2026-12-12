@@ -18,6 +18,8 @@ public interface RoommatePostRepository extends JpaRepository<RoommatePost, Long
 
        List<RoommatePost> findByAuthorIdOrderByCreatedAtDesc(Long authorId);
 
+       List<RoommatePost> findByAuthorIdAndStatusOrderByCreatedAtDesc(Long authorId, RoommatePostStatus status);
+
        List<RoommatePost> findByRoomIdAndStatus(Long roomId, RoommatePostStatus status);
 
        List<RoommatePost> findByStatusAndExpiresAtBefore(RoommatePostStatus status, java.time.LocalDateTime expiresAt);

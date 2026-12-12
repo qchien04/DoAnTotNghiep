@@ -55,8 +55,6 @@ class ReportServiceTest {
         private RefreshTokenRepository refreshTokenRepository;
         @Mock
         private NotificationRepository notificationRepository;
-        @Mock
-        private RoomAuditLogService roomAuditLogService;
 
         @Spy
         private ObjectMapper objectMapper = new ObjectMapper();
@@ -134,14 +132,13 @@ class ReportServiceTest {
         }
 
         @Test
-        @DisplayName("Tạo báo xấu chủ trọ kèm phòng tham chiếu lưu đúng roomSnapshot và ảnh bằng chứng")
-        void createReport_WithRoom_SavesSnapshotAndEvidence() {
+        @DisplayName("Tạo báo xấu chủ trọ kèm ảnh bằng chứng thành công")
+        void createReport_WithEvidence_Succeeds() {
                 mockAuthUser(reporter);
                 when(userRepository.findById(3L)).thenReturn(Optional.of(reporter));
                 when(userRepository.findById(2L)).thenReturn(Optional.of(landlord));
                 when(reportRepository.existsByReporterIdAndLandlordIdAndStatus(3L, 2L, ReportStatus.PENDING))
                                 .thenReturn(false);
-                when(roomRepository.findById(100L)).thenReturn(Optional.of(room));
                 when(reportRepository.save(any(LandlordReport.class))).thenAnswer(inv -> {
                         LandlordReport r = inv.getArgument(0);
                         if (r.getId() == null)
@@ -152,7 +149,6 @@ class ReportServiceTest {
 
                 CreateReportRequest request = CreateReportRequest.builder()
                                 .landlordId(2L)
-                                .roomId(100L)
                                 .violationType(ReportViolationType.DEPOSIT_FRAUD)
                                 .description("Chủ trọ yêu cầu chuyển khoản giữ phòng rồi chặn liên lạc.")
                                 .evidenceImages(List.of("/uploads/reports/bill1.png"))
@@ -163,39 +159,7 @@ class ReportServiceTest {
                 assertEquals("BC000015", res.getCode());
                 assertNotNull(res.getLandlord());
                 assertEquals(2L, res.getLandlord().getId());
-                assertNotNull(res.getRoom());
-                assertEquals(100L, res.getRoom().getId());
-                assertEquals("Phòng 101", res.getRoom().getName());
                 assertEquals(List.of("/uploads/reports/bill1.png"), res.getEvidenceImages());
-                assertEquals(ReportStatus.PENDING, res.getStatus());
-        }
-
-        @Test
-        @DisplayName("Tạo báo xấu chủ trọ không đính kèm phòng (roomId = null) vẫn thành công")
-        void createReport_WithoutRoom_Succeeds() {
-                mockAuthUser(reporter);
-                when(userRepository.findById(3L)).thenReturn(Optional.of(reporter));
-                when(userRepository.findById(2L)).thenReturn(Optional.of(landlord));
-                when(reportRepository.existsByReporterIdAndLandlordIdAndStatus(3L, 2L, ReportStatus.PENDING))
-                                .thenReturn(false);
-                when(reportRepository.save(any(LandlordReport.class))).thenAnswer(inv -> {
-                        LandlordReport r = inv.getArgument(0);
-                        if (r.getId() == null)
-                                r.setId(16L);
-                        return r;
-                });
-                when(reportRepository.countByLandlordId(2L)).thenReturn(1L);
-
-                CreateReportRequest request = CreateReportRequest.builder()
-                                .landlordId(2L)
-                                .roomId(null)
-                                .violationType(ReportViolationType.HARASSMENT)
-                                .description("Nhắn tin đe dọa khi tôi hỏi lại điều khoản cọc.")
-                                .build();
-
-                ReportResponse res = reportService.createReport(request);
-
-                assertNull(res.getRoom());
                 assertEquals(ReportStatus.PENDING, res.getStatus());
         }
 
@@ -233,67 +197,33 @@ class ReportServiceTest {
         }
 
         @Test
-        @DisplayName("Admin chọn HIDE_ROOM trên đơn không có roomId sẽ bị từ chối")
-        void enforceReport_HideRoomWithoutRoomId_ThrowsBadRequest() {
-                mockAuthUser(admin);
-                LandlordReport report = LandlordReport.builder()
-                                .code("BC000020")
-                                .reporter(reporter)
-                                .landlord(landlord)
-                                .room(null)
-                                .violationType(ReportViolationType.HARASSMENT)
-                                .description("Quấy rối")
-                                .status(ReportStatus.PENDING)
-                                .build();
-                report.setId(20L);
-
-                when(reportRepository.findDetailById(20L)).thenReturn(Optional.of(report));
-                when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
-
-                EnforceReportRequest req = EnforceReportRequest.builder()
-                                .action(ReportEnforceAction.HIDE_ROOM)
-                                .conclusionNote("Ẩn phòng")
-                                .build();
-
-                BaseException ex = assertThrows(BaseException.class, () -> reportService.enforceReport(20L, req));
-                assertEquals(ErrorCode.BAD_REQUEST, ex.getErrorCode());
-        }
-
-        @Test
-        @DisplayName("Admin chọn HIDE_ROOM sẽ ẩn phòng liên quan và chuyển báo cáo sang RESOLVED")
-        void enforceReport_HideRoom_HidesRoomAndResolves() {
+        @DisplayName("Admin chọn WARN_USER sẽ cảnh cáo chủ trọ và chuyển báo cáo sang RESOLVED")
+        void enforceReport_WarnUser_ResolvesAndNotifiesBoth() {
                 mockAuthUser(admin);
                 LandlordReport report = LandlordReport.builder()
                                 .code("BC000021")
                                 .reporter(reporter)
                                 .landlord(landlord)
-                                .room(room)
                                 .violationType(ReportViolationType.FAKE_INFO)
-                                .description("Giá phòng ảo")
+                                .description("Thông tin cho thuê không đúng thực tế")
                                 .status(ReportStatus.PENDING)
                                 .build();
                 report.setId(21L);
 
                 when(reportRepository.findDetailById(21L)).thenReturn(Optional.of(report));
                 when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
-                when(roomRepository.save(any(Room.class))).thenAnswer(inv -> inv.getArgument(0));
                 when(reportRepository.save(any(LandlordReport.class))).thenAnswer(inv -> inv.getArgument(0));
                 when(reportRepository.countByLandlordId(2L)).thenReturn(1L);
 
                 EnforceReportRequest req = EnforceReportRequest.builder()
-                                .action(ReportEnforceAction.HIDE_ROOM)
-                                .conclusionNote("Phòng đăng sai giá thực tế, tạm gỡ tin.")
+                                .action(ReportEnforceAction.WARN_USER)
+                                .conclusionNote("Đã gửi nhắc nhở yêu cầu chủ trọ minh bạch thông tin.")
                                 .build();
 
                 ReportResponse res = reportService.enforceReport(21L, req);
 
                 assertEquals(ReportStatus.RESOLVED, res.getStatus());
-                assertEquals(ReportEnforceAction.HIDE_ROOM, res.getAdminAction());
-                assertFalse(Boolean.TRUE.equals(room.getIsPublic()));
-                assertEquals("REJECTED", room.getModerationStatus());
-                assertEquals(RoomStatus.STOPPED, room.getStatus());
-                verify(roomAuditLogService, times(1)).logAction(eq(room), eq(admin), eq("REPORT_HIDE_ROOM"), any(),
-                                any(), any(), any(), any(), anyString(), anyString(), isNull());
+                assertEquals(ReportEnforceAction.WARN_USER, res.getAdminAction());
                 verify(notificationRepository, times(2)).save(any());
         }
 
@@ -305,7 +235,6 @@ class ReportServiceTest {
                                 .code("BC000030")
                                 .reporter(reporter)
                                 .landlord(landlord)
-                                .room(room)
                                 .violationType(ReportViolationType.DEPOSIT_FRAUD)
                                 .description("Lừa cọc")
                                 .status(ReportStatus.PENDING)
@@ -317,7 +246,7 @@ class ReportServiceTest {
                                 .reporter(reporter)
                                 .landlord(landlord)
                                 .violationType(ReportViolationType.DEPOSIT_FRAUD)
-                                .description("Lừa cọc phòng khác")
+                                .description("Lừa cọc lần khác")
                                 .status(ReportStatus.PENDING)
                                 .build();
                 report2.setId(31L);

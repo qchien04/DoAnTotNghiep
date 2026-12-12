@@ -19,7 +19,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -158,10 +160,10 @@ public class RoommateServiceImpl implements RoommateService {
                 }
             }
             if (lat == null && room.getLatitude() != null) {
-                lat = room.getLatitude().doubleValue();
+                lat = room.getLatitude();
             }
             if (lng == null && room.getLongitude() != null) {
-                lng = room.getLongitude().doubleValue();
+                lng = room.getLongitude();
             }
         } else {
             if (lat == null) lat = DEFAULT_LAT;
@@ -242,12 +244,40 @@ public class RoommateServiceImpl implements RoommateService {
         if (post.getStatus() != RoommatePostStatus.CLOSED && post.getStatus() != RoommatePostStatus.COMPLETED) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Chỉ bài đăng đang đóng mới có thể mở lại");
         }
+        validateCanReopenRoomPost(post, userId, contractRepository);
         post.setStatus(RoommatePostStatus.OPEN);
         if (post.getExpiresAt() == null || post.getExpiresAt().isBefore(LocalDateTime.now())) {
             post.setExpiresAt(LocalDateTime.now().plusDays(30));
         }
         postRepository.save(post);
         log.info("Chủ bài đăng userId={} đã mở lại bài đăng postId={}", userId, postId);
+    }
+
+    static void validateCanReopenRoomPost(RoommatePost post, Long userId, ContractRepository contractRepository) {
+        if (post.getRoom() == null) {
+            return;
+        }
+        Room room = post.getRoom();
+        boolean hasActiveContract = contractRepository
+                .findActiveContractByUserIdAndRoomId(userId, TenantLinkStatus.LINKED, room.getId())
+                .isPresent();
+        if (hasActiveContract) {
+            return;
+        }
+        Instant since = post.getCreatedAt() != null
+                ? post.getCreatedAt().atZone(ZoneId.systemDefault()).toInstant()
+                : Instant.EPOCH;
+        boolean terminatedSincePostCreated = contractRepository
+                .existsTerminatedContractByUserIdAndRoomIdSince(
+                        userId, TenantLinkStatus.LINKED, room.getId(), since);
+        if (terminatedSincePostCreated) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    "Hợp đồng thuê phòng này đã thanh lý, bạn không thể mở lại bài đăng đã đóng");
+        }
+        if (room.getStatus() != RoomStatus.AVAILABLE) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    "Phòng này hiện không còn trống hoặc đã có người thuê, không thể mở lại bài đăng tìm bạn ở ghép");
+        }
     }
 
     @Override

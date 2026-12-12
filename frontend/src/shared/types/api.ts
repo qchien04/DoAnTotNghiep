@@ -4,8 +4,6 @@
 export interface ErrorResponse {
   code: string;
   message: string;
-  errorDesc?: string;
-  errors?: Record<string, string>;
   timestamp: string;
 }
 
