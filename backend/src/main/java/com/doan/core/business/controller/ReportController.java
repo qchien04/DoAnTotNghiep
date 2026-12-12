@@ -53,4 +53,16 @@ public class ReportController {
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(reportService.getMyReports(status, violationType, keyword, page, size));
     }
+
+    @GetMapping("/against-me")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Danh sách đơn tố cáo nhắm vào tài khoản hiện tại")
+    public ResponseEntity<PageResponse<ReportResponse>> getReportsAgainstMe(
+            @RequestParam(required = false) ReportStatus status,
+            @RequestParam(required = false) ReportViolationType violationType,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(reportService.getReportsAgainstMe(status, violationType, keyword, page, size));
+    }
 }

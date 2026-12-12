@@ -22,6 +22,7 @@ import {
   LandlordVerificationStatus,
 } from '@/shared/types/landlordVerification';
 import { VerifiedLandlordBadge } from '@/shared/components';
+import { SecureImage } from '@/shared/components/ui/SecureImage';
 
 export const AdminVerificationsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -259,17 +260,13 @@ export const AdminVerificationsPage: React.FC = () => {
   ];
 
   return (
-    <div className="p-6 md:p-8 space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-stay-text flex items-center gap-2.5">
-            <ShieldCheck className="text-stay-primary" size={28} />
+          <h1 className="text-xl sm:text-2xl font-semibold text-stay-text">
             Duyệt Xác Minh Chủ Trọ
           </h1>
-          <p className="text-sm text-stay-text-secondary mt-1">
-            Thẩm định ảnh chụp Sổ đỏ/Sổ hồng hoặc Hợp đồng ủy quyền để cấp huy hiệu Chủ trọ xác minh và quyền đăng tin.
-          </p>
         </div>
 
         <button
@@ -277,69 +274,69 @@ export const AdminVerificationsPage: React.FC = () => {
             fetchStats();
             fetchVerifications();
           }}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-xl
+          className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg
             border border-stay-border text-stay-text-secondary hover:text-stay-text
-            bg-stay-card-bg hover:bg-stay-bg-app transition-colors cursor-pointer self-start sm:self-auto"
+            bg-stay-card-bg hover:bg-stay-bg transition-colors cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw size={14} />
-          Làm mới danh sách
+          Làm mới
         </button>
       </div>
 
-      {/* Thẻ thống kê 4 ô */}
+      {/* Thẻ thống kê 4 ô đồng bộ */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div
           onClick={() => setStatusFilter('ALL')}
-          className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+          className={`p-4 rounded-xl border cursor-pointer transition-colors ${
             statusFilter === 'ALL'
-              ? 'bg-stay-primary-subtle/40 border-stay-primary shadow-xs'
-              : 'bg-stay-card-bg border-stay-border hover:border-stay-border-subtle'
+              ? 'bg-stay-primary-subtle/30 border-stay-primary'
+              : 'bg-stay-card-bg border-stay-border hover:border-stay-primary/50'
           }`}
         >
-          <span className="text-xs font-medium text-stay-text-muted">Tổng hồ sơ</span>
+          <span className="text-xs font-medium text-stay-text-secondary">Tổng hồ sơ</span>
           <p className="text-2xl font-bold text-stay-text mt-1">{stats.total}</p>
         </div>
 
         <div
           onClick={() => setStatusFilter('PENDING')}
-          className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+          className={`p-4 rounded-xl border cursor-pointer transition-colors ${
             statusFilter === 'PENDING'
-              ? 'bg-amber-500/10 border-amber-500 shadow-xs'
-              : 'bg-stay-card-bg border-stay-border hover:border-amber-500/40'
+              ? 'bg-stay-primary-subtle/30 border-stay-primary'
+              : 'bg-stay-card-bg border-stay-border hover:border-stay-primary/50'
           }`}
         >
-          <span className="text-xs font-medium text-amber-600 dark:text-amber-400 flex items-center gap-1">
-            <Clock size={14} /> Chờ xét duyệt
+          <span className="text-xs font-medium text-stay-text-secondary flex items-center gap-1.5">
+            <Clock size={14} className="text-stay-primary" /> Chờ xét duyệt
           </span>
-          <p className="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">{stats.pending}</p>
+          <p className="text-2xl font-bold text-stay-text mt-1">{stats.pending}</p>
         </div>
 
         <div
           onClick={() => setStatusFilter('VERIFIED')}
-          className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+          className={`p-4 rounded-xl border cursor-pointer transition-colors ${
             statusFilter === 'VERIFIED'
-              ? 'bg-emerald-500/10 border-emerald-500 shadow-xs'
-              : 'bg-stay-card-bg border-stay-border hover:border-emerald-500/40'
+              ? 'bg-stay-primary-subtle/30 border-stay-primary'
+              : 'bg-stay-card-bg border-stay-border hover:border-stay-primary/50'
           }`}
         >
-          <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-            <CheckCircle2 size={14} /> Đã phê duyệt
+          <span className="text-xs font-medium text-stay-text-secondary flex items-center gap-1.5">
+            <CheckCircle2 size={14} className="text-stay-primary" /> Đã phê duyệt
           </span>
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{stats.verified}</p>
+          <p className="text-2xl font-bold text-stay-text mt-1">{stats.verified}</p>
         </div>
 
         <div
           onClick={() => setStatusFilter('REJECTED')}
-          className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+          className={`p-4 rounded-xl border cursor-pointer transition-colors ${
             statusFilter === 'REJECTED'
-              ? 'bg-red-500/10 border-red-500 shadow-xs'
-              : 'bg-stay-card-bg border-stay-border hover:border-red-500/40'
+              ? 'bg-stay-primary-subtle/30 border-stay-primary'
+              : 'bg-stay-card-bg border-stay-border hover:border-stay-primary/50'
           }`}
         >
-          <span className="text-xs font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
-            <XCircle size={14} /> Đã từ chối
+          <span className="text-xs font-medium text-stay-text-secondary flex items-center gap-1.5">
+            <XCircle size={14} className="text-stay-primary" /> Đã từ chối
           </span>
-          <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">{stats.rejected}</p>
+          <p className="text-2xl font-bold text-stay-text mt-1">{stats.rejected}</p>
         </div>
       </div>
 
@@ -515,7 +512,7 @@ export const AdminVerificationsPage: React.FC = () => {
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                       {selectedVerification.documents.map((doc, idx) => (
                         <div key={doc.id} className="relative group rounded-xl overflow-hidden border border-stay-border bg-stay-card-bg">
-                          <Image
+                          <SecureImage
                             src={doc.viewUrl}
                             alt={doc.originalFilename}
                             className="w-full h-36 object-cover cursor-zoom-in"

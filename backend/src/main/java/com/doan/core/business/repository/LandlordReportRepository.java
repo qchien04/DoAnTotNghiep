@@ -37,7 +37,6 @@ public interface LandlordReportRepository extends JpaRepository<LandlordReport, 
            "AND r.status = com.doan.core.business.enums.ReportStatus.RESOLVED " +
            "AND r.adminAction IN (" +
            "  com.doan.core.business.enums.ReportEnforceAction.WARN_USER, " +
-           "  com.doan.core.business.enums.ReportEnforceAction.HIDE_ROOM, " +
            "  com.doan.core.business.enums.ReportEnforceAction.BAN_USER" +
            ") " +
            "ORDER BY r.handledAt DESC, r.id DESC")
@@ -46,7 +45,6 @@ public interface LandlordReportRepository extends JpaRepository<LandlordReport, 
     @Query("SELECT r FROM LandlordReport r " +
            "JOIN FETCH r.reporter rep " +
            "JOIN FETCH r.landlord ll " +
-           "LEFT JOIN FETCH r.room rm " +
            "LEFT JOIN FETCH r.handledBy hb " +
            "WHERE r.id = :id")
     Optional<LandlordReport> findDetailById(@Param("id") Long id);
@@ -102,4 +100,31 @@ public interface LandlordReportRepository extends JpaRepository<LandlordReport, 
                                          @Param("violationType") ReportViolationType violationType,
                                          @Param("keyword") String keyword,
                                          Pageable pageable);
+
+    @Query(value = "SELECT r FROM LandlordReport r " +
+           "JOIN FETCH r.reporter rep " +
+           "JOIN FETCH r.landlord ll " +
+           "LEFT JOIN FETCH r.handledBy hb " +
+           "WHERE ll.id = :targetUserId " +
+           "AND (:status IS NULL OR r.status = :status) " +
+           "AND (:violationType IS NULL OR r.violationType = :violationType) " +
+           "AND (:keyword IS NULL OR :keyword = '' OR " +
+           "     LOWER(r.code) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           "     LOWER(rep.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           "     LOWER(COALESCE(rep.phone, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))",
+           countQuery = "SELECT COUNT(r) FROM LandlordReport r " +
+           "JOIN r.reporter rep " +
+           "JOIN r.landlord ll " +
+           "WHERE ll.id = :targetUserId " +
+           "AND (:status IS NULL OR r.status = :status) " +
+           "AND (:violationType IS NULL OR r.violationType = :violationType) " +
+           "AND (:keyword IS NULL OR :keyword = '' OR " +
+           "     LOWER(r.code) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           "     LOWER(rep.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           "     LOWER(COALESCE(rep.phone, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+    Page<LandlordReport> filterReportsAgainstMe(@Param("targetUserId") Long targetUserId,
+                                                @Param("status") ReportStatus status,
+                                                @Param("violationType") ReportViolationType violationType,
+                                                @Param("keyword") String keyword,
+                                                Pageable pageable);
 }

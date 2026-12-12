@@ -376,6 +376,7 @@ export interface AmendContractServiceItem {
   contractServiceId?: number | string;
   serviceId?: number | string;
   appliedUnitPrice?: number;
+  initialIndex?: number;
 }
 
 export interface AmendContractDto {

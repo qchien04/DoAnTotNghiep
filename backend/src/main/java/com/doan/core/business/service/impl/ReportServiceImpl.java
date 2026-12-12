@@ -147,6 +147,25 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional(readOnly = true)
+    public PageResponse<ReportResponse> getReportsAgainstMe(ReportStatus status,
+                                                              ReportViolationType violationType,
+                                                              String keyword,
+                                                              int page,
+                                                              int size) {
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), 50);
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+        String cleanKeyword = keyword != null ? keyword.trim() : null;
+
+        Page<LandlordReport> result = reportRepository.filterReportsAgainstMe(
+                currentUserId, status, violationType, cleanKeyword, pageable);
+        Map<Long, Long> landlordCountMap = loadLandlordReportCounts(result.getContent());
+        return PageResponse.from(result.map(item -> toResponse(item, landlordCountMap)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PageResponse<ReportResponse> getAdminReports(ReportStatus status,
                                                         ReportViolationType violationType,
                                                         String keyword,

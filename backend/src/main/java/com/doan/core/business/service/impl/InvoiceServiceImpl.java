@@ -222,9 +222,6 @@ public class InvoiceServiceImpl implements InvoiceService {
         boolean isDraft = invoice.getStatus() == InvoiceStatus.DRAFT;
         List<InvoiceItem> items = new ArrayList<>();
 
-        // Xóa các dòng cước cũ
-        invoiceItemRepository.deleteByInvoiceId(invoiceId);
-
         Contract contract = invoice.getContract();
         List<ContractService> updatedMeterServices = new ArrayList<>();
 
@@ -258,8 +255,12 @@ public class InvoiceServiceImpl implements InvoiceService {
         invoice.setServicesAmount(servicesAmount);
         invoice.setTotalAmount(grandTotal);
 
-        invoiceItemRepository.saveAll(items);
-        invoice.setItems(items);
+        if (invoice.getItems() == null) {
+            invoice.setItems(new ArrayList<>(items));
+        } else {
+            invoice.getItems().clear();
+            invoice.getItems().addAll(items);
+        }
 
         Invoice updated = invoiceRepository.save(invoice);
         return InvoiceResponse.fromEntity(updated);

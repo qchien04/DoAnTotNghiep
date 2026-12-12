@@ -291,6 +291,7 @@ export const landlordService = {
         contractServiceId: s.contractServiceId !== undefined ? Number(s.contractServiceId) : undefined,
         serviceId: s.serviceId !== undefined ? Number(s.serviceId) : undefined,
         appliedUnitPrice: s.appliedUnitPrice !== undefined ? Number(s.appliedUnitPrice) : undefined,
+        initialIndex: s.initialIndex !== undefined ? Number(s.initialIndex) : undefined,
       })),
     };
     const res = await apiClient.post<RentalContract>(`/api/v1/landlord/contracts/${id}/amend`, payload);

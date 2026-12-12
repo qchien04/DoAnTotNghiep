@@ -21,6 +21,12 @@ public interface ReportService {
                                               int page,
                                               int size);
 
+    PageResponse<ReportResponse> getReportsAgainstMe(ReportStatus status,
+                                                     ReportViolationType violationType,
+                                                     String keyword,
+                                                     int page,
+                                                     int size);
+
     PageResponse<ReportResponse> getAdminReports(ReportStatus status,
                                                  ReportViolationType violationType,
                                                  String keyword,

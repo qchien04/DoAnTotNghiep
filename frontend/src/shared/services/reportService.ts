@@ -15,7 +15,10 @@ export interface CreateReportPayload {
   evidenceImages?: string[];
 }
 
+export type ReportScope = 'AGAINST_ME' | 'SENT_BY_ME';
+
 export interface MyReportFilterParams {
+  scope?: ReportScope;
   keyword?: string;
   status?: DisputeReportStatus | 'ALL';
   violationType?: DisputeReportType | 'ALL';
@@ -46,7 +49,9 @@ export const reportService = {
       queryParams.violationType = params.violationType;
     }
 
-    const res = await apiClient.get<PageResponse<DisputeReport>>('/api/v1/reports/my', {
+    const endpoint =
+      params?.scope === 'AGAINST_ME' ? '/api/v1/reports/against-me' : '/api/v1/reports/my';
+    const res = await apiClient.get<PageResponse<DisputeReport>>(endpoint, {
       params: queryParams,
     });
     return res.data;

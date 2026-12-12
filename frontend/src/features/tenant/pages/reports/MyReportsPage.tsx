@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, Plus, RotateCcw, Search } from 'lucide-react';
-import { Select, Tooltip } from 'antd';
+import { Select, Tabs, Tooltip } from 'antd';
 import {
   BadWarningBadge,
   Button,
@@ -12,6 +12,7 @@ import {
   Table,
   Tag,
 } from '@/shared/components';
+import type { ReportScope } from '@/shared/services/reportService';
 import { CreateReportModal } from './CreateReportModal';
 import { useMyReports } from '@/shared/hooks';
 import {
@@ -30,10 +31,12 @@ export const MyReportsPage: React.FC = () => {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
   const [keyword, setKeyword] = useState('');
+  const [reportScope, setReportScope] = useState<ReportScope>('AGAINST_ME');
   const [statusFilter, setStatusFilter] = useState<DisputeReportStatus | 'ALL'>('ALL');
   const [violationFilter, setViolationFilter] = useState<DisputeReportType | 'ALL'>('ALL');
 
   const { pageInfo, isLoading } = useMyReports({
+    scope: reportScope,
     page,
     size,
     keyword: keyword || undefined,
@@ -68,32 +71,37 @@ export const MyReportsPage: React.FC = () => {
       ),
     },
     {
-      title: 'Đối tượng bị tố cáo',
+      title: reportScope === 'AGAINST_ME' ? 'Người tố cáo' : 'Đối tượng bị tố cáo',
       key: 'landlord',
-      render: (_: any, r: DisputeReport) => (
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {r.landlord?.id ? (
-              <Link
-                to={`/profile/${r.landlord.id}`}
-                className="text-[14px] font-medium text-stay-text hover:text-stay-primary transition-colors"
-              >
-                {r.landlord.fullName || '—'}
-              </Link>
-            ) : (
-              <p className="text-[14px] font-medium text-stay-text m-0">{r.landlord?.fullName || '—'}</p>
-            )}
-            <BadWarningBadge
-              hasWarning={r.landlord?.hasBadWarning}
-              warningCount={r.landlord?.warningCount}
-              warningNote={r.landlord?.warningNote}
-            />
+      render: (_: any, r: DisputeReport) => {
+        const targetUser = reportScope === 'AGAINST_ME' ? r.reporter : r.landlord;
+        return (
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {targetUser?.id ? (
+                <Link
+                  to={`/profile/${targetUser.id}`}
+                  className="text-[14px] font-medium text-stay-text hover:text-stay-primary transition-colors"
+                >
+                  {targetUser.fullName || '—'}
+                </Link>
+              ) : (
+                <p className="text-[14px] font-medium text-stay-text m-0">{targetUser?.fullName || '—'}</p>
+              )}
+              {reportScope === 'SENT_BY_ME' && (
+                <BadWarningBadge
+                  hasWarning={r.landlord?.hasBadWarning}
+                  warningCount={r.landlord?.warningCount}
+                  warningNote={r.landlord?.warningNote}
+                />
+              )}
+            </div>
+            <p className="text-[13px] text-stay-text-secondary m-0">
+              {targetUser?.phone || '—'}
+            </p>
           </div>
-          <p className="text-[13px] text-stay-text-secondary m-0">
-            {r.landlord?.phone || '—'}
-          </p>
-        </div>
-      ),
+        );
+      },
     },
     {
       title: 'Loại vi phạm',
@@ -152,10 +160,27 @@ export const MyReportsPage: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0 space-y-3.5">
+      <Tabs
+        activeKey={reportScope}
+        onChange={(key) => {
+          setReportScope(key as ReportScope);
+          setPage(0);
+        }}
+        items={[
+          { key: 'AGAINST_ME', label: 'Tố cáo chính mình' },
+          { key: 'SENT_BY_ME', label: 'Đơn tôi đã gửi' },
+        ]}
+        className="mb-0!"
+      />
+
       {/* Filter Bar */}
       <div className="bg-stay-card-bg p-4 rounded-xl border border-[#D7D7DB] dark:border-slate-700 shadow-none flex flex-wrap items-center gap-3">
         <Input
-          placeholder="Tìm theo mã đơn, tên hoặc SĐT chủ trọ..."
+          placeholder={
+            reportScope === 'AGAINST_ME'
+              ? 'Tìm theo mã đơn, tên hoặc SĐT người tố cáo...'
+              : 'Tìm theo mã đơn, tên hoặc SĐT đối tượng bị tố cáo...'
+          }
           prefix={<Search className="w-4 h-4 text-[#8C8C8C]" />}
           value={keyword}
           onChange={(e) => {
@@ -269,31 +294,43 @@ export const MyReportsPage: React.FC = () => {
             {/* Thông tin chung */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-4">
               <div>
-                <div className="text-[13px] text-stay-text-secondary mb-1">Tài khoản bị tố cáo</div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {selectedReport.landlord?.id ? (
-                    <Link
-                      to={`/profile/${selectedReport.landlord.id}`}
-                      className="text-[14px] font-medium text-stay-text hover:text-stay-primary transition-colors"
-                    >
-                      {selectedReport.landlord.fullName || '—'}
-                    </Link>
-                  ) : (
-                    <div className="text-[14px] font-medium text-stay-text">
-                      {selectedReport.landlord?.fullName || '—'}
-                    </div>
-                  )}
-                  <BadWarningBadge
-                    hasWarning={selectedReport.landlord?.hasBadWarning}
-                    warningCount={selectedReport.landlord?.warningCount}
-                    warningNote={selectedReport.landlord?.warningNote}
-                  />
+                <div className="text-[13px] text-stay-text-secondary mb-1">
+                  {reportScope === 'AGAINST_ME' ? 'Người tố cáo' : 'Tài khoản bị tố cáo'}
                 </div>
-                {selectedReport.landlord?.phone && (
-                  <div className="text-[13px] text-stay-text-secondary mt-0.5">
-                    {selectedReport.landlord.phone}
-                  </div>
-                )}
+                {(() => {
+                  const detailUser =
+                    reportScope === 'AGAINST_ME' ? selectedReport.reporter : selectedReport.landlord;
+                  return (
+                    <>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {detailUser?.id ? (
+                          <Link
+                            to={`/profile/${detailUser.id}`}
+                            className="text-[14px] font-medium text-stay-text hover:text-stay-primary transition-colors"
+                          >
+                            {detailUser.fullName || '—'}
+                          </Link>
+                        ) : (
+                          <div className="text-[14px] font-medium text-stay-text">
+                            {detailUser?.fullName || '—'}
+                          </div>
+                        )}
+                        {reportScope === 'SENT_BY_ME' && (
+                          <BadWarningBadge
+                            hasWarning={selectedReport.landlord?.hasBadWarning}
+                            warningCount={selectedReport.landlord?.warningCount}
+                            warningNote={selectedReport.landlord?.warningNote}
+                          />
+                        )}
+                      </div>
+                      {detailUser?.phone && (
+                        <div className="text-[13px] text-stay-text-secondary mt-0.5">
+                          {detailUser.phone}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
 
               <div>
