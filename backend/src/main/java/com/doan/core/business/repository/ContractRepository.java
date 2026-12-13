@@ -19,8 +19,6 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
 
        List<Contract> findByRoomId(Long roomId);
 
-       Optional<Contract> findByRoomIdAndStatus(Long roomId, ContractStatus status);
-
        Optional<Contract> findByIdAndLandlordId(Long id, Long landlordId);
 
        @Query("SELECT DISTINCT c FROM Contract c " +
@@ -37,9 +35,18 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
        @Query("SELECT c FROM Contract c " +
               "JOIN FETCH c.room r " +
               "LEFT JOIN FETCH r.building b " +
+              "LEFT JOIN FETCH c.landlord " +
               "WHERE c.rootContractId = :rootId " +
               "ORDER BY c.version ASC, c.id ASC")
        List<Contract> findHistoryByRootId(@Param("rootId") Long rootId);
+
+       @Query("SELECT DISTINCT c FROM Contract c " +
+              "JOIN FETCH c.room r " +
+              "LEFT JOIN FETCH r.building b " +
+              "LEFT JOIN FETCH c.contractTenants ct " +
+              "LEFT JOIN FETCH ct.tenant t " +
+              "WHERE c.landlord.id = :landlordId AND c.status = com.doan.core.business.enums.ContractStatus.ACTIVE")
+       List<Contract> findActiveContractsWithDetailsByLandlordId(@Param("landlordId") Long landlordId);
 
        @Query("SELECT DISTINCT c FROM Contract c " +
               "JOIN FETCH c.room r " +
@@ -57,6 +64,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                      "LEFT JOIN FETCH ct.tenant t " +
                      "WHERE c.landlord.id = :landlordId " +
                      "AND (:buildingId IS NULL OR (b IS NOT NULL AND b.id = :buildingId)) " +
+                     "AND (:tenantId IS NULL OR EXISTS (SELECT 1 FROM ContractTenant ct2 WHERE ct2.contract = c AND ct2.tenant.id = :tenantId)) " +
                      "AND (:status IS NULL OR c.status = :status) " +
                      "AND (:keyword IS NULL OR :keyword = '' OR " +
                      "     LOWER(r.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
@@ -70,6 +78,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                            "LEFT JOIN ct.tenant t " +
                            "WHERE c.landlord.id = :landlordId " +
                            "AND (:buildingId IS NULL OR (b IS NOT NULL AND b.id = :buildingId)) " +
+                           "AND (:tenantId IS NULL OR EXISTS (SELECT 1 FROM ContractTenant ct2 WHERE ct2.contract = c AND ct2.tenant.id = :tenantId)) " +
                            "AND (:status IS NULL OR c.status = :status) " +
                            "AND (:keyword IS NULL OR :keyword = '' OR " +
                            "     LOWER(r.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
@@ -78,6 +87,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                            "     CONCAT('HD', c.id) LIKE CONCAT('%', :keyword, '%'))")
        Page<Contract> filterContracts(@Param("landlordId") Long landlordId,
                      @Param("buildingId") Long buildingId,
+                     @Param("tenantId") Long tenantId,
                      @Param("status") ContractStatus status,
                      @Param("keyword") String keyword,
                      Pageable pageable);

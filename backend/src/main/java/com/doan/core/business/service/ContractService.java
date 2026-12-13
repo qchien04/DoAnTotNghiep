@@ -30,7 +30,7 @@ public interface ContractService {
 
     void rejectRoomLink(Long invitationId, TenantRejectRoomLinkRequest request);
 
-    PageResponse<TenantContractResponse> getMyContracts(TenantContractFilterRequest filter);
+    PageResponse<ContractResponse> getMyContracts(TenantContractFilterRequest filter);
 
-    List<TenantContractResponse> getMyContractHistory(Long contractId);
+    List<ContractResponse> getMyContractHistory(Long contractId);
 }

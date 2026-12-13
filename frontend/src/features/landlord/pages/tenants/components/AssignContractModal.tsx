@@ -23,22 +23,19 @@ export const AssignContractModal: React.FC<AssignContractModalProps> = ({
   const [selectedContractId, setSelectedContractId] = useState<number | string | null>(null);
 
   // Lấy toàn bộ danh sách hợp đồng đang hiệu lực của chủ trọ
-  const { pageInfo: contractsPageInfo, isLoading: isContractsLoading } = useContracts({
-    status: 'ACTIVE',
-    size: 100,
-  });
+  const { pageInfo: contractsPageInfo, isLoading: isContractsLoading } = useContracts(
+    {
+      status: 'ACTIVE',
+      size: 100,
+    },
+    { enabled: open }
+  );
 
   const activeContracts = contractsPageInfo?.items ?? [];
 
   // Lọc ra các hợp đồng mà khách thuê này chưa tham gia
-  const existingActiveContractIds = new Set(
-    (tenant?.contracts || [])
-      .filter((c) => c.status === 'ACTIVE')
-      .map((c) => String(c.contractId))
-  );
-
   const availableContracts = activeContracts.filter(
-    (c) => !existingActiveContractIds.has(String(c.id))
+    (c) => !c.tenants?.some((ct) => tenant?.id != null && String(ct.tenant?.id) === String(tenant.id))
   );
 
   const selectedContract = activeContracts.find(
@@ -161,7 +158,7 @@ export const AssignContractModal: React.FC<AssignContractModalProps> = ({
                   <span>
                     Người đại diện:{' '}
                     <strong className="text-stay-text">
-                      {selectedContract.representativeTenant?.fullName || '—'}
+                      {selectedContract.representativeTenant?.tenant?.fullName || '—'}
                     </strong>
                   </span>
                   <span className="flex items-center gap-1">

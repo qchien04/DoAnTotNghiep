@@ -22,17 +22,8 @@ public class LandlordTenantFilterRequest extends PagingRequest {
     @Schema(description = "Từ khóa tìm kiếm (họ tên, SĐT, email, CCCD)")
     private String keyword;
 
-    @Schema(description = "Từ khóa tìm kiếm bổ sung")
-    private String search;
-
     public String getResolvedKeyword() {
-        if (keyword != null && !keyword.isBlank()) {
-            return keyword.trim();
-        }
-        if (search != null && !search.isBlank()) {
-            return search.trim();
-        }
-        return null;
+        return (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
     }
 
     @Override

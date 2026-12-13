@@ -1,7 +1,7 @@
 package com.doan.core.business.controller.tenant;
 
+import com.doan.core.business.dto.contract.ContractResponse;
 import com.doan.core.business.dto.contract.TenantContractFilterRequest;
-import com.doan.core.business.dto.contract.TenantContractResponse;
 import com.doan.core.business.dto.tenant.TenantRejectRoomLinkRequest;
 import com.doan.core.business.dto.tenant.TenantRoomInvitationResponse;
 import com.doan.core.business.service.ContractService;
@@ -28,17 +28,15 @@ public class TenantContractController {
 
     @GetMapping("/contracts")
     @Operation(summary = "UC 16: Tra cứu danh sách hợp đồng thuê phòng của tôi", description = "Lấy danh sách các hợp đồng hiện tại và hợp đồng trước đó kèm tìm kiếm và sắp xếp")
-    public ResponseEntity<PageResponse<TenantContractResponse>> getMyContracts(
+    public ResponseEntity<PageResponse<ContractResponse>> getMyContracts(
             @ModelAttribute TenantContractFilterRequest filter) {
-        PageResponse<TenantContractResponse> list = contractService.getMyContracts(filter);
-        return ResponseEntity.ok(list);
+        return ResponseEntity.ok(contractService.getMyContracts(filter));
     }
 
     @GetMapping("/contracts/{id}/history")
     @Operation(summary = "Xem lịch sử các phiên bản hợp đồng thuê", description = "Lấy toàn bộ chuỗi phiên bản hợp đồng (từ bản gốc đến các bản điều chỉnh) để đối chiếu minh bạch")
-    public ResponseEntity<List<TenantContractResponse>> getMyContractHistory(@PathVariable Long id) {
-        List<TenantContractResponse> history = contractService.getMyContractHistory(id);
-        return ResponseEntity.ok(history);
+    public ResponseEntity<List<ContractResponse>> getMyContractHistory(@PathVariable Long id) {
+        return ResponseEntity.ok(contractService.getMyContractHistory(id));
     }
 
     @GetMapping("/room-links/pending")

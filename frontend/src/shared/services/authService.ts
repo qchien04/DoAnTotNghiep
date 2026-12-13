@@ -1,6 +1,5 @@
 import apiClient from './api';
-import { PageResponse, PagingParams } from '@/shared/types/api';
-import { AuthResponse, LoginPayload, RegisterPayload, User, HomeStats } from '@/shared/types/auth';
+import { AuthResponse, LoginPayload, RegisterPayload, User } from '@/shared/types/auth';
 
 export const authService = {
   login: async (payload: LoginPayload): Promise<AuthResponse> => {
@@ -53,26 +52,6 @@ export const authService = {
 
   getMe: async (): Promise<User> => {
     const res = await apiClient.get<User>('/api/v1/auth/me');
-    return res.data;
-  },
-
-  getHomeStats: async (): Promise<HomeStats> => {
-    const res = await apiClient.get<HomeStats>('/api/v1/home/stats');
-    return res.data;
-  },
-
-  getPublicRooms: async (): Promise<any[]> => {
-    const res = await apiClient.get<any[]>('/api/v1/home/rooms');
-    return res.data;
-  },
-
-  getPublicRoomDetail: async (id: number | string): Promise<any> => {
-    const res = await apiClient.get<any>(`/api/v1/public/rooms/${id}`);
-    return res.data;
-  },
-
-  getUsers: async (params?: PagingParams): Promise<PageResponse<User>> => {
-    const res = await apiClient.get<PageResponse<User>>('/api/v1/users', { params });
     return res.data;
   },
 

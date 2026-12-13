@@ -2,7 +2,6 @@ package com.doan.core.business.controller;
 
 import com.doan.core.business.dto.notification.NotificationResponse;
 import com.doan.core.business.service.NotificationService;
-import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,15 +21,6 @@ import java.util.List;
 public class NotificationController {
 
     private final NotificationService notificationService;
-
-    @GetMapping
-    @Operation(summary = "Lấy danh sách thông báo phân trang của người dùng hiện tại")
-    public ResponseEntity<PageResponse<NotificationResponse>> getMyNotifications(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        PageResponse<NotificationResponse> response = notificationService.getMyNotifications(page, size);
-        return ResponseEntity.ok(response);
-    }
 
     @GetMapping("/recent")
     @Operation(summary = "Lấy 20 thông báo mới nhất cho thanh Topbar Dropdown")

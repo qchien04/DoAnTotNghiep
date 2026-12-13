@@ -9,8 +9,8 @@ import com.doan.core.business.entity.*;
 import com.doan.core.business.repository.LandlordVerificationDocumentRepository;
 import com.doan.core.business.repository.LandlordVerificationRepository;
 import com.doan.core.business.repository.UserRepository;
+import com.doan.core.business.service.FileStorageService;
 import com.doan.core.business.service.LandlordVerificationService;
-import com.doan.core.business.service.SecureStorageService;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
@@ -39,7 +39,7 @@ public class LandlordVerificationServiceImpl implements LandlordVerificationServ
     private final LandlordVerificationRepository verificationRepository;
     private final LandlordVerificationDocumentRepository documentRepository;
     private final UserRepository userRepository;
-    private final SecureStorageService secureStorageService;
+    private final FileStorageService fileStorageService;
 
     private static final String LANDLORD_DOCS_SUBFOLDER = "landlord_verifications";
     private static final String LANDLORD_API_BASE = "/api/v1/landlord/verification";
@@ -78,7 +78,7 @@ public class LandlordVerificationServiceImpl implements LandlordVerificationServ
         for (MultipartFile file : files) {
             if (file == null || file.isEmpty()) continue;
 
-            StoredFileInfo storedInfo = secureStorageService.storeSecureFile(file, LANDLORD_DOCS_SUBFOLDER);
+            StoredFileInfo storedInfo = fileStorageService.storeSecureFile(file, LANDLORD_DOCS_SUBFOLDER);
 
             LandlordVerificationDocument doc = LandlordVerificationDocument.builder()
                     .verification(savedVerification)
@@ -144,7 +144,7 @@ public class LandlordVerificationServiceImpl implements LandlordVerificationServ
             throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền truy cập vào tài liệu xác minh này");
         }
 
-        Resource resource = secureStorageService.loadSecureFileAsResource(document.getStoragePath());
+        Resource resource = fileStorageService.loadSecureFileAsResource(document.getStoragePath());
 
         long contentLength = 0;
         try {

@@ -1,5 +1,6 @@
 package com.doan.core.business.service.impl;
 
+import com.doan.core.business.dto.report.PublicUserProfileResponse;
 import com.doan.core.business.dto.user.CreateAdminUserRequest;
 import com.doan.core.business.dto.user.ToggleLockUserRequest;
 import com.doan.core.business.dto.user.UpdateAdminUserRequest;
@@ -13,6 +14,7 @@ import com.doan.core.business.enums.UserStatus;
 import com.doan.core.business.repository.RefreshTokenRepository;
 import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.repository.UserRepository;
+import com.doan.core.business.service.ReportService;
 import com.doan.core.business.service.UserService;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
@@ -38,6 +40,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final RoomRepository roomRepository;
+    private final ReportService reportService;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -229,7 +232,13 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public long countUsers() {
-        return userRepository.count();
+    public PublicUserProfileResponse getPublicUserProfile(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
+
+        return PublicUserProfileResponse.builder()
+                .user(UserDto.forPublicProfile(user))
+                .warningHistory(reportService.getResolvedWarningsForUser(userId))
+                .build();
     }
 }

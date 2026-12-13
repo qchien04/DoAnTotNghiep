@@ -16,6 +16,4 @@ public interface TenantLinkInvitationRepository extends JpaRepository<TenantLink
     List<TenantLinkInvitation> findByTenantId(Long tenantId);
 
     List<TenantLinkInvitation> findByContractIdAndStatus(Long contractId, InvitationStatus status);
-
-    Optional<TenantLinkInvitation> findByTenantIdAndUserIdAndStatus(Long tenantId, Long userId, InvitationStatus status);
 }

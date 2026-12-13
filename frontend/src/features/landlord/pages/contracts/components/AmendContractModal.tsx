@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { InputNumber, Select } from 'antd';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, Form, Input, Modal } from '@/shared/components';
+import { RichTextEditor } from '@/shared/components/ui/RichTextEditor';
 import { AmendContractDto, RentalContract, UtilityService } from '@/shared/types/landlord';
 import { useContractDetail, useServices } from '@/shared/hooks';
 import { formatCurrency, getBillingMethodShortLabel } from '@/shared/utils';
@@ -351,7 +352,7 @@ export const AmendContractModal: React.FC<AmendContractModalProps> = ({
             label="Điều khoản & thỏa thuận chung"
             className="mb-0 pt-2 border-t border-stay-border-subtle"
           >
-            <Input.TextArea rows={3} className="rounded-lg p-3" />
+            <RichTextEditor placeholder="Cập nhật nội dung điều khoản, quy định hợp đồng..." />
           </Form.Item>
         </Form>
       </div>

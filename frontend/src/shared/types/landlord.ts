@@ -55,44 +55,10 @@ export interface BuildingFilterParams extends PagingParams {
 // =========================================================================
 export type RoomStatus = 'AVAILABLE' | 'OCCUPIED' | 'UNDER_MAINTENANCE' | 'STOPPED';
 
-export interface ContractBrief {
-  id: number | string;
-  status: ContractStatus;
-}
-
-export interface RoomBrief {
-  id: number | string;
-  name: string;
-  buildingName?: string;
-}
-
-export interface ContractRoomInfo {
-  id: number | string;
-  buildingId?: number | string | null;
-  buildingName?: string;
-  name: string;
-  floor?: number;
-  area?: number;
-  listedPrice?: number;
-  standardDeposit?: number;
-  maxCapacity?: number;
-  currentOccupancy?: number;
-  status?: RoomStatus;
-  fullAddress?: string;
-}
-
-export interface TenantSummary {
-  id: number | string;
-  userId?: number | string;
-  fullName: string;
-  phone?: string;
-  idCardNumber?: string;
-  gender?: string;
-  dateOfBirth?: string;
-  hometown?: string;
+export interface ContractTenant {
+  tenant: Tenant;
   isRepresentative?: boolean;
   isResident?: boolean;
-  linkStatus?: TenantLinkStatus;
 }
 
 export interface UserSummary {
@@ -231,36 +197,18 @@ export interface UpdateServiceDto extends Partial<CreateServiceDto> { }
 // =========================================================================
 export type TenantLinkStatus = 'NOT_LINKED' | 'PENDING' | 'LINKED' | 'UNLINKED';
 
-export interface TenantContractSummary {
-  contractId: number | string;
-  roomId?: number | string;
-  roomName?: string;
-  buildingId?: number | string;
-  buildingName?: string;
-  startDate?: string;
-  endDate?: string;
-  rentPrice?: number;
-  depositAmount?: number;
-  isRepresentative?: boolean;
-  isResident?: boolean;
-  status: ContractStatus;
-}
-
 // --- 4.A. RESPONSE OBJECTS (Backend trả về) ---
 export interface Tenant {
   id: number | string;
   user?: UserSummary;
-  currentContract?: TenantContractSummary;
   fullName: string;
   phone: string;
   idCardNumber?: string;
   gender?: string;
   dateOfBirth?: string;
   hometown?: string;
-  isRepresentative?: boolean;
   linkStatus: TenantLinkStatus;
   createdAt?: string;
-  contracts?: TenantContractSummary[];
 }
 
 export interface LinkableUser {
@@ -309,16 +257,16 @@ export interface ContractServiceItem {
 
 export interface RentalContract {
   id: number | string;
-  room?: ContractRoomInfo;
-  representativeTenant?: TenantSummary;
+  room?: Partial<Room>;
+  landlord?: UserSummary;
+  representativeTenant?: ContractTenant;
   startDate: string;
   endDate: string;
   rentPrice: number;
   depositAmount: number;
   paymentCycleDay?: number;
-  depositRefundAmount?: number;
-  terminatedAt?: string;
-  terminationInvoice?: InvoiceResponse;
+  depositRefundAmount?: number | null;
+  terminatedAt?: string | null;
   status: ContractStatus;
   rootContractId?: number | string;
   parentContractId?: number | string;
@@ -326,7 +274,7 @@ export interface RentalContract {
   amendmentReason?: string;
   termsAndConditions?: string;
   services?: ContractServiceItem[];
-  tenants?: TenantSummary[];
+  tenants?: ContractTenant[];
   createdAt?: string;
 }
 
@@ -398,6 +346,7 @@ export interface TerminateContractDto {
 
 export interface ContractFilterParams extends PagingParams {
   buildingId?: number | string;
+  tenantId?: number | string;
   status?: ContractStatus | 'ALL';
   keyword?: string;
 }
@@ -438,9 +387,8 @@ export interface InvoiceItemResponse {
 /** Dữ liệu hóa đơn hoàn chỉnh do Backend trả về (Khớp InvoiceResponse.java) */
 export interface InvoiceResponse {
   id: number | string;
-  contract?: ContractBrief;
-  room?: RoomBrief;
-  tenant?: TenantSummary;
+  contractId?: number | string;
+  room?: Partial<Room>;
   billingPeriod: string;
   invoiceType?: InvoiceType;
   dueDate: string;
@@ -456,6 +404,7 @@ export interface InvoiceResponse {
   paidAt?: string;
   cancelReason?: string;
   paymentNote?: string;
+  note?: string;
   items?: InvoiceItemResponse[];
   createdAt?: string;
 }
@@ -489,6 +438,7 @@ export interface CreateInvoiceRequest {
   billingPeriod: string;
   dueDate?: string;
   isDraft?: boolean;
+  note?: string;
   items?: InvoiceItemRequest[];
   adjustments?: InvoiceAdjustmentRequest[];
 }
@@ -496,6 +446,7 @@ export interface CreateInvoiceRequest {
 /** Request cập nhật hóa đơn gửi lên PUT /api/v1/landlord/invoices/{id} (Khớp InvoiceUpdateRequest.java) */
 export interface UpdateInvoiceRequest {
   dueDate?: string;
+  note?: string;
   items?: InvoiceItemRequest[];
   adjustments?: InvoiceAdjustmentRequest[];
 }
@@ -503,7 +454,6 @@ export interface UpdateInvoiceRequest {
 /** Request xác nhận thanh toán gửi lên POST /api/v1/landlord/invoices/{id}/payment (Khớp InvoicePaymentRequest.java) */
 export interface InvoicePaymentRequest {
   paymentAmount: number;
-  paymentMethod?: 'CASH' | 'BANK_TRANSFER' | string;
   paymentNote?: string;
 }
 
@@ -526,6 +476,27 @@ export interface InvoiceFilterParams extends PagingParams {
   keyword?: string;
 }
 
+export interface PendingBillingContract {
+  contractId: number | string;
+  rootContractId: number | string;
+  roomId?: number | string;
+  roomName: string;
+  buildingName?: string;
+  representativeName?: string;
+  representativePhone?: string;
+  rentPrice: number;
+  paymentCycleDay: number;
+  effectiveCycleDay: number;
+  startDate: string;
+  endDate: string;
+  billingPeriod: string;
+}
+
+export interface PendingBillingFilterParams {
+  billingPeriod?: string;
+  keyword?: string;
+}
+
 // =========================================================================
 // 7. Khiếu nại & Báo hỏng (UC 27 - 28)
 // =========================================================================
@@ -539,9 +510,8 @@ export type ComplaintStatus =
 // --- 7.A. RESPONSE OBJECTS (Backend trả về) ---
 export interface Complaint {
   id: number | string;
-  contract?: ContractBrief;
-  room?: RoomBrief;
-  tenant?: TenantSummary;
+  contractId?: number | string;
+  room?: Partial<Room>;
   title: string;
   content: string;
   incidentType: string;

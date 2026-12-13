@@ -2,6 +2,8 @@ package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.room.RoomRequest;
 import com.doan.core.business.dto.room.RoomRiskEvaluationResult;
+import com.doan.core.business.dto.room.RuleViolationDetail;
+import com.doan.core.business.dto.room.RuleViolationDetail;
 import com.doan.core.business.entity.RoomImage;
 import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.repository.RoomImageRepository;
@@ -47,7 +49,7 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
         }
 
         int totalRiskScore = 0;
-        List<RoomRiskEvaluationResult.RuleViolationDetail> triggeredRules = new ArrayList<>();
+        List<RuleViolationDetail> triggeredRules = new ArrayList<>();
         boolean hasStolenImages = false;
         String stolenFromRoomInfo = null;
 
@@ -62,7 +64,7 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
         // 2.1 Luật: Phát hiện số điện thoại trong nội dung (+25 điểm)
         if (detection.isHasPhoneNumber()) {
             totalRiskScore += 25;
-            triggeredRules.add(RoomRiskEvaluationResult.RuleViolationDetail.builder()
+            triggeredRules.add(RuleViolationDetail.builder()
                     .ruleCode("RISK_PHONE_DETECTED")
                     .ruleName("Phát hiện số điện thoại trong bài đăng")
                     .penaltyPoints(25)
@@ -73,7 +75,7 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
         // 2.2 Luật: Phát hiện liên kết mạng xã hội / nhắn tin ngoài (+30 điểm)
         if (detection.isHasSocialMediaLink()) {
             totalRiskScore += 30;
-            triggeredRules.add(RoomRiskEvaluationResult.RuleViolationDetail.builder()
+            triggeredRules.add(RuleViolationDetail.builder()
                     .ruleCode("RISK_SOCIAL_LINK_DETECTED")
                     .ruleName("Phát hiện link mạng xã hội hoặc lôi kéo ra ngoài")
                     .penaltyPoints(30)
@@ -91,7 +93,7 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
             if (!detection.getSuspiciousPhrases().isEmpty()) {
                 details += "Từ khóa cọc: " + String.join(", ", detection.getSuspiciousPhrases());
             }
-            triggeredRules.add(RoomRiskEvaluationResult.RuleViolationDetail.builder()
+            triggeredRules.add(RuleViolationDetail.builder()
                     .ruleCode("RISK_BANK_PREPAY_DETECTED")
                     .ruleName("Phát hiện số tài khoản hoặc yêu cầu cọc chuyển khoản")
                     .penaltyPoints(40)
@@ -106,7 +108,7 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
         // 3.1 Giá niêm yết quá rẻ bất thường (< 500k VNĐ/tháng) (+30 điểm)
         if (listedPrice > 0 && listedPrice < 500000L) {
             totalRiskScore += 30;
-            triggeredRules.add(RoomRiskEvaluationResult.RuleViolationDetail.builder()
+            triggeredRules.add(RuleViolationDetail.builder()
                     .ruleCode("RISK_PRICE_TOO_LOW")
                     .ruleName("Giá thuê niêm yết thấp bất thường")
                     .penaltyPoints(30)
@@ -117,7 +119,7 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
         // 3.2 Tiền cọc quá cao (> 3 tháng tiền phòng) (+20 điểm)
         if (listedPrice > 0 && deposit > listedPrice * 3) {
             totalRiskScore += 20;
-            triggeredRules.add(RoomRiskEvaluationResult.RuleViolationDetail.builder()
+            triggeredRules.add(RuleViolationDetail.builder()
                     .ruleCode("RISK_DEPOSIT_TOO_HIGH")
                     .ruleName("Tiền cọc cao bất thường")
                     .penaltyPoints(20)
@@ -128,7 +130,7 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
         // 3.3 Tiền cọc bằng 0 (Nghi vấn tin quảng cáo ảo) (+10 điểm)
         if (deposit == 0L) {
             totalRiskScore += 10;
-            triggeredRules.add(RoomRiskEvaluationResult.RuleViolationDetail.builder()
+            triggeredRules.add(RuleViolationDetail.builder()
                     .ruleCode("RISK_ZERO_DEPOSIT")
                     .ruleName("Không yêu cầu tiền cọc")
                     .penaltyPoints(10)
@@ -166,7 +168,7 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
                     log.warn("CẢNH BÁO TRỘM ẢNH: Hash {} trùng với ảnh ID {} của {} (Khoảng cách Hamming: {})",
                             incomingHash, otherImg.getId(), stolenFromRoomInfo, hammingDistance);
 
-                    triggeredRules.add(RoomRiskEvaluationResult.RuleViolationDetail.builder()
+                    triggeredRules.add(RuleViolationDetail.builder()
                             .ruleCode("VIOLATION_STOLEN_IMAGE")
                             .ruleName("Phát hiện sao chép ảnh của chủ trọ khác")
                             .penaltyPoints(100)

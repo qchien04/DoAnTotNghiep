@@ -1,5 +1,6 @@
 package com.doan.core.business.service;
 
+import com.doan.core.business.dto.report.PublicUserProfileResponse;
 import com.doan.core.business.dto.user.CreateAdminUserRequest;
 import com.doan.core.business.dto.user.ToggleLockUserRequest;
 import com.doan.core.business.dto.user.UpdateAdminUserRequest;
@@ -22,5 +23,5 @@ public interface UserService {
 
     UserDto toggleLockUserByAdmin(Long id, ToggleLockUserRequest request);
 
-    long countUsers();
+    PublicUserProfileResponse getPublicUserProfile(Long userId);
 }

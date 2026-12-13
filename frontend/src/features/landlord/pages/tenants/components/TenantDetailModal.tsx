@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, Popconfirm, Tooltip } from 'antd';
 import { FileText, UserPlus, LogOut } from 'lucide-react';
 import { Button, StatusBadge } from '@/shared/components';
-import { useTenantDetail } from '@/shared/hooks';
+import { useTenantDetail, useLandlordTenantContracts } from '@/shared/hooks';
 import { Tenant, TenantLinkStatus } from '@/shared/types/landlord';
 
 interface TenantDetailModalProps {
@@ -26,6 +26,10 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
     open && tenant?.id ? tenant.id : undefined
   );
   const activeTenant = detailedTenant || tenant;
+  const { contracts, isLoading: isContractsLoading } = useLandlordTenantContracts(
+    activeTenant?.id,
+    open
+  );
 
   if (!activeTenant) return null;
 
@@ -39,8 +43,6 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
         return <StatusBadge status="UNLINKED" size="lg" label="Chưa liên kết" />;
     }
   };
-
-  const contracts = activeTenant.contracts || [];
 
   return (
     <Modal
@@ -162,69 +164,85 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-stay-border-subtle">
-                {contracts.length > 0 ? (
-                  contracts.map((c, idx) => (
-                    <tr key={c.contractId || idx} className="hover:bg-stay-bg-app/50 transition">
-                      <td className="py-2.5 px-3 text-center text-stay-text-muted">{idx + 1}</td>
-                      <td className="py-2.5 px-3">
-                        <span className="font-medium text-stay-text block">
-                          {c.roomName || '—'}
-                        </span>
-                        {c.buildingName && (
-                          <span className="text-xs text-stay-text-muted block">
-                            {c.buildingName}
+                {isContractsLoading ? (
+                  <tr>
+                    <td colSpan={7} className="py-6 text-center text-stay-text-secondary text-sm">
+                      Đang tải danh sách hợp đồng...
+                    </td>
+                  </tr>
+                ) : contracts.length > 0 ? (
+                  contracts.map((c, idx) => {
+                    const isRep =
+                      (c.representativeTenant?.tenant?.id != null &&
+                        String(c.representativeTenant.tenant.id) === String(activeTenant.id)) ||
+                      Boolean(
+                        c.tenants?.some(
+                          (ct) => String(ct.tenant?.id) === String(activeTenant.id) && ct.isRepresentative
+                        )
+                      );
+                    return (
+                      <tr key={c.id || idx} className="hover:bg-stay-bg-app/50 transition">
+                        <td className="py-2.5 px-3 text-center text-stay-text-muted">{idx + 1}</td>
+                        <td className="py-2.5 px-3">
+                          <span className="font-medium text-stay-text block">
+                            {c.room?.name || '—'}
                           </span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3 text-stay-text-secondary">
-                        {c.startDate || '—'} → {c.endDate || '—'}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-medium text-stay-text">
-                        {c.rentPrice != null ? `${Number(c.rentPrice).toLocaleString()} đ` : '—'}
-                      </td>
-                      <td className="py-2.5 px-3 text-center">
-                        {c.isRepresentative ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
-                            Đại diện
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-stay-text-muted bg-stay-bg-app border border-stay-border">
-                            Thành viên
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3 text-center">
-                        <StatusBadge status={c.status} size="sm" />
-                      </td>
-                      <td className="py-2.5 px-3 text-center">
-                        {c.status === 'ACTIVE' ? (
-                          !c.isRepresentative && onRemoveFromContract ? (
-                            <Tooltip title="Chuyển khách ra khỏi phòng này">
-                              <Popconfirm
-                                title="Chuyển khách ra khỏi phòng?"
-                                onConfirm={() => onRemoveFromContract(activeTenant.id, c.contractId)}
-                                okText="Chuyển ra"
-                                cancelText="Hủy"
-                              >
-                                <button
-                                  type="button"
-                                  className="stay-action-btn text-amber-600 hover:bg-amber-50 mx-auto"
-                                >
-                                  <LogOut className="w-3.5 h-3.5" />
-                                </button>
-                              </Popconfirm>
-                            </Tooltip>
+                          {c.room?.buildingName && (
+                            <span className="text-xs text-stay-text-muted block">
+                              {c.room.buildingName}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-stay-text-secondary">
+                          {c.startDate || '—'} → {c.endDate || '—'}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-medium text-stay-text">
+                          {c.rentPrice != null ? `${Number(c.rentPrice).toLocaleString()} đ` : '—'}
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          {isRep ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
+                              Đại diện
+                            </span>
                           ) : (
-                            <Tooltip title="Đại diện hợp đồng không thể chuyển khỏi phòng (cần thanh lý hợp đồng)">
-                              <span className="text-stay-text-muted text-xs cursor-not-allowed">—</span>
-                            </Tooltip>
-                          )
-                        ) : (
-                          <span className="text-stay-text-muted text-xs">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-stay-text-muted bg-stay-bg-app border border-stay-border">
+                              Thành viên
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          <StatusBadge status={c.status} size="sm" />
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          {c.status === 'ACTIVE' ? (
+                            !isRep && onRemoveFromContract ? (
+                              <Tooltip title="Chuyển khách ra khỏi phòng này">
+                                <Popconfirm
+                                  title="Chuyển khách ra khỏi phòng?"
+                                  onConfirm={() => onRemoveFromContract(activeTenant.id, c.id)}
+                                  okText="Chuyển ra"
+                                  cancelText="Hủy"
+                                >
+                                  <button
+                                    type="button"
+                                    className="stay-action-btn text-amber-600 hover:bg-amber-50 mx-auto"
+                                  >
+                                    <LogOut className="w-3.5 h-3.5" />
+                                  </button>
+                                </Popconfirm>
+                              </Tooltip>
+                            ) : (
+                              <Tooltip title="Đại diện hợp đồng không thể chuyển khỏi phòng (cần thanh lý hợp đồng)">
+                                <span className="text-stay-text-muted text-xs cursor-not-allowed">—</span>
+                              </Tooltip>
+                            )
+                          ) : (
+                            <span className="text-stay-text-muted text-xs">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
                 ) : (
                   <tr>
                     <td colSpan={7} className="py-4 text-center text-xs text-stay-text-muted">

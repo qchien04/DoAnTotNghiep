@@ -8,6 +8,7 @@ import {
   InvoicePaymentRequest,
   InvoiceRefundRequest,
   InvoiceFilterParams,
+  PendingBillingFilterParams,
 } from '@/shared/types/landlord';
 
 export const useBills = (params?: InvoiceFilterParams) => {
@@ -22,6 +23,22 @@ export const useBills = (params?: InvoiceFilterParams) => {
     isError: listQuery.isError,
     error: listQuery.error,
     refetch: listQuery.refetch,
+  };
+};
+
+export const usePendingBillingContracts = (params?: PendingBillingFilterParams) => {
+  const query = useQuery({
+    queryKey: [...landlordKeys.bills(), 'pending-contracts', params],
+    queryFn: () => landlordService.getPendingBillingContracts(params),
+  });
+
+  return {
+    contracts: query.data ?? [],
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
   };
 };
 

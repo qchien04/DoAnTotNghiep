@@ -22,6 +22,7 @@ public class UserSummary {
     private String avatarUrl;
     private String phone;
     private String email;
+    private String role;
     private Boolean verified;
     private Boolean hasBadWarning;
     private Integer warningCount;
@@ -97,6 +98,20 @@ public class UserSummary {
                 .id(user.getId())
                 .fullName(user.getFullName())
                 .email(user.getEmail())
+                .build();
+    }
+
+    public static UserSummary chatParticipant(User user) {
+        if (user == null) {
+            return null;
+        }
+        return UserSummary.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .fullName(user.getFullName())
+                .avatarUrl(user.getAvatarUrl())
+                .role(user.getRole() != null ? user.getRole().name() : null)
+                .verified(Boolean.TRUE.equals(user.getLandlordVerified()))
                 .build();
     }
 }

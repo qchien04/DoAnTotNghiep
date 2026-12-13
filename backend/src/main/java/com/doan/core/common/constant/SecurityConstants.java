@@ -22,8 +22,6 @@ public final class SecurityConstants {
         "/api/public/**",
         "/api/v1/public/**",
         "/api/v1/auth/**",
-        "/api/v1/home/**",
-        "/api/v1/public/**",
         "/api/v1/tenant/posts/search",
         "/api/v1/tenant/posts/{id:[0-9]+}",
         "/api/v1/tenant/posts/*",

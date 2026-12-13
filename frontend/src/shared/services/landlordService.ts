@@ -29,6 +29,8 @@ import {
   InvoicePaymentRequest,
   InvoiceRefundRequest,
   InvoiceFilterParams,
+  PendingBillingContract,
+  PendingBillingFilterParams,
   Complaint,
   UpdateComplaintProgressDto,
   ComplaintFilterParams,
@@ -77,7 +79,7 @@ export const landlordService = {
         buildingId: params?.buildingId,
         status: params?.status === 'ALL' ? undefined : params?.status,
         floor: params?.floor,
-        search: params?.keyword,
+        keyword: params?.keyword,
         page: params?.page,
         size: params?.size,
         sortBy: params?.sortBy,
@@ -188,6 +190,11 @@ export const landlordService = {
     return res.data;
   },
 
+  getTenantContracts: async (id: string | number): Promise<RentalContract[]> => {
+    const res = await apiClient.get<RentalContract[]>(`/api/v1/landlord/tenants/${id}/contracts`);
+    return res.data;
+  },
+
   createTenant: async (dto: CreateTenantDto): Promise<Tenant> => {
     const res = await apiClient.post<Tenant>('/api/v1/landlord/tenants', dto);
     return res.data;
@@ -238,6 +245,7 @@ export const landlordService = {
     const res = await apiClient.get<PageResponse<RentalContract>>('/api/v1/landlord/contracts', {
       params: {
         buildingId: params?.buildingId,
+        tenantId: params?.tenantId,
         status: params?.status === 'ALL' ? undefined : params?.status,
         keyword: params?.keyword,
         page: params?.page,
@@ -331,6 +339,21 @@ export const landlordService = {
         sortDirection: params?.sortDirection,
       },
     });
+    return res.data;
+  },
+
+  getPendingBillingContracts: async (
+    params?: PendingBillingFilterParams
+  ): Promise<PendingBillingContract[]> => {
+    const res = await apiClient.get<PendingBillingContract[]>(
+      '/api/v1/landlord/invoices/pending-contracts',
+      {
+        params: {
+          billingPeriod: params?.billingPeriod,
+          keyword: params?.keyword?.trim() || undefined,
+        },
+      }
+    );
     return res.data;
   },
 

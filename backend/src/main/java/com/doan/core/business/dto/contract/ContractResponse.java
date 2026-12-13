@@ -1,12 +1,12 @@
 package com.doan.core.business.dto.contract;
 
-import com.doan.core.business.dto.contract.ContractRoomInfo;
-import com.doan.core.business.dto.invoice.InvoiceResponse;
-import com.doan.core.business.dto.tenant.TenantSummary;
-import com.doan.core.business.enums.BillingMethod;
+import com.doan.core.business.dto.room.RoomResponse;
+import com.doan.core.business.dto.user.UserSummary;
+import com.doan.core.business.entity.Building;
 import com.doan.core.business.entity.Contract;
 import com.doan.core.business.entity.ContractTenant;
 import com.doan.core.business.entity.Room;
+import com.doan.core.business.entity.User;
 import com.doan.core.business.enums.ContractStatus;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -30,8 +30,9 @@ import java.util.stream.Collectors;
 public class ContractResponse {
 
         private Long id;
-        private ContractRoomInfo room;
-        private TenantSummary representativeTenant;
+        private RoomResponse room;
+        private UserSummary landlord;
+        private ContractTenantResponse representativeTenant;
         private LocalDate startDate;
         private LocalDate endDate;
         private Long rentPrice;
@@ -39,7 +40,6 @@ public class ContractResponse {
         private Integer paymentCycleDay;
         private Long depositRefundAmount;
         private Instant terminatedAt;
-        private InvoiceResponse terminationInvoice;
         private ContractStatus status;
         private Long rootContractId;
         private Long parentContractId;
@@ -47,22 +47,8 @@ public class ContractResponse {
         private String amendmentReason;
         private String termsAndConditions;
         private List<ContractServiceResponse> services;
-        private List<TenantSummary> tenants;
+        private List<ContractTenantResponse> tenants;
         private LocalDateTime createdAt;
-
-        @Data
-        @Builder
-        @NoArgsConstructor
-        @AllArgsConstructor
-        public static class ContractServiceResponse {
-                private Long id;
-                private Long serviceId;
-                private String serviceName;
-                private String unit;
-                private Long appliedUnitPrice;
-                private BillingMethod billingMethod;
-                private Integer lastIndex;
-        }
 
         public static ContractResponse fromEntity(Contract contract) {
                 if (contract == null)
@@ -80,14 +66,19 @@ public class ContractResponse {
                                                 .build()).collect(Collectors.toList())
                                 : List.of();
 
-                List<TenantSummary> tenantList = contract.getContractTenants() != null
+                List<ContractTenantResponse> tenantList = contract.getContractTenants() != null
                                 ? contract.getContractTenants().stream()
-                                                .map(TenantSummary::fromContractTenant)
+                                                .map(ContractTenantResponse::fromEntity)
                                                 .collect(Collectors.toList())
                                 : List.of();
 
                 Room room = contract.getRoom();
-                ContractRoomInfo roomInfo = ContractRoomInfo.fromEntity(room);
+                RoomResponse roomInfo = RoomResponse.forContract(room);
+
+                Building building = room != null ? room.getBuilding() : null;
+                User landlord = (building != null && building.getLandlord() != null)
+                                ? building.getLandlord()
+                                : contract.getLandlord();
 
                 ContractTenant repCt = contract.getContractTenants() != null
                                 ? contract.getContractTenants().stream()
@@ -95,11 +86,12 @@ public class ContractResponse {
                                                 .findFirst()
                                                 .orElse(null)
                                 : null;
-                TenantSummary repTenant = TenantSummary.fromContractTenant(repCt);
+                ContractTenantResponse repTenant = ContractTenantResponse.fromEntity(repCt);
 
                 return ContractResponse.builder()
                                 .id(contract.getId())
                                 .room(roomInfo)
+                                .landlord(UserSummary.withContact(landlord))
                                 .representativeTenant(repTenant)
                                 .startDate(contract.getStartDate())
                                 .endDate(contract.getEndDate())

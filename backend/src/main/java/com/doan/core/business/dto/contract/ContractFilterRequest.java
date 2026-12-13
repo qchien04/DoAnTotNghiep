@@ -17,6 +17,9 @@ public class ContractFilterRequest extends PagingRequest {
     @Schema(description = "Lọc theo mã tòa nhà")
     private Long buildingId;
 
+    @Schema(description = "Lọc theo mã khách thuê")
+    private Long tenantId;
+
     @Schema(description = "Lọc theo trạng thái hợp đồng (ACTIVE, TERMINATED)")
     private ContractStatus status;
 

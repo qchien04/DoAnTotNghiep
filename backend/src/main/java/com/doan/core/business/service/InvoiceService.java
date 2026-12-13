@@ -1,17 +1,19 @@
 package com.doan.core.business.service;
 
+import com.doan.core.business.dto.contract.BlockingInvoiceItem;
+import com.doan.core.business.dto.contract.BlockingInvoiceItem;
 import com.doan.core.business.dto.contract.ContractTerminateRequest;
-import com.doan.core.business.dto.contract.TerminationPreviewResponse;
 import com.doan.core.business.dto.invoice.*;
 import com.doan.core.business.entity.Contract;
 import com.doan.core.common.data.PageResponse;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface InvoiceService {
 
     PageResponse<InvoiceResponse> getInvoices(InvoiceFilterRequest filter);
+
+    List<PendingBillingContractResponse> getPendingBillingContracts(String billingPeriod, String keyword);
 
     InvoiceResponse getInvoiceById(Long invoiceId);
 
@@ -33,9 +35,7 @@ public interface InvoiceService {
 
     InvoiceResponse createTerminationInvoice(Contract contract, ContractTerminateRequest request);
 
-    List<TerminationPreviewResponse.BlockingInvoiceItem> getUnfinishedInvoices(Long rootContractId);
+    List<BlockingInvoiceItem> getUnfinishedInvoices(Long rootContractId);
 
     boolean hasMonthlyInvoice(Long rootContractId, String billingPeriod);
-
-    Optional<InvoiceResponse> findTerminationInvoice(Long contractId);
 }

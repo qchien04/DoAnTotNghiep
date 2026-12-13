@@ -1,301 +1,343 @@
 import { create } from 'zustand';
-import {
-  Conversation,
-  ChatMessage,
-  AttachedRoomSummary,
-  ContentFilterResult,
-} from '@/shared/types/chat';
-import { analyzeMessageContent } from '@/shared/utils/chatContentFilter';
+import { Client, StompSubscription } from '@stomp/stompjs';
+import { message } from 'antd';
+import { ChatMessage, Conversation, MessageType } from '@/shared/types/chat';
+import { conversationService } from '@/shared/services/conversationService';
+import { fileService } from '@/shared/services/fileService';
+
+export const formatMessagePreview = (
+  msg?: ChatMessage,
+  currentUserId?: number | string
+): string => {
+  if (!msg) return '';
+  const body = msg.type === 'IMAGE' ? '[Hình ảnh]' : msg.content;
+  const isOwn = currentUserId !== undefined && Number(msg.sender?.id) === Number(currentUserId);
+  return isOwn ? `Bạn: ${body}` : body;
+};
+
+export const formatChatTime = (iso?: string): string => {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const now = new Date();
+  const isSameDay =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+
+  if (isSameDay) {
+    return date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  }
+  return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+};
 
 interface ChatState {
   conversations: Conversation[];
-  activeConversationId: string | null;
-  messages: Record<string, ChatMessage[]>;
-  isPartnerTyping: boolean;
-  activeWarning: ContentFilterResult | null;
+  activeConversationId: number | null;
+  messages: Record<number, ChatMessage[]>;
+  isLoadingConversations: boolean;
+  isLoadingMessages: boolean;
+  isSending: boolean;
+  isConnected: boolean;
 
-  // Actions
-  setActiveConversation: (id: string) => void;
-  sendMessage: (text: string, attachedRoom?: AttachedRoomSummary) => { success: boolean; isBlocked: boolean };
-  dismissWarning: () => void;
-  markAsRead: (conversationId: string) => void;
+  loadConversations: () => Promise<Conversation[]>;
+  openDirectConversation: (targetUserId: number) => Promise<Conversation | null>;
+  openRoommateGroupConversation: (postId: string | number) => Promise<Conversation | null>;
+  setActiveConversation: (id: number | null) => Promise<void>;
+  sendMessage: (text: string, type?: MessageType) => Promise<boolean>;
+  sendImages: (files: File[]) => Promise<boolean>;
+  connectWebSocket: (userId: number, token?: string | null) => void;
+  disconnectWebSocket: () => void;
 }
 
-// Initial Seed Data
-const initialConversations: Conversation[] = [
-  {
-    id: 'conv-1',
-    participant: {
-      id: 2,
-      name: 'Nguyễn Văn Thành',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120',
-      role: 'ROLE_LANDLORD',
-      isVerified: true,
-      isOnline: true,
-    },
-    relatedRoom: {
-      id: 1,
-      name: 'Phòng 101 - Studio Ban Công Bách Khoa',
-      price: 3500000,
-      image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400',
-      address: 'Số 15 ngõ 20 Đại Cồ Việt, Hai Bà Trưng, Hà Nội',
-      area: 28,
-    },
-    unreadCount: 1,
-    updatedAt: '10:30',
-  },
-  {
-    id: 'conv-2',
-    participant: {
-      id: 5,
-      name: 'Hoàng Đức Anh',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120',
-      role: 'ROLE_TENANT',
-      isVerified: true,
-      isOnline: false,
-      lastSeen: '15 phút trước',
-    },
-    relatedRoom: {
-      id: 2,
-      name: 'Phòng 102 - Khép kín có gác xép',
-      price: 3800000,
-      image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=400',
-      address: 'Ngõ 20 Đại Cồ Việt, Hai Bà Trưng, Hà Nội',
-      area: 32,
-    },
-    unreadCount: 0,
-    updatedAt: 'Hôm qua',
-  },
-  {
-    id: 'conv-3',
-    participant: {
-      id: 1,
-      name: 'Trung Tâm Hỗ Trợ StayConnect',
-      avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=120',
-      role: 'ROLE_ADMIN',
-      isVerified: true,
-      isOnline: true,
-    },
-    unreadCount: 0,
-    updatedAt: '03/11',
-  },
-];
+let stompClient: Client | null = null;
+let userSubscription: StompSubscription | null = null;
+let activeRoomSubscription: StompSubscription | null = null;
+let currentSubscribedConvId: number | null = null;
+let connectedUserId: number | null = null;
 
-const initialMessages: Record<string, ChatMessage[]> = {
-  'conv-1': [
-    {
-      id: 'm1',
-      conversationId: 'conv-1',
-      senderId: 2,
-      senderName: 'Nguyễn Văn Thành',
-      senderRole: 'ROLE_LANDLORD',
-      content:
-        'Chào bạn, cảm ơn bạn đã quan tâm đến phòng trọ P101 Studio Bách Khoa. Phòng hiện tại vẫn đang còn trống nhé!',
-      timestamp: '10:20',
-      isRead: true,
-      attachedRoom: {
-        id: 1,
-        name: 'Phòng 101 - Studio Ban Công Bách Khoa',
-        price: 3500000,
-        image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400',
-        address: 'Số 15 ngõ 20 Đại Cồ Việt, Hai Bà Trưng, Hà Nội',
-        area: 28,
-      },
-    },
-    {
-      id: 'm2',
-      conversationId: 'conv-1',
-      senderId: 2,
-      senderName: 'Nguyễn Văn Thành',
-      senderRole: 'ROLE_LANDLORD',
-      content:
-        'Phòng có đầy đủ điều hòa, nóng lạnh, giường tủ và ban công thoáng mát. Bạn có muốn ghé qua xem phòng trực tiếp không?',
-      timestamp: '10:30',
-      isRead: false,
-    },
-  ],
-  'conv-2': [
-    {
-      id: 'm201',
-      conversationId: 'conv-2',
-      senderId: 5,
-      senderName: 'Hoàng Đức Anh',
-      senderRole: 'ROLE_TENANT',
-      content:
-        'Chào bạn! Mình thấy hồ sơ khảo sát lối sống của chúng mình đạt độ hòa hợp 88% (giờ ngủ trước 24h, không hút thuốc, thích nấu ăn).',
-      timestamp: '14:15',
-      isRead: true,
-    },
-    {
-      id: 'm202',
-      conversationId: 'conv-2',
-      senderId: 999, // Current User
-      senderName: 'Tôi',
-      senderRole: 'ROLE_TENANT',
-      content: 'Chào Đức Anh! Đúng rồi, mình cũng đang tìm bạn ở ghép cùng tiêu chí như vậy để cùng chia sẻ chi phí tiền phòng.',
-      timestamp: '14:20',
-      isRead: true,
-    },
-  ],
-  'conv-3': [
-    {
-      id: 'm301',
-      conversationId: 'conv-3',
-      senderId: 1,
-      senderName: 'Trung Tâm Hỗ Trợ StayConnect',
-      senderRole: 'ROLE_ADMIN',
-      content:
-        'Chào mừng bạn đến với StayConnect! Chúng tôi luôn đồng hành bảo vệ an toàn cho bạn. Lưu ý: Tuyệt đối không chuyển tiền cọc hoặc nhận giao dịch ngoài sàn để tránh rủi ro lừa đảo.',
-      timestamp: '09:00',
-      isRead: true,
-    },
-  ],
+const syncActiveConversationSubscription = (
+  convId: number | null,
+  onMessage: (msg: ChatMessage) => void
+) => {
+  if (activeRoomSubscription) {
+    activeRoomSubscription.unsubscribe();
+    activeRoomSubscription = null;
+    currentSubscribedConvId = null;
+  }
+
+  if (!stompClient || !stompClient.connected || !convId) {
+    return;
+  }
+
+  currentSubscribedConvId = convId;
+  activeRoomSubscription = stompClient.subscribe(`/topic/chat.${convId}`, (frame) => {
+    try {
+      const msg: ChatMessage = JSON.parse(frame.body);
+      onMessage(msg);
+    } catch (err) {
+      console.error('[Chat] Error parsing room message:', err);
+    }
+  });
 };
 
-export const useChatStore = create<ChatState>((set, get) => ({
-  conversations: initialConversations,
-  activeConversationId: 'conv-1',
-  messages: initialMessages,
-  isPartnerTyping: false,
-  activeWarning: null,
+export const useChatStore = create<ChatState>((set, get) => {
+  const handleIncomingMessage = (incoming: ChatMessage) => {
+    const convId = incoming.conversationId;
+    const state = get();
+    const isActive = state.activeConversationId === convId;
+    const isOwn = connectedUserId !== null && Number(incoming.sender?.id) === Number(connectedUserId);
 
-  setActiveConversation: (id: string) => {
-    set({ activeConversationId: id, activeWarning: null });
-    get().markAsRead(id);
-  },
+    const existingList = state.messages[convId] || [];
+    const alreadyExists = existingList.some((m) => m.id === incoming.id);
+    const nextList = alreadyExists ? existingList : [...existingList, incoming];
 
-  dismissWarning: () => {
-    set({ activeWarning: null });
-  },
-
-  markAsRead: (conversationId: string) => {
-    set((state) => ({
-      conversations: state.conversations.map((c) =>
-        c.id === conversationId ? { ...c, unreadCount: 0 } : c
-      ),
-      messages: {
-        ...state.messages,
-        [conversationId]: (state.messages[conversationId] || []).map((m) => ({
-          ...m,
-          isRead: true,
-        })),
-      },
-    }));
-  },
-
-  sendMessage: (text: string, attachedRoom?: AttachedRoomSummary) => {
-    const { activeConversationId, messages } = get();
-    if (!activeConversationId || !text.trim()) {
-      return { success: false, isBlocked: false };
+    const convExists = state.conversations.some((c) => c.id === convId);
+    if (!convExists) {
+      get().loadConversations();
     }
 
-    // 1. Kiểm tra an toàn nội dung tin nhắn
-    const filterResult = analyzeMessageContent(text);
-
-    if (filterResult.isBlocked) {
-      // Tin nhắn bị chặn: Hiển thị Banner cảnh báo và ghi nhận tin nhắn ở trạng thái bị chặn
-      set({ activeWarning: filterResult });
-
-      const blockedMsg: ChatMessage = {
-        id: 'msg-' + Date.now(),
-        conversationId: activeConversationId,
-        senderId: 999, // current user
-        senderName: 'Tôi',
-        senderRole: 'ROLE_TENANT',
-        content: text.trim(),
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-        isRead: false,
-        isBlocked: true,
-        blockedReason: filterResult.warningTitle,
-        detectedViolations: filterResult.violations,
-        attachedRoom,
-      };
-
-      set({
-        messages: {
-          ...messages,
-          [activeConversationId]: [...(messages[activeConversationId] || []), blockedMsg],
-        },
-      });
-
-      return { success: false, isBlocked: true };
-    }
-
-    // 2. Tin nhắn hợp lệ: Xóa cảnh báo và thêm tin nhắn
-    set({ activeWarning: null });
-
-    const newMsg: ChatMessage = {
-      id: 'msg-' + Date.now(),
-      conversationId: activeConversationId,
-      senderId: 999, // current user
-      senderName: 'Tôi',
-      senderRole: 'ROLE_TENANT',
-      content: text.trim(),
-      timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-      isRead: false,
-      attachedRoom,
-    };
+    const updatedConversations = state.conversations
+      .map((c) =>
+        c.id === convId
+          ? {
+              ...c,
+              lastMessage: incoming,
+              updatedAt: incoming.createdAt,
+              unreadCount: isActive || isOwn ? 0 : c.unreadCount + (alreadyExists ? 0 : 1),
+            }
+          : c
+      )
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 
     set({
       messages: {
-        ...messages,
-        [activeConversationId]: [...(messages[activeConversationId] || []), newMsg],
+        ...state.messages,
+        [convId]: nextList,
       },
-      conversations: get().conversations.map((c) =>
-        c.id === activeConversationId
-          ? {
-              ...c,
-              lastMessage: newMsg,
-              updatedAt: newMsg.timestamp,
-            }
-          : c
-      ),
+      conversations: updatedConversations,
     });
 
-    // 3. Giả lập phản hồi realtime từ đối phương (Chat Bot / Chủ trọ)
-    set({ isPartnerTyping: true });
-    setTimeout(() => {
-      set({ isPartnerTyping: false });
-      const currentConv = get().conversations.find((c) => c.id === activeConversationId);
-      if (!currentConv) return;
+    if (isActive && !isOwn) {
+      conversationService.markAsRead(convId).catch(() => {});
+    }
+  };
 
-      const replyContent =
-        currentConv.participant.role === 'ROLE_LANDLORD'
-          ? 'Cảm ơn bạn đã nhắn tin! Bạn có thể qua xem phòng vào khoảng 17h - 19h chiều nay nhé, mình sẽ đón bạn ở sảnh tầng 1.'
-          : currentConv.participant.role === 'ROLE_ADMIN'
-          ? 'StayConnect đã ghi nhận thông tin của bạn. Đội ngũ chuyên viên sẽ hỗ trợ bạn trong thời gian sớm nhất!'
-          : 'Tuyệt vời, mình rất vui được làm quen với bạn! Chúng mình hẹn nhau đi uống cafe xem phòng nhé!';
+  return {
+    conversations: [],
+    activeConversationId: null,
+    messages: {},
+    isLoadingConversations: false,
+    isLoadingMessages: false,
+    isSending: false,
+    isConnected: false,
 
-      const replyMsg: ChatMessage = {
-        id: 'msg-' + Date.now(),
-        conversationId: activeConversationId,
-        senderId: currentConv.participant.id,
-        senderName: currentConv.participant.name,
-        senderRole: currentConv.participant.role,
-        senderAvatar: currentConv.participant.avatar,
-        content: replyContent,
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-        isRead: false,
-      };
+    loadConversations: async () => {
+      set({ isLoadingConversations: true });
+      try {
+        const list = await conversationService.getConversations();
+        set({ conversations: list, isLoadingConversations: false });
+        return list;
+      } catch (err) {
+        console.error('[Chat] Failed to load conversations:', err);
+        set({ isLoadingConversations: false });
+        return [];
+      }
+    },
 
-      set({
-        messages: {
-          ...get().messages,
-          [activeConversationId]: [...(get().messages[activeConversationId] || []), replyMsg],
-        },
-        conversations: get().conversations.map((c) =>
-          c.id === activeConversationId
-            ? {
-                ...c,
-                lastMessage: replyMsg,
-                updatedAt: replyMsg.timestamp,
-              }
-            : c
-        ),
+    openDirectConversation: async (targetUserId: number) => {
+      try {
+        const conv = await conversationService.openOrCreateDirect(targetUserId);
+        set((state) => {
+          const filtered = state.conversations.filter((c) => c.id !== conv.id);
+          return {
+            conversations: [conv, ...filtered],
+            activeConversationId: conv.id,
+          };
+        });
+        await get().setActiveConversation(conv.id);
+        return conv;
+      } catch (err) {
+        console.error('[Chat] Failed to open direct conversation:', err);
+        return null;
+      }
+    },
+
+    openRoommateGroupConversation: async (postId: string | number) => {
+      try {
+        const conv = await conversationService.getOrOpenRoommateGroup(postId);
+        set((state) => {
+          const filtered = state.conversations.filter((c) => c.id !== conv.id);
+          return {
+            conversations: [conv, ...filtered],
+            activeConversationId: conv.id,
+          };
+        });
+        await get().setActiveConversation(conv.id);
+        return conv;
+      } catch (err) {
+        console.error('[Chat] Failed to open roommate group conversation:', err);
+        return null;
+      }
+    },
+
+    setActiveConversation: async (id: number | null) => {
+      if (!id) {
+        syncActiveConversationSubscription(null, handleIncomingMessage);
+        set({ activeConversationId: null, isLoadingMessages: false });
+        return;
+      }
+
+      set({ activeConversationId: id, isLoadingMessages: true });
+      if (currentSubscribedConvId !== id) {
+        syncActiveConversationSubscription(id, handleIncomingMessage);
+      }
+
+      try {
+        const list = await conversationService.getMessages(id);
+        set((state) => ({
+          messages: {
+            ...state.messages,
+            [id]: list,
+          },
+          conversations: state.conversations.map((c) =>
+            c.id === id ? { ...c, unreadCount: 0 } : c
+          ),
+          isLoadingMessages: false,
+        }));
+      } catch (err) {
+        console.error('[Chat] Failed to load messages:', err);
+        set({ isLoadingMessages: false });
+      }
+    },
+
+    sendMessage: async (text: string, type: MessageType = 'TEXT') => {
+      const { activeConversationId } = get();
+      const trimmed = text.trim();
+      if (!activeConversationId || !trimmed) {
+        return false;
+      }
+
+      set({ isSending: true });
+      try {
+        const saved = await conversationService.sendMessage(activeConversationId, trimmed, type);
+        handleIncomingMessage(saved);
+        set({ isSending: false });
+        return true;
+      } catch (err) {
+        console.error('[Chat] Failed to send message:', err);
+        set({ isSending: false });
+        return false;
+      }
+    },
+
+    sendImages: async (files: File[]) => {
+      const { activeConversationId } = get();
+      if (!activeConversationId || files.length === 0) {
+        return false;
+      }
+
+      const validImages = files.filter((f) => {
+        if (!f.type.startsWith('image/')) {
+          message.warning(`Tệp "${f.name}" không phải hình ảnh hợp lệ.`);
+          return false;
+        }
+        if (f.size > 15 * 1024 * 1024) {
+          message.warning(`Ảnh "${f.name}" vượt quá giới hạn 15MB.`);
+          return false;
+        }
+        return true;
       });
-    }, 1500);
 
-    return { success: true, isBlocked: false };
-  },
-}));
+      if (validImages.length === 0) {
+        return false;
+      }
 
+      set({ isSending: true });
+      let sentAny = false;
+      try {
+        for (const file of validImages) {
+          const url = await fileService.uploadImage(file, 'chat');
+          if (!url) {
+            throw new Error('Không nhận được đường dẫn ảnh');
+          }
+          const saved = await conversationService.sendMessage(activeConversationId, url, 'IMAGE');
+          handleIncomingMessage(saved);
+          sentAny = true;
+        }
+        return sentAny;
+      } catch (err: any) {
+        console.error('[Chat] Failed to send image:', err);
+        message.error(err?.response?.data?.message || err?.message || 'Không thể gửi ảnh');
+        return sentAny;
+      } finally {
+        set({ isSending: false });
+      }
+    },
+
+    connectWebSocket: (userId: number, token?: string | null) => {
+      if (!userId) return;
+      if (stompClient && stompClient.active && connectedUserId === userId) {
+        return;
+      }
+
+      if (stompClient && stompClient.active) {
+        stompClient.deactivate();
+      }
+
+      connectedUserId = userId;
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const host = window.location.host;
+      const wsUrl = `${protocol}//${host}/ws`;
+
+      const client = new Client({
+        brokerURL: wsUrl,
+        connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
+        reconnectDelay: 5000,
+        heartbeatIncoming: 4000,
+        heartbeatOutgoing: 4000,
+        onConnect: () => {
+          set({ isConnected: true });
+          if (userSubscription) {
+            userSubscription.unsubscribe();
+          }
+          userSubscription = client.subscribe(`/topic/chat.user.${userId}`, (frame) => {
+            try {
+              const msg: ChatMessage = JSON.parse(frame.body);
+              handleIncomingMessage(msg);
+            } catch (err) {
+              console.error('[Chat] Error parsing user message:', err);
+            }
+          });
+          syncActiveConversationSubscription(get().activeConversationId, handleIncomingMessage);
+        },
+        onDisconnect: () => set({ isConnected: false }),
+        onWebSocketClose: () => set({ isConnected: false }),
+        onStompError: (frame) => {
+          console.error('[Chat] STOMP error:', frame.headers['message']);
+        },
+      });
+
+      client.activate();
+      stompClient = client;
+    },
+
+    disconnectWebSocket: () => {
+      if (userSubscription) {
+        userSubscription.unsubscribe();
+        userSubscription = null;
+      }
+      if (activeRoomSubscription) {
+        activeRoomSubscription.unsubscribe();
+        activeRoomSubscription = null;
+      }
+      currentSubscribedConvId = null;
+      connectedUserId = null;
+      if (stompClient && stompClient.active) {
+        stompClient.deactivate();
+      }
+      stompClient = null;
+      set({ isConnected: false });
+    },
+  };
+});

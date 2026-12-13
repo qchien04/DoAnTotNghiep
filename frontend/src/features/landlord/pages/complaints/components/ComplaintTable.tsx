@@ -51,15 +51,6 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
       ),
     },
     {
-      title: 'Người gửi',
-      key: 'tenant',
-      width: 150,
-      ellipsis: { showTitle: true },
-      render: (_: any, r: Complaint) => (
-        <span className="font-medium text-[14px] text-stay-text truncate block">{r.tenant?.fullName || '—'}</span>
-      ),
-    },
-    {
       title: 'Loại sự cố',
       key: 'incidentType',
       width: 140,

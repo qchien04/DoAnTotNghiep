@@ -4,16 +4,11 @@ import com.doan.core.business.dto.notification.NotificationResponse;
 import com.doan.core.business.entity.Notification;
 import com.doan.core.business.repository.NotificationRepository;
 import com.doan.core.business.service.NotificationService;
-import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
 import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,15 +20,6 @@ import java.util.List;
 public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
-
-    @Override
-    @Transactional(readOnly = true)
-    public PageResponse<NotificationResponse> getMyNotifications(int page, int size) {
-        Long userId = SecurityUtils.getCurrentUserId();
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<Notification> result = notificationRepository.findByUserId(userId, pageable);
-        return PageResponse.from(result.map(NotificationResponse::from));
-    }
 
     @Override
     @Transactional(readOnly = true)

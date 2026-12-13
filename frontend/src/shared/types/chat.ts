@@ -1,53 +1,29 @@
-export type UserRole = 'ROLE_TENANT' | 'ROLE_LANDLORD' | 'ROLE_ADMIN' | 'GUEST';
+import { UserSummary } from '@/shared/types/landlord';
 
-export interface ChatParticipant {
-  id: number;
-  name: string;
-  avatar?: string;
-  role: UserRole;
-  isVerified?: boolean;
-  isOnline: boolean;
-  lastSeen?: string;
-}
+export type ConversationType = 'DIRECT' | 'ROOMMATE_GROUP';
 
-export interface AttachedRoomSummary {
-  id: number;
-  name: string;
-  price: number;
-  image: string;
-  address: string;
-  area?: number;
+export type MessageType = 'TEXT' | 'IMAGE';
+
+export interface ChatUser extends UserSummary {
+  role?: 'ROLE_TENANT' | 'ROLE_LANDLORD' | 'ROLE_ADMIN' | string;
 }
 
 export interface ChatMessage {
-  id: string;
-  conversationId: string;
-  senderId: number;
-  senderName: string;
-  senderRole: UserRole;
-  senderAvatar?: string;
+  id: number;
+  conversationId: number;
+  sender: ChatUser;
+  type: MessageType;
   content: string;
-  timestamp: string;
-  isRead: boolean;
-  isBlocked?: boolean;
-  blockedReason?: string;
-  detectedViolations?: string[];
-  attachedRoom?: AttachedRoomSummary;
+  createdAt: string;
 }
 
 export interface Conversation {
-  id: string;
-  participant: ChatParticipant;
+  id: number;
+  type: ConversationType;
+  postId?: number;
+  title: string;
+  participant?: ChatUser;
   lastMessage?: ChatMessage;
   unreadCount: number;
   updatedAt: string;
-  relatedRoom?: AttachedRoomSummary;
 }
-
-export interface ContentFilterResult {
-  isBlocked: boolean;
-  violations: string[];
-  warningTitle: string;
-  warningMessage: string;
-}
-

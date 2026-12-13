@@ -51,4 +51,7 @@ public interface RoommateService {
 
     // Kick / Mời 1 thành viên rời khỏi nhóm
     void kickMember(Long postId, Long applicationId);
+
+    // Gia hạn tin đăng thêm 30 ngày
+    void renewPost(Long postId);
 }

@@ -69,6 +69,8 @@ class RoommateServiceTest {
     private RoomRepository roomRepository;
     @Mock
     private ContractRepository contractRepository;
+    @Mock
+    private ConversationService conversationService;
 
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();

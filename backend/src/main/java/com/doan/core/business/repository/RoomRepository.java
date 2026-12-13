@@ -69,13 +69,6 @@ public interface RoomRepository extends JpaRepository<Room, Long>, RoomRepositor
     long countByBuildingLandlordId(@org.springframework.data.repository.query.Param("landlordId") Long landlordId);
 
     @Query("SELECT r FROM Room r LEFT JOIN FETCH r.building b " +
-           "WHERE r.isPublic = true " +
-           "AND (:status IS NULL OR r.status = :status) " +
-           "AND r.moderationStatus = 'APPROVED' " +
-           "ORDER BY r.id DESC")
-    List<Room> findPublicRooms(@org.springframework.data.repository.query.Param("status") RoomStatus status);
-
-    @Query("SELECT r FROM Room r LEFT JOIN FETCH r.building b " +
            "WHERE (:moderationStatus IS NULL OR r.moderationStatus = :moderationStatus) " +
            "AND (:minRiskScore IS NULL OR r.riskScore >= :minRiskScore) " +
            "ORDER BY r.riskScore DESC, r.id DESC")
@@ -94,12 +87,4 @@ public interface RoomRepository extends JpaRepository<Room, Long>, RoomRepositor
            "AND r.moderationStatus = 'APPROVED' " +
            "GROUP BY COALESCE(b.landlord.id, r.landlord.id)")
     List<Object[]> countPublicAvailableRoomsByLandlordIds(@Param("landlordIds") Collection<Long> landlordIds);
-
-    @Query("SELECT r FROM Room r LEFT JOIN FETCH r.building b " +
-           "WHERE ((b IS NOT NULL AND b.landlord.id = :landlordId) OR (r.landlord IS NOT NULL AND r.landlord.id = :landlordId)) " +
-           "AND r.isPublic = true " +
-           "AND r.status = com.doan.core.business.enums.RoomStatus.AVAILABLE " +
-           "AND r.moderationStatus = 'APPROVED' " +
-           "ORDER BY r.id DESC")
-    List<Room> findPublicAvailableRoomsByLandlordId(@Param("landlordId") Long landlordId);
 }

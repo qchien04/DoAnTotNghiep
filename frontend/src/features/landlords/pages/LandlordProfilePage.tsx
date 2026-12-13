@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Avatar, message } from 'antd';
-import { ArrowLeft, Calendar, Copy, Flag, MapPin, Phone } from 'lucide-react';
+import { ArrowLeft, Calendar, Copy, Flag, MapPin, MessageSquare, Phone } from 'lucide-react';
 import { BadWarningBadge, Button, Skeleton } from '@/shared/components';
 import { VerifiedLandlordBadge } from '@/shared/components/VerifiedLandlordBadge';
 import { RoomCard } from '@/features/room/components/RoomCard';
 import { ReportLandlordModal } from '@/features/room/components/ReportLandlordModal';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useFloatingChatStore } from '@/stores/useFloatingChatStore';
 import { publicLandlordService, PublicLandlord } from '../services/publicLandlordService';
+import { publicRoomService } from '@/features/room/services/publicRoomService';
+import { Room } from '@/shared/types/landlord';
 
 const formatJoinedMonth = (iso?: string): string | null => {
   if (!iso) return null;
@@ -23,6 +26,7 @@ export const LandlordProfilePage: React.FC = () => {
   const { isAuthenticated, user } = useAuthStore();
 
   const [landlord, setLandlord] = useState<PublicLandlord | null>(null);
+  const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -36,13 +40,18 @@ export const LandlordProfilePage: React.FC = () => {
       }
       setLoading(true);
       try {
-        const data = await publicLandlordService.getLandlordProfile(id);
+        const [profileRes, roomsRes] = await Promise.all([
+          publicLandlordService.getLandlordProfile(id),
+          publicRoomService.searchRooms({ landlordId: id, page: 0, size: 24 }),
+        ]);
         if (active) {
-          setLandlord(data);
+          setLandlord(profileRes);
+          setRooms(roomsRes.items || []);
         }
       } catch {
         if (active) {
           setLandlord(null);
+          setRooms([]);
         }
       } finally {
         if (active) {
@@ -75,6 +84,16 @@ export const LandlordProfilePage: React.FC = () => {
       return;
     }
     setReportModalOpen(true);
+  };
+
+  const handleStartChat = async () => {
+    if (!landlord) return;
+    if (!isAuthenticated) {
+      message.info('Vui lòng đăng nhập để nhắn tin với chủ trọ');
+      navigate('/login');
+      return;
+    }
+    await useFloatingChatStore.getState().openDirectChat(Number(landlord.id));
   };
 
   if (loading) {
@@ -119,7 +138,6 @@ export const LandlordProfilePage: React.FC = () => {
   }
 
   const joinedLabel = formatJoinedMonth(landlord.joinedAt);
-  const rooms = landlord.rooms || [];
   const canReportLandlord = Number(user?.id) !== Number(landlord.id);
 
   return (
@@ -209,6 +227,17 @@ export const LandlordProfilePage: React.FC = () => {
                     <span>{copied ? 'Đã sao chép' : 'Sao chép SĐT'}</span>
                   </button>
                 </>
+              )}
+
+              {canReportLandlord && (
+                <button
+                  type="button"
+                  onClick={handleStartChat}
+                  className="h-9 px-3.5 rounded-lg text-[14px] font-medium border border-stay-primary bg-stay-primary-subtle/50 text-stay-primary hover:bg-stay-primary-subtle transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span>Nhắn tin</span>
+                </button>
               )}
 
               {canReportLandlord && (

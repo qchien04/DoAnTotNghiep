@@ -9,10 +9,14 @@ import {
   ContractFilterParams,
 } from '@/shared/types/landlord';
 
-export const useContracts = (params?: ContractFilterParams) => {
+export const useContracts = (
+  params?: ContractFilterParams,
+  options?: { enabled?: boolean }
+) => {
   const listQuery = useQuery({
     queryKey: landlordKeys.contractList(params),
     queryFn: () => landlordService.getContracts(params),
+    enabled: options?.enabled ?? true,
   });
 
   return {

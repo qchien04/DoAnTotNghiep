@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Modal, Form, Input, Radio } from '@/shared/components';
+import { Modal, Form, Input } from '@/shared/components';
 import { DollarSign } from 'lucide-react';
 import { InputNumber } from 'antd';
 import { InvoiceResponse, InvoicePaymentRequest } from '@/shared/types/landlord';
@@ -26,11 +26,10 @@ export const ConfirmPaymentModal: React.FC<ConfirmPaymentModalProps> = ({
       form.resetFields();
       form.setFieldsValue({
         paymentAmount: bill.remainingAmount || bill.totalAmount,
-        paymentMethod: 'BANK_TRANSFER',
         paymentNote:
           bill.invoiceType === 'TERMINATION'
-            ? 'Đã nhận tiền thanh lý hợp đồng qua chuyển khoản ngân hàng'
-            : 'Đã nhận tiền phòng qua chuyển khoản ngân hàng',
+            ? 'Đã nhận tiền thanh lý hợp đồng'
+            : 'Đã nhận tiền phòng',
       });
     }
   }, [open, bill]);
@@ -80,13 +79,6 @@ export const ConfirmPaymentModal: React.FC<ConfirmPaymentModalProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary w-28 shrink-0">Đại diện:</span>
-              <span className="text-stay-text font-medium">
-                {bill?.tenant?.fullName || '—'}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
               <span className="text-stay-text-secondary w-28 shrink-0">Phải thu:</span>
               <span className="font-semibold text-stay-text">
                 {(bill?.remainingAmount || bill?.totalAmount || 0).toLocaleString()} VNĐ
@@ -107,17 +99,6 @@ export const ConfirmPaymentModal: React.FC<ConfirmPaymentModalProps> = ({
               formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
               parser={(val) => (val ? Number(val.replace(/,/g, '')) : 0) as any}
             />
-          </Form.Item>
-
-          <Form.Item
-            label={<span className="text-stay-text font-medium ">Hình thức thanh toán</span>}
-            name="paymentMethod"
-            initialValue="BANK_TRANSFER"
-          >
-            <Radio.Group className="flex gap-4">
-              <Radio value="BANK_TRANSFER">Chuyển khoản</Radio>
-              <Radio value="CASH">Tiền mặt</Radio>
-            </Radio.Group>
           </Form.Item>
 
           <Form.Item

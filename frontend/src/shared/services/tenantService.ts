@@ -12,11 +12,9 @@ import {
   RoommateApplication,
   ApplyRoommateDto,
   TenantRoomInvitationResponse,
-  TenantContractResponse,
   CreateTenantComplaintDto,
-  ChatMessage,
 } from '@/shared/types/tenant';
-import { InvoiceResponse, Complaint } from '@/shared/types/landlord';
+import { InvoiceResponse, Complaint, RentalContract } from '@/shared/types/landlord';
 
 export const tenantService = {
   // 1. Bài đăng ở ghép (UC 30 - 35, 40)
@@ -87,16 +85,6 @@ export const tenantService = {
     );
   },
 
-  getGroupMessages: async (postId: string | number): Promise<ChatMessage[]> => {
-    const res = await apiClient.get<ChatMessage[]>(`/api/v1/tenant/posts/${postId}/messages`);
-    return res.data;
-  },
-
-  sendGroupMessage: async (postId: string | number, content: string): Promise<ChatMessage> => {
-    const res = await apiClient.post<ChatMessage>(`/api/v1/tenant/posts/${postId}/messages`, { content });
-    return res.data;
-  },
-
   renewPost: async (postId: string | number): Promise<void> => {
     await apiClient.post<void>(`/api/v1/tenant/posts/${postId}/renew`);
   },
@@ -119,8 +107,8 @@ export const tenantService = {
     return res.data;
   },
 
-  getMyContracts: async (params?: TenantContractFilterParams): Promise<PageResponse<TenantContractResponse>> => {
-    const res = await apiClient.get<PageResponse<TenantContractResponse>>('/api/v1/tenant/contracts', {
+  getMyContracts: async (params?: TenantContractFilterParams): Promise<PageResponse<RentalContract>> => {
+    const res = await apiClient.get<PageResponse<RentalContract>>('/api/v1/tenant/contracts', {
       params: {
         ...params,
         status: params?.status === 'ALL' ? undefined : params?.status,
@@ -129,8 +117,8 @@ export const tenantService = {
     return res.data;
   },
 
-  getMyContractHistory: async (id: string | number): Promise<TenantContractResponse[]> => {
-    const res = await apiClient.get<TenantContractResponse[]>(`/api/v1/tenant/contracts/${id}/history`);
+  getMyContractHistory: async (id: string | number): Promise<RentalContract[]> => {
+    const res = await apiClient.get<RentalContract[]>(`/api/v1/tenant/contracts/${id}/history`);
     return res.data;
   },
 

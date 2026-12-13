@@ -53,11 +53,8 @@ export * from './LandlordDashboardPromoCard';
 export * from './ThemeSwitcher';
 export * from './VerifiedLandlordBadge';
 export * from './ContractVersionTimeline';
-export * from './TerminationSettlementSection';
 export * from './ReportEvidenceList';
 
 // Base Layout Components
-export * from './Header';
-export { Sidebar as AppSidebar } from './Sidebar';
 export * from './Footer';
 export * from './LoadingSpinner';

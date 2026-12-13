@@ -74,22 +74,7 @@ public class LandlordVerificationController {
         SecureFileResource fileResource = verificationService.loadDocumentForView(
                 currentUserId, role, fileKey
         );
-
-        MediaType mediaType;
-        try {
-            mediaType = MediaType.parseMediaType(fileResource.getContentType());
-        } catch (Exception e) {
-            mediaType = MediaType.APPLICATION_OCTET_STREAM;
-        }
-
-        return ResponseEntity.ok()
-                .contentType(mediaType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"preview\"")
-                .header(HttpHeaders.CACHE_CONTROL, "private, no-cache, no-store, must-revalidate")
-                .header(HttpHeaders.PRAGMA, "no-cache")
-                .header(HttpHeaders.EXPIRES, "0")
-                .header("X-Content-Type-Options", "nosniff")
-                .body(fileResource.getResource());
+        return fileResource.toInlineResponse();
     }
 
     @GetMapping("/download/{fileKey}")

@@ -65,9 +65,6 @@ public class Invoice extends BaseEntity {
     @Builder.Default
     private InvoiceStatus status = InvoiceStatus.UNPAID; // DRAFT, UNPAID, PARTIALLY_PAID, PAID, OVERDUE, PENDING_REFUND, REFUND, CANCELLED
 
-    @Column(name = "payment_method", length = 30)
-    private String paymentMethod; // CASH, BANK_TRANSFER
-
     @Column(name = "paid_at")
     private Instant paidAt;
 
@@ -76,6 +73,9 @@ public class Invoice extends BaseEntity {
 
     @Column(name = "payment_note", columnDefinition = "TEXT")
     private String paymentNote;
+
+    @Column(name = "note", columnDefinition = "TEXT")
+    private String note;
 
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     @org.hibernate.annotations.BatchSize(size = 30)

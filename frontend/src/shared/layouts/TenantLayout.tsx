@@ -6,6 +6,7 @@ import {
   Wrench,
   Flag,
   Users,
+  MessageSquare,
   LogOut,
   User,
 } from 'lucide-react';
@@ -51,6 +52,11 @@ export const TenantLayout: React.FC = () => {
       label: <Link to="/tenant/posts">Bài đăng ở ghép</Link>,
     },
     {
+      key: '/tenant/chat',
+      icon: <MessageSquare className="w-4 h-4 shrink-0" />,
+      label: <Link to="/tenant/chat">Tin nhắn</Link>,
+    },
+    {
       key: '/tenant/profile',
       icon: <User className="w-4 h-4 shrink-0" />,
       label: <Link to="/tenant/profile">Hồ sơ cá nhân</Link>,
@@ -73,6 +79,7 @@ export const TenantLayout: React.FC = () => {
     if (path.startsWith('/tenant/complaints')) return 'Khiếu nại & Báo hỏng';
     if (path.startsWith('/tenant/reports')) return 'Tố cáo vi phạm';
     if (path.startsWith('/tenant/posts') || path.startsWith('/tenant/my-posts')) return 'Bài đăng ở ghép của tôi';
+    if (path.startsWith('/tenant/chat')) return 'Tin nhắn';
     if (path.startsWith('/tenant/profile')) return 'Hồ sơ cá nhân';
     return 'Không gian người thuê';
   };

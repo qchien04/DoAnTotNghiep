@@ -49,6 +49,7 @@ public interface RoommatePostRepository extends JpaRepository<RoommatePost, Long
                      Pageable pageable);
 
        @Query(value = "SELECT p FROM RoommatePost p WHERE p.status = com.doan.core.business.enums.RoommatePostStatus.OPEN " +
+                     "AND (:authorId IS NULL OR p.author.id = :authorId) " +
                      "AND (:keyword IS NULL OR :keyword = '' OR " +
                      "     LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
                      "     (p.areaName IS NOT NULL AND LOWER(p.areaName) LIKE LOWER(CONCAT('%', :keyword, '%'))) OR " +
@@ -61,6 +62,7 @@ public interface RoommatePostRepository extends JpaRepository<RoommatePost, Long
                      "AND (:noSmoking IS NULL OR :noSmoking = false OR p.isNoSmoking = true) " +
                      "ORDER BY p.createdAt DESC",
               countQuery = "SELECT COUNT(p) FROM RoommatePost p WHERE p.status = com.doan.core.business.enums.RoommatePostStatus.OPEN " +
+                     "AND (:authorId IS NULL OR p.author.id = :authorId) " +
                      "AND (:keyword IS NULL OR :keyword = '' OR " +
                      "     LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
                      "     (p.areaName IS NOT NULL AND LOWER(p.areaName) LIKE LOWER(CONCAT('%', :keyword, '%'))) OR " +
@@ -72,6 +74,7 @@ public interface RoommatePostRepository extends JpaRepository<RoommatePost, Long
                      "AND (:gender IS NULL OR :gender = com.doan.core.business.enums.GenderPreference.ANY OR p.genderPreference = com.doan.core.business.enums.GenderPreference.ANY OR p.genderPreference = :gender) " +
                      "AND (:noSmoking IS NULL OR :noSmoking = false OR p.isNoSmoking = true)")
        Page<RoommatePost> searchPosts(
+                     @Param("authorId") Long authorId,
                      @Param("keyword") String keyword,
                      @Param("district") String district,
                      @Param("hasRoom") Boolean hasRoom,

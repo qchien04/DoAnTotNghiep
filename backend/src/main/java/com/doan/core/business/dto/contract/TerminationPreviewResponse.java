@@ -1,6 +1,5 @@
 package com.doan.core.business.dto.contract;
 
-import com.doan.core.business.enums.InvoiceStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -25,18 +24,5 @@ public class TerminationPreviewResponse {
     private List<BlockingInvoiceItem> blockingInvoices;
     private boolean monthlyInvoiceExists;
     private long residentCount;
-    private List<ContractResponse.ContractServiceResponse> services;
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class BlockingInvoiceItem {
-        private Long id;
-        private String billingPeriod;
-        private Long totalAmount;
-        private Long paidAmount;
-        private Long remainingAmount;
-        private InvoiceStatus status;
-    }
+    private List<ContractServiceResponse> services;
 }

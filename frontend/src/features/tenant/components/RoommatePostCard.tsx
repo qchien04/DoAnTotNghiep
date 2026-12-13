@@ -108,7 +108,7 @@ export const RoommatePostCard: React.FC<RoommatePostCardProps> = ({ post, onClic
             onClick={(e) => {
               if (post.author?.id) {
                 e.stopPropagation();
-                navigate(`/tenants/${post.author.id}`);
+                navigate(`/profile/${post.author.id}`);
               }
             }}
           >

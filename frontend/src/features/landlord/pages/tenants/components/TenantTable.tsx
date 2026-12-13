@@ -89,62 +89,6 @@ export const TenantTable: React.FC<TenantTableProps> = ({
       render: (val: string) => <span className="text-[14px] text-stay-text-secondary">{val || '—'}</span>,
     },
     {
-      title: 'Phòng',
-      key: 'room',
-      width: 140,
-      ellipsis: { showTitle: true },
-      render: (_: any, r: Tenant) => {
-        const activeContracts = (r.contracts || []).filter((c) => c.status === 'ACTIVE');
-        if (activeContracts.length > 1) {
-          return (
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[14px] font-medium text-stay-text truncate">
-                  {activeContracts[0].roomName}
-                </span>
-                <Tooltip
-                  title={
-                    <div className="p-1 space-y-1">
-                      <div className="font-semibold text-xs border-b border-gray-600 pb-1">
-                        Các phòng đang thuê:
-                      </div>
-                      {activeContracts.map((c, i) => (
-                        <div key={c.contractId || i} className="text-xs">
-                          • {c.roomName} {c.buildingName ? `(${c.buildingName})` : ''}
-                        </div>
-                      ))}
-                    </div>
-                  }
-                >
-                  <span className="px-1.5 py-0.5 text-xs rounded bg-stay-primary-subtle text-stay-primary font-medium cursor-pointer shrink-0">
-                    +{activeContracts.length - 1}
-                  </span>
-                </Tooltip>
-              </div>
-              {activeContracts[0].buildingName && (
-                <span className="text-[12px] text-stay-text-muted block truncate">
-                  {activeContracts[0].buildingName}
-                </span>
-              )}
-            </div>
-          );
-        }
-
-        return (
-          <div>
-            <span className="text-[14px] font-medium text-stay-text block truncate">
-              {r.currentContract?.roomName || '—'}
-            </span>
-            {r.currentContract?.buildingName && (
-              <span className="text-[12px] text-stay-text-muted block truncate">
-                {r.currentContract.buildingName}
-              </span>
-            )}
-          </div>
-        );
-      },
-    },
-    {
       title: 'Tài khoản',
       key: 'linkStatus',
       width: 150,

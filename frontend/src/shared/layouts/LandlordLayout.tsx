@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   Flag,
   ShieldCheck,
+  MessageSquare,
   User as UserIcon,
   LogOut,
 } from 'lucide-react';
@@ -75,6 +76,11 @@ export const LandlordLayout: React.FC = () => {
       label: <Link to="/landlord/verification">Xác minh Chủ trọ</Link>,
     },
     {
+      key: '/landlord/chat',
+      icon: <MessageSquare className="w-4 h-4 shrink-0" />,
+      label: <Link to="/landlord/chat">Tin nhắn</Link>,
+    },
+    {
       key: '/landlord/profile',
       icon: <UserIcon className="w-4 h-4 shrink-0" />,
       label: <Link to="/landlord/profile">Hồ sơ cá nhân</Link>,
@@ -104,6 +110,7 @@ export const LandlordLayout: React.FC = () => {
     if (path.startsWith('/landlord/complaints')) return 'Khiếu nại & Báo hỏng';
     if (path.startsWith('/landlord/reports')) return 'Tố cáo vi phạm';
     if (path.startsWith('/landlord/verification')) return 'Xác minh Chủ trọ';
+    if (path.startsWith('/landlord/chat')) return 'Tin nhắn';
     if (path.startsWith('/landlord/profile')) return 'Hồ sơ cá nhân';
     return 'Tổng quan';
   };

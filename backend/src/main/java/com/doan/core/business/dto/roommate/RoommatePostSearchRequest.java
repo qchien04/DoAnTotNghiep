@@ -19,6 +19,9 @@ public class RoommatePostSearchRequest extends PagingRequest {
     @Schema(description = "Từ khóa tìm kiếm")
     private String keyword;
 
+    @Schema(description = "Lọc theo ID tác giả bài đăng")
+    private Long authorId;
+
     @Schema(description = "Quận / Huyện / Khu vực")
     private String district;
 

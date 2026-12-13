@@ -1,8 +1,6 @@
 package com.doan.core.business.service.impl;
 
-import com.doan.core.business.dto.room.RoomResponse;
 import com.doan.core.business.dto.user.PublicLandlordResponse;
-import com.doan.core.business.entity.Room;
 import com.doan.core.business.entity.User;
 import com.doan.core.business.repository.BuildingRepository;
 import com.doan.core.business.repository.RoomRepository;
@@ -21,7 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -50,7 +47,7 @@ public class LandlordServiceImpl implements LandlordService {
                 .toList();
 
         if (landlordIds.isEmpty()) {
-            return PageResponse.from(landlordPage.map(u -> toResponse(u, 0L, 0L, Collections.emptyList(), null)));
+            return PageResponse.from(landlordPage.map(u -> toResponse(u, 0L, 0L, Collections.emptyList())));
         }
 
         Map<Long, Long> roomCountMap = loadAvailableRoomCounts(landlordIds);
@@ -61,7 +58,7 @@ public class LandlordServiceImpl implements LandlordService {
             BuildingAggregate agg = buildingMap.get(user.getId());
             long buildingCount = agg != null ? agg.buildingCount : 0L;
             List<String> areas = agg != null ? new ArrayList<>(agg.areas) : Collections.emptyList();
-            return toResponse(user, buildingCount, availableCount, areas, null);
+            return toResponse(user, buildingCount, availableCount, areas);
         });
 
         return PageResponse.from(dtoPage);
@@ -73,17 +70,18 @@ public class LandlordServiceImpl implements LandlordService {
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy thông tin chủ trọ"));
 
         List<Long> singleId = List.of(landlord.getId());
+        Map<Long, Long> roomCountMap = loadAvailableRoomCounts(singleId);
         Map<Long, BuildingAggregate> buildingMap = loadBuildingAggregates(singleId);
         BuildingAggregate agg = buildingMap.get(landlord.getId());
         long buildingCount = agg != null ? agg.buildingCount : 0L;
         List<String> areas = agg != null ? new ArrayList<>(agg.areas) : Collections.emptyList();
 
-        List<Room> publicRooms = roomRepository.findPublicAvailableRoomsByLandlordId(landlord.getId());
-        List<RoomResponse> roomResponses = publicRooms.stream()
-                .map(RoomResponse::publicView)
-                .collect(Collectors.toList());
-
-        return toResponse(landlord, buildingCount, roomResponses.size(), areas, roomResponses);
+        return toResponse(
+                landlord,
+                buildingCount,
+                roomCountMap.getOrDefault(landlord.getId(), 0L),
+                areas
+        );
     }
 
     private Map<Long, Long> loadAvailableRoomCounts(List<Long> landlordIds) {
@@ -128,8 +126,7 @@ public class LandlordServiceImpl implements LandlordService {
     private PublicLandlordResponse toResponse(User user,
                                               long buildingCount,
                                               long availableRoomsCount,
-                                              List<String> areas,
-                                              List<RoomResponse> rooms) {
+                                              List<String> areas) {
         return PublicLandlordResponse.builder()
                 .id(user.getId())
                 .fullName(user.getFullName())
@@ -145,7 +142,6 @@ public class LandlordServiceImpl implements LandlordService {
                 .buildingCount(buildingCount)
                 .availableRoomsCount(availableRoomsCount)
                 .areas(areas)
-                .rooms(rooms)
                 .build();
     }
 

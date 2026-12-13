@@ -9,9 +9,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -40,15 +38,4 @@ public class ReportResponse {
     private String handledByName;
     private LocalDateTime handledAt;
     private LocalDateTime createdAt;
-
-    @Data
-    @EqualsAndHashCode(callSuper = true)
-    @SuperBuilder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    public static class ReportedLandlordSummary extends UserSummary {
-        private String status;
-        private long reportCount;
-    }
 }

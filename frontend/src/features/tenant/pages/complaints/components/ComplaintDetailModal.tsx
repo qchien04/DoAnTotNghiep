@@ -39,7 +39,7 @@ export const ComplaintDetailModal: React.FC<ComplaintDetailModalProps> = ({
       <div className="space-y-4 pt-2 text-sm">
         {/* Tiêu đề & Ngày gửi & Trạng thái */}
         <div className="space-y-2">
-          {(complaint.room || complaint.contract) && (
+          {(complaint.room || complaint.contractId) && (
             <div className="flex items-center gap-2 text-sm text-stay-text-secondary bg-stay-bg-app px-3 py-1.5 rounded-lg border border-stay-border-subtle">
               <span className="font-medium text-stay-text">
                 {complaint.room?.name || 'Phòng thuê'}
@@ -47,9 +47,9 @@ export const ComplaintDetailModal: React.FC<ComplaintDetailModalProps> = ({
               {complaint.room?.buildingName && (
                 <span>• {complaint.room.buildingName}</span>
               )}
-              {complaint.contract?.id && (
+              {complaint.contractId && (
                 <span className="text-stay-text-muted">
-                  (Hợp đồng: HD{complaint.contract.id})
+                  (Hợp đồng: HD{complaint.contractId})
                 </span>
               )}
             </div>

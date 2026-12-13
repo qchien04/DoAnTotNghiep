@@ -8,6 +8,7 @@ import {
   LogOut,
   Shield,
   ShieldCheck,
+  MessageSquare,
   User,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -27,9 +28,11 @@ export const AdminLayout: React.FC = () => {
         ? '/admin/users'
         : location.pathname.startsWith('/admin/reports')
           ? '/admin/reports'
-          : location.pathname.startsWith('/admin/profile')
-            ? '/admin/profile'
-            : '/admin';
+          : location.pathname.startsWith('/admin/chat')
+            ? '/admin/chat'
+            : location.pathname.startsWith('/admin/profile')
+              ? '/admin/profile'
+              : '/admin';
 
   const adminMenuItems: MenuItemType[] = [
     {
@@ -58,6 +61,11 @@ export const AdminLayout: React.FC = () => {
       label: <Link to="/admin/reports">Báo cáo & Vi phạm sàn</Link>,
     },
     {
+      key: '/admin/chat',
+      icon: <MessageSquare className="w-4 h-4 shrink-0" />,
+      label: <Link to="/admin/chat">Tin nhắn</Link>,
+    },
+    {
       key: '/admin/profile',
       icon: <User className="w-4 h-4 shrink-0" />,
       label: <Link to="/admin/profile">Hồ sơ cá nhân</Link>,
@@ -78,6 +86,7 @@ export const AdminLayout: React.FC = () => {
     if (path.startsWith('/admin/verifications')) return 'Xác minh Chủ trọ';
     if (path.startsWith('/admin/users')) return 'Quản lý Người dùng';
     if (path.startsWith('/admin/reports')) return 'Báo cáo & Vi phạm sàn';
+    if (path.startsWith('/admin/chat')) return 'Tin nhắn';
     if (path.startsWith('/admin/profile')) return 'Hồ sơ cá nhân';
     return 'Dashboard Quản trị';
   };

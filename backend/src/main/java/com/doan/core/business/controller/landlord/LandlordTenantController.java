@@ -1,5 +1,6 @@
 package com.doan.core.business.controller.landlord;
 
+import com.doan.core.business.dto.contract.ContractResponse;
 import com.doan.core.business.dto.tenant.LandlordTenantFilterRequest;
 import com.doan.core.business.dto.user.LinkableUserResponse;
 import com.doan.core.business.dto.tenant.TenantLinkInviteRequest;
@@ -45,9 +46,8 @@ public class LandlordTenantController {
 
     @GetMapping("/{id}/contracts")
     @Operation(summary = "Xem danh sách hợp đồng của khách thuê", description = "Lấy danh sách toàn bộ các hợp đồng mà khách thuê này tham gia")
-    public ResponseEntity<List<TenantResponse.TenantContractSummaryResponse>> getTenantContracts(@PathVariable Long id) {
-        List<TenantResponse.TenantContractSummaryResponse> contracts = tenantService.getTenantContracts(id);
-        return ResponseEntity.ok(contracts);
+    public ResponseEntity<List<ContractResponse>> getTenantContracts(@PathVariable Long id) {
+        return ResponseEntity.ok(tenantService.getTenantContracts(id));
     }
 
     @PostMapping

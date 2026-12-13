@@ -5,6 +5,7 @@ import com.doan.core.business.dto.user.UserSummary;
 import com.doan.core.business.entity.*;
 import com.doan.core.business.enums.*;
 import com.doan.core.business.repository.*;
+import com.doan.core.business.service.ConversationService;
 import com.doan.core.business.service.RoommateService;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
@@ -40,6 +41,7 @@ public class RoommateServiceImpl implements RoommateService {
     private final UserRepository userRepository;
     private final RoomRepository roomRepository;
     private final ContractRepository contractRepository;
+    private final ConversationService conversationService;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -68,6 +70,7 @@ public class RoommateServiceImpl implements RoommateService {
         }
 
         Page<RoommatePost> page = postRepository.searchPosts(
+                request.getAuthorId(),
                 (keyword != null && !keyword.isBlank()) ? keyword.trim() : null,
                 (district != null && !district.isBlank()) ? district.trim() : null,
                 hasRoom,
@@ -220,6 +223,7 @@ public class RoommateServiceImpl implements RoommateService {
         }
 
         RoommatePost saved = postRepository.save(post);
+        conversationService.syncGroupParticipant(saved, author);
         log.info("Tạo bài đăng ở ghép thành công: id={}, postType={}, hasRoom={}",
                 saved.getId(), saved.getPostType(), saved.getRoom() != null);
         return RoommatePostResponse.fromEntity(saved);
@@ -350,6 +354,9 @@ public class RoommateServiceImpl implements RoommateService {
             existing.setStatus(initialStatus);
             existing.setRejectReason(null);
             RoommateApplication saved = applicationRepository.save(existing);
+            if (initialStatus == RoommateApplicationStatus.APPROVED) {
+                conversationService.syncGroupParticipant(post, applicant);
+            }
             log.info("Nộp lại đơn xin vào nhóm thành công: appId={}, postId={}", saved.getId(), post.getId());
             return RoommateApplicationResponse.fromEntity(saved);
         }
@@ -365,6 +372,9 @@ public class RoommateServiceImpl implements RoommateService {
                 .build();
 
         RoommateApplication saved = applicationRepository.save(app);
+        if (initialStatus == RoommateApplicationStatus.APPROVED) {
+            conversationService.syncGroupParticipant(post, applicant);
+        }
         log.info("Nộp đơn xin vào nhóm thành công: appId={}, postId={}", saved.getId(), post.getId());
         return RoommateApplicationResponse.fromEntity(saved);
     }
@@ -417,6 +427,7 @@ public class RoommateServiceImpl implements RoommateService {
 
         post.setCurrentRoommates(post.getCurrentRoommates() + 1);
         postRepository.save(post);
+        conversationService.syncGroupParticipant(post, app.getApplicant());
         log.info("Duyệt ứng viên {} vào nhóm bài đăng {}", app.getApplicant().getFullName(), post.getId());
     }
 
@@ -462,6 +473,7 @@ public class RoommateServiceImpl implements RoommateService {
         if (app.getStatus() == RoommateApplicationStatus.APPROVED) {
             post.setCurrentRoommates(Math.max(1, post.getCurrentRoommates() - 1));
             postRepository.save(post);
+            conversationService.removeGroupParticipant(postId, userId);
         }
 
         applicationRepository.delete(app);
@@ -493,9 +505,34 @@ public class RoommateServiceImpl implements RoommateService {
 
         post.setCurrentRoommates(Math.max(1, post.getCurrentRoommates() - 1));
         postRepository.save(post);
+        conversationService.removeGroupParticipant(postId, app.getApplicant().getId());
 
         log.info("Chủ bài đăng authorId={} đã kick thành viên userId={} (appId={}) khỏi bài đăng postId={}",
                 authorId, app.getApplicant().getId(), applicationId, postId);
+    }
+
+    @Override
+    @Transactional
+    public void renewPost(Long postId) {
+        Long userId = SecurityUtils.getCurrentUserId();
+        RoommatePost post = findPostOrThrow(postId);
+        verifyAuthor(post, userId, "Chỉ chủ bài đăng mới có quyền gia hạn tin!");
+
+        LocalDateTime currentExpiry = post.getExpiresAt();
+        LocalDateTime baseTime = (currentExpiry != null && currentExpiry.isAfter(LocalDateTime.now()))
+                ? currentExpiry
+                : LocalDateTime.now();
+
+        post.setExpiresAt(baseTime.plusDays(30));
+
+        if (post.getStatus() == RoommatePostStatus.CLOSED) {
+            validateCanReopenRoomPost(post, userId, contractRepository);
+            post.setStatus(RoommatePostStatus.OPEN);
+        }
+
+        postRepository.save(post);
+        log.info("Chủ bài đăng userId={} đã gia hạn bài đăng postId={} thêm 30 ngày (hạn mới: {})",
+                userId, postId, post.getExpiresAt());
     }
 
     private RoommatePost findPostOrThrow(Long postId) {

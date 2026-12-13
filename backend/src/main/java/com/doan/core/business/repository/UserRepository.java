@@ -123,10 +123,4 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Page<User> searchReportableUsers(@Param("keyword") String keyword,
                                      @Param("excludeUserId") Long excludeUserId,
                                      Pageable pageable);
-
-    @Query("SELECT u FROM User u WHERE u.id = :id " +
-           "AND u.role IN (com.doan.core.business.entity.Role.ROLE_TENANT, com.doan.core.business.entity.Role.ROLE_USER) " +
-           "AND u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
-           "AND u.enabled = true")
-    Optional<User> findPublicTenantById(@Param("id") Long id);
 }

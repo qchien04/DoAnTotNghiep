@@ -25,7 +25,6 @@ import { LandlordProfilePage } from '@/features/landlords/pages/LandlordProfileP
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
-import { UserListPage } from '@/features/user/pages/UserListPage';
 import { ProfilePage } from '@/features/user/pages/ProfilePage';
 import { MemberProfilePage } from '@/features/user/pages/MemberProfilePage';
 import { ComponentShowcase } from '@/features/showcase/pages/ComponentShowcase';
@@ -47,7 +46,6 @@ import { RoommateSearchPage } from '@/features/tenant/pages/RoommateSearchPage';
 import { CreateRoommatePostPage } from '@/features/tenant/pages/CreateRoommatePostPage';
 import { MyRoommatePostsPage } from '@/features/tenant/pages/MyRoommatePostsPage';
 import { RoommatePostDetailPage } from '@/features/tenant/pages/RoommatePostDetailPage';
-import { TenantPublicProfilePage } from '@/features/tenant/pages/TenantPublicProfilePage';
 import { TenantContractsPage } from '@/features/tenant';
 import { MyComplaintsPage } from '@/features/tenant/pages/MyComplaintsPage';
 import { MyReportsPage } from '@/features/tenant/pages/reports/MyReportsPage';
@@ -61,7 +59,7 @@ import { AdminVerificationsPage } from '@/features/admin/pages/AdminVerification
 import { AdminRoomModerationPage } from '@/features/admin/pages/AdminRoomModerationPage';
 
 // Chat Feature
-import { ChatPage } from '@/features/chat/pages/ChatPage';
+import { ChatTabPage } from '@/features/chat/pages/ChatTabPage';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -82,7 +80,6 @@ export const AppRoutes: React.FC = () => {
         <Route path="/landlords" element={<LandlordDirectoryPage />} />
         <Route path="/landlords/:id" element={<LandlordProfilePage />} />
         <Route path="/profile/:id" element={<MemberProfilePage />} />
-        <Route path="/tenants/:id" element={<TenantPublicProfilePage />} />
 
         {/* Redirects to Tenant Sidebar Portal */}
         <Route path="/roommates/create" element={<Navigate to="/tenant/create-post" replace />} />
@@ -90,10 +87,7 @@ export const AppRoutes: React.FC = () => {
 
         {/* Protected Feature Routes */}
         <Route element={<ProtectedRoute />}>
-          <Route path="/chat" element={<ChatPage />} />
-          <Route path="/chat/:conversationId" element={<ChatPage />} />
           <Route path="/profile" element={<ProfileRedirect />} />
-          <Route path="/users" element={<UserListPage />} />
         </Route>
 
 
@@ -111,6 +105,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="reports" element={<MyReportsPage />} />
           <Route path="posts" element={<MyRoommatePostsPage />} />
           <Route path="create-post" element={<CreateRoommatePostPage />} />
+          <Route path="chat" element={<ChatTabPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
@@ -128,6 +123,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="bills" element={<BillListPage />} />
           <Route path="complaints" element={<ComplaintListPage />} />
           <Route path="reports" element={<MyReportsPage />} />
+          <Route path="chat" element={<ChatTabPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
@@ -140,6 +136,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="verifications" element={<AdminVerificationsPage />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="reports" element={<AdminReportsPage />} />
+          <Route path="chat" element={<ChatTabPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>

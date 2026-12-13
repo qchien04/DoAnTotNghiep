@@ -2,10 +2,9 @@ package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.contract.*;
 import com.doan.core.business.dto.invoice.InvoiceResponse;
+import com.doan.core.business.dto.tenant.RoomLinkInvitationDto;
 import com.doan.core.business.dto.tenant.TenantRejectRoomLinkRequest;
 import com.doan.core.business.dto.tenant.TenantRoomInvitationResponse;
-import com.doan.core.business.dto.tenant.TenantSummary;
-import com.doan.core.business.dto.user.UserSummary;
 import com.doan.core.business.entity.Building;
 import com.doan.core.business.entity.Contract;
 import com.doan.core.business.entity.ContractTenant;
@@ -77,7 +76,7 @@ public class ContractServiceImpl implements ContractService {
                 landlordId, safeFilter.getBuildingId(), safeFilter.getStatus(), kw, pageable);
 
         Page<Contract> contracts = contractRepository.filterContracts(landlordId, safeFilter.getBuildingId(),
-                safeFilter.getStatus(), kw, pageable);
+                safeFilter.getTenantId(), safeFilter.getStatus(), kw, pageable);
 
         Page<ContractResponse> dtoPage = contracts.map(ContractResponse::fromEntity);
         return PageResponse.from(dtoPage);
@@ -92,12 +91,7 @@ public class ContractServiceImpl implements ContractService {
         Contract contract = contractRepository.findByIdAndLandlordId(contractId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.CONTRACT_NOT_FOUND));
 
-        ContractResponse response = ContractResponse.fromEntity(contract);
-        if (contract.getStatus() == ContractStatus.TERMINATED) {
-            invoiceService.findTerminationInvoice(contract.getId())
-                    .ifPresent(response::setTerminationInvoice);
-        }
-        return response;
+        return ContractResponse.fromEntity(contract);
     }
 
     @Override
@@ -221,7 +215,8 @@ public class ContractServiceImpl implements ContractService {
                             ? item.getInitialIndex()
                             : 0;
 
-                    com.doan.core.business.entity.ContractService cs = com.doan.core.business.entity.ContractService.builder()
+                    com.doan.core.business.entity.ContractService cs = com.doan.core.business.entity.ContractService
+                            .builder()
                             .contract(savedContract)
                             .service(us)
                             .serviceName(us.getName())
@@ -239,7 +234,8 @@ public class ContractServiceImpl implements ContractService {
         }
         savedContract.setContractServices(csList);
 
-        // 5. Cập nhật trạng thái phòng sang ĐANG THUÊ và lưu đúng số người thực tế cư trú
+        // 5. Cập nhật trạng thái phòng sang ĐANG THUÊ và lưu đúng số người thực tế cư
+        // trú
         room.setStatus(RoomStatus.OCCUPIED);
         room.setCurrentOccupancy(residentIds.size());
         roomRepository.save(room);
@@ -343,10 +339,11 @@ public class ContractServiceImpl implements ContractService {
         savedClone.setContractTenants(clonedTenants);
 
         // 4. Clone hoặc cập nhật danh sách dịch vụ tiện ích (kế thừa chỉ số công tơ cũ)
-        List<com.doan.core.business.entity.ContractService> existingServices = activeContract.getContractServices() != null
-                ? activeContract.getContractServices()
-                : Collections.emptyList();
-        List<ContractAmendRequest.AmendServiceItem> requestedServices = request.getServices();
+        List<com.doan.core.business.entity.ContractService> existingServices = activeContract
+                .getContractServices() != null
+                        ? activeContract.getContractServices()
+                        : Collections.emptyList();
+        List<AmendServiceItem> requestedServices = request.getServices();
         List<com.doan.core.business.entity.ContractService> clonedServices;
 
         if (requestedServices == null) {
@@ -372,13 +369,14 @@ public class ContractServiceImpl implements ContractService {
         } else {
             Map<Long, com.doan.core.business.entity.ContractService> parentByCsId = existingServices.stream()
                     .filter(cs -> cs.getId() != null)
-                    .collect(Collectors.toMap(com.doan.core.business.entity.ContractService::getId, Function.identity(), (a, b) -> a));
+                    .collect(Collectors.toMap(com.doan.core.business.entity.ContractService::getId, Function.identity(),
+                            (a, b) -> a));
             Map<Long, com.doan.core.business.entity.ContractService> parentByServiceId = existingServices.stream()
                     .filter(cs -> cs.getService() != null && cs.getService().getId() != null)
                     .collect(Collectors.toMap(cs -> cs.getService().getId(), Function.identity(), (a, b) -> a));
 
             Set<Long> masterIdsToFetch = requestedServices.stream()
-                    .map(ContractAmendRequest.AmendServiceItem::getServiceId)
+                    .map(AmendServiceItem::getServiceId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
 
@@ -388,7 +386,7 @@ public class ContractServiceImpl implements ContractService {
                             .collect(Collectors.toMap(UtilityService::getId, Function.identity()));
 
             List<com.doan.core.business.entity.ContractService> result = new ArrayList<>();
-            for (ContractAmendRequest.AmendServiceItem item : requestedServices) {
+            for (AmendServiceItem item : requestedServices) {
                 com.doan.core.business.entity.ContractService parentCs = null;
                 if (item.getContractServiceId() != null) {
                     parentCs = parentByCsId.get(item.getContractServiceId());
@@ -453,7 +451,8 @@ public class ContractServiceImpl implements ContractService {
             invitationRepository.saveAll(pendingInvites);
         }
 
-        // 5. Tự động gửi thông báo công khai cho tất cả khách thuê đã liên kết tài khoản
+        // 5. Tự động gửi thông báo công khai cho tất cả khách thuê đã liên kết tài
+        // khoản
         if (activeContract.getContractTenants() != null) {
             String roomName = activeContract.getRoom() != null ? activeContract.getRoom().getName() : "";
             String priceDiffNote = !Objects.equals(activeContract.getRentPrice(), savedClone.getRentPrice())
@@ -470,7 +469,8 @@ public class ContractServiceImpl implements ContractService {
                     }
                     Notification notification = Notification.builder()
                             .user(tenant.getUser())
-                            .title("Hợp đồng phòng " + roomName + " đã được cập nhật (v" + savedClone.getVersion() + ")")
+                            .title("Hợp đồng phòng " + roomName + " đã được cập nhật (v" + savedClone.getVersion()
+                                    + ")")
                             .content("Chủ trọ vừa điều chỉnh hợp đồng sang phiên bản v" + savedClone.getVersion()
                                     + " (áp dụng từ " + savedClone.getStartDate() + " đến " + savedClone.getEndDate()
                                     + ")."
@@ -501,8 +501,7 @@ public class ContractServiceImpl implements ContractService {
                     "Chỉ có thể thanh lý hợp đồng đang có hiệu lực (ACTIVE)");
         }
 
-        List<TerminationPreviewResponse.BlockingInvoiceItem> blockingItems =
-                invoiceService.getUnfinishedInvoices(contract.getRootContractId());
+        List<BlockingInvoiceItem> blockingItems = invoiceService.getUnfinishedInvoices(contract.getRootContractId());
 
         LocalDate today = LocalDate.now();
         String currentPeriod = String.format("%02d/%d", today.getMonthValue(), today.getYear());
@@ -515,7 +514,10 @@ public class ContractServiceImpl implements ContractService {
                 .contractId(contract.getId())
                 .roomName(mapped.getRoom() != null ? mapped.getRoom().getName() : null)
                 .buildingName(mapped.getRoom() != null ? mapped.getRoom().getBuildingName() : null)
-                .representativeName(mapped.getRepresentativeTenant() != null ? mapped.getRepresentativeTenant().getFullName() : null)
+                .representativeName(mapped.getRepresentativeTenant() != null
+                        && mapped.getRepresentativeTenant().getTenant() != null
+                                ? mapped.getRepresentativeTenant().getTenant().getFullName()
+                                : null)
                 .depositAmount(contract.getDepositAmount())
                 .canTerminate(blockingItems.isEmpty())
                 .blockingInvoices(blockingItems)
@@ -569,10 +571,12 @@ public class ContractServiceImpl implements ContractService {
             if (refundAmount > 0) {
                 summaryText = savedInvoice.getStatus() == InvoiceStatus.REFUND
                         ? "Chủ trọ đã hoàn trả " + refundAmount + " VNĐ tiền cọc dư."
-                        : "Chủ trọ cần hoàn trả lại bạn " + refundAmount + " VNĐ tiền cọc dư (Hóa đơn #" + savedInvoice.getId() + ").";
+                        : "Chủ trọ cần hoàn trả lại bạn " + refundAmount + " VNĐ tiền cọc dư (Hóa đơn #"
+                                + savedInvoice.getId() + ").";
             } else if (totalAmount > deposit) {
                 long owed = totalAmount - deposit;
-                summaryText = "Sau khi trừ cọc, bạn cần thanh toán thêm " + owed + " VNĐ (Hóa đơn #" + savedInvoice.getId() + ").";
+                summaryText = "Sau khi trừ cọc, bạn cần thanh toán thêm " + owed + " VNĐ (Hóa đơn #"
+                        + savedInvoice.getId() + ").";
             } else {
                 summaryText = "Tiền dịch vụ và phát sinh đã khấu trừ vừa đủ vào tiền cọc.";
             }
@@ -637,7 +641,7 @@ public class ContractServiceImpl implements ContractService {
                 rentPrice = BigDecimal.valueOf(room.getListedPrice());
             }
 
-            TenantRoomInvitationResponse.RoomLinkInvitationDto invitationDto = TenantRoomInvitationResponse.RoomLinkInvitationDto
+            RoomLinkInvitationDto invitationDto = RoomLinkInvitationDto
                     .builder()
                     .id(String.valueOf(invite.getId()))
                     .landlordName(landlord != null ? landlord.getFullName() : "Chủ trọ")
@@ -726,7 +730,7 @@ public class ContractServiceImpl implements ContractService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<TenantContractResponse> getMyContracts(TenantContractFilterRequest filter) {
+    public PageResponse<ContractResponse> getMyContracts(TenantContractFilterRequest filter) {
         Long userId = SecurityUtils.getCurrentUserId();
         log.info("Lấy danh sách hợp đồng của người thuê userId={}", userId);
         TenantContractFilterRequest safeFilter = filter != null ? filter : new TenantContractFilterRequest();
@@ -735,24 +739,14 @@ public class ContractServiceImpl implements ContractService {
                 : null;
         Pageable pageable = safeFilter.toPageable();
 
-        Page<Contract> contracts = contractRepository.filterTenantContracts(userId, safeFilter.getStatus(), kw, pageable);
-        List<TenantContractResponse> result = new ArrayList<>();
-
-        for (Contract contract : contracts.getContent()) {
-            TenantContractResponse mapped = mapToTenantContractResponse(contract, userId, true);
-            if (mapped != null) {
-                result.add(mapped);
-            }
-        }
-
-        Page<TenantContractResponse> responsePage = new org.springframework.data.domain.PageImpl<>(
-                result, pageable, contracts.getTotalElements());
-        return PageResponse.from(responsePage);
+        Page<Contract> contracts = contractRepository.filterTenantContracts(userId, safeFilter.getStatus(), kw,
+                pageable);
+        return PageResponse.from(contracts.map(ContractResponse::fromEntity));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<TenantContractResponse> getMyContractHistory(Long contractId) {
+    public List<ContractResponse> getMyContractHistory(Long contractId) {
         Long userId = SecurityUtils.getCurrentUserId();
         log.info("Lấy lịch sử phiên bản hợp đồng contractId={} cho userId={}", contractId, userId);
 
@@ -768,86 +762,7 @@ public class ContractServiceImpl implements ContractService {
         }
 
         return contractRepository.findHistoryByRootId(contract.getRootContractId()).stream()
-                .map(c -> mapToTenantContractResponse(c, userId, false))
+                .map(ContractResponse::fromEntity)
                 .collect(Collectors.toList());
-    }
-
-    private TenantContractResponse mapToTenantContractResponse(Contract contract, Long userId, boolean requireUserMatch) {
-        ContractTenant ct = contract.getContractTenants() != null ? contract.getContractTenants()
-                .stream()
-                .filter(item -> item.getTenant() != null && item.getTenant().getUser() != null
-                        && item.getTenant().getUser().getId().equals(userId))
-                .findFirst().orElse(null) : null;
-        if (requireUserMatch && ct == null) {
-            return null;
-        }
-        Tenant tenant = ct != null ? ct.getTenant() : null;
-
-        Room room = contract.getRoom();
-        Building building = room != null ? room.getBuilding() : null;
-        User landlord = (building != null && building.getLandlord() != null) ? building.getLandlord()
-                : contract.getLandlord();
-
-        List<TenantContractServiceDto> contractServices = new ArrayList<>();
-        if (contract.getContractServices() != null) {
-            contractServices = contract.getContractServices().stream()
-                    .map(cs -> TenantContractServiceDto.builder()
-                            .id(cs.getId())
-                            .serviceName(cs.getServiceName())
-                            .appliedUnitPrice(cs.getAppliedUnitPrice())
-                            .unit(cs.getUnit())
-                            .billingMethod(cs.getBillingMethod())
-                            .lastIndex(cs.getLastIndex())
-                            .build())
-                    .collect(Collectors.toList());
-        }
-
-        List<TenantSummary> tenantList = contract.getContractTenants() != null
-                ? contract.getContractTenants().stream()
-                        .map(TenantSummary::fromContractTenant)
-                        .collect(Collectors.toList())
-                : List.of();
-
-        ContractTenant repCt = contract.getContractTenants() != null
-                ? contract.getContractTenants().stream()
-                        .filter(item -> Boolean.TRUE.equals(item.getIsRepresentative()))
-                        .findFirst()
-                        .orElse(null)
-                : null;
-        TenantSummary repTenant = TenantSummary.fromContractTenant(repCt);
-
-        boolean isCurrent = tenant != null
-                && tenant.getLinkStatus() == TenantLinkStatus.LINKED
-                && contract.getStatus() == ContractStatus.ACTIVE;
-
-        InvoiceResponse terminationInvoice = contract.getStatus() == ContractStatus.TERMINATED
-                ? invoiceService.findTerminationInvoice(contract.getId()).orElse(null)
-                : null;
-
-        return TenantContractResponse.builder()
-                .id(contract.getId())
-                .status(contract.getStatus())
-                .rootContractId(contract.getRootContractId())
-                .parentContractId(contract.getParentContractId())
-                .version(contract.getVersion())
-                .amendmentReason(contract.getAmendmentReason())
-                .createdAt(contract.getCreatedAt())
-                .isCurrent(isCurrent)
-                .isRepresentative(ct != null && Boolean.TRUE.equals(ct.getIsRepresentative()))
-                .startDate(contract.getStartDate())
-                .endDate(contract.getEndDate())
-                .rentPrice(contract.getRentPrice())
-                .depositAmount(contract.getDepositAmount())
-                .depositRefundAmount(contract.getDepositRefundAmount())
-                .terminatedAt(contract.getTerminatedAt())
-                .terminationInvoice(terminationInvoice)
-                .paymentCycleDay(contract.getPaymentCycleDay())
-                .termsAndConditions(contract.getTermsAndConditions())
-                .room(ContractRoomInfo.fromEntity(room))
-                .landlord(UserSummary.withContact(landlord))
-                .representativeTenant(repTenant)
-                .tenants(tenantList)
-                .services(contractServices)
-                .build();
     }
 }

@@ -15,8 +15,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -96,22 +94,7 @@ public class AdminVerificationController {
         SecureFileResource fileResource = verificationService.loadDocumentForView(
                 currentUserId, role, fileKey
         );
-
-        MediaType mediaType;
-        try {
-            mediaType = MediaType.parseMediaType(fileResource.getContentType());
-        } catch (Exception e) {
-            mediaType = MediaType.APPLICATION_OCTET_STREAM;
-        }
-
-        return ResponseEntity.ok()
-                .contentType(mediaType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"preview\"")
-                .header(HttpHeaders.CACHE_CONTROL, "private, no-cache, no-store, must-revalidate")
-                .header(HttpHeaders.PRAGMA, "no-cache")
-                .header(HttpHeaders.EXPIRES, "0")
-                .header("X-Content-Type-Options", "nosniff")
-                .body(fileResource.getResource());
+        return fileResource.toInlineResponse();
     }
 }
 

@@ -1,6 +1,5 @@
 package com.doan.core.business.dto.user;
 
-import com.doan.core.business.dto.room.RoomResponse;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -16,7 +15,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Schema(description = "Thông tin công khai của chủ trọ và danh sách phòng đang cho thuê")
+@Schema(description = "Thông tin công khai của chủ trọ")
 public class PublicLandlordResponse {
 
     private Long id;
@@ -33,5 +32,4 @@ public class PublicLandlordResponse {
     private long buildingCount;
     private long availableRoomsCount;
     private List<String> areas;
-    private List<RoomResponse> rooms;
 }

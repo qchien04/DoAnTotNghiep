@@ -183,7 +183,7 @@ html.dark,
   display: none !important;
 }
 
-.ant-form-vertical .ant-form-item {
+.ant-form-vertical .ant-form-item:not(.ant-form-item-hidden) {
   display: flex !important;
   flex-direction: column !important;
   margin-bottom: 14px;

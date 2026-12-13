@@ -2,8 +2,9 @@ package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.report.CreateReportRequest;
 import com.doan.core.business.dto.report.EnforceReportRequest;
-import com.doan.core.business.dto.report.PublicUserProfileResponse;
 import com.doan.core.business.dto.report.ReportResponse;
+import com.doan.core.business.dto.report.ReportedLandlordSummary;
+import com.doan.core.business.dto.report.ReportedLandlordSummary;
 import com.doan.core.business.dto.user.UserDto;
 import com.doan.core.business.dto.user.UserSummary;
 import com.doan.core.business.entity.LandlordReport;
@@ -339,19 +340,11 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional(readOnly = true)
-    public PublicUserProfileResponse getPublicUserProfile(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
-
-        List<ReportResponse> warningHistory = reportRepository.findResolvedWarningsByTargetUserId(userId)
+    public List<ReportResponse> getResolvedWarningsForUser(Long userId) {
+        return reportRepository.findResolvedWarningsByTargetUserId(userId)
                 .stream()
                 .map(this::toResponse)
                 .toList();
-
-        return PublicUserProfileResponse.builder()
-                .user(UserDto.forPublicProfile(user))
-                .warningHistory(warningHistory)
-                .build();
     }
 
     private void applyBadWarning(User target, String note) {
@@ -412,8 +405,8 @@ public class ReportServiceImpl implements ReportService {
 
         UserSummary reporterSummary = UserSummary.withContact(reporter);
 
-        ReportResponse.ReportedLandlordSummary landlordSummary = landlord != null
-                ? ReportResponse.ReportedLandlordSummary.builder()
+        ReportedLandlordSummary landlordSummary = landlord != null
+                ? ReportedLandlordSummary.builder()
                         .id(landlord.getId())
                         .username(landlord.getUsername())
                         .fullName(landlord.getFullName())

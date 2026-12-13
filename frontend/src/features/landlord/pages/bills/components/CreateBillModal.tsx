@@ -5,7 +5,7 @@ import {
   Trash2,
   HelpCircle,
 } from 'lucide-react';
-import { Modal, Form, Input, Select, Button, Tag } from '@/shared/components';
+import { Modal, Form, Input, Select, Button, Tag, DatePicker } from '@/shared/components';
 import { InputNumber, message, Tooltip, Spin } from 'antd';
 import { useContracts, useContractDetail } from '@/shared/hooks';
 import {
@@ -14,13 +14,16 @@ import {
   InvoiceAdjustmentRequest,
   ContractServiceItem,
   InvoiceResponse,
+  PendingBillingContract,
 } from '@/shared/types/landlord';
 import { DynamicServiceItem, BillAdjustmentItem } from '../types';
+import { formatBillingPeriod, parseBillingPeriod } from '../utils/billingPeriod';
 
 interface CreateBillModalProps {
   open: boolean;
   confirmLoading: boolean;
   editingBill?: InvoiceResponse | null;
+  prefillContract?: PendingBillingContract | null;
   onCancel: () => void;
   onSubmit: (dto: CreateInvoiceRequest) => Promise<void>;
   onUpdate?: (
@@ -41,6 +44,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
   open,
   confirmLoading,
   editingBill,
+  prefillContract,
   onCancel,
   onSubmit,
   onUpdate,
@@ -187,13 +191,30 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
           unit: 'lần',
         }));
 
-      setSelectedContractId(editingBill.contract?.id ?? null);
+      setSelectedContractId(editingBill.contractId ?? null);
       setAdjustments(billAdjustments);
 
       form.setFieldsValue({
-        contractId: editingBill.contract?.id,
+        contractId: editingBill.contractId,
         billingPeriod: editingBill.billingPeriod,
         dueDate: editingBill.dueDate,
+        note: editingBill.note || '',
+      });
+    } else if (prefillContract) {
+      const today = new Date();
+      const defaultPeriod = prefillContract.billingPeriod
+        || `${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+      const due = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 10);
+      const defaultDueDate = formatLocalIsoDate(due);
+
+      setSelectedContractId(prefillContract.contractId);
+      setAdjustments([]);
+
+      form.setFieldsValue({
+        contractId: prefillContract.contractId,
+        billingPeriod: defaultPeriod,
+        dueDate: defaultDueDate,
+        note: '',
       });
     } else {
       const today = new Date();
@@ -207,9 +228,10 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
       form.setFieldsValue({
         billingPeriod: defaultPeriod,
         dueDate: defaultDueDate,
+        note: '',
       });
     }
-  }, [open, editingBill, form]);
+  }, [open, editingBill, prefillContract, form]);
 
   const handleContractSelectChange = (contractId: number | string) => {
     setSelectedContractId(contractId);
@@ -389,6 +411,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
         billingPeriod: values.billingPeriod.trim(),
         dueDate: values.dueDate,
         isDraft,
+        note: values.note?.trim() || undefined,
         items: dynamicServices.map((item) => ({
           contractServiceId: Number(item.contractServiceId),
           currentIndex:
@@ -426,6 +449,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
 
       const dto: UpdateInvoiceRequest = {
         dueDate: values.dueDate,
+        note: values.note?.trim() ?? '',
         items: dynamicServices.map((item) => ({
           contractServiceId: Number(item.contractServiceId),
           currentIndex:
@@ -534,6 +558,11 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
       >
         {/* SECTION 1: HỢP ĐỒNG & THỜI HẠN */}
         <div className="space-y-3">
+          {!isEditMode && prefillContract && (
+            <Form.Item name="contractId" hidden noStyle>
+              <Input />
+            </Form.Item>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {isEditMode && editingBill ? (
               <Form.Item
@@ -541,7 +570,18 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                 className="mb-0"
               >
                 <Input
-                  value={`HĐ #${editingBill.contract?.id || '—'} - ${editingBill.room?.name || 'Phòng'}`}
+                  value={`HĐ #${editingBill.contractId || '—'} - ${editingBill.room?.name || 'Phòng'}`}
+                  disabled
+                  className="h-9"
+                />
+              </Form.Item>
+            ) : prefillContract ? (
+              <Form.Item
+                label={<span className="text-stay-text">Hợp đồng &amp; Phòng</span>}
+                className="mb-0"
+              >
+                <Input
+                  value={`HĐ #${prefillContract.contractId} - ${prefillContract.roomName}${prefillContract.representativeName ? ` • ${prefillContract.representativeName}` : ''}`}
                   disabled
                   className="h-9"
                 />
@@ -561,7 +601,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                   placeholder="Chọn hợp đồng thuê..."
                   className="w-full h-9"
                   mapOption={(c: any) => ({
-                    label: `HĐ #${c.id} - ${c.room?.name || 'Phòng #' + c.id}${c.room?.buildingName ? ` (${c.room.buildingName})` : ''} • ${c.representativeTenant?.fullName || 'Khách thuê'} • ${(c.rentPrice || 0).toLocaleString()} đ`,
+                    label: `HĐ #${c.id} - ${c.room?.name || 'Phòng #' + c.id}${c.room?.buildingName ? ` (${c.room.buildingName})` : ''} • ${c.representativeTenant?.tenant?.fullName || 'Khách thuê'} • ${(c.rentPrice || 0).toLocaleString()} đ`,
                     value: c.id,
                   })}
                 />
@@ -571,10 +611,19 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
             <Form.Item
               label={<span className="text-stay-text">Kỳ cước hóa đơn</span>}
               name="billingPeriod"
-              rules={[{ required: true, message: 'Nhập kỳ cước (MM/YYYY)' }]}
+              rules={[{ required: true, message: 'Vui lòng chọn kỳ cước' }]}
+              getValueProps={(val) => ({ value: parseBillingPeriod(val) })}
+              getValueFromEvent={(date) => formatBillingPeriod(date)}
               className="mb-0"
             >
-              <Input placeholder="12/2026..." disabled={isEditMode} className="h-9" />
+              <DatePicker
+                picker="month"
+                format="MM/YYYY"
+                allowClear={false}
+                placeholder="Chọn tháng/năm"
+                disabled={isEditMode}
+                className="h-9! rounded-[8px]!"
+              />
             </Form.Item>
 
             <Form.Item
@@ -610,11 +659,11 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
             <div>
               <span className="text-stay-text-secondary block mb-0.5">Đại diện:</span>
               <span className="font-medium text-stay-text block truncate">
-                {selectedContract.representativeTenant?.fullName || '—'}
+                {selectedContract.representativeTenant?.tenant?.fullName || '—'}
               </span>
-              {selectedContract.representativeTenant?.phone && (
+              {selectedContract.representativeTenant?.tenant?.phone && (
                 <span className="text-stay-text-secondary text-xs block mt-0.5">
-                  {selectedContract.representativeTenant.phone}
+                  {selectedContract.representativeTenant.tenant.phone}
                 </span>
               )}
             </div>
@@ -904,6 +953,22 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
               </table>
             </div>
           )}
+        </div>
+
+        {/* GHI CHÚ HÓA ĐƠN */}
+        <div className="pt-2 border-t border-stay-border-subtle">
+          <Form.Item
+            label={<span className="text-sm font-semibold text-stay-text">Ghi chú hóa đơn</span>}
+            name="note"
+            className="mb-0"
+          >
+            <Input.TextArea
+              rows={2}
+              maxLength={500}
+              showCount
+              placeholder="Nhập ghi chú gửi khách thuê (ví dụ: thông tin chuyển khoản, lưu ý chỉ số điện nước...)"
+            />
+          </Form.Item>
         </div>
 
         {/* SECTION 4: TỔNG KẾT CHI PHÍ */}

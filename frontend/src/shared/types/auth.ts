@@ -71,14 +71,3 @@ export interface AuthResponse {
   expiresIn: number;
   user: User;
 }
-
-export interface HomeStats {
-  projectTitle: string;
-  description: string;
-  studentName: string;
-  studentId: string;
-  instructorName: string;
-  systemStatus: string;
-  totalUsers: number;
-  features: Record<string, string>;
-}

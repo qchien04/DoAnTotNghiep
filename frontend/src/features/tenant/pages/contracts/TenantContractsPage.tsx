@@ -8,13 +8,15 @@ import {
 import { Table, StatusBadge, Button, Input } from '@/shared/components';
 import { Select, Tooltip } from 'antd';
 import { Eye, Search, RotateCcw } from 'lucide-react';
-import { TenantContractResponse } from '@/shared/types/tenant';
-import { formatCurrency, formatDate } from '@/shared/utils';
+import { RentalContract } from '@/shared/types/landlord';
+import { formatCurrency, formatDate, isTenantCurrentContract } from '@/shared/utils';
 import { RoomInviteBanner } from './components/RoomInviteBanner';
 import { RoomInvitationModal } from './components/RoomInvitationModal';
 import { TenantContractDetailModal } from './components/TenantContractDetailModal';
+import { useAuthStore } from '@/stores/useAuthStore';
 
 export const TenantContractsPage: React.FC = () => {
+  const currentUserId = useAuthStore((s) => s.user?.id);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -34,11 +36,11 @@ export const TenantContractsPage: React.FC = () => {
   });
 
   // Modal State
-  const [selectedContract, setSelectedContract] = useState<TenantContractResponse | null>(null);
+  const [selectedContract, setSelectedContract] = useState<RentalContract | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
 
-  const handleOpenDetail = (contract: TenantContractResponse) => {
+  const handleOpenDetail = (contract: RentalContract) => {
     setSelectedContract(contract);
     setDetailModalOpen(true);
   };
@@ -92,7 +94,7 @@ export const TenantContractsPage: React.FC = () => {
       title: 'Mã HĐ',
       key: 'id',
       width: 95,
-      render: (_: any, record: TenantContractResponse) => (
+      render: (_: any, record: RentalContract) => (
         <span className="text-sm font-medium text-stay-primary">
           #HD{record.id}
         </span>
@@ -101,7 +103,7 @@ export const TenantContractsPage: React.FC = () => {
     {
       title: 'Phòng',
       key: 'room',
-      render: (_: any, record: TenantContractResponse) => (
+      render: (_: any, record: RentalContract) => (
         <div>
           <span
             onClick={() => handleOpenDetail(record)}
@@ -120,7 +122,7 @@ export const TenantContractsPage: React.FC = () => {
     {
       title: 'Chủ trọ',
       key: 'landlord',
-      render: (_: any, record: TenantContractResponse) => (
+      render: (_: any, record: RentalContract) => (
         <div>
           <p className="font-medium text-[14px] text-stay-text truncate">
             {record.landlord?.fullName || '—'}
@@ -137,7 +139,7 @@ export const TenantContractsPage: React.FC = () => {
       title: 'Tiền thuê & Cọc',
       key: 'price',
       align: 'right' as const,
-      render: (_: any, record: TenantContractResponse) => (
+      render: (_: any, record: RentalContract) => (
         <div className="text-right">
           <div className="font-semibold text-[14px] text-stay-text">
             {formatCurrency(record.rentPrice)}/tháng
@@ -152,7 +154,7 @@ export const TenantContractsPage: React.FC = () => {
       title: 'Thời hạn thuê',
       key: 'duration',
       width: 170,
-      render: (_: any, record: TenantContractResponse) => (
+      render: (_: any, record: RentalContract) => (
         <span className="text-[14px] text-stay-text">
           {record.startDate ? formatDate(record.startDate) : '—'} → {record.endDate ? formatDate(record.endDate) : '—'}
         </span>
@@ -163,8 +165,21 @@ export const TenantContractsPage: React.FC = () => {
       key: 'role',
       align: 'center' as const,
       width: 120,
-      render: (_: any, record: TenantContractResponse) => (
-        record.isRepresentative ? (
+      render: (_: any, record: RentalContract) => {
+        const isRep =
+          (currentUserId != null &&
+            record.representativeTenant?.tenant?.user?.id != null &&
+            String(record.representativeTenant.tenant.user.id) === String(currentUserId)) ||
+          Boolean(
+            record.tenants?.some(
+              (ct) =>
+                currentUserId != null &&
+                ct.tenant?.user?.id != null &&
+                String(ct.tenant.user.id) === String(currentUserId) &&
+                ct.isRepresentative
+            )
+          );
+        return isRep ? (
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
             Đại diện
           </span>
@@ -172,27 +187,27 @@ export const TenantContractsPage: React.FC = () => {
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-stay-text-muted bg-stay-bg-app border border-stay-border">
             Thành viên
           </span>
-        )
-      ),
+        );
+      },
     },
     {
       title: 'Trạng thái',
       key: 'status',
       align: 'center' as const,
       width: 130,
-      render: (_: any, record: TenantContractResponse) => {
-        if (record.isCurrent) {
-          return <StatusBadge status="ACTIVE" label="Đang thuê" />;
-        }
-        return <StatusBadge status={record.status} />;
-      },
+      render: (_: any, record: RentalContract) =>
+        isTenantCurrentContract(record, currentUserId) ? (
+          <StatusBadge status="ACTIVE" label="Đang thuê" />
+        ) : (
+          <StatusBadge status={record.status} />
+        ),
     },
     {
       title: 'Thao tác',
       key: 'action',
       align: 'center' as const,
       width: 80,
-      render: (_: any, record: TenantContractResponse) => (
+      render: (_: any, record: RentalContract) => (
         <div className="flex items-center justify-center">
           <Tooltip title="Xem chi tiết hợp đồng">
             <button
@@ -257,7 +272,7 @@ export const TenantContractsPage: React.FC = () => {
       </div>
 
       {/* 3. Bảng danh sách hợp đồng */}
-      <Table<TenantContractResponse>
+      <Table<RentalContract>
         rowKey="id"
         columns={columns}
         dataSource={contracts}

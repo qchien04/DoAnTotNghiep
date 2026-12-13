@@ -60,24 +60,6 @@ export const BillTable: React.FC<BillTableProps> = ({
       ),
     },
     {
-      title: 'Đại diện',
-      key: 'representativeTenant',
-      width: 180,
-      ellipsis: { showTitle: true },
-      render: (_: any, r: InvoiceResponse) => (
-        <div>
-          <span className="text-[14px] font-medium text-stay-text block truncate">
-            {r.tenant?.fullName || '—'}
-          </span>
-          {r.tenant?.phone && (
-            <span className="text-[12px] text-stay-text-secondary block truncate">
-              {r.tenant.phone}
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
       title: 'Kỳ cước',
       key: 'billingPeriod',
       width: 140,

@@ -61,11 +61,11 @@ export const ContractTable: React.FC<ContractTableProps> = ({
       render: (_: any, r: RentalContract) => (
         <div>
           <p className="font-medium text-[14px] text-stay-text truncate">
-            {r.representativeTenant?.fullName || '—'}
+            {r.representativeTenant?.tenant?.fullName || '—'}
           </p>
-          {r.representativeTenant?.phone && (
+          {r.representativeTenant?.tenant?.phone && (
             <p className="text-[12px] text-stay-text-secondary truncate">
-              {r.representativeTenant.phone}
+              {r.representativeTenant.tenant.phone}
             </p>
           )}
         </div>

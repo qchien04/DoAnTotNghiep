@@ -24,7 +24,6 @@ export * from './tenant/useTenantContracts';
 export * from './tenant/useTenantInvoices';
 export * from './tenant/useMyComplaints';
 export * from './tenant/useMyReports';
-export * from './tenant/useRoommateChat';
 
 // Admin hooks (UC 47 - 57)
 export * from './admin/useAdminUsers';

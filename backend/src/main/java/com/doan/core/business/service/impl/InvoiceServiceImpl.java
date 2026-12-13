@@ -1,7 +1,8 @@
 package com.doan.core.business.service.impl;
 
+import com.doan.core.business.dto.contract.BlockingInvoiceItem;
+import com.doan.core.business.dto.contract.BlockingInvoiceItem;
 import com.doan.core.business.dto.contract.ContractTerminateRequest;
-import com.doan.core.business.dto.contract.TerminationPreviewResponse;
 import com.doan.core.business.dto.invoice.*;
 import com.doan.core.business.entity.*;
 import com.doan.core.business.enums.*;
@@ -14,14 +15,14 @@ import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -55,6 +56,115 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         Page<InvoiceResponse> dtoPage = invoices.map(InvoiceResponse::fromEntity);
         return PageResponse.from(dtoPage);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PendingBillingContractResponse> getPendingBillingContracts(
+            String billingPeriod,
+            String keyword) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
+        YearMonth currentMonth = YearMonth.now();
+        YearMonth targetMonth = parseBillingPeriodOrDefault(billingPeriod, currentMonth);
+        String resolvedPeriod = targetMonth.format(DateTimeFormatter.ofPattern("MM/yyyy"));
+
+        LocalDate periodStart = targetMonth.atDay(1);
+        LocalDate periodEnd = targetMonth.atEndOfMonth();
+
+        List<Contract> activeContracts = contractRepository.findActiveContractsWithDetailsByLandlordId(landlordId);
+        if (activeContracts.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Set<Long> billedRootIds = new HashSet<>(
+                invoiceRepository.findBilledRootContractIds(landlordId, resolvedPeriod));
+
+        String cleanKeyword = keyword != null ? keyword.trim().toLowerCase() : "";
+
+        List<PendingBillingContractResponse> result = new ArrayList<>();
+        for (Contract c : activeContracts) {
+            Long rootId = c.getRootContractId() != null ? c.getRootContractId() : c.getId();
+            if (billedRootIds.contains(rootId)) {
+                continue;
+            }
+            if (c.getStartDate() != null && c.getStartDate().isAfter(periodEnd)) {
+                continue;
+            }
+            if (c.getEndDate() != null && c.getEndDate().isBefore(periodStart)) {
+                continue;
+            }
+
+            int cycleDay = c.getPaymentCycleDay() != null && c.getPaymentCycleDay() >= 1
+                    ? c.getPaymentCycleDay()
+                    : 5;
+            int effectiveDay = Math.min(cycleDay, targetMonth.lengthOfMonth());
+
+            Room room = c.getRoom();
+            String roomName = room != null ? room.getName() : "";
+            String buildingName = (room != null && room.getBuilding() != null) ? room.getBuilding().getName() : "";
+
+            Tenant repTenant = null;
+            if (c.getContractTenants() != null) {
+                repTenant = c.getContractTenants().stream()
+                        .filter(ct -> Boolean.TRUE.equals(ct.getIsRepresentative()))
+                        .map(ContractTenant::getTenant)
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElseGet(() -> c.getContractTenants().stream()
+                                .map(ContractTenant::getTenant)
+                                .filter(Objects::nonNull)
+                                .findFirst()
+                                .orElse(null));
+            }
+            String repName = repTenant != null ? repTenant.getFullName() : "";
+            String repPhone = repTenant != null ? repTenant.getPhone() : "";
+
+            if (!cleanKeyword.isEmpty()) {
+                String contractCode = "hd" + c.getId();
+                boolean matches = contractCode.contains(cleanKeyword)
+                        || (roomName != null && roomName.toLowerCase().contains(cleanKeyword))
+                        || (buildingName != null && buildingName.toLowerCase().contains(cleanKeyword))
+                        || (repName != null && repName.toLowerCase().contains(cleanKeyword))
+                        || (repPhone != null && repPhone.toLowerCase().contains(cleanKeyword));
+                if (!matches) {
+                    continue;
+                }
+            }
+
+            result.add(PendingBillingContractResponse.builder()
+                    .contractId(c.getId())
+                    .rootContractId(rootId)
+                    .roomId(room != null ? room.getId() : null)
+                    .roomName(roomName)
+                    .buildingName(buildingName)
+                    .representativeName(repName)
+                    .representativePhone(repPhone)
+                    .rentPrice(c.getRentPrice())
+                    .paymentCycleDay(cycleDay)
+                    .effectiveCycleDay(effectiveDay)
+                    .startDate(c.getStartDate())
+                    .endDate(c.getEndDate())
+                    .billingPeriod(resolvedPeriod)
+                    .build());
+        }
+
+        result.sort(Comparator
+                .comparingInt((PendingBillingContractResponse item) ->
+                        item.getEffectiveCycleDay() != null ? item.getEffectiveCycleDay() : 99)
+                .thenComparing(PendingBillingContractResponse::getContractId));
+
+        return result;
+    }
+
+    private YearMonth parseBillingPeriodOrDefault(String billingPeriod, YearMonth fallback) {
+        if (billingPeriod == null || billingPeriod.trim().isEmpty()) {
+            return fallback;
+        }
+        try {
+            return YearMonth.parse(billingPeriod.trim(), DateTimeFormatter.ofPattern("MM/yyyy"));
+        } catch (Exception e) {
+            return fallback;
+        }
     }
 
     @Override
@@ -132,6 +242,10 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         long totalAmount = Math.max(0L, contract.getRentPrice() + servicesAmount + adjustmentTotal);
 
+        String invoiceNote = (request.getNote() != null && !request.getNote().trim().isBlank())
+                ? request.getNote().trim()
+                : null;
+
         Invoice invoice = Invoice.builder()
                 .contract(contract)
                 .invoiceType(InvoiceType.MONTHLY)
@@ -144,6 +258,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .depositApplied(0L)
                 .refundAmount(0L)
                 .status(isDraft ? InvoiceStatus.DRAFT : InvoiceStatus.UNPAID)
+                .note(invoiceNote)
                 .build();
 
         Invoice savedInvoice = invoiceRepository.save(invoice);
@@ -203,6 +318,10 @@ public class InvoiceServiceImpl implements InvoiceService {
             if (invoice.getStatus() == InvoiceStatus.OVERDUE && !request.getDueDate().isBefore(LocalDate.now())) {
                 invoice.setStatus(InvoiceStatus.UNPAID);
             }
+        }
+        if (request.getNote() != null) {
+            String trimmedNote = request.getNote().trim();
+            invoice.setNote(trimmedNote.isEmpty() ? null : trimmedNote);
         }
 
         // Lưu lại chỉ số gốc trước hóa đơn này để cho phép sửa giảm/tăng công tơ chính xác
@@ -352,9 +471,6 @@ public class InvoiceServiceImpl implements InvoiceService {
         long newTotalPaid = currentPaid + request.getPaymentAmount();
 
         invoice.setPaidAmount(newTotalPaid);
-        if (request.getPaymentMethod() != null && !request.getPaymentMethod().isBlank()) {
-            invoice.setPaymentMethod(request.getPaymentMethod().trim());
-        }
 
         if (newTotalPaid >= invoice.getTotalAmount()) {
             invoice.setStatus(InvoiceStatus.PAID);
@@ -389,7 +505,6 @@ public class InvoiceServiceImpl implements InvoiceService {
                 : "Chủ trọ đã hoàn trả tiền cọc dư " + invoice.getRefundAmount() + " VNĐ";
 
         invoice.setStatus(InvoiceStatus.REFUND);
-        invoice.setPaymentMethod(method);
         invoice.setPaymentNote(note);
         invoice.setPaidAt(Instant.now());
 
@@ -481,10 +596,10 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<TerminationPreviewResponse.BlockingInvoiceItem> getUnfinishedInvoices(Long rootContractId) {
+    public List<BlockingInvoiceItem> getUnfinishedInvoices(Long rootContractId) {
         return invoiceRepository.findByContractRootContractIdAndStatusInOrderByIdDesc(
                         rootContractId, UNFINISHED_INVOICE_STATUSES).stream()
-                .map(inv -> TerminationPreviewResponse.BlockingInvoiceItem.builder()
+                .map(inv -> BlockingInvoiceItem.builder()
                         .id(inv.getId())
                         .billingPeriod(inv.getBillingPeriod())
                         .totalAmount(inv.getTotalAmount())
@@ -500,13 +615,6 @@ public class InvoiceServiceImpl implements InvoiceService {
     public boolean hasMonthlyInvoice(Long rootContractId, String billingPeriod) {
         return invoiceRepository.existsByContractRootContractIdAndBillingPeriodAndInvoiceTypeAndStatusNot(
                 rootContractId, billingPeriod, InvoiceType.MONTHLY, InvoiceStatus.CANCELLED);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Optional<InvoiceResponse> findTerminationInvoice(Long contractId) {
-        return invoiceRepository.findFirstByContractIdAndInvoiceTypeOrderByIdDesc(contractId, InvoiceType.TERMINATION)
-                .map(InvoiceResponse::fromEntity);
     }
 
     @Override
@@ -573,7 +681,6 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .depositApplied(deposit)
                 .refundAmount(refundAmount)
                 .status(invoiceStatus)
-                .paymentMethod(paymentMethod)
                 .paidAt(paidAt)
                 .paymentNote(paymentNote)
                 .build();
@@ -665,7 +772,7 @@ public class InvoiceServiceImpl implements InvoiceService {
      */
     private long appendServiceItems(Contract contract,
                                     Invoice invoice,
-                                    List<CreateInvoiceRequest.InvoiceItemRequest> itemRequests,
+                                    List<InvoiceItemRequest> itemRequests,
                                     Map<Long, Integer> preservedPrevIndexMap,
                                     boolean isDraft,
                                     boolean updateLastIndex,
@@ -683,7 +790,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         Set<Long> seenCsIds = new HashSet<>();
         long servicesAmount = 0L;
 
-        for (CreateInvoiceRequest.InvoiceItemRequest itemReq : itemRequests) {
+        for (InvoiceItemRequest itemReq : itemRequests) {
             if (itemReq.getContractServiceId() == null) {
                 throw new BaseException(ErrorCode.BAD_REQUEST, "Vui lòng chọn dịch vụ hợp đồng");
             }
@@ -772,13 +879,13 @@ public class InvoiceServiceImpl implements InvoiceService {
      * Tính tổng cộng/trừ và bổ sung các khoản mục phụ thu hoặc giảm trừ phát sinh.
      */
     private long appendAdjustmentItems(Invoice invoice,
-                                       List<CreateInvoiceRequest.InvoiceAdjustmentRequest> adjustments,
+                                       List<InvoiceAdjustmentRequest> adjustments,
                                        List<InvoiceItem> items) {
         if (adjustments == null || adjustments.isEmpty()) {
             return 0L;
         }
         long adjustmentTotal = 0L;
-        for (CreateInvoiceRequest.InvoiceAdjustmentRequest adjReq : adjustments) {
+        for (InvoiceAdjustmentRequest adjReq : adjustments) {
             InvoiceItemType itemType = (adjReq.getType() == AdjustmentType.DISCOUNT)
                     ? InvoiceItemType.DISCOUNT
                     : InvoiceItemType.SURCHARGE;

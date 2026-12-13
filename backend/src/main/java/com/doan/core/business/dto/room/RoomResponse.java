@@ -99,6 +99,45 @@ public class RoomResponse {
         return baseBuilder(room).build();
     }
 
+    public static RoomResponse brief(Room room) {
+        if (room == null) {
+            return null;
+        }
+        return RoomResponse.builder()
+                .id(room.getId())
+                .name(room.getName())
+                .buildingName(room.getBuilding() != null ? room.getBuilding().getName() : null)
+                .build();
+    }
+
+    public static RoomResponse forContract(Room room) {
+        if (room == null) {
+            return null;
+        }
+        Building building = room.getBuilding();
+        Integer provId = room.getProvinceId() != null ? room.getProvinceId()
+                : (building != null ? building.getProvinceId() : null);
+        Integer wrdId = room.getWardId() != null ? room.getWardId()
+                : (building != null ? building.getWardId() : null);
+        String addr = room.getAddressDetail() != null ? room.getAddressDetail()
+                : (building != null ? building.getAddressDetail() : null);
+
+        return RoomResponse.builder()
+                .id(room.getId())
+                .buildingId(building != null ? building.getId() : null)
+                .buildingName(building != null ? building.getName() : null)
+                .name(room.getName())
+                .floor(room.getFloor())
+                .area(room.getArea())
+                .listedPrice(room.getListedPrice())
+                .standardDeposit(room.getStandardDeposit())
+                .maxCapacity(room.getMaxCapacity())
+                .currentOccupancy(room.getCurrentOccupancy())
+                .status(room.getStatus())
+                .fullAddress(VietnamLocationConstants.formatAddress(addr, wrdId, provId))
+                .build();
+    }
+
     private static RoomResponseBuilder baseBuilder(Room room) {
         List<String> images = room.getImages() != null
                 ? room.getImages().stream().map(RoomImage::getImageUrl).collect(Collectors.toList())

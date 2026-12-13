@@ -17,6 +17,7 @@ export const landlordKeys = {
   tenants: () => [...landlordKeys.all, 'tenants'] as const,
   tenantList: (params?: any) => [...landlordKeys.tenants(), 'list', params] as const,
   tenantDetail: (id: string | number) => [...landlordKeys.tenants(), 'detail', String(id)] as const,
+  tenantContracts: (id: string | number) => [...landlordKeys.tenants(), 'contracts', String(id)] as const,
   linkableUsers: (keyword: string) => [...landlordKeys.tenants(), 'linkable-users', keyword] as const,
 
   contracts: () => [...landlordKeys.all, 'contracts'] as const,

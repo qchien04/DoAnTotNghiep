@@ -24,7 +24,15 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
     List<Invoice> findByContractRootContractIdAndStatusInOrderByIdDesc(Long rootContractId, List<InvoiceStatus> statuses);
 
-    Optional<Invoice> findFirstByContractIdAndInvoiceTypeOrderByIdDesc(Long contractId, InvoiceType invoiceType);
+    @Query("SELECT DISTINCT c.rootContractId FROM Invoice i " +
+           "JOIN i.contract c " +
+           "WHERE c.landlord.id = :landlordId " +
+           "AND i.billingPeriod = :billingPeriod " +
+           "AND i.invoiceType = com.doan.core.business.enums.InvoiceType.MONTHLY " +
+           "AND i.status <> com.doan.core.business.enums.InvoiceStatus.CANCELLED")
+    List<Long> findBilledRootContractIds(
+            @Param("landlordId") Long landlordId,
+            @Param("billingPeriod") String billingPeriod);
 
     @Query(value = "SELECT DISTINCT i FROM Invoice i " +
            "JOIN FETCH i.contract c " +

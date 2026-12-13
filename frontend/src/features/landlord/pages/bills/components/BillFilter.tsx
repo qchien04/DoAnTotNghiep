@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { RotateCcw, Plus } from 'lucide-react';
-import { Select, Button } from '@/shared/components';
+import { Select, Button, DatePicker } from '@/shared/components';
 import { InvoiceStatus, InvoiceType } from '@/shared/types/landlord';
+import { formatBillingPeriod, parseBillingPeriod } from '../utils/billingPeriod';
 
 interface BillFilterProps {
   billingMonth: string;
@@ -14,30 +15,6 @@ interface BillFilterProps {
   onOpenCreate?: () => void;
 }
 
-const buildRecentBillingPeriodOptions = (currentSelected?: string) => {
-  const options: { label: string; value: string }[] = [
-    { label: 'Tất cả kỳ cước', value: 'ALL' },
-  ];
-  const seen = new Set<string>(['ALL']);
-  const now = new Date();
-
-  // Từ tháng sau (+1) đến 6 tháng trước (-6)
-  for (let offset = 1; offset >= -6; offset--) {
-    const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-    const val = `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-    if (!seen.has(val)) {
-      seen.add(val);
-      options.push({ label: `Kỳ Tháng ${val}`, value: val });
-    }
-  }
-
-  if (currentSelected && !seen.has(currentSelected)) {
-    options.push({ label: `Kỳ Tháng ${currentSelected}`, value: currentSelected });
-  }
-
-  return options;
-};
-
 export const BillFilter: React.FC<BillFilterProps> = ({
   billingMonth,
   onBillingMonthChange,
@@ -48,11 +25,6 @@ export const BillFilter: React.FC<BillFilterProps> = ({
   onReset,
   onOpenCreate,
 }) => {
-  const periodOptions = useMemo(
-    () => buildRecentBillingPeriodOptions(billingMonth),
-    [billingMonth]
-  );
-
   const handleReset = () => {
     if (onReset) {
       onReset();
@@ -65,12 +37,17 @@ export const BillFilter: React.FC<BillFilterProps> = ({
 
   return (
     <div className="bg-stay-card-bg p-4 rounded-xl border border-[#D7D7DB] dark:border-slate-700 shadow-none flex flex-wrap items-center gap-3">
-      <Select
-        value={billingMonth}
-        onChange={(val) => onBillingMonthChange(val)}
-        className="w-full sm:w-[200px] h-[40px] rounded-[8px]"
-        options={periodOptions}
-      />
+      <div className="w-full sm:w-[200px]">
+        <DatePicker
+          picker="month"
+          format="MM/YYYY"
+          allowClear
+          placeholder="Tất cả kỳ cước"
+          value={parseBillingPeriod(billingMonth)}
+          onChange={(date) => onBillingMonthChange(formatBillingPeriod(date, 'ALL'))}
+          className="h-[40px]! rounded-[8px]!"
+        />
+      </div>
 
       {onInvoiceTypeFilterChange && (
         <Select

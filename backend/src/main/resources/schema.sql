@@ -15,6 +15,9 @@ DROP TABLE IF EXISTS lifestyle_questions CASCADE;
 DROP TABLE IF EXISTS amenities CASCADE;
 
 DROP TABLE IF EXISTS roommate_chat_messages CASCADE;
+DROP TABLE IF EXISTS chat_messages CASCADE;
+DROP TABLE IF EXISTS conversation_participants CASCADE;
+DROP TABLE IF EXISTS conversations CASCADE;
 DROP TABLE IF EXISTS roommate_applications CASCADE;
 DROP TABLE IF EXISTS roommate_post_images CASCADE;
 DROP TABLE IF EXISTS roommate_posts CASCADE;
@@ -303,6 +306,7 @@ CREATE TABLE IF NOT EXISTS invoices (
     paid_at TIMESTAMP WITH TIME ZONE,
     cancel_reason VARCHAR(255),
     payment_note TEXT,
+    note TEXT,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_invoices_contract FOREIGN KEY (contract_id) REFERENCES contracts (id) ON DELETE RESTRICT
@@ -450,16 +454,42 @@ CREATE TABLE IF NOT EXISTS roommate_applications (
     CONSTRAINT uq_rma_post_applicant UNIQUE (post_id, applicant_id)
 );
 
--- 23. Tin nhắn trò chuyện trong nhóm ở ghép
-CREATE TABLE IF NOT EXISTS roommate_chat_messages (
+-- 23. Hội thoại nhắn tin hợp nhất (1-1 Direct & Nhóm ở ghép)
+CREATE TABLE IF NOT EXISTS conversations (
     id BIGSERIAL PRIMARY KEY,
-    post_id BIGINT NOT NULL,
+    type VARCHAR(30) NOT NULL CHECK (type IN ('DIRECT', 'ROOMMATE_GROUP')),
+    direct_key VARCHAR(60) UNIQUE,
+    post_id BIGINT UNIQUE,
+    last_message_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_conv_post FOREIGN KEY (post_id) REFERENCES roommate_posts (id) ON DELETE CASCADE
+);
+
+-- 23b. Thành viên tham gia hội thoại & mốc đã đọc
+CREATE TABLE IF NOT EXISTS conversation_participants (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    last_read_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cp_conv FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
+    CONSTRAINT fk_cp_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT uq_cp_conv_user UNIQUE (conversation_id, user_id)
+);
+
+-- 23c. Tin nhắn hợp nhất (1-1 & Nhóm ở ghép)
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT NOT NULL,
     sender_id BIGINT NOT NULL,
+    message_type VARCHAR(20) NOT NULL DEFAULT 'TEXT' CHECK (message_type IN ('TEXT', 'IMAGE')),
     content TEXT NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_rcm_post FOREIGN KEY (post_id) REFERENCES roommate_posts (id) ON DELETE CASCADE,
-    CONSTRAINT fk_rcm_sender FOREIGN KEY (sender_id) REFERENCES users (id) ON DELETE CASCADE
+    CONSTRAINT fk_cm_conv FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
+    CONSTRAINT fk_cm_sender FOREIGN KEY (sender_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 -- 24. Báo xấu chủ trọ (Reports - tố cáo trực tiếp chủ trọ)
@@ -539,8 +569,12 @@ CREATE INDEX IF NOT EXISTS idx_roommate_posts_expires_at ON roommate_posts (expi
 CREATE INDEX IF NOT EXISTS idx_post_images_post_id ON roommate_post_images (post_id);
 CREATE INDEX IF NOT EXISTS idx_rma_applicant_id ON roommate_applications (applicant_id);
 CREATE INDEX IF NOT EXISTS idx_rma_status ON roommate_applications (status);
-CREATE INDEX IF NOT EXISTS idx_rcm_post_id ON roommate_chat_messages (post_id);
-CREATE INDEX IF NOT EXISTS idx_rcm_sender_id ON roommate_chat_messages (sender_id);
+CREATE INDEX IF NOT EXISTS idx_conv_type ON conversations (type);
+CREATE INDEX IF NOT EXISTS idx_conv_last_message_at ON conversations (last_message_at DESC);
+CREATE INDEX IF NOT EXISTS idx_cp_user_id ON conversation_participants (user_id);
+CREATE INDEX IF NOT EXISTS idx_cp_conv_id ON conversation_participants (conversation_id);
+CREATE INDEX IF NOT EXISTS idx_cm_conv_created ON chat_messages (conversation_id, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_cm_sender_id ON chat_messages (sender_id);
 CREATE INDEX IF NOT EXISTS idx_reports_landlord_status ON reports (landlord_id, status);
 CREATE INDEX IF NOT EXISTS idx_reports_reporter_landlord ON reports (reporter_id, landlord_id, status);
 CREATE INDEX IF NOT EXISTS idx_reports_status_created ON reports (status, created_at DESC);
@@ -706,9 +740,17 @@ INSERT INTO roommate_applications (id, post_id, applicant_id, intro_message, gen
 VALUES
     (1, 1, 5, 'Chào bạn Chiến, mình là Đức Anh học ĐHBK Hà Nội, tính tình gọn gàng, ít khi ở phòng ban ngày, muốn xin vào ở ghép phòng P102 Triều Khúc!', 'MALE', FALSE, FALSE, 'PENDING', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
-INSERT INTO roommate_chat_messages (id, post_id, sender_id, content, created_at, updated_at)
+INSERT INTO conversations (id, type, direct_key, post_id, last_message_at, created_at, updated_at)
 VALUES
-    (1, 1, 3, 'Chào các bạn! Ai có nhu cầu ở ghép cùng mình cứ trao đổi tự nhiên tại đây nhé.', CURRENT_TIMESTAMP - INTERVAL '2 days', CURRENT_TIMESTAMP - INTERVAL '2 days');
+    (1, 'ROOMMATE_GROUP', NULL, 1, CURRENT_TIMESTAMP - INTERVAL '2 days', CURRENT_TIMESTAMP - INTERVAL '2 days', CURRENT_TIMESTAMP - INTERVAL '2 days');
+
+INSERT INTO conversation_participants (id, conversation_id, user_id, last_read_at, created_at, updated_at)
+VALUES
+    (1, 1, 3, CURRENT_TIMESTAMP - INTERVAL '2 days', CURRENT_TIMESTAMP - INTERVAL '2 days', CURRENT_TIMESTAMP - INTERVAL '2 days');
+
+INSERT INTO chat_messages (id, conversation_id, sender_id, message_type, content, created_at, updated_at)
+VALUES
+    (1, 1, 3, 'TEXT', 'Chào các bạn! Ai có nhu cầu ở ghép cùng mình cứ trao đổi tự nhiên tại đây nhé.', CURRENT_TIMESTAMP - INTERVAL '2 days', CURRENT_TIMESTAMP - INTERVAL '2 days');
 
 -- =============================================================================
 -- PHẦN 5: ĐỒNG BỘ AUTO-INCREMENT SEQUENCES CHO POSTGRESQL (AN TOÀN CẢ BẢNG RỖNG)
@@ -734,5 +776,7 @@ SELECT setval('landlord_verification_documents_id_seq', COALESCE((SELECT MAX(id)
 SELECT setval('roommate_posts_id_seq', COALESCE((SELECT MAX(id) FROM roommate_posts), 1), (SELECT COUNT(*) > 0 FROM roommate_posts));
 SELECT setval('roommate_post_images_id_seq', COALESCE((SELECT MAX(id) FROM roommate_post_images), 1), (SELECT COUNT(*) > 0 FROM roommate_post_images));
 SELECT setval('roommate_applications_id_seq', COALESCE((SELECT MAX(id) FROM roommate_applications), 1), (SELECT COUNT(*) > 0 FROM roommate_applications));
-SELECT setval('roommate_chat_messages_id_seq', COALESCE((SELECT MAX(id) FROM roommate_chat_messages), 1), (SELECT COUNT(*) > 0 FROM roommate_chat_messages));
+SELECT setval('conversations_id_seq', COALESCE((SELECT MAX(id) FROM conversations), 1), (SELECT COUNT(*) > 0 FROM conversations));
+SELECT setval('conversation_participants_id_seq', COALESCE((SELECT MAX(id) FROM conversation_participants), 1), (SELECT COUNT(*) > 0 FROM conversation_participants));
+SELECT setval('chat_messages_id_seq', COALESCE((SELECT MAX(id) FROM chat_messages), 1), (SELECT COUNT(*) > 0 FROM chat_messages));
 SELECT setval('reports_id_seq', COALESCE((SELECT MAX(id) FROM reports), 1), (SELECT COUNT(*) > 0 FROM reports));

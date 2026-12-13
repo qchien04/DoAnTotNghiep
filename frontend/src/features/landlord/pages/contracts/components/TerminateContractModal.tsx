@@ -365,7 +365,7 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
               <div>
                 <span className="text-stay-text-secondary block text-xs mb-0.5">Đại diện hợp đồng</span>
                 <span className="text-stay-text font-medium">
-                  {preview?.representativeName || contract?.representativeTenant?.fullName || '—'}
+                  {preview?.representativeName || contract?.representativeTenant?.tenant?.fullName || '—'}
                 </span>
               </div>
               <div>

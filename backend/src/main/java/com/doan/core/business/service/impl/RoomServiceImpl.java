@@ -1,8 +1,10 @@
 package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.room.PublicRoomSearchRequest;
+import com.doan.core.business.dto.room.RoomAuditLogResponse;
 import com.doan.core.business.dto.room.RoomFilterRequest;
 import com.doan.core.business.dto.room.RoomImageUploadResponse;
+import com.doan.core.business.dto.room.RoomModerationDetailResponse;
 import com.doan.core.business.dto.room.RoomRequest;
 import com.doan.core.business.dto.room.RoomResponse;
 import com.doan.core.business.dto.storage.StoredFileInfo;
@@ -20,20 +22,22 @@ import com.doan.core.business.repository.RoomImageRepository;
 import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.repository.UserRepository;
 import com.doan.core.business.repository.UtilityServiceRepository;
+import com.doan.core.business.service.FileStorageService;
 import com.doan.core.business.service.RoomService;
 import com.doan.core.business.service.RoomAuditLogService;
 import com.doan.core.common.constant.RoomAmenityConstants;
 import com.doan.core.business.service.RoomRiskScoringService;
-import com.doan.core.business.service.SecureStorageService;
 import com.doan.core.common.constant.VietnamLocationConstants;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
 import com.doan.core.common.security.SecurityUtils;
 import com.doan.core.common.util.ImageHashUtil;
+import com.doan.core.common.util.ImageWatermarkUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -60,7 +64,7 @@ public class RoomServiceImpl implements RoomService {
     private final UserRepository userRepository;
     private final RoomImageRepository roomImageRepository;
     private final RoomRiskScoringService roomRiskScoringService;
-    private final SecureStorageService secureStorageService;
+    private final FileStorageService fileStorageService;
     private final ObjectMapper objectMapper;
     private final RoomAuditLogService roomAuditLogService;
 
@@ -525,7 +529,7 @@ public class RoomServiceImpl implements RoomService {
             }
 
             // 2. Lưu trữ file an toàn vào private secure storage
-            StoredFileInfo fileInfo = secureStorageService.storeSecureFile(file, "rooms");
+            StoredFileInfo fileInfo = fileStorageService.storeSecureFile(file, "rooms");
 
             // 3. Đối soát dHash chống trộm ảnh của các chủ trọ khác
             boolean isDuplicate = false;
@@ -608,5 +612,188 @@ public class RoomServiceImpl implements RoomService {
         }
 
         return RoomResponse.publicView(room);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RoomResponse> getModerationRooms(String moderationStatus, Integer minRiskScore) {
+        return roomRepository.findModerationRooms(moderationStatus, minRiskScore)
+                .stream()
+                .map(RoomResponse::fromEntity)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RoomModerationDetailResponse getRoomModerationDetail(Long roomId) {
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new BaseException(ErrorCode.ROOM_NOT_FOUND));
+
+        RoomRiskEvaluationResult riskEvaluation = null;
+        if (room.getRiskEvaluationDetails() != null && !room.getRiskEvaluationDetails().isBlank()) {
+            try {
+                riskEvaluation = objectMapper.readValue(room.getRiskEvaluationDetails(), RoomRiskEvaluationResult.class);
+            } catch (Exception e) {
+                log.warn("Không thể giải mã riskEvaluationDetails của phòng ID: {}", roomId, e);
+            }
+        }
+
+        return RoomModerationDetailResponse.builder()
+                .room(RoomResponse.fromEntity(room))
+                .riskEvaluation(riskEvaluation)
+                .auditLogs(roomAuditLogService.getRoomAuditLogs(roomId))
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RoomAuditLogResponse> getRoomAuditLogs(Long roomId) {
+        return roomAuditLogService.getRoomAuditLogs(roomId);
+    }
+
+    @Override
+    @Transactional
+    public RoomResponse approveRoom(Long roomId) {
+        return applyModerationDecision(
+                roomId,
+                "APPROVED",
+                RoomStatus.AVAILABLE,
+                true,
+                "Quản trị viên đã phê duyệt tin đăng hợp lệ",
+                "MODERATION_APPROVED",
+                "Phê duyệt công khai hiển thị trên toàn sàn"
+        );
+    }
+
+    @Override
+    @Transactional
+    public RoomResponse rejectRoom(Long roomId, String reason) {
+        String resolvedReason = (reason != null && !reason.isBlank())
+                ? reason.trim()
+                : "Tin đăng vi phạm tiêu chuẩn cộng đồng hoặc có dấu hiệu rủi ro cao";
+        return applyModerationDecision(
+                roomId,
+                "REJECTED",
+                RoomStatus.STOPPED,
+                false,
+                resolvedReason,
+                "MODERATION_REJECTED",
+                "Quản trị viên từ chối tin đăng: " + resolvedReason
+        );
+    }
+
+    @Override
+    @Transactional
+    public RoomResponse unlockRoom(Long roomId) {
+        return applyModerationDecision(
+                roomId,
+                "APPROVED",
+                RoomStatus.AVAILABLE,
+                true,
+                "Quản trị viên đã xác minh và mở khóa hình ảnh chính chủ",
+                "MODERATION_UNLOCKED",
+                "Đã xác minh chính chủ và mở khóa hiển thị tin đăng"
+        );
+    }
+
+    private RoomResponse applyModerationDecision(
+            Long roomId,
+            String moderationStatus,
+            RoomStatus targetStatus,
+            boolean isPublic,
+            String reason,
+            String auditAction,
+            String auditNote) {
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new BaseException(ErrorCode.ROOM_NOT_FOUND));
+
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        User admin = userRepository.findById(currentUserId).orElse(null);
+
+        String oldStatus = room.getStatus() != null ? room.getStatus().name() : null;
+        String oldModStatus = room.getModerationStatus();
+
+        room.setModerationStatus(moderationStatus);
+        room.setModerationReason(reason);
+        room.setStatus(targetStatus);
+        room.setIsPublic(isPublic);
+        room.setModeratedAt(java.time.LocalDateTime.now());
+        room.setModeratedBy(admin);
+
+        Room saved = roomRepository.save(room);
+
+        if (admin != null) {
+            roomAuditLogService.logAction(
+                    saved,
+                    admin,
+                    auditAction,
+                    oldStatus,
+                    saved.getStatus() != null ? saved.getStatus().name() : null,
+                    oldModStatus,
+                    saved.getModerationStatus(),
+                    saved.getRiskScore(),
+                    reason,
+                    auditNote
+            );
+        }
+
+        log.info("Admin ID [{}] thực hiện {} cho phòng ID [{}]", currentUserId, auditAction, roomId);
+        return RoomResponse.fromEntity(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] getWatermarkedImageByFileKey(String fileKey) {
+        log.debug("Yêu cầu xem ảnh watermarked theo fileKey: {}", fileKey);
+
+        RoomImage roomImage = roomImageRepository.findByFileKey(fileKey).orElse(null);
+        String storagePath = (roomImage != null && roomImage.getStoragePath() != null)
+                ? roomImage.getStoragePath()
+                : "rooms/" + fileKey + ".jpg";
+
+        return renderWatermarkedImage(storagePath);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] getWatermarkedImageById(Long id) {
+        log.debug("Yêu cầu xem ảnh watermarked theo ID: {}", id);
+
+        RoomImage roomImage = roomImageRepository.findById(id)
+                .orElseThrow(() -> new BaseException(ErrorCode.FILE_NOT_FOUND, "Không tìm thấy hình ảnh phòng"));
+
+        String storagePath = roomImage.getStoragePath();
+        if (storagePath == null || storagePath.isBlank()) {
+            if (roomImage.getImageUrl() != null && roomImage.getImageUrl().startsWith("http")) {
+                try (InputStream in = new java.net.URI(roomImage.getImageUrl()).toURL().openStream()) {
+                    return ImageWatermarkUtil.applyWatermark(in);
+                } catch (Exception e) {
+                    log.error("Không thể tải và watermark ảnh từ URL ngoài: {}", roomImage.getImageUrl(), e);
+                    throw new BaseException(ErrorCode.FILE_NOT_FOUND, "Không thể đọc tệp tin hình ảnh");
+                }
+            }
+            throw new BaseException(ErrorCode.FILE_NOT_FOUND, "Đường dẫn tệp tin không tồn tại");
+        }
+
+        return renderWatermarkedImage(storagePath);
+    }
+
+    private byte[] renderWatermarkedImage(String storagePath) {
+        try {
+            Resource resource = fileStorageService.loadSecureFileAsResource(storagePath);
+            if (!resource.exists() || !resource.isReadable()) {
+                log.warn("Không tìm thấy tệp ảnh vật lý tại: {}", storagePath);
+                throw new BaseException(ErrorCode.FILE_NOT_FOUND, "Tệp ảnh không tồn tại trên hệ thống");
+            }
+
+            try (InputStream is = resource.getInputStream()) {
+                return ImageWatermarkUtil.applyWatermark(is);
+            }
+        } catch (BaseException be) {
+            throw be;
+        } catch (Exception e) {
+            log.error("Lỗi khi xử lý đóng dấu watermark cho tệp: {}", storagePath, e);
+            throw new BaseException(ErrorCode.FILE_STORAGE_ERROR, "Không thể xử lý đóng dấu bản quyền cho ảnh");
+        }
     }
 }

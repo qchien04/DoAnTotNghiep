@@ -15,8 +15,10 @@ import {
   PlusCircle,
   Home,
   ChevronDown,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useFloatingChatStore } from '@/stores/useFloatingChatStore';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { NotificationDropdown } from './ui/NotificationDropdown';
 
@@ -106,6 +108,12 @@ export const RoomiHeader: React.FC = () => {
       icon: <User className="w-3.5 h-3.5 text-stay-text-secondary" />,
       label: <Link to="/profile">Hồ sơ cá nhân</Link>,
     },
+    {
+      key: 'chat',
+      icon: <MessageSquare className="w-3.5 h-3.5 text-stay-text-secondary" />,
+      label: 'Tin nhắn',
+      onClick: () => useFloatingChatStore.getState().openList(),
+    },
     { type: 'divider' },
     {
       key: 'logout',
@@ -175,6 +183,20 @@ export const RoomiHeader: React.FC = () => {
               <adminMeta.icon className="w-4 h-4 shrink-0" />
               <span>{adminMeta.label}</span>
             </button>
+
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  useFloatingChatStore.getState().openList();
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-stay-text hover:bg-stay-bg-app transition-colors text-left cursor-pointer"
+              >
+                <MessageSquare className="w-4 h-4 shrink-0" />
+                <span>Tin nhắn</span>
+              </button>
+            )}
           </nav>
         </div>
 
@@ -357,6 +379,20 @@ export const RoomiHeader: React.FC = () => {
               <adminMeta.icon className="w-4 h-4 shrink-0" />
               <span>{adminMeta.label}</span>
             </button>
+
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  useFloatingChatStore.getState().openList();
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-stay-text hover:bg-stay-bg-app transition-colors text-left cursor-pointer"
+              >
+                <MessageSquare className="w-4 h-4 shrink-0" />
+                <span>Tin nhắn</span>
+              </button>
+            )}
           </div>
 
           {/* Quick Post CTA in Mobile Drawer */}

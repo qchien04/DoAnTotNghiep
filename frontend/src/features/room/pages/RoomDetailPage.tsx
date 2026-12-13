@@ -6,14 +6,16 @@ import {
   Copy,
   Flag,
   Home,
+  MessageSquare,
 } from 'lucide-react';
 import { Avatar, Image, message } from 'antd';
-import { authService } from '@/shared/services/authService';
+import { publicRoomService } from '../services/publicRoomService';
 import { LeafletMap } from '@/shared/components/ui/LeafletMap';
 import { BadWarningBadge, Button, Skeleton } from '@/shared/components';
 import { PublicRoomItem } from './RoomSearchPage';
 import { formatFullAddress, getProvinceName, getWardName } from '@/shared/constants/vietnamLocations';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useFloatingChatStore } from '@/stores/useFloatingChatStore';
 import { ReportLandlordModal } from '../components/ReportLandlordModal';
 
 const DEFAULT_ROOM_IMG =
@@ -121,44 +123,18 @@ export const RoomDetailPage: React.FC = () => {
       };
     };
 
-    const fallbackGetPublicRooms = () => {
-      authService
-        .getPublicRooms()
-        .then((res) => {
-          if (cancelled) return;
-          if (res && Array.isArray(res)) {
-            const found = res.find((r: any) => String(r.id) === String(id));
-            setRoom(found ? mapFoundToItem(found) : null);
-          } else {
-            setRoom(null);
-          }
-        })
-        .catch(() => {
-          if (!cancelled) setRoom(null);
-        })
-        .finally(() => {
-          if (!cancelled) setIsLoading(false);
-        });
-    };
-
-    if (/^\d+$/.test(id)) {
-      authService
-        .getPublicRoomDetail(id)
-        .then((res) => {
-          if (cancelled) return;
-          if (res) {
-            setRoom(mapFoundToItem(res));
-            setIsLoading(false);
-          } else {
-            fallbackGetPublicRooms();
-          }
-        })
-        .catch(() => {
-          if (!cancelled) fallbackGetPublicRooms();
-        });
-    } else {
-      fallbackGetPublicRooms();
-    }
+    publicRoomService
+      .getRoomDetail(id)
+      .then((res) => {
+        if (cancelled) return;
+        setRoom(res ? mapFoundToItem(res) : null);
+      })
+      .catch(() => {
+        if (!cancelled) setRoom(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
 
     return () => {
       cancelled = true;
@@ -189,6 +165,22 @@ export const RoomDetailPage: React.FC = () => {
       return;
     }
     setReportModalOpen(true);
+  };
+
+  const handleStartChat = async () => {
+    if (!room?.landlordId) return;
+    if (!isAuthenticated || !user) {
+      message.info('Vui lòng đăng nhập để nhắn tin với chủ trọ.');
+      navigate('/login');
+      return;
+    }
+    if (Number(user.id) === Number(room.landlordId)) {
+      message.info('Đây là phòng do chính bạn quản lý.');
+      return;
+    }
+    await useFloatingChatStore
+      .getState()
+      .openDirectChat(Number(room.landlordId), `Chào anh/chị, mình muốn hỏi thêm về "${room.title}".`);
   };
 
   if (isLoading) {
@@ -438,6 +430,17 @@ export const RoomDetailPage: React.FC = () => {
                   <p className="text-xs text-stay-text-muted m-0">
                     Chủ nhà chưa cập nhật số điện thoại liên hệ.
                   </p>
+                )}
+
+                {room.landlordId && Number(user?.id) !== Number(room.landlordId) && (
+                  <button
+                    type="button"
+                    onClick={handleStartChat}
+                    className="w-full h-10 px-4 rounded-lg text-[14px] font-medium border border-stay-primary text-stay-primary bg-stay-primary-subtle/50 hover:bg-stay-primary-subtle transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                    <span>Nhắn tin với chủ trọ</span>
+                  </button>
                 )}
               </div>
             </div>

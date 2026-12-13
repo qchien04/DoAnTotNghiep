@@ -1,27 +1,31 @@
 import { create } from 'zustand';
+import { useChatStore } from '@/features/chat/useChatStore';
 
 export type FloatingChatTab = 'chat' | 'manage';
 
 interface FloatingChatState {
   isListOpen: boolean;
-  activePostId: string | number | null;
-  activePostTitle: string;
+  isWindowOpen: boolean;
   activeTab: FloatingChatTab;
+  draftText: string;
 
   toggleList: () => void;
   openList: () => void;
   closeList: () => void;
-  openChat: (postId: string | number, postTitle?: string, tab?: FloatingChatTab) => void;
+  openConversation: (conversationId: number, tab?: FloatingChatTab) => void;
+  openDirectChat: (targetUserId: number, initialDraft?: string) => Promise<void>;
+  openChat: (postId: string | number, _postTitle?: string, tab?: FloatingChatTab) => Promise<void>;
   setActiveTab: (tab: FloatingChatTab) => void;
+  clearDraftText: () => void;
   closeChat: () => void;
   reset: () => void;
 }
 
 export const useFloatingChatStore = create<FloatingChatState>((set) => ({
   isListOpen: false,
-  activePostId: null,
-  activePostTitle: '',
+  isWindowOpen: false,
   activeTab: 'chat',
+  draftText: '',
 
   toggleList: () =>
     set((state) => ({
@@ -31,27 +35,59 @@ export const useFloatingChatStore = create<FloatingChatState>((set) => ({
   openList: () => set({ isListOpen: true }),
   closeList: () => set({ isListOpen: false }),
 
-  openChat: (postId, postTitle, tab = 'chat') =>
+  openConversation: (conversationId, tab = 'chat') => {
+    useChatStore.getState().setActiveConversation(conversationId);
     set({
-      activePostId: postId,
-      activePostTitle: postTitle || 'Nhóm ở ghép',
+      isListOpen: true,
+      isWindowOpen: true,
       activeTab: tab,
-    }),
+      draftText: '',
+    });
+  },
+
+  openDirectChat: async (targetUserId, initialDraft = '') => {
+    const conv = await useChatStore.getState().openDirectConversation(targetUserId);
+    if (conv) {
+      set({
+        isListOpen: true,
+        isWindowOpen: true,
+        activeTab: 'chat',
+        draftText: initialDraft,
+      });
+    }
+  },
+
+  openChat: async (postId, _postTitle, tab = 'chat') => {
+    const conv = await useChatStore.getState().openRoommateGroupConversation(postId);
+    if (conv) {
+      set({
+        isListOpen: true,
+        isWindowOpen: true,
+        activeTab: tab,
+        draftText: '',
+      });
+    }
+  },
 
   setActiveTab: (tab) => set({ activeTab: tab }),
+  clearDraftText: () => set({ draftText: '' }),
 
-  closeChat: () =>
+  closeChat: () => {
+    useChatStore.getState().setActiveConversation(null);
     set({
-      activePostId: null,
-      activePostTitle: '',
+      isWindowOpen: false,
       activeTab: 'chat',
-    }),
+      draftText: '',
+    });
+  },
 
-  reset: () =>
+  reset: () => {
+    useChatStore.getState().setActiveConversation(null);
     set({
       isListOpen: false,
-      activePostId: null,
-      activePostTitle: '',
+      isWindowOpen: false,
       activeTab: 'chat',
-    }),
+      draftText: '',
+    });
+  },
 }));

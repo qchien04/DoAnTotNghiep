@@ -1,5 +1,6 @@
 package com.doan.core.business.service.impl;
 
+import com.doan.core.business.dto.contract.ContractResponse;
 import com.doan.core.business.dto.tenant.LandlordTenantFilterRequest;
 import com.doan.core.business.dto.user.LinkableUserResponse;
 import com.doan.core.business.dto.tenant.TenantLinkInviteRequest;
@@ -69,13 +70,24 @@ public class TenantServiceImpl implements TenantService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<TenantResponse.TenantContractSummaryResponse> getTenantContracts(Long tenantId) {
+    public List<ContractResponse> getTenantContracts(Long tenantId) {
         Long landlordId = SecurityUtils.getCurrentUserId();
         Tenant tenant = tenantRepository.findByIdAndLandlordId(tenantId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.TENANT_NOT_FOUND));
 
-        TenantResponse res = TenantResponse.fromEntity(tenant);
-        return res != null && res.getContracts() != null ? res.getContracts() : java.util.Collections.emptyList();
+        return contractRepository
+                .filterContracts(
+                        landlordId,
+                        null,
+                        tenant.getId(),
+                        null,
+                        null,
+                        PageRequest.of(0, 100, Sort.by(Sort.Direction.DESC, "id"))
+                )
+                .getContent()
+                .stream()
+                .map(ContractResponse::fromEntity)
+                .toList();
     }
 
     @Override
@@ -163,12 +175,6 @@ public class TenantServiceImpl implements TenantService {
 
     @Override
     @Transactional
-    public void removeTenantFromContract(Long tenantId) {
-        removeTenantFromContract(tenantId, null);
-    }
-
-    @Override
-    @Transactional
     public void removeTenantFromContract(Long tenantId, Long contractId) {
         Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Chuyển khách thuê id: {} ra khỏi hợp đồng id: {} của chủ trọ: {}", tenantId, contractId, landlordId);
@@ -241,12 +247,6 @@ public class TenantServiceImpl implements TenantService {
 
         log.info("Đã thêm thành công khách thuê {} vào hợp đồng {}",
                 tenant.getFullName(), contract.getId());
-    }
-
-    @Override
-    @Transactional
-    public void removeTenant(Long tenantId) {
-        deleteTenant(tenantId);
     }
 
     @Override

@@ -16,11 +16,14 @@ public class InvoiceUpdateRequest {
     @Schema(description = "Hạn nộp tiền", example = "2026-11-05")
     private LocalDate dueDate;
 
+    @Schema(description = "Ghi chú thêm cho hóa đơn", example = "Vui lòng chuyển khoản kèm nội dung: P101 T12")
+    private String note;
+
     @Valid
     @Schema(description = "Danh sách chi tiết các khoản mục hóa đơn cập nhật")
-    private List<CreateInvoiceRequest.InvoiceItemRequest> items;
+    private List<InvoiceItemRequest> items;
 
     @Valid
     @Schema(description = "Danh sách các khoản phụ thu & giảm trừ cập nhật")
-    private List<CreateInvoiceRequest.InvoiceAdjustmentRequest> adjustments;
+    private List<InvoiceAdjustmentRequest> adjustments;
 }

@@ -1,7 +1,7 @@
 package com.doan.core.business.controller;
 
 import com.doan.core.business.dto.report.PublicUserProfileResponse;
-import com.doan.core.business.service.ReportService;
+import com.doan.core.business.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -14,11 +14,11 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Hồ sơ Thành viên Công khai", description = "Xem thông tin hồ sơ thành viên và lịch sử cảnh báo xấu đã được Admin xác minh")
 public class PublicUserController {
 
-    private final ReportService reportService;
+    private final UserService userService;
 
     @GetMapping("/{id}/profile")
     @Operation(summary = "Xem trang cá nhân công khai của thành viên kèm lịch sử cảnh báo xấu")
     public ResponseEntity<PublicUserProfileResponse> getPublicUserProfile(@PathVariable Long id) {
-        return ResponseEntity.ok(reportService.getPublicUserProfile(id));
+        return ResponseEntity.ok(userService.getPublicUserProfile(id));
     }
 }

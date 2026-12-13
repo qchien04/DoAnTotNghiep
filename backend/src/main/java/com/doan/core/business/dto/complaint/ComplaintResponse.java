@@ -1,11 +1,8 @@
 package com.doan.core.business.dto.complaint;
 
-import com.doan.core.business.dto.contract.ContractBrief;
-import com.doan.core.business.dto.room.RoomBrief;
-import com.doan.core.business.dto.tenant.TenantSummary;
+import com.doan.core.business.dto.room.RoomResponse;
 import com.doan.core.business.entity.Complaint;
 import com.doan.core.business.entity.Contract;
-import com.doan.core.business.entity.Tenant;
 import com.doan.core.business.enums.ComplaintIncidentType;
 import com.doan.core.business.enums.ComplaintSeverity;
 import com.doan.core.business.enums.ComplaintStatus;
@@ -29,9 +26,8 @@ import java.time.LocalDateTime;
 public class ComplaintResponse {
 
     private Long id;
-    private ContractBrief contract;
-    private RoomBrief room;
-    private TenantSummary tenant;
+    private Long contractId;
+    private RoomResponse room;
     private String title;
     private String content;
     private ComplaintIncidentType incidentType;
@@ -47,13 +43,11 @@ public class ComplaintResponse {
             return null;
 
         Contract contract = complaint.getContract();
-        Tenant tenant = complaint.getTenant();
 
         return ComplaintResponse.builder()
                 .id(complaint.getId())
-                .contract(ContractBrief.fromEntity(contract))
-                .room(contract != null ? RoomBrief.fromEntity(contract.getRoom()) : null)
-                .tenant(TenantSummary.fromTenant(tenant))
+                .contractId(contract != null ? contract.getId() : null)
+                .room(contract != null ? RoomResponse.brief(contract.getRoom()) : null)
                 .title(complaint.getTitle())
                 .content(complaint.getContent())
                 .incidentType(complaint.getIncidentType())

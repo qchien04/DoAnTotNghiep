@@ -9,6 +9,7 @@ export interface GeoZone {
 }
 
 export interface PublicRoomSearchRequest {
+  landlordId?: number | string;
   keyword?: string;
   district?: string;
   provinceId?: number;

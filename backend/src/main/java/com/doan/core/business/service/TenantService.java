@@ -1,11 +1,13 @@
 package com.doan.core.business.service;
 
+import com.doan.core.business.dto.contract.ContractResponse;
 import com.doan.core.business.dto.tenant.LandlordTenantFilterRequest;
 import com.doan.core.business.dto.user.LinkableUserResponse;
 import com.doan.core.business.dto.tenant.TenantLinkInviteRequest;
 import com.doan.core.business.dto.tenant.TenantRequest;
 import com.doan.core.business.dto.tenant.TenantResponse;
 import com.doan.core.common.data.PageResponse;
+
 import java.util.List;
 
 public interface TenantService {
@@ -14,7 +16,7 @@ public interface TenantService {
 
     TenantResponse getTenantById(Long tenantId);
 
-    List<TenantResponse.TenantContractSummaryResponse> getTenantContracts(Long tenantId);
+    List<ContractResponse> getTenantContracts(Long tenantId);
 
     TenantResponse addTenant(TenantRequest request);
 
@@ -22,13 +24,9 @@ public interface TenantService {
 
     void deleteTenant(Long tenantId);
 
-    void removeTenantFromContract(Long tenantId);
-
     void removeTenantFromContract(Long tenantId, Long contractId);
 
     void addTenantToContract(Long tenantId, Long contractId);
-
-    void removeTenant(Long tenantId);
 
     PageResponse<LinkableUserResponse> searchLinkableUsers(String keyword, int page, int size);
 

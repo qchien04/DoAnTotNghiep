@@ -219,7 +219,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
               </span>
             </div>
 
-            {/* Dòng 1: Căn hộ & Khách thuê đại diện */}
+            {/* Dòng 1: Phòng & Khu nhà */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8 text-sm">
               <div className="flex items-center gap-2">
                 <span className="text-stay-text-secondary w-32 shrink-0">
@@ -232,28 +232,10 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
 
               <div className="flex items-center gap-2">
                 <span className="text-stay-text-secondary w-32 shrink-0">
-                  Đại diện:
-                </span>
-                <span className="text-stay-text font-medium">
-                  {bill.tenant?.fullName || 'Chưa cập nhật'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-stay-text-secondary w-32 shrink-0">
                   Phòng trọ:
                 </span>
                 <span className="text-stay-text font-medium">
                   {bill.room?.name || '---'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-stay-text-secondary w-32 shrink-0">
-                  Số điện thoại:
-                </span>
-                <span className="text-stay-text font-medium">
-                  {bill.tenant?.phone || '—'}
                 </span>
               </div>
             </div>
@@ -492,6 +474,15 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
               </table>
             </div>
           </div>
+
+          {bill.note && (
+            <div className="p-3.5 rounded-xl bg-stay-bg-app/40 border border-stay-border text-sm">
+              <span className="text-stay-text-secondary font-medium block mb-1">
+                Ghi chú hóa đơn:
+              </span>
+              <p className="text-stay-text whitespace-pre-wrap m-0">{bill.note}</p>
+            </div>
+          )}
         </div>
       )}
     </Modal>

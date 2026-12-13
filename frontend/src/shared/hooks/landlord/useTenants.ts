@@ -35,6 +35,24 @@ export const useTenantDetail = (id?: string | number | null) => {
   };
 };
 
+export const useLandlordTenantContracts = (
+  id?: string | number | null,
+  enabled = true
+) => {
+  const query = useQuery({
+    queryKey: landlordKeys.tenantContracts(id ? String(id) : ''),
+    queryFn: () => landlordService.getTenantContracts(id!),
+    enabled: Boolean(id) && enabled,
+  });
+
+  return {
+    contracts: query.data ?? [],
+    isLoading: query.isLoading,
+    isError: query.isError,
+    refetch: query.refetch,
+  };
+};
+
 export const useCreateTenant = () => {
   const queryClient = useQueryClient();
 

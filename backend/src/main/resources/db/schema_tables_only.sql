@@ -378,15 +378,38 @@ CREATE TABLE roommate_applications (
     CONSTRAINT uq_rma_post_applicant UNIQUE (post_id, applicant_id)
 );
 
-CREATE TABLE roommate_chat_messages (
+CREATE TABLE conversations (
     id BIGSERIAL PRIMARY KEY,
-    post_id BIGINT NOT NULL,
+    type VARCHAR(30) NOT NULL CHECK (type IN ('DIRECT', 'ROOMMATE_GROUP')),
+    direct_key VARCHAR(60) UNIQUE,
+    post_id BIGINT UNIQUE,
+    last_message_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_conv_post FOREIGN KEY (post_id) REFERENCES roommate_posts (id) ON DELETE CASCADE
+);
+
+CREATE TABLE conversation_participants (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    last_read_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cp_conv FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
+    CONSTRAINT fk_cp_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT uq_cp_conv_user UNIQUE (conversation_id, user_id)
+);
+
+CREATE TABLE chat_messages (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT NOT NULL,
     sender_id BIGINT NOT NULL,
     content TEXT NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_rcm_post FOREIGN KEY (post_id) REFERENCES roommate_posts (id) ON DELETE CASCADE,
-    CONSTRAINT fk_rcm_sender FOREIGN KEY (sender_id) REFERENCES users (id) ON DELETE CASCADE
+    CONSTRAINT fk_cm_conv FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
+    CONSTRAINT fk_cm_sender FOREIGN KEY (sender_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 CREATE TABLE reports (

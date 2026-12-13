@@ -167,7 +167,7 @@ export const MyReportsPage: React.FC = () => {
           setPage(0);
         }}
         items={[
-          { key: 'AGAINST_ME', label: 'Tố cáo chính mình' },
+          { key: 'AGAINST_ME', label: 'Bị tố cáo' },
           { key: 'SENT_BY_ME', label: 'Đơn tôi đã gửi' },
         ]}
         className="mb-0!"

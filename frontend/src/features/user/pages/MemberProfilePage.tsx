@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -10,11 +10,20 @@ import {
   Cigarette,
   PawPrint,
   Users,
+  MessageSquare,
 } from 'lucide-react';
-import { Skeleton, Image } from 'antd';
+import { Skeleton, Image, message } from 'antd';
 import { usePublicUserProfile } from '@/shared/hooks';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useFloatingChatStore } from '@/stores/useFloatingChatStore';
 import { BadWarningBadge, Tag, Badge } from '@/shared/components';
 import { DisputeReport, DisputeReportType, ReportEnforceAction } from '@/shared/types/admin';
+import { Room } from '@/shared/types/landlord';
+import { RoommatePost } from '@/shared/types/tenant';
+import { publicRoomService } from '@/features/room/services/publicRoomService';
+import { tenantService } from '@/shared/services/tenantService';
+import { RoomCard } from '@/features/room/components/RoomCard';
+import { RoommatePostCard } from '@/features/tenant/components/RoommatePostCard';
 
 const VIOLATION_TYPE_MAP: Record<
   DisputeReportType,
@@ -52,7 +61,65 @@ const getRoleLabel = (role?: string) => {
 export const MemberProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { isAuthenticated, user: currentUser } = useAuthStore();
   const { profileData, isLoading, isError } = usePublicUserProfile(id);
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [posts, setPosts] = useState<RoommatePost[]>([]);
+  const [loadingRelated, setLoadingRelated] = useState(false);
+
+  const profileUser = profileData?.user;
+  useEffect(() => {
+    if (!profileUser?.id) return;
+    let active = true;
+    setLoadingRelated(true);
+    const loadByRole = async () => {
+      try {
+        if (profileUser.role === 'ROLE_LANDLORD') {
+          const res = await publicRoomService.searchRooms({
+            landlordId: profileUser.id,
+            page: 0,
+            size: 12,
+          });
+          if (active) {
+            setRooms(res.items || []);
+            setPosts([]);
+          }
+        } else {
+          const res = await tenantService.searchPosts({
+            authorId: profileUser.id,
+            page: 0,
+            size: 12,
+          });
+          if (active) {
+            setPosts(res.items || []);
+            setRooms([]);
+          }
+        }
+      } catch {
+        if (active) {
+          setRooms([]);
+          setPosts([]);
+        }
+      } finally {
+        if (active) {
+          setLoadingRelated(false);
+        }
+      }
+    };
+    loadByRole();
+    return () => {
+      active = false;
+    };
+  }, [profileUser?.id, profileUser?.role]);
+
+  const handleStartChat = async (targetId: number) => {
+    if (!isAuthenticated) {
+      message.info('Vui lòng đăng nhập để nhắn tin.');
+      navigate('/login');
+      return;
+    }
+    await useFloatingChatStore.getState().openDirectChat(targetId);
+  };
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -164,6 +231,19 @@ export const MemberProfilePage: React.FC = () => {
                 {user.bio || 'Thành viên chưa cập nhật lời giới thiệu bản thân.'}
               </p>
             </div>
+
+            {Number(currentUser?.id) !== Number(user.id) && (
+              <div className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleStartChat(Number(user.id))}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-stay-primary bg-stay-primary-subtle/50 text-stay-primary hover:bg-stay-primary-subtle text-sm font-medium transition-colors cursor-pointer"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span>Nhắn tin</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Thông tin sinh hoạt & cá nhân công khai */}
@@ -336,6 +416,47 @@ export const MemberProfilePage: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* Danh sách phòng (Chủ trọ) hoặc bài ở ghép đang mở (Người thuê) theo role */}
+        {!loadingRelated && (
+          <div className="bg-stay-card-bg rounded-2xl border border-stay-border p-6 sm:p-8 space-y-4 shadow-xs">
+            {user.role === 'ROLE_LANDLORD' ? (
+              <>
+                <h2 className="text-base sm:text-lg font-bold text-stay-text m-0">
+                  Phòng đang cho thuê ({rooms.length})
+                </h2>
+                {rooms.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {rooms.map((room) => (
+                      <RoomCard key={room.id} room={room} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-stay-text-secondary m-0">
+                    Chủ trọ hiện chưa có phòng trống nào đang mở cho thuê.
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <h2 className="text-base sm:text-lg font-bold text-stay-text m-0">
+                  Bài tìm bạn ở ghép đang mở ({posts.length})
+                </h2>
+                {posts.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {posts.map((post) => (
+                      <RoommatePostCard key={post.id} post={post} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-stay-text-secondary m-0">
+                    Thành viên này hiện chưa có bài đăng tìm bạn ở ghép nào đang mở.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

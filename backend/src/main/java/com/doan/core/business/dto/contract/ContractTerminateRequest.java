@@ -1,6 +1,7 @@
 package com.doan.core.business.dto.contract;
 
-import com.doan.core.business.dto.invoice.CreateInvoiceRequest;
+import com.doan.core.business.dto.invoice.InvoiceAdjustmentRequest;
+import com.doan.core.business.dto.invoice.InvoiceItemRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import lombok.Data;
@@ -13,11 +14,11 @@ public class ContractTerminateRequest {
 
     @Valid
     @Schema(description = "Danh sách dịch vụ hợp đồng tính tiền kỳ thanh lý (không bao gồm tiền phòng)")
-    private List<CreateInvoiceRequest.InvoiceItemRequest> items;
+    private List<InvoiceItemRequest> items;
 
     @Valid
     @Schema(description = "Danh sách khoản phụ thu (lố ngày, hỏng đồ, mất mát) và giảm trừ")
-    private List<CreateInvoiceRequest.InvoiceAdjustmentRequest> adjustments;
+    private List<InvoiceAdjustmentRequest> adjustments;
 
     @Schema(description = "Đánh dấu chủ trọ đã hoàn trả tiền cọc dư ngay lúc thanh lý", example = "false")
     private Boolean alreadyRefunded;

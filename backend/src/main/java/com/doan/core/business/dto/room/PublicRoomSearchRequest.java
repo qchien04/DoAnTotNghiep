@@ -26,6 +26,9 @@ public class PublicRoomSearchRequest extends PagingRequest {
     @Schema(description = "Từ khóa tìm kiếm (tên phòng, địa chỉ, tòa nhà)")
     private String keyword;
 
+    @Schema(description = "Lọc theo ID chủ trọ")
+    private Long landlordId;
+
     @Schema(description = "Mã Tỉnh / Thành phố")
     private Integer provinceId;
 

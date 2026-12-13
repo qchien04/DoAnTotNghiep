@@ -1,9 +1,6 @@
 import { PagingParams } from '@/shared/types/api';
 import {
-  ContractRoomInfo,
   ContractStatus,
-  InvoiceResponse,
-  TenantSummary,
   UserSummary,
 } from '@/shared/types/landlord';
 
@@ -81,15 +78,7 @@ export interface RoommatePost {
   members?: RoommateMember[];
 }
 
-export interface ChatMessage {
-  id: number;
-  postId: number;
-  senderId: number;
-  senderName: string;
-  senderAvatar?: string;
-  content: string;
-  createdAt: string;
-}
+export type { ChatMessage } from './chat';
 
 export interface CreateRoommatePostDto {
   title: string;
@@ -119,6 +108,7 @@ export interface UpdateRoommatePostDto {
 }
 
 export interface PostSearchParams extends PagingParams {
+  authorId?: number | string;
   keyword?: string;
   district?: string;
   hasRoom?: boolean;
@@ -201,39 +191,6 @@ export interface RoomLinkInvitation {
 export interface TenantRoomInvitationResponse {
   hasPendingInvitation?: boolean;
   invitation?: RoomLinkInvitation;
-}
-
-export interface TenantContractResponse {
-  id: number;
-  status: ContractStatus | string; // ACTIVE, SUPERSEDED, TERMINATED
-  rootContractId?: number;
-  parentContractId?: number;
-  version?: number;
-  amendmentReason?: string;
-  createdAt?: string;
-  isCurrent: boolean;
-  isRepresentative: boolean;
-  startDate: string;
-  endDate: string;
-  rentPrice: number;
-  depositAmount: number;
-  depositRefundAmount?: number | null;
-  terminatedAt?: string | null;
-  terminationInvoice?: InvoiceResponse | null;
-  paymentCycleDay?: number;
-  termsAndConditions?: string;
-  room?: ContractRoomInfo;
-  landlord?: UserSummary;
-  representativeTenant?: TenantSummary;
-  tenants?: TenantSummary[];
-  services?: Array<{
-    id?: number;
-    serviceName: string;
-    appliedUnitPrice: number;
-    unit: string;
-    billingMethod?: string;
-    lastIndex?: number;
-  }>;
 }
 
 // 4. Lịch sử hóa đơn

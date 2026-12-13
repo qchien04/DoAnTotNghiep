@@ -12,6 +12,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/landlord/invoices")
 @RequiredArgsConstructor
@@ -28,6 +30,14 @@ public class LandlordInvoiceController {
             @ModelAttribute InvoiceFilterRequest filter) {
         PageResponse<InvoiceResponse> invoices = invoiceService.getInvoices(filter);
         return ResponseEntity.ok(invoices);
+    }
+
+    @GetMapping("/pending-contracts")
+    @Operation(summary = "Danh sách hợp đồng cần lập hóa đơn trong kỳ", description = "Lấy các hợp đồng đang hiệu lực nhưng chưa lập hóa đơn tháng trong kỳ cước")
+    public ResponseEntity<List<PendingBillingContractResponse>> getPendingBillingContracts(
+            @RequestParam(required = false) String billingPeriod,
+            @RequestParam(required = false) String keyword) {
+        return ResponseEntity.ok(invoiceService.getPendingBillingContracts(billingPeriod, keyword));
     }
 
     @GetMapping("/{id}")
@@ -86,7 +96,8 @@ public class LandlordInvoiceController {
     public ResponseEntity<InvoiceResponse> confirmRefund(
             @PathVariable Long id,
             @RequestBody(required = false) InvoiceRefundRequest request) {
-        InvoiceResponse refunded = invoiceService.confirmRefund(id, request != null ? request : new InvoiceRefundRequest());
+        InvoiceResponse refunded = invoiceService.confirmRefund(id,
+                request != null ? request : new InvoiceRefundRequest());
         return ResponseEntity.ok(refunded);
     }
 }

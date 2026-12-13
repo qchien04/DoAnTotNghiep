@@ -29,7 +29,7 @@ class CoreApplicationTests {
     @Test
     void testSearchRoommatePostsWithNullParams() {
         assertDoesNotThrow(() -> {
-            var result = roommatePostRepository.searchPosts(null, null, null, null, null, null, null, PageRequest.of(0, 10));
+            var result = roommatePostRepository.searchPosts(null, null, null, null, null, null, null, null, PageRequest.of(0, 10));
             assertNotNull(result);
         });
     }
@@ -37,7 +37,7 @@ class CoreApplicationTests {
     @Test
     void testSearchRoommatePostsWithDistrict() {
         assertDoesNotThrow(() -> {
-            var result = roommatePostRepository.searchPosts("phòng", "Cầu Giấy", null, null, null, null, null, PageRequest.of(0, 10));
+            var result = roommatePostRepository.searchPosts(null, "phòng", "Cầu Giấy", null, null, null, null, null, PageRequest.of(0, 10));
             assertNotNull(result);
         });
     }

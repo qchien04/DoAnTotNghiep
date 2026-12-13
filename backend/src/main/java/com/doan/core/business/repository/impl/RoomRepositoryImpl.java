@@ -43,6 +43,11 @@ public class RoomRepositoryImpl implements RoomRepositoryCustom {
             parameters.put("keyword", "%" + request.getKeyword().trim().toLowerCase() + "%");
         }
 
+        if (request.getLandlordId() != null) {
+            fromAndWhere.append("AND COALESCE(b.landlord_id, r.landlord_id) = :landlordId ");
+            parameters.put("landlordId", request.getLandlordId());
+        }
+
         // 2. Province filter
         if (request.getProvinceId() != null) {
             fromAndWhere.append("AND COALESCE(r.province_id, b.province_id) = :provinceId ");

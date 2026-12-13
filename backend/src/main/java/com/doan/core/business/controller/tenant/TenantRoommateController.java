@@ -3,7 +3,6 @@ package com.doan.core.business.controller.tenant;
 import com.doan.core.business.dto.roommate.*;
 import com.doan.core.business.enums.GenderPreference;
 import com.doan.core.business.enums.RoommatePostStatus;
-import com.doan.core.business.service.RoommateGroupChatService;
 import com.doan.core.business.service.RoommateService;
 import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,7 +26,6 @@ import java.util.List;
 public class TenantRoommateController {
 
     private final RoommateService roommateService;
-    private final RoommateGroupChatService chatService;
 
     @GetMapping("/posts/search")
     @Operation(summary = "UC 11: Tìm kiếm bài đăng ở ghép", description = "Tìm kiếm theo từ khóa khu vực, khoảng giá và các tiêu chí sinh hoạt")
@@ -147,32 +145,12 @@ public class TenantRoommateController {
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/posts/{id}/messages")
-    @SecurityRequirement(name = "BearerAuth")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Lấy lịch sử tin nhắn nhóm ở ghép", description = "Chủ phòng và thành viên đã duyệt được xem tin nhắn")
-    public ResponseEntity<List<ChatMessageResponse>> getGroupMessages(@PathVariable Long id) {
-        List<ChatMessageResponse> messages = chatService.getGroupMessages(id);
-        return ResponseEntity.ok(messages);
-    }
-
-    @PostMapping("/posts/{id}/messages")
-    @SecurityRequirement(name = "BearerAuth")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Gửi tin nhắn vào nhóm ở ghép", description = "Lưu và phát broadcast tin nhắn vào nhóm")
-    public ResponseEntity<ChatMessageResponse> sendGroupMessage(
-            @PathVariable Long id,
-            @Valid @RequestBody SendChatMessageRequest request) {
-        ChatMessageResponse response = chatService.saveAndBroadcastMessage(id, request.getContent());
-        return ResponseEntity.ok(response);
-    }
-
     @PostMapping("/posts/{id}/renew")
     @SecurityRequirement(name = "BearerAuth")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Gia hạn tin đăng tìm bạn ở ghép", description = "Chủ bài đăng gia hạn thêm 30 ngày và mở lại tin nếu đã đóng")
     public ResponseEntity<Void> renewPost(@PathVariable Long id) {
-        chatService.renewPost(id);
+        roommateService.renewPost(id);
         return ResponseEntity.ok().build();
     }
 

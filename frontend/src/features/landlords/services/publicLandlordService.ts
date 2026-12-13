@@ -1,6 +1,5 @@
 import apiClient from '@/shared/services/api';
 import { PageResponse } from '@/shared/types/api';
-import { Room } from '@/shared/types/landlord';
 
 export interface PublicLandlord {
   id: number;
@@ -17,7 +16,6 @@ export interface PublicLandlord {
   buildingCount: number;
   availableRoomsCount: number;
   areas?: string[];
-  rooms?: Room[];
 }
 
 export interface SearchLandlordsParams {

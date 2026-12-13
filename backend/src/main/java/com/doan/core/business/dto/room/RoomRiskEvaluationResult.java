@@ -45,16 +45,5 @@ public class RoomRiskEvaluationResult {
 
     @Schema(description = "Chi tiết phân tích rủi ro trong nội dung bài đăng")
     private ContentRiskDetector.DetectionResult contentDetection;
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class RuleViolationDetail {
-        private String ruleCode;
-        private String ruleName;
-        private int penaltyPoints;
-        private String description;
-    }
 }
 

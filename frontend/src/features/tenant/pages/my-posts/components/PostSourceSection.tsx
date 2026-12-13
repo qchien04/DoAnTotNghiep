@@ -1,8 +1,7 @@
 import React, { useMemo } from 'react';
 import { Form, Input, Select, Button, FormInstance } from 'antd';
 import { Home, Building2, Compass, MapPin, RotateCcw, ImagePlus, X } from 'lucide-react';
-import { Room } from '@/shared/types/landlord';
-import { TenantContractResponse } from '@/shared/types/tenant';
+import { RentalContract, Room } from '@/shared/types/landlord';
 import { RoomLocationSection, SearchAreaValue } from '@/shared/components';
 import {
   getProvinces,
@@ -26,7 +25,7 @@ interface PostSourceSectionProps {
   form: FormInstance;
   postSource: PostSource;
   onSelectSource: (next: PostSource) => void;
-  activeContracts: TenantContractResponse[];
+  activeContracts: RentalContract[];
   selectedContractId?: string | number | null;
   onChangeContract: (contractId: string | number) => void;
   myRoom: MyContractRoomSummary | null;
