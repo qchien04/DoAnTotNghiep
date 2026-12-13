@@ -1,7 +1,6 @@
 package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.contract.BlockingInvoiceItem;
-import com.doan.core.business.dto.contract.BlockingInvoiceItem;
 import com.doan.core.business.dto.contract.ContractTerminateRequest;
 import com.doan.core.business.dto.invoice.*;
 import com.doan.core.business.entity.*;
@@ -195,6 +194,22 @@ public class InvoiceServiceImpl implements InvoiceService {
         }
 
         String billingPeriod = request.getBillingPeriod().trim();
+        YearMonth targetMonth;
+        try {
+            targetMonth = YearMonth.parse(billingPeriod, DateTimeFormatter.ofPattern("MM/yyyy"));
+        } catch (Exception e) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Kỳ cước không đúng định dạng MM/yyyy");
+        }
+
+        LocalDate periodStart = targetMonth.atDay(1);
+        LocalDate periodEnd = targetMonth.atEndOfMonth();
+        if (contract.getStartDate().isAfter(periodEnd)
+                || contract.getEndDate().isBefore(periodStart)) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    "Kỳ cước " + billingPeriod + " nằm ngoài thời hạn hiệu lực của hợp đồng ("
+                            + contract.getStartDate() + " đến " + contract.getEndDate() + ")");
+        }
+
         if (invoiceRepository.existsByContractRootContractIdAndBillingPeriodAndInvoiceTypeAndStatusNot(
                 contract.getRootContractId(), billingPeriod, InvoiceType.MONTHLY, InvoiceStatus.CANCELLED)) {
             throw new BaseException(ErrorCode.INVOICE_ALREADY_EXISTS);
@@ -271,23 +286,12 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         // Bắn thông báo cho khách thuê đại diện nếu là hóa đơn phát hành chính thức
         if (!isDraft) {
-            ContractTenant repCt = contract.getContractTenants() != null ? contract.getContractTenants().stream()
-                    .filter(ct -> Boolean.TRUE.equals(ct.getIsRepresentative()))
-                    .findFirst()
-                    .orElse(null) : null;
-            if (repCt != null && repCt.getTenant() != null && repCt.getTenant().getUser() != null) {
-                Notification n = Notification.builder()
-                        .user(repCt.getTenant().getUser())
-                        .title("Hóa đơn tiền phòng kỳ " + invoice.getBillingPeriod() + " đã phát hành")
-                        .content("Hóa đơn kỳ " + invoice.getBillingPeriod() + " với tổng số tiền " + totalAmount
-                                + " VNĐ. Hạn nộp: " + invoice.getDueDate())
-                        .notificationType(NotificationType.INVOICE)
-                        .relatedEntityType("INVOICE")
-                        .relatedEntityId(savedInvoice.getId())
-                        .isRead(false)
-                        .build();
-                notificationRepository.save(n);
-            }
+            notifyRepresentativeTenant(
+                    contract,
+                    "Hóa đơn tiền phòng kỳ " + invoice.getBillingPeriod() + " đã phát hành",
+                    "Hóa đơn kỳ " + invoice.getBillingPeriod() + " với tổng số tiền " + totalAmount
+                            + " VNĐ. Hạn nộp: " + invoice.getDueDate(),
+                    savedInvoice.getId());
         }
 
         return InvoiceResponse.fromEntity(savedInvoice);
@@ -382,6 +386,14 @@ public class InvoiceServiceImpl implements InvoiceService {
         }
 
         Invoice updated = invoiceRepository.save(invoice);
+        if (!isDraft) {
+            notifyRepresentativeTenant(
+                    updated.getContract(),
+                    "Hóa đơn tiền phòng kỳ " + updated.getBillingPeriod() + " đã được cập nhật",
+                    "Chủ trọ vừa điều chỉnh hóa đơn #" + updated.getId() + " (kỳ " + updated.getBillingPeriod()
+                            + "). Tổng tiền mới: " + updated.getTotalAmount() + " VNĐ. Hạn nộp: " + updated.getDueDate(),
+                    updated.getId());
+        }
         return InvoiceResponse.fromEntity(updated);
     }
 
@@ -410,6 +422,7 @@ public class InvoiceServiceImpl implements InvoiceService {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Vui lòng nhập lý do hủy hóa đơn");
         }
 
+        boolean wasPublished = invoice.getStatus() != InvoiceStatus.DRAFT;
         invoice.setStatus(InvoiceStatus.CANCELLED);
         invoice.setCancelReason(request.getCancelReason().trim());
 
@@ -430,6 +443,14 @@ public class InvoiceServiceImpl implements InvoiceService {
         }
 
         Invoice updated = invoiceRepository.save(invoice);
+        if (wasPublished) {
+            notifyRepresentativeTenant(
+                    updated.getContract(),
+                    "Hóa đơn tiền phòng kỳ " + updated.getBillingPeriod() + " đã bị hủy",
+                    "Hóa đơn #" + updated.getId() + " (kỳ " + updated.getBillingPeriod()
+                            + ") đã bị hủy. Lý do: " + updated.getCancelReason(),
+                    updated.getId());
+        }
         return InvoiceResponse.fromEntity(updated);
     }
 
@@ -471,6 +492,9 @@ public class InvoiceServiceImpl implements InvoiceService {
         long newTotalPaid = currentPaid + request.getPaymentAmount();
 
         invoice.setPaidAmount(newTotalPaid);
+        if (request.getPaymentNote() != null && !request.getPaymentNote().trim().isBlank()) {
+            invoice.setPaymentNote(request.getPaymentNote().trim());
+        }
 
         if (newTotalPaid >= invoice.getTotalAmount()) {
             invoice.setStatus(InvoiceStatus.PAID);
@@ -565,26 +589,35 @@ public class InvoiceServiceImpl implements InvoiceService {
         Invoice saved = invoiceRepository.save(invoice);
 
         // Bắn thông báo phát hành hóa đơn cho khách thuê đại diện
-        Contract contract = saved.getContract();
-        ContractTenant repCt = contract.getContractTenants() != null ? contract.getContractTenants().stream()
-                .filter(ct -> Boolean.TRUE.equals(ct.getIsRepresentative()))
-                .findFirst()
-                .orElse(null) : null;
-        if (repCt != null && repCt.getTenant() != null && repCt.getTenant().getUser() != null) {
-            Notification n = Notification.builder()
-                    .user(repCt.getTenant().getUser())
-                    .title("Hóa đơn tiền phòng kỳ " + saved.getBillingPeriod() + " đã phát hành")
-                    .content("Hóa đơn kỳ " + saved.getBillingPeriod() + " với tổng số tiền " + saved.getTotalAmount()
-                            + " VNĐ. Hạn nộp: " + saved.getDueDate())
-                    .notificationType(NotificationType.INVOICE)
-                    .relatedEntityType("INVOICE")
-                    .relatedEntityId(saved.getId())
-                    .isRead(false)
-                    .build();
-            notificationRepository.save(n);
-        }
+        notifyRepresentativeTenant(
+                saved.getContract(),
+                "Hóa đơn tiền phòng kỳ " + saved.getBillingPeriod() + " đã phát hành",
+                "Hóa đơn kỳ " + saved.getBillingPeriod() + " với tổng số tiền " + saved.getTotalAmount()
+                        + " VNĐ. Hạn nộp: " + saved.getDueDate(),
+                saved.getId());
 
         return InvoiceResponse.fromEntity(saved);
+    }
+
+    private void notifyRepresentativeTenant(Contract contract, String title, String content, Long invoiceId) {
+        if (contract == null || contract.getContractTenants() == null) {
+            return;
+        }
+        ContractTenant repCt = contract.getContractTenants().stream()
+                .filter(ct -> Boolean.TRUE.equals(ct.getIsRepresentative()))
+                .findFirst()
+                .orElse(null);
+        if (repCt != null && repCt.getTenant() != null && repCt.getTenant().getUser() != null) {
+            notificationRepository.save(Notification.builder()
+                    .user(repCt.getTenant().getUser())
+                    .title(title)
+                    .content(content)
+                    .notificationType(NotificationType.INVOICE)
+                    .relatedEntityType("INVOICE")
+                    .relatedEntityId(invoiceId)
+                    .isRead(false)
+                    .build());
+        }
     }
 
     private static final List<InvoiceStatus> UNFINISHED_INVOICE_STATUSES = List.of(
@@ -841,11 +874,16 @@ public class InvoiceServiceImpl implements InvoiceService {
                     }
                 }
             } else if (method == BillingMethod.FIXED_PER_PERSON) {
-                long stayingCount = contractTenantRepository.countByContractIdAndIsResidentTrue(contract.getId());
-                int defaultOccupancy = stayingCount > 0 ? (int) stayingCount : 1;
-                qty = (itemReq.getQuantity() != null && itemReq.getQuantity() > 0)
-                        ? itemReq.getQuantity()
-                        : defaultOccupancy;
+                if (itemReq.getQuantity() != null) {
+                    if (itemReq.getQuantity() < 0) {
+                        throw new BaseException(ErrorCode.BAD_REQUEST,
+                                "Số lượng dịch vụ không được âm: " + cs.getServiceName());
+                    }
+                    qty = itemReq.getQuantity();
+                } else {
+                    long stayingCount = contractTenantRepository.countByContractIdAndIsResidentTrue(contract.getId());
+                    qty = stayingCount > 0 ? (int) stayingCount : 1;
+                }
                 note = qty + " người";
             } else if (method == BillingMethod.FIXED_PER_UNIT) {
                 qty = itemReq.getQuantity() != null ? itemReq.getQuantity() : 0;

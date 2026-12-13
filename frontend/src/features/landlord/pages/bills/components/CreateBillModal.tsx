@@ -779,7 +779,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                           <span className="text-xs text-stay-text-secondary">1 phòng</span>
                         ) : (
                           <InputNumber
-                            min={svc.billingMethod === 'FIXED_PER_UNIT' ? 0 : 1}
+                            min={0}
                             value={svc.quantity}
                             onChange={(val) => handleServiceChange(svc.key, val)}
                             className="w-full h-8 font-bold text-center"

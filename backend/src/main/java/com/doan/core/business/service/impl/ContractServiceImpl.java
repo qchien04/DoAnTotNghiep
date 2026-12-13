@@ -283,6 +283,12 @@ public class ContractServiceImpl implements ContractService {
         }
 
         Long rootId = activeContract.getRootContractId();
+        List<BlockingInvoiceItem> unfinishedInvoices = invoiceService.getUnfinishedInvoices(rootId);
+        if (!unfinishedInvoices.isEmpty()) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    "Hợp đồng vẫn còn " + unfinishedInvoices.size()
+                            + " hóa đơn đang hoạt động. Vui lòng hoàn tất thanh toán hoặc hủy bản nháp trước khi điều chỉnh hợp đồng.");
+        }
 
         LocalDate newStartDate = request.getStartDate() != null ? request.getStartDate() : LocalDate.now();
         LocalDate newEndDate = request.getEndDate();
@@ -621,9 +627,13 @@ public class ContractServiceImpl implements ContractService {
                 addressStr = VietnamLocationConstants.formatAddress(
                         building.getAddressDetail(), building.getWardId(),
                         building.getProvinceId());
-                if (room != null && room.getName() != null) {
-                    addressStr = room.getName() + ", " + addressStr;
-                }
+            } else if (room != null) {
+                addressStr = VietnamLocationConstants.formatAddress(
+                        room.getAddressDetail(), room.getWardId(),
+                        room.getProvinceId());
+            }
+            if (room != null && room.getName() != null) {
+                addressStr = addressStr.isBlank() ? room.getName() : room.getName() + ", " + addressStr;
             }
 
             boolean isRep = false;

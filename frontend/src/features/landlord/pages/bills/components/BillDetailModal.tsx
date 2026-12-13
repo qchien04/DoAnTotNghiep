@@ -483,6 +483,15 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
               <p className="text-stay-text whitespace-pre-wrap m-0">{bill.note}</p>
             </div>
           )}
+
+          {bill.paymentNote && (
+            <div className="p-3.5 rounded-xl bg-stay-bg-app/40 border border-stay-border text-sm">
+              <span className="text-stay-text-secondary font-medium block mb-1">
+                Ghi chú thanh toán:
+              </span>
+              <p className="text-stay-text whitespace-pre-wrap m-0">{bill.paymentNote}</p>
+            </div>
+          )}
         </div>
       )}
     </Modal>

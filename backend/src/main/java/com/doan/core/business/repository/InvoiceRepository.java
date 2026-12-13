@@ -127,7 +127,10 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
     long countByContractLandlordIdAndStatusIn(Long landlordId, Collection<InvoiceStatus> statuses);
 
-    @Query("SELECT COALESCE(SUM(i.paidAmount), 0) FROM Invoice i WHERE i.contract.landlord.id = :landlordId AND i.billingPeriod = :billingPeriod")
+    @Query("SELECT COALESCE(SUM(CASE WHEN i.paidAmount > i.depositApplied THEN i.paidAmount - i.depositApplied ELSE 0L END), 0L) " +
+           "FROM Invoice i WHERE i.contract.landlord.id = :landlordId " +
+           "AND i.billingPeriod = :billingPeriod " +
+           "AND i.status <> com.doan.core.business.enums.InvoiceStatus.CANCELLED")
     Long sumRevenueByLandlordAndPeriod(@Param("landlordId") Long landlordId,
                                        @Param("billingPeriod") String billingPeriod);
 }
