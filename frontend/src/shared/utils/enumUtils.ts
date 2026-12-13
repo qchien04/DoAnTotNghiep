@@ -73,8 +73,6 @@ export const getRoomStatusLabel = (status?: string | null): string => {
       return 'Còn trống';
     case 'OCCUPIED':
       return 'Đang ở';
-    case 'UNDER_MAINTENANCE':
-      return 'Đang bảo trì';
     case 'STOPPED':
       return 'Ngừng hoạt động';
     default:

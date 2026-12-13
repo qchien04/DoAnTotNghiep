@@ -53,7 +53,7 @@ export interface BuildingFilterParams extends PagingParams {
 // =========================================================================
 // 2. Phòng trọ (UC 05 - 08)
 // =========================================================================
-export type RoomStatus = 'AVAILABLE' | 'OCCUPIED' | 'UNDER_MAINTENANCE' | 'STOPPED';
+export type RoomStatus = 'AVAILABLE' | 'OCCUPIED' | 'STOPPED';
 
 export interface ContractTenant {
   tenant: Tenant;
@@ -400,7 +400,6 @@ export interface InvoiceResponse {
   depositApplied?: number;
   refundAmount?: number;
   status: InvoiceStatus;
-  paymentMethod?: string;
   paidAt?: string;
   cancelReason?: string;
   paymentNote?: string;
@@ -463,7 +462,6 @@ export interface InvoiceCancelRequest {
 }
 
 export interface InvoiceRefundRequest {
-  paymentMethod?: 'CASH' | 'BANK_TRANSFER' | string;
   paymentNote?: string;
 }
 
@@ -562,7 +560,6 @@ export interface LandlordDashboardData {
   totalRooms: number;
   occupiedRooms: number;
   availableRooms: number;
-  maintenanceRooms?: number;
   activeTenants?: number;
   unpaidInvoicesCount?: number;
   pendingComplaintsCount: number;

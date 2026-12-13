@@ -42,7 +42,6 @@ const getRoomStatusLabel = (status?: string) => {
   const map: Record<string, string> = {
     AVAILABLE: 'Còn trống',
     OCCUPIED: 'Đang có người thuê',
-    UNDER_MAINTENANCE: 'Đang bảo trì',
     STOPPED: 'Ngừng cho thuê',
   };
   return map[status.toUpperCase()] || status;

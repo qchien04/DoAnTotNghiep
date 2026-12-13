@@ -144,13 +144,10 @@ export const AmendContractModal: React.FC<AmendContractModalProps> = ({
   const handleFinish = async () => {
     try {
       const values = await form.validateFields();
-      const today = new Date().toISOString().split('T')[0];
       const nextEndDate = values.endDate || activeContract.endDate;
-      const effectiveStartDate =
-        nextEndDate && today < nextEndDate ? today : activeContract.startDate;
 
       const dto: AmendContractDto = {
-        startDate: effectiveStartDate,
+        startDate: activeContract.startDate,
         endDate: nextEndDate,
         rentPrice: Number(values.rentPrice),
         termsAndConditions: values.termsAndConditions,

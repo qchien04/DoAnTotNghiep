@@ -67,7 +67,6 @@ export const RoomFilter: React.FC<RoomFilterProps> = ({
           { label: 'Tất cả trạng thái', value: 'ALL' },
           { label: 'Còn trống', value: 'AVAILABLE' },
           { label: 'Đang thuê', value: 'OCCUPIED' },
-          { label: 'Đang sửa chữa', value: 'UNDER_MAINTENANCE' },
           { label: 'Ngừng sử dụng', value: 'STOPPED' },
         ]}
       />

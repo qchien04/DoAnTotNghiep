@@ -416,7 +416,6 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
                   options={[
                     { label: 'Còn trống (AVAILABLE)', value: 'AVAILABLE' },
                     { label: 'Đang thuê (OCCUPIED)', value: 'OCCUPIED' },
-                    { label: 'Đang bảo trì (UNDER_MAINTENANCE)', value: 'UNDER_MAINTENANCE' },
                     { label: 'Ngừng sử dụng (STOPPED)', value: 'STOPPED' },
                   ]}
                 />
