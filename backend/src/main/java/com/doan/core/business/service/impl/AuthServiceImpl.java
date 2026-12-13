@@ -28,7 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Slf4j
@@ -56,18 +56,7 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByUsername(request.getUsername())
                 .orElseThrow(() -> new BaseException(ErrorCode.INVALID_CREDENTIALS));
 
-        // Tự động giải phóng khóa tài khoản nếu đã quá hạn locked_until
-        if (user.getStatus() == UserStatus.LOCKED && user.getLockedUntil() != null
-                && user.getLockedUntil().isBefore(Instant.now())) {
-            user.setStatus(UserStatus.ACTIVE);
-            user.setLockedUntil(null);
-            user.setLockedReason(null);
-            userRepository.save(user);
-        }
-
-        if (!Boolean.TRUE.equals(user.getEnabled()) || user.getStatus() == UserStatus.LOCKED) {
-            throw new BaseException(ErrorCode.USER_DISABLED);
-        }
+        ensureUserCanAuthenticate(user);
 
         // 3. Kiểm tra mật khẩu
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
@@ -75,7 +64,7 @@ public class AuthServiceImpl implements AuthService {
             user.setFailedLoginAttempts(currentAttempts);
 
             if (currentAttempts >= 5) {
-                user.setLockedUntil(Instant.now().plus(Duration.ofMinutes(15)));
+                user.setLockedUntil(LocalDateTime.now().plusMinutes(15));
                 user.setLockedReason("Nhập sai mật khẩu 5 lần liên tiếp. Tài khoản tạm khóa 15 phút.");
                 userRepository.save(user);
                 log.warn("Tài khoản {} đã bị tạm khóa 15 phút do nhập sai 5 lần liên tiếp", user.getUsername());
@@ -187,18 +176,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BaseException(ErrorCode.REFRESH_TOKEN_EXPIRED);
         }
 
-        // Tự động giải phóng khóa tài khoản nếu đã quá hạn locked_until
-        if (user.getStatus() == UserStatus.LOCKED && user.getLockedUntil() != null
-                && user.getLockedUntil().isBefore(Instant.now())) {
-            user.setStatus(UserStatus.ACTIVE);
-            user.setLockedUntil(null);
-            user.setLockedReason(null);
-            userRepository.save(user);
-        }
-
-        if (!Boolean.TRUE.equals(user.getEnabled()) || user.getStatus() == UserStatus.LOCKED) {
-            throw new BaseException(ErrorCode.USER_DISABLED);
-        }
+        ensureUserCanAuthenticate(user);
 
         // Sinh Access Token mới
         UserPrincipal userPrincipal = UserPrincipal.create(user);
@@ -275,8 +253,14 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(request.getEmail().trim().toLowerCase())
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
 
-        // 3. Đổi mật khẩu
+        // 3. Đổi mật khẩu (nếu đang bị khóa tạm do nhập sai mật khẩu thì mở lại)
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        if (user.getStatus() == UserStatus.ACTIVE
+                && (user.getFailedLoginAttempts() > 0 || user.getLockedUntil() != null)) {
+            user.setFailedLoginAttempts(0);
+            user.setLockedUntil(null);
+            user.setLockedReason(null);
+        }
         userRepository.save(user);
 
         // 4. Thu hồi toàn bộ Refresh Token cũ để bảo vệ tài khoản
@@ -294,11 +278,33 @@ public class AuthServiceImpl implements AuthService {
         return UserDto.fromEntity(user);
     }
 
+    private void ensureUserCanAuthenticate(User user) {
+        LocalDateTime now = LocalDateTime.now();
+        if (user.getLockedUntil() != null) {
+            if (user.getLockedUntil().isAfter(now)) {
+                String reason = (user.getLockedReason() != null && !user.getLockedReason().isBlank())
+                        ? user.getLockedReason()
+                        : "Tài khoản đang bị tạm khóa. Vui lòng thử lại sau.";
+                throw new BaseException(ErrorCode.ACCOUNT_TEMPORARILY_LOCKED, reason);
+            }
+            user.setStatus(UserStatus.ACTIVE);
+            user.setEnabled(true);
+            user.setLockedUntil(null);
+            user.setLockedReason(null);
+            user.setFailedLoginAttempts(0);
+            userRepository.save(user);
+        }
+
+        if (!Boolean.TRUE.equals(user.getEnabled()) || user.getStatus() == UserStatus.LOCKED) {
+            throw new BaseException(ErrorCode.USER_DISABLED);
+        }
+    }
+
     private String createRefreshToken(User user) {
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
                 .token(UUID.randomUUID().toString())
-                .expiryDate(Instant.now().plusMillis(refreshExpirationInMs))
+                .expiryDate(LocalDateTime.now().plus(Duration.ofMillis(refreshExpirationInMs)))
                 .revoked(false)
                 .build();
 

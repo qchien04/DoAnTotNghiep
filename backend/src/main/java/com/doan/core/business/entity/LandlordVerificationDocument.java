@@ -2,10 +2,6 @@ package com.doan.core.business.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
-import java.time.LocalDateTime;
 
 /**
  * Tệp tin tài liệu hình ảnh minh chứng quyền chủ trọ (lưu bảo mật trong vùng an toàn)
@@ -17,12 +13,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Entity
 @Table(name = "landlord_verification_documents")
-@EntityListeners(AuditingEntityListener.class)
-public class LandlordVerificationDocument {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+public class LandlordVerificationDocument extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "verification_id", nullable = false)
@@ -45,9 +36,5 @@ public class LandlordVerificationDocument {
 
     @Column(name = "file_size", nullable = false)
     private Long fileSize;
-
-    @CreatedDate
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
 }
 

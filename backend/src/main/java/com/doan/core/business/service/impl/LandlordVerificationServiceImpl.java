@@ -75,12 +75,13 @@ public class LandlordVerificationServiceImpl implements LandlordVerificationServ
         LandlordVerification savedVerification = verificationRepository.save(verification);
 
         // Lưu trữ các file đính kèm an toàn
+        List<LandlordVerificationDocument> docs = new ArrayList<>();
         for (MultipartFile file : files) {
             if (file == null || file.isEmpty()) continue;
 
             StoredFileInfo storedInfo = fileStorageService.storeSecureFile(file, LANDLORD_DOCS_SUBFOLDER);
 
-            LandlordVerificationDocument doc = LandlordVerificationDocument.builder()
+            docs.add(LandlordVerificationDocument.builder()
                     .verification(savedVerification)
                     .fileKey(storedInfo.getFileKey())
                     .originalFilename(storedInfo.getOriginalFilename())
@@ -88,12 +89,10 @@ public class LandlordVerificationServiceImpl implements LandlordVerificationServ
                     .storagePath(storedInfo.getStoragePath())
                     .contentType(storedInfo.getContentType())
                     .fileSize(storedInfo.getFileSize())
-                    .build();
-
-            savedVerification.getDocuments().add(doc);
+                    .build());
         }
 
-        savedVerification = verificationRepository.save(savedVerification);
+        savedVerification.setDocuments(documentRepository.saveAll(docs));
 
         // Cập nhật trạng thái người dùng
         landlord.setLandlordVerificationStatus(LandlordVerificationStatus.PENDING.name());

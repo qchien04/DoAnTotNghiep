@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +31,10 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
        Optional<Contract> findByIdAndLandlordIdWithDetails(@Param("id") Long id, @Param("landlordId") Long landlordId);
 
        boolean existsByRoomIdAndStatus(Long roomId, ContractStatus status);
+
+       boolean existsByRoomBuildingId(Long buildingId);
+
+       boolean existsByRoomBuildingIdAndStatus(Long buildingId, ContractStatus status);
 
        @Query("SELECT c FROM Contract c " +
               "JOIN FETCH c.room r " +
@@ -114,7 +118,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                      @Param("userId") Long userId,
                      @Param("linkStatus") TenantLinkStatus linkStatus,
                      @Param("roomId") Long roomId,
-                     @Param("since") Instant since);
+                     @Param("since") LocalDateTime since);
 
        @Query(value = "SELECT DISTINCT c FROM Contract c " +
                      "JOIN c.contractTenants ct " +

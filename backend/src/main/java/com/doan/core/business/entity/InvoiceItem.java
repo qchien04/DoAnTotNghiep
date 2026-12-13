@@ -14,11 +14,7 @@ import lombok.*;
 @AllArgsConstructor
 @Entity
 @Table(name = "invoice_items")
-public class InvoiceItem {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+public class InvoiceItem extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "invoice_id", nullable = false)
@@ -26,7 +22,7 @@ public class InvoiceItem {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "contract_service_id")
-    private ContractService contractService;
+    private ContractUtilityService contractService;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "item_type", nullable = false, length = 20, columnDefinition = "VARCHAR(20) DEFAULT 'SERVICE'")

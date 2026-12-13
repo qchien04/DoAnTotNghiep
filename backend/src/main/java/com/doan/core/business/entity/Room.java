@@ -77,7 +77,7 @@ public class Room extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
-    private RoomStatus status = RoomStatus.AVAILABLE; // AVAILABLE, OCCUPIED, UNDER_MAINTENANCE, STOPPED
+    private RoomStatus status = RoomStatus.AVAILABLE; // AVAILABLE, OCCUPIED, STOPPED
 
     @Column(name = "cover_image_url", length = 500)
     private String coverImageUrl;
@@ -113,7 +113,7 @@ public class Room extends BaseEntity {
     @JoinColumn(name = "moderated_by")
     private User moderatedBy;
 
-    @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "room")
     @BatchSize(size = 30)
     @Builder.Default
     private List<RoomImage> images = new ArrayList<>();

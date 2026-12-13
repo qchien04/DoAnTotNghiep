@@ -47,7 +47,7 @@ public class Building extends BaseEntity {
     @Column(name = "longitude")
     private Double longitude;
 
-    @OneToMany(mappedBy = "building", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "building")
     @Builder.Default
     private List<Room> rooms = new ArrayList<>();
 }

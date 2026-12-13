@@ -14,7 +14,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Data
@@ -35,7 +34,7 @@ public class ComplaintResponse {
     private String images;
     private ComplaintStatus status;
     private String resolutionNote;
-    private Instant resolvedAt;
+    private LocalDateTime resolvedAt;
     private LocalDateTime createdAt;
 
     public static ComplaintResponse fromEntity(Complaint complaint) {

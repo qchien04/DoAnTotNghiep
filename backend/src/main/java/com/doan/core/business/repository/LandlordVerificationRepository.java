@@ -17,8 +17,6 @@ public interface LandlordVerificationRepository extends JpaRepository<LandlordVe
 
     Optional<LandlordVerification> findTopByUserIdOrderByCreatedAtDesc(Long userId);
 
-    List<LandlordVerification> findByUserIdOrderByCreatedAtDesc(Long userId);
-
     @Query("SELECT v FROM LandlordVerification v WHERE " +
            "(:status IS NULL OR v.status = :status) AND " +
            "(:keyword IS NULL OR :keyword = '' OR " +

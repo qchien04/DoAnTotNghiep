@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
 import java.time.Duration;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -42,13 +42,13 @@ public class InMemoryOtpServiceImpl implements OtpService {
     @AllArgsConstructor
     private static class OtpEntry {
         private String otpCode;
-        private Instant expiryTime;
-        private Instant lastSentTime;
+        private LocalDateTime expiryTime;
+        private LocalDateTime lastSentTime;
         @Builder.Default
         private AtomicInteger attemptCount = new AtomicInteger(0);
 
         public boolean isExpired() {
-            return Instant.now().isAfter(expiryTime);
+            return LocalDateTime.now().isAfter(expiryTime);
         }
     }
 
@@ -64,7 +64,7 @@ public class InMemoryOtpServiceImpl implements OtpService {
         // 2. Chống spam (Rate limiting 60s)
         OtpEntry existingEntry = otpStorage.get(cleanEmail);
         if (existingEntry != null) {
-            long secondsSinceLastSent = Duration.between(existingEntry.getLastSentTime(), Instant.now()).getSeconds();
+            long secondsSinceLastSent = Duration.between(existingEntry.getLastSentTime(), LocalDateTime.now()).getSeconds();
             if (secondsSinceLastSent < RATE_LIMIT_SECONDS) {
                 throw new BaseException(ErrorCode.OTP_RATE_LIMITED);
             }
@@ -77,8 +77,8 @@ public class InMemoryOtpServiceImpl implements OtpService {
         // 4. Lưu vào RAM (In-Memory Cache)
         OtpEntry newEntry = OtpEntry.builder()
                 .otpCode(otpCode)
-                .expiryTime(Instant.now().plusSeconds(OTP_EXPIRATION_SECONDS))
-                .lastSentTime(Instant.now())
+                .expiryTime(LocalDateTime.now().plusSeconds(OTP_EXPIRATION_SECONDS))
+                .lastSentTime(LocalDateTime.now())
                 .attemptCount(new AtomicInteger(0))
                 .build();
 
@@ -135,7 +135,7 @@ public class InMemoryOtpServiceImpl implements OtpService {
         // 2. Chống spam (Rate limiting 60s)
         OtpEntry existingEntry = otpStorage.get(key);
         if (existingEntry != null) {
-            long secondsSinceLastSent = Duration.between(existingEntry.getLastSentTime(), Instant.now()).getSeconds();
+            long secondsSinceLastSent = Duration.between(existingEntry.getLastSentTime(), LocalDateTime.now()).getSeconds();
             if (secondsSinceLastSent < RATE_LIMIT_SECONDS) {
                 throw new BaseException(ErrorCode.OTP_RATE_LIMITED);
             }
@@ -148,8 +148,8 @@ public class InMemoryOtpServiceImpl implements OtpService {
         // 4. Lưu vào RAM
         OtpEntry newEntry = OtpEntry.builder()
                 .otpCode(otpCode)
-                .expiryTime(Instant.now().plusSeconds(OTP_EXPIRATION_SECONDS))
-                .lastSentTime(Instant.now())
+                .expiryTime(LocalDateTime.now().plusSeconds(OTP_EXPIRATION_SECONDS))
+                .lastSentTime(LocalDateTime.now())
                 .attemptCount(new AtomicInteger(0))
                 .build();
 

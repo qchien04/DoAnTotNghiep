@@ -17,5 +17,7 @@ public interface RoomAuditLogRepository extends JpaRepository<RoomAuditLog, Long
            "WHERE l.room.id = :roomId " +
            "ORDER BY l.createdAt DESC")
     List<RoomAuditLog> findByRoomIdOrderByCreatedAtDesc(@Param("roomId") Long roomId);
+
+    void deleteByRoomId(Long roomId);
 }
 

@@ -15,7 +15,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -39,7 +38,7 @@ public class ContractResponse {
         private Long depositAmount;
         private Integer paymentCycleDay;
         private Long depositRefundAmount;
-        private Instant terminatedAt;
+        private LocalDateTime terminatedAt;
         private ContractStatus status;
         private Long rootContractId;
         private Long parentContractId;

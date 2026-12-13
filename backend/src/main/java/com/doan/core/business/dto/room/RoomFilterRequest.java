@@ -20,7 +20,7 @@ public class RoomFilterRequest extends PagingRequest {
     @Schema(description = "Lọc theo số tầng")
     private Integer floor;
 
-    @Schema(description = "Lọc theo trạng thái phòng (AVAILABLE, OCCUPIED, UNDER_MAINTENANCE, STOPPED)")
+    @Schema(description = "Lọc theo trạng thái phòng (AVAILABLE, OCCUPIED, STOPPED)")
     private RoomStatus status;
 
     @Schema(description = "Từ khóa tìm kiếm (tên phòng, mô tả)")

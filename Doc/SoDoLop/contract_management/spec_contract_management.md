@@ -1,4 +1,4 @@
-# Mô tả Biểu đồ Lớp — Module Quản lý Hợp đồng
+có Mô tả Biểu đồ Lớp — Module Quản lý Hợp đồng
 
 Biểu đồ lớp mô tả kiến trúc Backend của Module Quản lý Hợp đồng (bao gồm nghiệp vụ phía Chủ trọ và Người thuê) theo cấu trúc 5 tầng: `controller`, `dto`, `service`, `repository` và `entity`.
 
@@ -31,12 +31,12 @@ Biểu đồ lớp mô tả kiến trúc Backend của Module Quản lý Hợp �
 | DTO | `UserSummary` | Chứa thông tin cơ bản và liên hệ của người dùng/chủ trọ. |
 | DTO | `InvoiceResponse` | Chứa thông tin hóa đơn thanh lý trả về sau khi kết thúc hợp đồng. |
 | DTO | `InvoiceItemResponse` | Chứa chi tiết từng dòng dịch vụ, phụ thu hoặc giảm trừ trong hóa đơn thanh lý. |
-| Service | `ContractService` | Xử lý toàn bộ nghiệp vụ hợp đồng (tìm kiếm, tạo mới, điều chỉnh phiên bản, xem trước/thanh lý hợp đồng, quản lý hợp đồng và lời mời phía người thuê). |
-| Service | `TenantService` | Xử lý thao tác thêm hoặc gỡ khách thuê thành viên ra khỏi hợp đồng đang có hiệu lực. |
+| Service | `ContractService` | Xử lý các nghiệp vụ vòng đời hợp đồng (tìm kiếm, tạo mới, điều chỉnh phiên bản, xem trước/thanh lý hợp đồng và tra cứu hợp đồng phía người thuê). |
+| Service | `TenantService` | Xử lý thao tác thêm hoặc gỡ khách thuê thành viên khỏi hợp đồng và xử lý lời mời liên kết phòng của người thuê. |
 | Service | `InvoiceService` | Giao diện liên kết sang module Hóa đơn để kiểm tra hóa đơn tồn và lập hóa đơn thanh lý. |
 | Repository | `ContractRepository` | Truy vấn, lọc phân trang, lấy lịch sử phiên bản và lưu trữ dữ liệu bảng hợp đồng (`contracts`). |
 | Repository | `ContractTenantRepository` | Thao tác và đếm số lượng liên kết giữa hợp đồng và khách thuê (`contract_tenants`). |
-| Repository | `ContractServiceRepository` | Lưu danh sách dịch vụ thỏa thuận của hợp đồng (`contract_services`). |
+| Repository | `ContractUtilityServiceRepository` | Lưu danh sách dịch vụ thỏa thuận của hợp đồng (`contract_services`). |
 | Repository | `RoomRepository` | Truy vấn và cập nhật trạng thái, số người đang ở của phòng trọ (`rooms`). |
 | Repository | `TenantRepository` | Truy vấn và cập nhật trạng thái liên kết tài khoản của khách thuê (`tenants`). |
 | Repository | `UtilityServiceRepository` | Truy vấn danh mục dịch vụ tiện ích của chủ trọ (`services`). |
@@ -46,7 +46,7 @@ Biểu đồ lớp mô tả kiến trúc Backend của Module Quản lý Hợp �
 | Repository | `NotificationRepository` | Tạo và lưu thông báo gửi tới khách thuê khi có thay đổi hợp đồng (`notifications`). |
 | Entity | `Contract` | Thực thể lưu thông tin hợp đồng thuê phòng, thời hạn, giá thuê, tiền cọc, chuỗi phiên bản và trạng thái hiệu lực. |
 | Entity | `ContractTenant` | Thực thể trung gian lưu mối quan hệ giữa hợp đồng và khách thuê (vai trò đại diện, cư trú thực tế). |
-| Entity | `ContractService` | Thực thể lưu bản sao dịch vụ tiện ích áp dụng riêng cho từng hợp đồng cùng chỉ số chốt gần nhất. |
+| Entity | `ContractUtilityService` | Thực thể lưu bản sao dịch vụ tiện ích áp dụng riêng cho từng hợp đồng cùng chỉ số chốt gần nhất. |
 | Entity | `UtilityService` | Thực thể danh mục dịch vụ tiện ích chuẩn của chủ trọ. |
 | Entity | `Tenant` | Thực thể hồ sơ khách thuê và trạng thái liên kết với tài khoản hệ thống. |
 | Entity | `TenantLinkInvitation` | Thực thể lời mời liên kết tài khoản khách thuê vào hợp đồng thuê phòng. |
@@ -58,6 +58,6 @@ Biểu đồ lớp mô tả kiến trúc Backend của Module Quản lý Hợp �
 
 ## 2. Tóm tắt quan hệ trong sơ đồ
 
-- **Quan hệ kết hợp (`Association`)**: Kết nối giữa tầng `controller` – `service` – `repository` – `entity`, giữa các lớp với `dto`, giữa các `dto` với nhau và các tham chiếu chéo giữa các `entity`.
-- **Quan hệ thành phần (`Composition`)**: `Contract` sở hữu danh sách `ContractService` và `ContractTenant`.
+- **Quan hệ kết hợp (`Association`)**: Nối giữa `controller` – `service`, `service` – `repository`, `service` – `entity`, `service` – `dto`, cùng các kết nối nội tầng giữa `service` – `service`, `dto` – `dto` và tham chiếu chéo giữa các `entity` (không nối trực tiếp `repository` – `entity`, `controller` – `dto` hay `dto` – `entity`).
+- **Quan hệ thành phần (`Composition`)**: `Contract` sở hữu danh sách `ContractUtilityService` và `ContractTenant`.
 - **Quan hệ tập hợp (`Aggregation`)**: `Building` chứa tập hợp các `Room`.

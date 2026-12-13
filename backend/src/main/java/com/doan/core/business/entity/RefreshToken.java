@@ -3,7 +3,7 @@ package com.doan.core.business.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 /**
  * Entity lưu trữ Refresh Token để cấp lại Access Token
@@ -15,11 +15,7 @@ import java.time.Instant;
 @AllArgsConstructor
 @Entity
 @Table(name = "refresh_tokens")
-public class RefreshToken {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+public class RefreshToken extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -29,17 +25,13 @@ public class RefreshToken {
     private String token;
 
     @Column(name = "expiry_date", nullable = false)
-    private Instant expiryDate;
+    private LocalDateTime expiryDate;
 
     @Column(name = "revoked", nullable = false)
     @Builder.Default
     private Boolean revoked = false;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private Instant createdAt = Instant.now();
-
     public boolean isExpired() {
-        return Instant.now().isAfter(this.expiryDate);
+        return LocalDateTime.now().isAfter(this.expiryDate);
     }
 }

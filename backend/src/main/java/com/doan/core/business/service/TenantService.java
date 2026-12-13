@@ -4,8 +4,10 @@ import com.doan.core.business.dto.contract.ContractResponse;
 import com.doan.core.business.dto.tenant.LandlordTenantFilterRequest;
 import com.doan.core.business.dto.user.LinkableUserResponse;
 import com.doan.core.business.dto.tenant.TenantLinkInviteRequest;
+import com.doan.core.business.dto.tenant.TenantRejectRoomLinkRequest;
 import com.doan.core.business.dto.tenant.TenantRequest;
 import com.doan.core.business.dto.tenant.TenantResponse;
+import com.doan.core.business.dto.tenant.TenantRoomInvitationResponse;
 import com.doan.core.common.data.PageResponse;
 
 import java.util.List;
@@ -33,4 +35,10 @@ public interface TenantService {
     void inviteUserLink(Long tenantId, TenantLinkInviteRequest request);
 
     void cancelInvitation(Long tenantId);
+
+    TenantRoomInvitationResponse getPendingRoomInvitation();
+
+    void acceptRoomLink(Long invitationId);
+
+    void rejectRoomLink(Long invitationId, TenantRejectRoomLinkRequest request);
 }

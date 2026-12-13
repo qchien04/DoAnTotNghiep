@@ -58,8 +58,6 @@ public class DashboardServiceImpl implements DashboardService {
                 long occupiedRooms = roomRepository.countByBuildingLandlordIdAndStatus(landlordId, RoomStatus.OCCUPIED);
                 long availableRooms = roomRepository.countByBuildingLandlordIdAndStatus(landlordId,
                                 RoomStatus.AVAILABLE);
-                long maintenanceRooms = roomRepository.countByBuildingLandlordIdAndStatus(landlordId,
-                                RoomStatus.UNDER_MAINTENANCE);
 
                 double occupancyRate = 0.0;
                 if (totalRooms > 0) {
@@ -140,7 +138,6 @@ public class DashboardServiceImpl implements DashboardService {
                                 .totalRooms(totalRooms)
                                 .occupiedRooms(occupiedRooms)
                                 .availableRooms(availableRooms)
-                                .maintenanceRooms(maintenanceRooms)
                                 .activeTenants(activeTenants)
                                 .unpaidInvoicesCount(unpaidInvoices)
                                 .pendingComplaintsCount(pendingComplaints)

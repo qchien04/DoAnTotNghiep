@@ -27,8 +27,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
@@ -201,22 +200,18 @@ public class UserServiceImpl implements UserService {
                     ? request.getReason().trim()
                     : "Bị khóa bởi quản trị viên");
             if ("TEMPORARY".equalsIgnoreCase(request.getDuration())) {
-                user.setLockedUntil(Instant.now().plus(Duration.ofDays(30)));
+                user.setLockedUntil(LocalDateTime.now().plusDays(30));
             } else {
                 user.setLockedUntil(null);
             }
             refreshTokenRepository.revokeAllByUserId(user.getId());
 
             List<Room> rooms = roomRepository.findAllByLandlordId(user.getId());
-            if (rooms != null && !rooms.isEmpty()) {
-                rooms.forEach(r -> {
-                    r.setIsPublic(false);
-                    if (r.getStatus() == RoomStatus.AVAILABLE) {
-                        r.setStatus(RoomStatus.STOPPED);
-                    }
-                });
-                roomRepository.saveAll(rooms);
-            }
+            rooms.forEach(r -> {
+                r.setIsPublic(false);
+                r.setStatus(RoomStatus.STOPPED);
+            });
+            roomRepository.saveAll(rooms);
         } else {
             user.setStatus(UserStatus.ACTIVE);
             user.setEnabled(true);

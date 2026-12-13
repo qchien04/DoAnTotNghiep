@@ -2,12 +2,9 @@ package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.contract.*;
 import com.doan.core.business.dto.invoice.InvoiceResponse;
-import com.doan.core.business.dto.tenant.RoomLinkInvitationDto;
-import com.doan.core.business.dto.tenant.TenantRejectRoomLinkRequest;
-import com.doan.core.business.dto.tenant.TenantRoomInvitationResponse;
-import com.doan.core.business.entity.Building;
 import com.doan.core.business.entity.Contract;
 import com.doan.core.business.entity.ContractTenant;
+import com.doan.core.business.entity.ContractUtilityService;
 import com.doan.core.business.entity.Notification;
 import com.doan.core.business.entity.Room;
 import com.doan.core.business.entity.RoommatePost;
@@ -26,7 +23,6 @@ import com.doan.core.business.enums.TenantLinkStatus;
 import com.doan.core.business.repository.*;
 import com.doan.core.business.service.ContractService;
 import com.doan.core.business.service.InvoiceService;
-import com.doan.core.common.constant.VietnamLocationConstants;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
@@ -38,9 +34,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -51,7 +46,7 @@ import java.util.stream.Collectors;
 public class ContractServiceImpl implements ContractService {
 
     private final ContractRepository contractRepository;
-    private final ContractServiceRepository contractServiceRepository;
+    private final ContractUtilityServiceRepository contractUtilityServiceRepository;
     private final RoomRepository roomRepository;
     private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
@@ -126,6 +121,9 @@ public class ContractServiceImpl implements ContractService {
         if (room.getStatus() != RoomStatus.AVAILABLE) {
             throw new BaseException(ErrorCode.ROOM_NOT_AVAILABLE);
         }
+        if (contractRepository.existsByRoomIdAndStatus(room.getId(), ContractStatus.ACTIVE)) {
+            throw new BaseException(ErrorCode.ROOM_HAS_ACTIVE_CONTRACT);
+        }
 
         // 1. Xác thực và phân tách đại diện hợp đồng vs khách thực tế ở trong phòng
         Set<Long> residentIds = new LinkedHashSet<>();
@@ -187,7 +185,7 @@ public class ContractServiceImpl implements ContractService {
         savedContract.setContractTenants(ctList);
 
         // 4. Liên kết danh sách dịch vụ tiện ích vào hợp đồng (bảng contract_services)
-        List<com.doan.core.business.entity.ContractService> csList = Collections.emptyList();
+        List<ContractUtilityService> csList = Collections.emptyList();
         List<ContractServiceItemRequest> serviceRequests = request.getServices();
         if (serviceRequests != null && !serviceRequests.isEmpty()) {
             Set<Long> serviceIds = serviceRequests.stream()
@@ -200,7 +198,7 @@ public class ContractServiceImpl implements ContractService {
                         .findAllByIdInAndLandlordId(serviceIds, landlordId).stream()
                         .collect(Collectors.toMap(UtilityService::getId, Function.identity()));
 
-                List<com.doan.core.business.entity.ContractService> createdServices = new ArrayList<>();
+                List<ContractUtilityService> createdServices = new ArrayList<>();
                 for (ContractServiceItemRequest item : serviceRequests) {
                     UtilityService us = serviceMap.get(item.getServiceId());
                     if (us == null) {
@@ -215,7 +213,7 @@ public class ContractServiceImpl implements ContractService {
                             ? item.getInitialIndex()
                             : 0;
 
-                    com.doan.core.business.entity.ContractService cs = com.doan.core.business.entity.ContractService
+                    ContractUtilityService cs = ContractUtilityService
                             .builder()
                             .contract(savedContract)
                             .service(us)
@@ -227,9 +225,7 @@ public class ContractServiceImpl implements ContractService {
                             .build();
                     createdServices.add(cs);
                 }
-                if (!createdServices.isEmpty()) {
-                    csList = contractServiceRepository.saveAll(createdServices);
-                }
+                csList = contractUtilityServiceRepository.saveAll(createdServices);
             }
         }
         savedContract.setContractServices(csList);
@@ -345,20 +341,20 @@ public class ContractServiceImpl implements ContractService {
         savedClone.setContractTenants(clonedTenants);
 
         // 4. Clone hoặc cập nhật danh sách dịch vụ tiện ích (kế thừa chỉ số công tơ cũ)
-        List<com.doan.core.business.entity.ContractService> existingServices = activeContract
+        List<ContractUtilityService> existingServices = activeContract
                 .getContractServices() != null
                         ? activeContract.getContractServices()
                         : Collections.emptyList();
         List<AmendServiceItem> requestedServices = request.getServices();
-        List<com.doan.core.business.entity.ContractService> clonedServices;
+        List<ContractUtilityService> clonedServices;
 
         if (requestedServices == null) {
             if (existingServices.isEmpty()) {
                 clonedServices = Collections.emptyList();
             } else {
-                List<com.doan.core.business.entity.ContractService> cloned = new ArrayList<>();
-                for (com.doan.core.business.entity.ContractService cs : existingServices) {
-                    cloned.add(com.doan.core.business.entity.ContractService.builder()
+                List<ContractUtilityService> cloned = new ArrayList<>();
+                for (ContractUtilityService cs : existingServices) {
+                    cloned.add(ContractUtilityService.builder()
                             .contract(savedClone)
                             .service(cs.getService())
                             .serviceName(cs.getServiceName())
@@ -368,16 +364,16 @@ public class ContractServiceImpl implements ContractService {
                             .lastIndex(cs.getLastIndex())
                             .build());
                 }
-                clonedServices = contractServiceRepository.saveAll(cloned);
+                clonedServices = contractUtilityServiceRepository.saveAll(cloned);
             }
         } else if (requestedServices.isEmpty()) {
             clonedServices = Collections.emptyList();
         } else {
-            Map<Long, com.doan.core.business.entity.ContractService> parentByCsId = existingServices.stream()
+            Map<Long, ContractUtilityService> parentByCsId = existingServices.stream()
                     .filter(cs -> cs.getId() != null)
-                    .collect(Collectors.toMap(com.doan.core.business.entity.ContractService::getId, Function.identity(),
+                    .collect(Collectors.toMap(ContractUtilityService::getId, Function.identity(),
                             (a, b) -> a));
-            Map<Long, com.doan.core.business.entity.ContractService> parentByServiceId = existingServices.stream()
+            Map<Long, ContractUtilityService> parentByServiceId = existingServices.stream()
                     .filter(cs -> cs.getService() != null && cs.getService().getId() != null)
                     .collect(Collectors.toMap(cs -> cs.getService().getId(), Function.identity(), (a, b) -> a));
 
@@ -391,9 +387,9 @@ public class ContractServiceImpl implements ContractService {
                     : utilityServiceRepository.findAllByIdInAndLandlordId(masterIdsToFetch, landlordId).stream()
                             .collect(Collectors.toMap(UtilityService::getId, Function.identity()));
 
-            List<com.doan.core.business.entity.ContractService> result = new ArrayList<>();
+            List<ContractUtilityService> result = new ArrayList<>();
             for (AmendServiceItem item : requestedServices) {
-                com.doan.core.business.entity.ContractService parentCs = null;
+                ContractUtilityService parentCs = null;
                 if (item.getContractServiceId() != null) {
                     parentCs = parentByCsId.get(item.getContractServiceId());
                 } else if (item.getServiceId() != null) {
@@ -409,7 +405,7 @@ public class ContractServiceImpl implements ContractService {
                             ? (item.getInitialIndex() != null ? item.getInitialIndex() : parentCs.getLastIndex())
                             : 0;
 
-                    result.add(com.doan.core.business.entity.ContractService.builder()
+                    result.add(ContractUtilityService.builder()
                             .contract(savedClone)
                             .service(parentCs.getService())
                             .serviceName(parentCs.getServiceName())
@@ -431,7 +427,7 @@ public class ContractServiceImpl implements ContractService {
                             ? item.getInitialIndex()
                             : 0;
 
-                    result.add(com.doan.core.business.entity.ContractService.builder()
+                    result.add(ContractUtilityService.builder()
                             .contract(savedClone)
                             .service(us)
                             .serviceName(us.getName())
@@ -445,17 +441,15 @@ public class ContractServiceImpl implements ContractService {
                             "Thông tin dịch vụ điều chỉnh phải có serviceId hoặc contractServiceId");
                 }
             }
-            clonedServices = contractServiceRepository.saveAll(result);
+            clonedServices = contractUtilityServiceRepository.saveAll(result);
         }
         savedClone.setContractServices(clonedServices);
 
         // Chuyển các lời mời liên kết phòng đang chờ (PENDING) từ bản cũ sang bản mới
         List<TenantLinkInvitation> pendingInvites = invitationRepository.findByContractIdAndStatus(
                 activeContract.getId(), InvitationStatus.PENDING);
-        if (!pendingInvites.isEmpty()) {
-            pendingInvites.forEach(inv -> inv.setContract(savedClone));
-            invitationRepository.saveAll(pendingInvites);
-        }
+        pendingInvites.forEach(inv -> inv.setContract(savedClone));
+        invitationRepository.saveAll(pendingInvites);
 
         // 5. Tự động gửi thông báo công khai cho tất cả khách thuê đã liên kết tài
         // khoản
@@ -554,7 +548,7 @@ public class ContractServiceImpl implements ContractService {
         long deposit = contract.getDepositAmount();
 
         contract.setDepositRefundAmount(refundAmount);
-        contract.setTerminatedAt(Instant.now());
+        contract.setTerminatedAt(LocalDateTime.now());
         contract.setStatus(ContractStatus.TERMINATED);
         contractRepository.save(contract);
 
@@ -566,10 +560,8 @@ public class ContractServiceImpl implements ContractService {
         // Đóng các bài đăng tìm bạn ở ghép đang mở gắn với phòng vừa trả
         List<RoommatePost> openPosts = roommatePostRepository.findByRoomIdAndStatus(
                 room.getId(), RoommatePostStatus.OPEN);
-        if (!openPosts.isEmpty()) {
-            openPosts.forEach(p -> p.setStatus(RoommatePostStatus.CLOSED));
-            roommatePostRepository.saveAll(openPosts);
-        }
+        openPosts.forEach(p -> p.setStatus(RoommatePostStatus.CLOSED));
+        roommatePostRepository.saveAll(openPosts);
 
         if (contract.getContractTenants() != null) {
             String roomName = room.getName() != null ? room.getName() : "#" + room.getId();
@@ -602,140 +594,6 @@ public class ContractServiceImpl implements ContractService {
         }
 
         return savedInvoice;
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public TenantRoomInvitationResponse getPendingRoomInvitation() {
-        Long userId = SecurityUtils.getCurrentUserId();
-        log.info("Kiểm tra lời mời liên kết phòng của người thuê userId={}", userId);
-
-        List<TenantLinkInvitation> pendingInvites = invitationRepository.findByUserIdAndStatus(userId,
-                InvitationStatus.PENDING);
-        if (!pendingInvites.isEmpty()) {
-            TenantLinkInvitation invite = pendingInvites.get(0);
-            Contract contract = invite.getContract();
-            Room room = (contract != null) ? contract.getRoom() : null;
-            Building building = (room != null) ? room.getBuilding() : null;
-            User landlord = invite.getTenant() != null ? invite.getTenant().getLandlord() : null;
-            if (landlord == null && building != null) {
-                landlord = building.getLandlord();
-            }
-
-            String addressStr = "";
-            if (building != null) {
-                addressStr = VietnamLocationConstants.formatAddress(
-                        building.getAddressDetail(), building.getWardId(),
-                        building.getProvinceId());
-            } else if (room != null) {
-                addressStr = VietnamLocationConstants.formatAddress(
-                        room.getAddressDetail(), room.getWardId(),
-                        room.getProvinceId());
-            }
-            if (room != null && room.getName() != null) {
-                addressStr = addressStr.isBlank() ? room.getName() : room.getName() + ", " + addressStr;
-            }
-
-            boolean isRep = false;
-            if (contract != null && invite.getTenant() != null && contract.getContractTenants() != null) {
-                isRep = contract.getContractTenants().stream()
-                        .anyMatch(ct -> ct.getTenant() != null
-                                && ct.getTenant().getId().equals(invite.getTenant().getId())
-                                && Boolean.TRUE.equals(ct.getIsRepresentative()));
-            }
-
-            BigDecimal rentPrice = BigDecimal.ZERO;
-            if (contract != null && contract.getRentPrice() != null) {
-                rentPrice = BigDecimal.valueOf(contract.getRentPrice());
-            } else if (room != null && room.getListedPrice() != null) {
-                rentPrice = BigDecimal.valueOf(room.getListedPrice());
-            }
-
-            RoomLinkInvitationDto invitationDto = RoomLinkInvitationDto
-                    .builder()
-                    .id(String.valueOf(invite.getId()))
-                    .landlordName(landlord != null ? landlord.getFullName() : "Chủ trọ")
-                    .landlordPhone(landlord != null ? landlord.getPhone() : "")
-                    .buildingName(building != null ? building.getName() : "")
-                    .roomName(room != null ? room.getName() : "")
-                    .address(addressStr)
-                    .monthlyRent(rentPrice)
-                    .roleInRoom(isRep ? "REPRESENTATIVE" : "MEMBER")
-                    .status(invite.getStatus())
-                    .inviteDate(invite.getCreatedAt() != null ? invite.getCreatedAt().toString() : null)
-                    .build();
-
-            return TenantRoomInvitationResponse.builder()
-                    .hasPendingInvitation(true)
-                    .invitation(invitationDto)
-                    .build();
-        }
-
-        return TenantRoomInvitationResponse.builder()
-                .hasPendingInvitation(false)
-                .build();
-    }
-
-    @Override
-    @Transactional
-    public void acceptRoomLink(Long invitationId) {
-        Long userId = SecurityUtils.getCurrentUserId();
-        TenantLinkInvitation invitation = invitationRepository.findById(invitationId)
-                .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND,
-                        "Không tìm thấy lời mời liên kết phòng"));
-
-        if (!invitation.getUser().getId().equals(userId)) {
-            throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền thực hiện hành động này");
-        }
-
-        if (invitation.getStatus() != InvitationStatus.PENDING) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Lời mời này đã được xử lý trước đó");
-        }
-
-        invitation.setStatus(InvitationStatus.ACCEPTED);
-        invitation.setRespondedAt(Instant.now());
-        invitationRepository.save(invitation);
-
-        Tenant tenant = invitation.getTenant();
-        if (tenant != null) {
-            tenant.setLinkStatus(TenantLinkStatus.LINKED);
-            tenantRepository.save(tenant);
-        }
-
-        log.info("Chấp nhận liên kết phòng thành công user={}, invitationId={}", userId, invitationId);
-    }
-
-    @Override
-    @Transactional
-    public void rejectRoomLink(Long invitationId, TenantRejectRoomLinkRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId();
-        TenantLinkInvitation invitation = invitationRepository.findById(invitationId)
-                .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND,
-                        "Không tìm thấy lời mời liên kết phòng"));
-
-        if (!invitation.getUser().getId().equals(userId)) {
-            throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền từ chối lời mời này");
-        }
-
-        if (invitation.getStatus() != InvitationStatus.PENDING) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Lời mời này đã được xử lý trước đó");
-        }
-
-        String reason = (request != null && request.getReason() != null && !request.getReason().trim().isBlank())
-                ? request.getReason().trim()
-                : "Người thuê từ chối không rõ lý do";
-        invitation.setStatus(InvitationStatus.REJECTED);
-        invitation.setRejectReason(reason);
-        invitation.setRespondedAt(Instant.now());
-        invitationRepository.save(invitation);
-
-        Tenant tenant = invitation.getTenant();
-        if (tenant != null) {
-            tenant.setLinkStatus(TenantLinkStatus.REJECTED);
-            tenantRepository.save(tenant);
-        }
-
-        log.info("Từ chối liên kết phòng user={}, lý do={}", userId, reason);
     }
 
     @Override

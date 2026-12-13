@@ -3,8 +3,6 @@ package com.doan.core.business.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.Instant;
-
 /**
  * Entity Lưu ảnh phòng trọ
  */
@@ -15,11 +13,7 @@ import java.time.Instant;
 @AllArgsConstructor
 @Entity
 @Table(name = "room_images")
-public class RoomImage {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+public class RoomImage extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "room_id", nullable = false)
@@ -40,8 +34,4 @@ public class RoomImage {
 
     @Column(name = "file_key", length = 100)
     private String fileKey;
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private Instant createdAt = Instant.now();
 }

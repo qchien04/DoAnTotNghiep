@@ -18,8 +18,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -33,7 +33,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     private final InvoiceRepository invoiceRepository;
     private final InvoiceItemRepository invoiceItemRepository;
-    private final ContractServiceRepository contractServiceRepository;
+    private final ContractUtilityServiceRepository contractUtilityServiceRepository;
     private final ContractRepository contractRepository;
     private final ContractTenantRepository contractTenantRepository;
     private final NotificationRepository notificationRepository;
@@ -43,7 +43,9 @@ public class InvoiceServiceImpl implements InvoiceService {
     public PageResponse<InvoiceResponse> getInvoices(InvoiceFilterRequest filter) {
         Long landlordId = SecurityUtils.getCurrentUserId();
         InvoiceFilterRequest safeFilter = filter != null ? filter : new InvoiceFilterRequest();
-        String kw = (safeFilter.getKeyword() != null && !safeFilter.getKeyword().trim().isBlank()) ? safeFilter.getKeyword().trim() : null;
+        String kw = (safeFilter.getKeyword() != null && !safeFilter.getKeyword().trim().isBlank())
+                ? safeFilter.getKeyword().trim()
+                : null;
         Pageable pageable = safeFilter.toPageable();
 
         log.info(
@@ -148,8 +150,9 @@ public class InvoiceServiceImpl implements InvoiceService {
         }
 
         result.sort(Comparator
-                .comparingInt((PendingBillingContractResponse item) ->
-                        item.getEffectiveCycleDay() != null ? item.getEffectiveCycleDay() : 99)
+                .comparingInt((PendingBillingContractResponse item) -> item.getEffectiveCycleDay() != null
+                        ? item.getEffectiveCycleDay()
+                        : 99)
                 .thenComparing(PendingBillingContractResponse::getContractId));
 
         return result;
@@ -243,14 +246,12 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .note("1 tháng")
                 .build());
 
-        List<ContractService> updatedMeterServices = new ArrayList<>();
+        List<ContractUtilityService> updatedMeterServices = new ArrayList<>();
 
         // 3. Xử lý danh sách khoản mục dịch vụ
         long servicesAmount = appendServiceItems(
                 contract, null, request.getItems(), Collections.emptyMap(), isDraft, true, items, updatedMeterServices);
-        if (!updatedMeterServices.isEmpty()) {
-            contractServiceRepository.saveAll(updatedMeterServices);
-        }
+        contractUtilityServiceRepository.saveAll(updatedMeterServices);
 
         // 4. Các khoản phụ thu & giảm trừ phát sinh
         long adjustmentTotal = appendAdjustmentItems(null, request.getAdjustments(), items);
@@ -284,9 +285,9 @@ public class InvoiceServiceImpl implements InvoiceService {
         invoiceItemRepository.saveAll(items);
         savedInvoice.setItems(items);
 
-        // Bắn thông báo cho khách thuê đại diện nếu là hóa đơn phát hành chính thức
+        // Bắn thông báo phát hành hóa đơn cho khách thuê đã liên kết
         if (!isDraft) {
-            notifyRepresentativeTenant(
+            notifyContractTenants(
                     contract,
                     "Hóa đơn tiền phòng kỳ " + invoice.getBillingPeriod() + " đã phát hành",
                     "Hóa đơn kỳ " + invoice.getBillingPeriod() + " với tổng số tiền " + totalAmount
@@ -328,7 +329,8 @@ public class InvoiceServiceImpl implements InvoiceService {
             invoice.setNote(trimmedNote.isEmpty() ? null : trimmedNote);
         }
 
-        // Lưu lại chỉ số gốc trước hóa đơn này để cho phép sửa giảm/tăng công tơ chính xác
+        // Lưu lại chỉ số gốc trước hóa đơn này để cho phép sửa giảm/tăng công tơ chính
+        // xác
         Map<Long, Integer> preservedPrevIndexMap = new HashMap<>();
         if (invoice.getItems() != null) {
             for (InvoiceItem existingItem : invoice.getItems()) {
@@ -346,7 +348,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         List<InvoiceItem> items = new ArrayList<>();
 
         Contract contract = invoice.getContract();
-        List<ContractService> updatedMeterServices = new ArrayList<>();
+        List<ContractUtilityService> updatedMeterServices = new ArrayList<>();
 
         // Tiền thuê phòng cố định
         items.add(InvoiceItem.builder()
@@ -360,11 +362,10 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .build());
 
         long servicesAmount = appendServiceItems(
-                contract, invoice, request.getItems(), preservedPrevIndexMap, isDraft, true, items, updatedMeterServices);
+                contract, invoice, request.getItems(), preservedPrevIndexMap, isDraft, true, items,
+                updatedMeterServices);
 
-        if (!updatedMeterServices.isEmpty()) {
-            contractServiceRepository.saveAll(updatedMeterServices);
-        }
+        contractUtilityServiceRepository.saveAll(updatedMeterServices);
 
         long adjustmentTotal = appendAdjustmentItems(invoice, request.getAdjustments(), items);
 
@@ -378,20 +379,16 @@ public class InvoiceServiceImpl implements InvoiceService {
         invoice.setServicesAmount(servicesAmount);
         invoice.setTotalAmount(grandTotal);
 
-        if (invoice.getItems() == null) {
-            invoice.setItems(new ArrayList<>(items));
-        } else {
-            invoice.getItems().clear();
-            invoice.getItems().addAll(items);
-        }
-
         Invoice updated = invoiceRepository.save(invoice);
+        invoiceItemRepository.deleteByInvoiceId(updated.getId());
+        updated.setItems(invoiceItemRepository.saveAll(items));
         if (!isDraft) {
-            notifyRepresentativeTenant(
+            notifyContractTenants(
                     updated.getContract(),
                     "Hóa đơn tiền phòng kỳ " + updated.getBillingPeriod() + " đã được cập nhật",
                     "Chủ trọ vừa điều chỉnh hóa đơn #" + updated.getId() + " (kỳ " + updated.getBillingPeriod()
-                            + "). Tổng tiền mới: " + updated.getTotalAmount() + " VNĐ. Hạn nộp: " + updated.getDueDate(),
+                            + "). Tổng tiền mới: " + updated.getTotalAmount() + " VNĐ. Hạn nộp: "
+                            + updated.getDueDate(),
                     updated.getId());
         }
         return InvoiceResponse.fromEntity(updated);
@@ -433,10 +430,10 @@ public class InvoiceServiceImpl implements InvoiceService {
                         && item.getContractService().getBillingMethod() == BillingMethod.METER_INDEX
                         && item.getPreviousIndex() != null
                         && item.getCurrentIndex() != null) {
-                    ContractService cs = item.getContractService();
+                    ContractUtilityService cs = item.getContractService();
                     if (Objects.equals(cs.getLastIndex(), item.getCurrentIndex())) {
                         cs.setLastIndex(item.getPreviousIndex());
-                        contractServiceRepository.save(cs);
+                        contractUtilityServiceRepository.save(cs);
                     }
                 }
             }
@@ -444,7 +441,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         Invoice updated = invoiceRepository.save(invoice);
         if (wasPublished) {
-            notifyRepresentativeTenant(
+            notifyContractTenants(
                     updated.getContract(),
                     "Hóa đơn tiền phòng kỳ " + updated.getBillingPeriod() + " đã bị hủy",
                     "Hóa đơn #" + updated.getId() + " (kỳ " + updated.getBillingPeriod()
@@ -498,7 +495,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         if (newTotalPaid >= invoice.getTotalAmount()) {
             invoice.setStatus(InvoiceStatus.PAID);
-            invoice.setPaidAt(Instant.now());
+            invoice.setPaidAt(LocalDateTime.now());
         } else {
             invoice.setStatus(InvoiceStatus.PARTIALLY_PAID);
         }
@@ -521,36 +518,26 @@ public class InvoiceServiceImpl implements InvoiceService {
                     "Chỉ có thể xác nhận hoàn cọc cho hóa đơn đang ở trạng thái chủ còn nợ (PENDING_REFUND)");
         }
 
-        String method = (request.getPaymentMethod() != null && !request.getPaymentMethod().isBlank())
-                ? request.getPaymentMethod().trim()
-                : "BANK_TRANSFER";
         String note = (request.getPaymentNote() != null && !request.getPaymentNote().isBlank())
                 ? request.getPaymentNote().trim()
                 : "Chủ trọ đã hoàn trả tiền cọc dư " + invoice.getRefundAmount() + " VNĐ";
 
         invoice.setStatus(InvoiceStatus.REFUND);
         invoice.setPaymentNote(note);
-        invoice.setPaidAt(Instant.now());
+        invoice.setPaidAt(LocalDateTime.now());
 
         Invoice updated = invoiceRepository.save(invoice);
 
         Contract contract = updated.getContract();
-        if (contract != null && contract.getContractTenants() != null) {
-            String roomName = contract.getRoom() != null ? contract.getRoom().getName() : "#" + contract.getId();
-            contract.getContractTenants().stream()
-                    .map(ContractTenant::getTenant)
-                    .filter(t -> t != null && t.getLinkStatus() == TenantLinkStatus.LINKED && t.getUser() != null)
-                    .forEach(t -> notificationRepository.save(Notification.builder()
-                            .user(t.getUser())
-                            .title("Đã hoàn trả tiền cọc phòng " + roomName)
-                            .content("Chủ trọ đã xác nhận hoàn trả " + updated.getRefundAmount()
-                                    + " VNĐ tiền cọc dư cho hóa đơn thanh lý #" + updated.getId() + ".")
-                            .notificationType(NotificationType.INVOICE)
-                            .relatedEntityType("INVOICE")
-                            .relatedEntityId(updated.getId())
-                            .isRead(false)
-                            .build()));
-        }
+        String roomName = (contract != null && contract.getRoom() != null)
+                ? contract.getRoom().getName()
+                : (contract != null ? "#" + contract.getId() : "");
+        notifyContractTenants(
+                contract,
+                "Đã hoàn trả tiền cọc phòng " + roomName,
+                "Chủ trọ đã xác nhận hoàn trả " + updated.getRefundAmount()
+                        + " VNĐ tiền cọc dư cho hóa đơn thanh lý #" + updated.getId() + ".",
+                updated.getId());
 
         return InvoiceResponse.fromEntity(updated);
     }
@@ -571,7 +558,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         // Kiểm tra xem các dịch vụ METER_INDEX đã được chốt chỉ số chưa
         if (invoice.getItems() != null) {
             for (InvoiceItem item : invoice.getItems()) {
-                ContractService cs = item.getContractService();
+                ContractUtilityService cs = item.getContractService();
                 if (cs != null && cs.getBillingMethod() == BillingMethod.METER_INDEX) {
                     if (item.getCurrentIndex() == null || item.getPreviousIndex() == null) {
                         throw new BaseException(ErrorCode.INVALID_METER_READING,
@@ -588,8 +575,8 @@ public class InvoiceServiceImpl implements InvoiceService {
         invoice.setStatus(InvoiceStatus.UNPAID);
         Invoice saved = invoiceRepository.save(invoice);
 
-        // Bắn thông báo phát hành hóa đơn cho khách thuê đại diện
-        notifyRepresentativeTenant(
+        // Bắn thông báo phát hành hóa đơn cho khách thuê đã liên kết
+        notifyContractTenants(
                 saved.getContract(),
                 "Hóa đơn tiền phòng kỳ " + saved.getBillingPeriod() + " đã phát hành",
                 "Hóa đơn kỳ " + saved.getBillingPeriod() + " với tổng số tiền " + saved.getTotalAmount()
@@ -599,17 +586,19 @@ public class InvoiceServiceImpl implements InvoiceService {
         return InvoiceResponse.fromEntity(saved);
     }
 
-    private void notifyRepresentativeTenant(Contract contract, String title, String content, Long invoiceId) {
+    private void notifyContractTenants(Contract contract, String title, String content, Long invoiceId) {
         if (contract == null || contract.getContractTenants() == null) {
             return;
         }
-        ContractTenant repCt = contract.getContractTenants().stream()
-                .filter(ct -> Boolean.TRUE.equals(ct.getIsRepresentative()))
-                .findFirst()
-                .orElse(null);
-        if (repCt != null && repCt.getTenant() != null && repCt.getTenant().getUser() != null) {
-            notificationRepository.save(Notification.builder()
-                    .user(repCt.getTenant().getUser())
+        List<Notification> notifications = new ArrayList<>();
+        for (ContractTenant ct : contract.getContractTenants()) {
+            Tenant tenant = ct.getTenant();
+            if (tenant == null || tenant.getLinkStatus() != TenantLinkStatus.LINKED || tenant.getUser() == null) {
+                continue;
+            }
+            User user = tenant.getUser();
+            notifications.add(Notification.builder()
+                    .user(user)
                     .title(title)
                     .content(content)
                     .notificationType(NotificationType.INVOICE)
@@ -618,20 +607,20 @@ public class InvoiceServiceImpl implements InvoiceService {
                     .isRead(false)
                     .build());
         }
+        notificationRepository.saveAll(notifications);
     }
 
     private static final List<InvoiceStatus> UNFINISHED_INVOICE_STATUSES = List.of(
             InvoiceStatus.DRAFT,
             InvoiceStatus.UNPAID,
             InvoiceStatus.PARTIALLY_PAID,
-            InvoiceStatus.OVERDUE
-    );
+            InvoiceStatus.OVERDUE);
 
     @Override
     @Transactional(readOnly = true)
     public List<BlockingInvoiceItem> getUnfinishedInvoices(Long rootContractId) {
         return invoiceRepository.findByContractRootContractIdAndStatusInOrderByIdDesc(
-                        rootContractId, UNFINISHED_INVOICE_STATUSES).stream()
+                rootContractId, UNFINISHED_INVOICE_STATUSES).stream()
                 .map(inv -> BlockingInvoiceItem.builder()
                         .id(inv.getId())
                         .billingPeriod(inv.getBillingPeriod())
@@ -675,29 +664,23 @@ public class InvoiceServiceImpl implements InvoiceService {
         long refundAmount = Math.max(0L, deposit - totalAmount);
 
         InvoiceStatus invoiceStatus;
-        String paymentMethod = deposit > 0 ? "DEPOSIT_OFFSET" : null;
-        Instant paidAt = null;
-        String paymentNote = (request.getNote() != null && !request.getNote().isBlank()) ? request.getNote().trim() : null;
+        LocalDateTime paidAt = null;
+        String invoiceNote = (request.getNote() != null && !request.getNote().isBlank()) ? request.getNote().trim()
+                : null;
+        String paymentNote = null;
 
         if (deposit > totalAmount) {
             if (Boolean.TRUE.equals(request.getAlreadyRefunded())) {
                 invoiceStatus = InvoiceStatus.REFUND;
-                paymentMethod = (request.getRefundPaymentMethod() != null && !request.getRefundPaymentMethod().isBlank())
-                        ? request.getRefundPaymentMethod().trim()
-                        : "BANK_TRANSFER";
-                paidAt = Instant.now();
-                if (paymentNote == null) {
-                    paymentNote = "Chủ trọ đã hoàn trả tiền cọc dư " + refundAmount + " VNĐ lúc thanh lý";
-                }
+                paidAt = LocalDateTime.now();
+                paymentNote = "Chủ trọ đã hoàn trả tiền cọc dư " + refundAmount + " VNĐ lúc thanh lý";
             } else {
                 invoiceStatus = InvoiceStatus.PENDING_REFUND;
             }
         } else if (deposit == totalAmount) {
             invoiceStatus = InvoiceStatus.PAID;
-            paidAt = Instant.now();
-            if (paymentNote == null) {
-                paymentNote = "Đã khấu trừ vừa đủ từ tiền cọc khi thanh lý hợp đồng";
-            }
+            paidAt = LocalDateTime.now();
+            paymentNote = "Đã khấu trừ vừa đủ từ tiền cọc khi thanh lý hợp đồng";
         } else {
             invoiceStatus = deposit > 0 ? InvoiceStatus.PARTIALLY_PAID : InvoiceStatus.UNPAID;
         }
@@ -716,15 +699,14 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .status(invoiceStatus)
                 .paidAt(paidAt)
                 .paymentNote(paymentNote)
+                .note(invoiceNote)
                 .build();
 
         Invoice savedInvoice = invoiceRepository.save(terminationInvoice);
         for (InvoiceItem item : items) {
             item.setInvoice(savedInvoice);
         }
-        if (!items.isEmpty()) {
-            invoiceItemRepository.saveAll(items);
-        }
+        invoiceItemRepository.saveAll(items);
         savedInvoice.setItems(items);
 
         return InvoiceResponse.fromEntity(savedInvoice);
@@ -746,7 +728,8 @@ public class InvoiceServiceImpl implements InvoiceService {
         log.info(
                 "Lấy danh sách hóa đơn cho người thuê userId: {}, status: {}, billingPeriod: {}, keyword: {}, pageable: {}",
                 userId, safeFilter.getStatus(), bp, kw, pageable);
-        Page<Invoice> invoices = invoiceRepository.filterTenantInvoices(userId, safeFilter.getStatus(), bp, kw, pageable);
+        Page<Invoice> invoices = invoiceRepository.filterTenantInvoices(userId, safeFilter.getStatus(), bp, kw,
+                pageable);
         Page<InvoiceResponse> dtoPage = invoices.map(InvoiceResponse::fromEntity);
         return PageResponse.from(dtoPage);
     }
@@ -801,24 +784,25 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     /**
-     * Tính toán và bổ sung các khoản mục dịch vụ theo từng phương thức tính phí của hợp đồng.
+     * Tính toán và bổ sung các khoản mục dịch vụ theo từng phương thức tính phí của
+     * hợp đồng.
      */
     private long appendServiceItems(Contract contract,
-                                    Invoice invoice,
-                                    List<InvoiceItemRequest> itemRequests,
-                                    Map<Long, Integer> preservedPrevIndexMap,
-                                    boolean isDraft,
-                                    boolean updateLastIndex,
-                                    List<InvoiceItem> items,
-                                    List<ContractService> updatedMeterServices) {
+            Invoice invoice,
+            List<InvoiceItemRequest> itemRequests,
+            Map<Long, Integer> preservedPrevIndexMap,
+            boolean isDraft,
+            boolean updateLastIndex,
+            List<InvoiceItem> items,
+            List<ContractUtilityService> updatedMeterServices) {
         if (itemRequests == null || itemRequests.isEmpty()) {
             return 0L;
         }
 
-        List<ContractService> contractServices = contractServiceRepository.findByContractId(contract.getId());
-        Map<Long, ContractService> contractServiceMap = contractServices.stream()
+        List<ContractUtilityService> contractServices = contractUtilityServiceRepository.findByContractId(contract.getId());
+        Map<Long, ContractUtilityService> contractServiceMap = contractServices.stream()
                 .filter(s -> s.getId() != null)
-                .collect(Collectors.toMap(ContractService::getId, Function.identity(), (a, b) -> a));
+                .collect(Collectors.toMap(ContractUtilityService::getId, Function.identity(), (a, b) -> a));
 
         Set<Long> seenCsIds = new HashSet<>();
         long servicesAmount = 0L;
@@ -831,7 +815,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                 throw new BaseException(ErrorCode.BAD_REQUEST,
                         "Dịch vụ tiện ích (id=" + itemReq.getContractServiceId() + ") bị trùng lặp trong hóa đơn");
             }
-            ContractService cs = contractServiceMap.get(itemReq.getContractServiceId());
+            ContractUtilityService cs = contractServiceMap.get(itemReq.getContractServiceId());
             if (cs == null) {
                 throw new BaseException(ErrorCode.BAD_REQUEST,
                         "Dịch vụ tiện ích (id=" + itemReq.getContractServiceId() + ") không thuộc về hợp đồng này");
@@ -868,7 +852,8 @@ public class InvoiceServiceImpl implements InvoiceService {
                     qty = 0;
                     cIdx = null;
                     note = "Chưa chốt số mới (số cũ: " + pIdx + ")";
-                    if (updateLastIndex && preservedPrevIndexMap.containsKey(cs.getId()) && !Objects.equals(cs.getLastIndex(), pIdx)) {
+                    if (updateLastIndex && preservedPrevIndexMap.containsKey(cs.getId())
+                            && !Objects.equals(cs.getLastIndex(), pIdx)) {
                         cs.setLastIndex(pIdx);
                         updatedMeterServices.add(cs);
                     }
@@ -917,8 +902,8 @@ public class InvoiceServiceImpl implements InvoiceService {
      * Tính tổng cộng/trừ và bổ sung các khoản mục phụ thu hoặc giảm trừ phát sinh.
      */
     private long appendAdjustmentItems(Invoice invoice,
-                                       List<InvoiceAdjustmentRequest> adjustments,
-                                       List<InvoiceItem> items) {
+            List<InvoiceAdjustmentRequest> adjustments,
+            List<InvoiceItem> items) {
         if (adjustments == null || adjustments.isEmpty()) {
             return 0L;
         }

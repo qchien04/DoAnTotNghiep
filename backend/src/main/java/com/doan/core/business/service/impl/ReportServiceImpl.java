@@ -278,17 +278,15 @@ public class ReportServiceImpl implements ReportService {
                 refreshTokenRepository.revokeAllByUserId(landlord.getId());
 
                 List<Room> landlordRooms = roomRepository.findAllByLandlordId(landlord.getId());
-                if (landlordRooms != null && !landlordRooms.isEmpty()) {
-                    for (Room r : landlordRooms) {
-                        r.setIsPublic(false);
-                        r.setStatus(RoomStatus.STOPPED);
-                        r.setModerationStatus("REJECTED");
-                        r.setModerationReason("Tài khoản chủ trọ đã bị khóa: " + note);
-                        r.setModeratedAt(now);
-                        r.setModeratedBy(admin);
-                    }
-                    roomRepository.saveAll(landlordRooms);
+                for (Room r : landlordRooms) {
+                    r.setIsPublic(false);
+                    r.setStatus(RoomStatus.STOPPED);
+                    r.setModerationStatus("REJECTED");
+                    r.setModerationReason("Tài khoản chủ trọ đã bị khóa: " + note);
+                    r.setModeratedAt(now);
+                    r.setModeratedBy(admin);
                 }
+                roomRepository.saveAll(landlordRooms);
 
                 List<LandlordReport> pendingSameLandlord =
                         reportRepository.findByLandlordIdAndStatus(landlord.getId(), ReportStatus.PENDING);

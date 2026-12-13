@@ -25,8 +25,6 @@ public interface LandlordReportRepository extends JpaRepository<LandlordReport, 
            "WHERE r.landlord.id IN :landlordIds GROUP BY r.landlord.id")
     List<Object[]> countByLandlordIds(@Param("landlordIds") Collection<Long> landlordIds);
 
-    long countByLandlordIdAndStatus(Long landlordId, ReportStatus status);
-
     List<LandlordReport> findByLandlordIdAndStatus(Long landlordId, ReportStatus status);
 
     @Query("SELECT r FROM LandlordReport r " +

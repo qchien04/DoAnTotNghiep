@@ -4,7 +4,7 @@ import com.doan.core.business.enums.InvitationStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 /**
  * Entity Lời mời liên kết tài khoản hệ thống cho khách thuê
@@ -16,11 +16,7 @@ import java.time.Instant;
 @AllArgsConstructor
 @Entity
 @Table(name = "tenant_link_invitations")
-public class TenantLinkInvitation {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+public class TenantLinkInvitation extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "tenant_id", nullable = false)
@@ -42,10 +38,6 @@ public class TenantLinkInvitation {
     @Column(name = "reject_reason")
     private String rejectReason;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private Instant createdAt = Instant.now();
-
     @Column(name = "responded_at")
-    private Instant respondedAt;
+    private LocalDateTime respondedAt;
 }

@@ -23,8 +23,14 @@ Hãy vẽ Class Diagram Backend (PlantUML `@startuml`) cho module **[TÊN MODULE
 
 4. **Quy tắc đường nối:**
    - Tuyệt đối **cấm** dùng mũi tên (`-->`, `<--`, `..>`, `<..`, `<|..`, `<|--`, `--|>`) và **cấm** nét đứt (`..`). Chỉ dùng `--`, `*--`, `o--`.
-   - Quan hệ giữa Controller ↔ Service, Controller ↔ DTO, Service ↔ Service, Service ↔ Repository, Service ↔ DTO, Repository ↔ Entity, DTO ↔ Entity và DTO ↔ DTO đều dùng **Association (`--`)**.
-   - **Composition (`*--`)** và **Aggregation (`o--`)** **chỉ** dùng ở tầng Entity (`entity.*` với `entity.*`).
+   - **Không nối** `Repository ↔ Entity`, **không nối** `Controller ↔ DTO`, **không nối** `DTO ↔ Entity`.
+   - Giữa các tầng khác nhau, **chỉ nối bằng Association (`--`)** theo đúng 4 cặp:
+     - `Controller ↔ Service`
+     - `Service ↔ Repository`
+     - `Service ↔ Entity`
+     - `Service ↔ DTO`
+   - Trong cùng 1 tầng: được nối Association (`--`) cho `Service ↔ Service` và `DTO ↔ DTO` nếu có thuộc tính/thành phần tham chiếu lẫn nhau.
+   - **Composition (`*--`)** và **Aggregation (`o--`)** **chỉ** dùng ở tầng Entity (`entity.*` với `entity.*`), bên cạnh Association (`--`) giữa các Entity với nhau.
    - Không ghi bội số (`1`, `0..1`, `0..*`) và không ghi nhãn chữ trên bất kỳ đường nối nào.
 
 5. **Kiểm tra trước khi báo xong:**

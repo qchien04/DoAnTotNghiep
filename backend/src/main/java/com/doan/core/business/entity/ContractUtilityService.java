@@ -4,10 +4,8 @@ import com.doan.core.business.enums.BillingMethod;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.Instant;
-
 /**
- * Entity Dịch vụ thỏa thuận áp dụng cho Hợp đồng
+ * Entity Dịch vụ tiện ích thỏa thuận áp dụng cho Hợp đồng
  */
 @Getter
 @Setter
@@ -16,11 +14,7 @@ import java.time.Instant;
 @AllArgsConstructor
 @Entity
 @Table(name = "contract_services")
-public class ContractService {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+public class ContractUtilityService extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "contract_id", nullable = false)
@@ -46,8 +40,4 @@ public class ContractService {
     @Column(name = "last_index", nullable = false)
     @Builder.Default
     private Integer lastIndex = 0;
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private Instant createdAt = Instant.now();
 }

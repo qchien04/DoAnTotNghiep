@@ -22,6 +22,9 @@ class CoreApplicationTests {
     @Autowired
     private com.doan.core.business.service.ContractService contractService;
 
+    @Autowired
+    private com.doan.core.business.service.TenantService tenantService;
+
     @Test
     void contextLoads() {
     }
@@ -54,7 +57,7 @@ class CoreApplicationTests {
                     principal, null, principal.getAuthorities());
             org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
             try {
-                var response = contractService.getPendingRoomInvitation();
+                var response = tenantService.getPendingRoomInvitation();
                 assertNotNull(response);
 
                 var contracts = contractService.getMyContracts(new com.doan.core.business.dto.contract.TenantContractFilterRequest());

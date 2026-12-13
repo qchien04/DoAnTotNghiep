@@ -48,12 +48,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
                            @Param("keyword") String keyword,
                            Pageable pageable);
 
-    Optional<User> findByIdCardNumber(String idCardNumber);
-
-    boolean existsByIdCardNumber(String idCardNumber);
-
-    boolean existsByIdCardNumberAndIdNot(String idCardNumber, Long id);
-
     @Query(value = "SELECT u FROM User u " +
             "WHERE u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
             "AND u.enabled = true " +

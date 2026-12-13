@@ -27,7 +27,7 @@ public class LandlordRoomController {
     private final RoomService roomService;
 
     @GetMapping
-    @Operation(summary = "UC 05: Xem danh sách và trạng thái phòng trọ", description = "Lấy danh sách phòng theo tòa nhà, tầng, hoặc trạng thái (AVAILABLE, OCCUPIED, UNDER_MAINTENANCE) kèm tìm kiếm và sắp xếp")
+    @Operation(summary = "UC 05: Xem danh sách và trạng thái phòng trọ", description = "Lấy danh sách phòng theo tòa nhà, tầng, hoặc trạng thái (AVAILABLE, OCCUPIED, STOPPED) kèm tìm kiếm và sắp xếp")
     public ResponseEntity<PageResponse<RoomResponse>> getRooms(
             @ModelAttribute RoomFilterRequest filter) {
         PageResponse<RoomResponse> rooms = roomService.getRooms(filter);

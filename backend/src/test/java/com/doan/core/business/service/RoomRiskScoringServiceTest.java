@@ -154,10 +154,10 @@ class RoomRiskScoringServiceTest {
         Room roomA = Room.builder().name("Phòng 201 Tòa Nhà Xanh").landlord(landlordA).build();
         roomA.setId(101L);
         RoomImage imageA = RoomImage.builder()
-                .id(1L)
                 .room(roomA)
                 .imageHash(originalLandlordAHash)
                 .build();
+        imageA.setId(1L);
 
         // Chủ trọ B (id=2L) gửi ảnh có hash trùng khớp (hoặc Hamming <= 8)
         baseRequest.setImageHashes(List.of(

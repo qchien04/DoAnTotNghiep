@@ -7,8 +7,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.time.LocalDateTime;
 
 @Slf4j
 @Component
@@ -25,7 +24,7 @@ public class RefreshTokenCleanupTask {
     @Transactional
     public void purgeOldTokens() {
         log.info("Bắt đầu tiến trình dọn dẹp Refresh Token hết hạn / đã thu hồi trong CSDL...");
-        Instant cutoff = Instant.now().minus(7, ChronoUnit.DAYS);
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(7);
         int deleted = refreshTokenRepository.deleteExpiredOrRevokedBefore(cutoff);
         log.info("Hoàn tất dọn dẹp: Đã xóa {} refresh tokens cũ khỏi hệ thống.", deleted);
     }

@@ -7,7 +7,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 /**
  * Entity lưu thông tin người dùng trong hệ thống (Chủ trọ, Khách thuê, Admin)
@@ -80,7 +80,7 @@ public class User extends BaseEntity {
     private String lockedReason;
 
     @Column(name = "locked_until")
-    private Instant lockedUntil;
+    private LocalDateTime lockedUntil;
 
     @Column(name = "failed_login_attempts", columnDefinition = "INT DEFAULT 0")
     @Builder.Default

@@ -2,8 +2,6 @@ package com.doan.core.business.service;
 
 import com.doan.core.business.dto.contract.*;
 import com.doan.core.business.dto.invoice.InvoiceResponse;
-import com.doan.core.business.dto.tenant.TenantRejectRoomLinkRequest;
-import com.doan.core.business.dto.tenant.TenantRoomInvitationResponse;
 import com.doan.core.common.data.PageResponse;
 
 import java.util.List;
@@ -23,12 +21,6 @@ public interface ContractService {
     TerminationPreviewResponse getTerminationPreview(Long contractId);
 
     InvoiceResponse terminateContract(Long contractId, ContractTerminateRequest request);
-
-    TenantRoomInvitationResponse getPendingRoomInvitation();
-
-    void acceptRoomLink(Long invitationId);
-
-    void rejectRoomLink(Long invitationId, TenantRejectRoomLinkRequest request);
 
     PageResponse<ContractResponse> getMyContracts(TenantContractFilterRequest filter);
 

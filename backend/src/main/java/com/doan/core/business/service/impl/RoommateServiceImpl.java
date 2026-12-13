@@ -20,9 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -37,6 +35,7 @@ public class RoommateServiceImpl implements RoommateService {
     private static final double DEFAULT_RADIUS_KM = 3.0;
 
     private final RoommatePostRepository postRepository;
+    private final RoommatePostImageRepository postImageRepository;
     private final RoommateApplicationRepository applicationRepository;
     private final UserRepository userRepository;
     private final RoomRepository roomRepository;
@@ -213,16 +212,21 @@ public class RoommateServiceImpl implements RoommateService {
                 .status(RoommatePostStatus.OPEN)
                 .build();
 
+        RoommatePost saved = postRepository.save(post);
         if (request.getImageUrls() != null && !request.getImageUrls().isEmpty()) {
+            List<RoommatePostImage> postImages = new ArrayList<>();
             int order = 0;
             for (String url : request.getImageUrls()) {
                 if (url != null && !url.isBlank()) {
-                    post.addImage(url.trim(), order++);
+                    postImages.add(RoommatePostImage.builder()
+                            .post(saved)
+                            .imageUrl(url.trim())
+                            .displayOrder(order++)
+                            .build());
                 }
             }
+            saved.setImages(postImageRepository.saveAll(postImages));
         }
-
-        RoommatePost saved = postRepository.save(post);
         conversationService.syncGroupParticipant(saved, author);
         log.info("Tạo bài đăng ở ghép thành công: id={}, postType={}, hasRoom={}",
                 saved.getId(), saved.getPostType(), saved.getRoom() != null);
@@ -268,9 +272,9 @@ public class RoommateServiceImpl implements RoommateService {
         if (hasActiveContract) {
             return;
         }
-        Instant since = post.getCreatedAt() != null
-                ? post.getCreatedAt().atZone(ZoneId.systemDefault()).toInstant()
-                : Instant.EPOCH;
+        LocalDateTime since = post.getCreatedAt() != null
+                ? post.getCreatedAt()
+                : LocalDateTime.of(1970, 1, 1, 0, 0);
         boolean terminatedSincePostCreated = contractRepository
                 .existsTerminatedContractByUserIdAndRoomIdSince(
                         userId, TenantLinkStatus.LINKED, room.getId(), since);
@@ -555,7 +559,7 @@ public class RoommateServiceImpl implements RoommateService {
         List<PostServiceDto> serviceDtos = new ArrayList<>();
         if (activeContract != null && activeContract.getContractServices() != null
                 && !activeContract.getContractServices().isEmpty()) {
-            for (ContractService cs : activeContract.getContractServices()) {
+            for (ContractUtilityService cs : activeContract.getContractServices()) {
                 serviceDtos.add(PostServiceDto.builder()
                         .name(cs.getServiceName())
                         .unitPrice(cs.getAppliedUnitPrice())

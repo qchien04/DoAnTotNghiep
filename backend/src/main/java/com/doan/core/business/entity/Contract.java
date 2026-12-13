@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,7 +51,7 @@ public class Contract extends BaseEntity {
     private Long depositRefundAmount;
 
     @Column(name = "terminated_at")
-    private java.time.Instant terminatedAt;
+    private LocalDateTime terminatedAt;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
@@ -73,12 +74,12 @@ public class Contract extends BaseEntity {
     @Column(name = "terms_and_conditions", columnDefinition = "TEXT")
     private String termsAndConditions;
 
-    @OneToMany(mappedBy = "contract", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "contract")
     @BatchSize(size = 30)
     @Builder.Default
-    private List<ContractService> contractServices = new ArrayList<>();
+    private List<ContractUtilityService> contractServices = new ArrayList<>();
 
-    @OneToMany(mappedBy = "contract", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "contract")
     @BatchSize(size = 30)
     @Builder.Default
     private List<ContractTenant> contractTenants = new ArrayList<>();

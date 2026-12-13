@@ -4,7 +4,8 @@ import com.doan.core.business.dto.service.UtilityServiceRequest;
 import com.doan.core.business.dto.service.UtilityServiceResponse;
 import com.doan.core.business.entity.User;
 import com.doan.core.business.entity.UtilityService;
-import com.doan.core.business.repository.ContractServiceRepository;
+import com.doan.core.business.repository.ContractUtilityServiceRepository;
+import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.repository.UserRepository;
 import com.doan.core.business.repository.UtilityServiceRepository;
 import com.doan.core.common.exception.BaseException;
@@ -24,7 +25,8 @@ import java.util.stream.Collectors;
 public class UtilityServiceImpl implements com.doan.core.business.service.UtilityService {
 
     private final UtilityServiceRepository utilityServiceRepository;
-    private final ContractServiceRepository contractServiceRepository;
+    private final ContractUtilityServiceRepository contractUtilityServiceRepository;
+    private final RoomRepository roomRepository;
     private final UserRepository userRepository;
 
     @Override
@@ -88,13 +90,16 @@ public class UtilityServiceImpl implements com.doan.core.business.service.Utilit
         UtilityService service = utilityServiceRepository.findByIdAndLandlordId(serviceId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.SERVICE_NOT_FOUND));
 
-        if (utilityServiceRepository.existsByLandlordIdAndNameAndIdNot(landlordId, request.getName().trim(), serviceId)) {
+        if (utilityServiceRepository.existsByLandlordIdAndNameAndIdNot(landlordId, request.getName().trim(),
+                serviceId)) {
             throw new BaseException(ErrorCode.SERVICE_ALREADY_EXISTS);
         }
 
         service.setName(request.getName().trim());
-        if (request.getCategory() != null) service.setCategory(request.getCategory().trim());
-        if (request.getUnit() != null) service.setUnit(request.getUnit().trim());
+        if (request.getCategory() != null)
+            service.setCategory(request.getCategory().trim());
+        if (request.getUnit() != null)
+            service.setUnit(request.getUnit().trim());
         service.setUnitPrice(request.getUnitPrice());
         service.setBillingMethod(request.getBillingMethod());
 
@@ -111,8 +116,12 @@ public class UtilityServiceImpl implements com.doan.core.business.service.Utilit
         UtilityService service = utilityServiceRepository.findByIdAndLandlordId(serviceId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.SERVICE_NOT_FOUND));
 
-        if (contractServiceRepository.existsByServiceId(serviceId)) {
+        if (contractUtilityServiceRepository.existsByServiceId(serviceId)) {
             throw new BaseException(ErrorCode.SERVICE_IN_USE);
+        }
+        if (roomRepository.existsByServiceId(serviceId)) {
+            throw new BaseException(ErrorCode.SERVICE_IN_USE,
+                    "Dịch vụ đang được gắn mặc định trong phòng trọ, vui lòng gỡ khỏi phòng trước khi xóa");
         }
 
         utilityServiceRepository.delete(service);

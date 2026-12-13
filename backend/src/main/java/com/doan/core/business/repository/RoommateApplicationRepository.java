@@ -13,8 +13,6 @@ public interface RoommateApplicationRepository extends JpaRepository<RoommateApp
 
     List<RoommateApplication> findByPostIdOrderByCreatedAtDesc(Long postId);
 
-    List<RoommateApplication> findByApplicantIdOrderByCreatedAtDesc(Long applicantId);
-
     Optional<RoommateApplication> findByPostIdAndApplicantId(Long postId, Long applicantId);
 
     boolean existsByPostIdAndApplicantIdAndStatus(Long postId, Long applicantId, RoommateApplicationStatus status);

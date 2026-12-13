@@ -104,17 +104,8 @@ public class RoommatePost extends BaseEntity {
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
 
-    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "post")
     @OrderBy("displayOrder ASC")
     @Builder.Default
     private List<RoommatePostImage> images = new ArrayList<>();
-
-    public void addImage(String imageUrl, int displayOrder) {
-        RoommatePostImage img = RoommatePostImage.builder()
-                .post(this)
-                .imageUrl(imageUrl)
-                .displayOrder(displayOrder)
-                .build();
-        images.add(img);
-    }
 }

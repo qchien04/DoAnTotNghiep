@@ -11,12 +11,9 @@ import java.util.Optional;
 
 @Repository
 public interface RoomImageRepository extends JpaRepository<RoomImage, Long> {
-
-    List<RoomImage> findByRoomIdOrderByDisplayOrderAsc(Long roomId);
+    void deleteByRoomId(Long roomId);
 
     Optional<RoomImage> findByFileKey(String fileKey);
-
-    List<RoomImage> findByImageHashIsNotNull();
 
     /**
      * Tìm tất cả hình ảnh đã có mã băm dHash thuộc về các CHỦ TRỌ KHÁC
@@ -30,13 +27,5 @@ public interface RoomImageRepository extends JpaRepository<RoomImage, Long> {
            "AND ri.imageHash IS NOT NULL")
     List<RoomImage> findImagesOfOtherLandlords(@Param("landlordId") Long landlordId);
 
-    /**
-     * Tìm tất cả hình ảnh có mã băm dHash của các phòng khác (ngoại trừ roomId hiện tại)
-     */
-    @Query("SELECT ri FROM RoomImage ri " +
-           "JOIN ri.room r " +
-           "WHERE (:roomId IS NULL OR r.id <> :roomId) " +
-           "AND ri.imageHash IS NOT NULL")
-    List<RoomImage> findImagesOfOtherRooms(@Param("roomId") Long roomId);
 }
 

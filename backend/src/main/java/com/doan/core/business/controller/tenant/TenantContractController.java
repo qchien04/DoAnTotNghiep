@@ -5,6 +5,7 @@ import com.doan.core.business.dto.contract.TenantContractFilterRequest;
 import com.doan.core.business.dto.tenant.TenantRejectRoomLinkRequest;
 import com.doan.core.business.dto.tenant.TenantRoomInvitationResponse;
 import com.doan.core.business.service.ContractService;
+import com.doan.core.business.service.TenantService;
 import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -25,6 +26,7 @@ import java.util.List;
 public class TenantContractController {
 
     private final ContractService contractService;
+    private final TenantService tenantService;
 
     @GetMapping("/contracts")
     @Operation(summary = "UC 16: Tra cứu danh sách hợp đồng thuê phòng của tôi", description = "Lấy danh sách các hợp đồng hiện tại và hợp đồng trước đó kèm tìm kiếm và sắp xếp")
@@ -42,14 +44,14 @@ public class TenantContractController {
     @GetMapping("/room-links/pending")
     @Operation(summary = "UC 16: Kiểm tra lời mời liên kết phòng đang chờ", description = "Kiểm tra xem người thuê có lời mời liên kết phòng nào đang chờ phản hồi hay không")
     public ResponseEntity<TenantRoomInvitationResponse> getPendingRoomInvitation() {
-        TenantRoomInvitationResponse response = contractService.getPendingRoomInvitation();
+        TenantRoomInvitationResponse response = tenantService.getPendingRoomInvitation();
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/room-links/{id}/accept")
     @Operation(summary = "UC 16: Chấp nhận lời mời liên kết phòng", description = "Xác nhận liên kết tài khoản với phòng trọ và hợp đồng thuê")
     public ResponseEntity<Void> acceptRoomLink(@PathVariable Long id) {
-        contractService.acceptRoomLink(id);
+        tenantService.acceptRoomLink(id);
         return ResponseEntity.ok().build();
     }
 
@@ -58,7 +60,7 @@ public class TenantContractController {
     public ResponseEntity<Void> rejectRoomLink(
             @PathVariable Long id,
             @RequestBody(required = false) TenantRejectRoomLinkRequest request) {
-        contractService.rejectRoomLink(id, request);
+        tenantService.rejectRoomLink(id, request);
         return ResponseEntity.ok().build();
     }
 }

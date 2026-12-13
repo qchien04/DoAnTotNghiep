@@ -29,7 +29,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Slf4j
 @Service
@@ -89,7 +89,7 @@ public class ComplaintServiceImpl implements ComplaintService {
         complaint.setResolutionNote(request.getResolutionNote());
 
         if (newStatus == ComplaintStatus.RESOLVED) {
-            complaint.setResolvedAt(Instant.now());
+            complaint.setResolvedAt(LocalDateTime.now());
         }
 
         Complaint updated = complaintRepository.save(complaint);

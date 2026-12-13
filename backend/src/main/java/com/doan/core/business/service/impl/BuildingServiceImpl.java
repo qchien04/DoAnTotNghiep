@@ -5,10 +5,12 @@ import com.doan.core.business.dto.building.BuildingRequest;
 import com.doan.core.business.dto.building.BuildingResponse;
 import com.doan.core.business.entity.Building;
 import com.doan.core.business.entity.Room;
+import com.doan.core.business.enums.ContractStatus;
 import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.entity.User;
 import java.util.List;
 import com.doan.core.business.repository.BuildingRepository;
+import com.doan.core.business.repository.ContractRepository;
 import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.repository.UserRepository;
 import com.doan.core.business.service.BuildingService;
@@ -32,8 +34,8 @@ public class BuildingServiceImpl implements BuildingService {
 
     private final BuildingRepository buildingRepository;
     private final RoomRepository roomRepository;
+    private final ContractRepository contractRepository;
     private final UserRepository userRepository;
-
 
     @Override
     @Transactional(readOnly = true)
@@ -137,23 +139,22 @@ public class BuildingServiceImpl implements BuildingService {
 
         Building updated = buildingRepository.save(building);
 
-        // Tự động đồng bộ địa chỉ và tọa độ mới của tòa nhà sang tất cả các phòng trọ trực thuộc
+        // Tự động đồng bộ địa chỉ và tọa độ mới của tòa nhà sang tất cả các phòng trọ
+        // trực thuộc
         List<Room> rooms = roomRepository.findByBuildingId(buildingId);
-        if (!rooms.isEmpty()) {
-            for (Room room : rooms) {
-                room.setProvinceId(building.getProvinceId());
-                room.setWardId(building.getWardId());
-                room.setAddressDetail(building.getAddressDetail());
-                if (building.getLatitude() != null) {
-                    room.setLatitude(building.getLatitude());
-                }
-                if (building.getLongitude() != null) {
-                    room.setLongitude(building.getLongitude());
-                }
+        for (Room room : rooms) {
+            room.setProvinceId(building.getProvinceId());
+            room.setWardId(building.getWardId());
+            room.setAddressDetail(building.getAddressDetail());
+            if (building.getLatitude() != null) {
+                room.setLatitude(building.getLatitude());
             }
-            roomRepository.saveAll(rooms);
-            log.info("Đã đồng bộ địa chỉ mới của tòa nhà id: {} sang {} phòng trọ trực thuộc", buildingId, rooms.size());
+            if (building.getLongitude() != null) {
+                room.setLongitude(building.getLongitude());
+            }
         }
+        roomRepository.saveAll(rooms);
+        log.info("Đã đồng bộ địa chỉ mới của tòa nhà id: {} sang {} phòng trọ trực thuộc", buildingId, rooms.size());
 
         return mapToResponse(updated);
     }
@@ -167,9 +168,24 @@ public class BuildingServiceImpl implements BuildingService {
         Building building = buildingRepository.findByIdAndLandlordId(buildingId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.BUILDING_NOT_FOUND));
 
-        // Kiểm tra xem tòa nhà có phòng đang có khách thuê hay không
+        // Kiểm tra xem tòa nhà có phòng đang có khách thuê hoặc hợp đồng hiệu lực hay
+        // không
         long occupiedCount = roomRepository.countByBuildingIdAndStatus(buildingId, RoomStatus.OCCUPIED);
-        if (occupiedCount > 0) {
+        if (occupiedCount > 0
+                || contractRepository.existsByRoomBuildingIdAndStatus(buildingId, ContractStatus.ACTIVE)) {
+            throw new BaseException(ErrorCode.BUILDING_HAS_ACTIVE_ROOMS);
+        }
+
+        // Kiểm tra lịch sử hợp đồng của các phòng thuộc tòa nhà (tránh lỗi khóa ngoại
+        // DB)
+        if (contractRepository.existsByRoomBuildingId(buildingId)) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    "Tòa nhà có phòng đã từng phát sinh hợp đồng thuê, không thể xóa vĩnh viễn");
+        }
+
+        // Chặn xóa khi tòa nhà vẫn còn phòng trực thuộc (DB ràng buộc ON DELETE
+        // RESTRICT)
+        if (roomRepository.countByBuildingId(buildingId) > 0) {
             throw new BaseException(ErrorCode.BUILDING_HAS_ACTIVE_ROOMS);
         }
 

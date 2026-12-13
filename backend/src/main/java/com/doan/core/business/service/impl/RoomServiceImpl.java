@@ -18,6 +18,7 @@ import com.doan.core.business.enums.ContractStatus;
 import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.repository.BuildingRepository;
 import com.doan.core.business.repository.ContractRepository;
+import com.doan.core.business.repository.RoomAuditLogRepository;
 import com.doan.core.business.repository.RoomImageRepository;
 import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.repository.UserRepository;
@@ -63,6 +64,7 @@ public class RoomServiceImpl implements RoomService {
     private final UtilityServiceRepository utilityServiceRepository;
     private final UserRepository userRepository;
     private final RoomImageRepository roomImageRepository;
+    private final RoomAuditLogRepository roomAuditLogRepository;
     private final RoomRiskScoringService roomRiskScoringService;
     private final FileStorageService fileStorageService;
     private final ObjectMapper objectMapper;
@@ -217,39 +219,10 @@ public class RoomServiceImpl implements RoomService {
                 .isPublic(riskResult.isPublic())
                 .build();
 
-        if (request.getImageUrls() != null && !request.getImageUrls().isEmpty()) {
-            List<RoomImage> images = new ArrayList<>();
-            List<String> urls = request.getImageUrls();
-            List<String> hashes = request.getImageHashes();
-
-            for (int i = 0; i < urls.size(); i++) {
-                String imgUrl = urls.get(i);
-                String hash = (hashes != null && i < hashes.size()) ? hashes.get(i) : null;
-                String fileKey = null;
-                String storagePath = null;
-
-                if (imgUrl.contains("/rooms/images/file/")) {
-                    int start = imgUrl.indexOf("/rooms/images/file/") + "/rooms/images/file/".length();
-                    int end = imgUrl.indexOf("/watermarked", start);
-                    if (end > start) {
-                        fileKey = imgUrl.substring(start, end);
-                        storagePath = "rooms/" + fileKey + ".jpg";
-                    }
-                }
-
-                images.add(RoomImage.builder()
-                        .room(room)
-                        .imageUrl(imgUrl)
-                        .displayOrder(i)
-                        .imageHash(hash)
-                        .fileKey(fileKey)
-                        .storagePath(storagePath)
-                        .build());
-            }
-            room.setImages(images);
-        }
-
         Room saved = roomRepository.save(room);
+
+        List<RoomImage> initialImages = buildRoomImages(saved, request.getImageUrls(), request.getImageHashes());
+        saved.setImages(roomImageRepository.saveAll(initialImages));
 
         // Ghi Audit Log khởi tạo tin đăng
         String createSummary = String.format("Khởi tạo phòng %s: Giá thuê %s đ, Cọc %s đ (%d ảnh)",
@@ -347,9 +320,8 @@ public class RoomServiceImpl implements RoomService {
 
         RoomStatus newStatus = request.getStatus();
 
-        // Ngoại lệ: Phòng đang có hợp đồng hiệu lực thì không được chuyển sang trạng
-        // thái "AVAILABLE"
-        if (newStatus == RoomStatus.AVAILABLE && room.getStatus() != RoomStatus.AVAILABLE) {
+        // Phòng đang có hợp đồng hiệu lực thì không được tự ý đổi sang trạng thái khác
+        if (newStatus != null && newStatus != room.getStatus()) {
             boolean hasActiveContract = contractRepository.existsByRoomIdAndStatus(roomId, ContractStatus.ACTIVE);
             if (hasActiveContract) {
                 throw new BaseException(ErrorCode.ROOM_HAS_ACTIVE_CONTRACT);
@@ -438,38 +410,13 @@ public class RoomServiceImpl implements RoomService {
             room.setCoverImageUrl(updatedCover);
         }
 
-        if (request.getImageUrls() != null) {
-            room.getImages().clear();
-            List<String> urls = request.getImageUrls();
-            List<String> hashes = request.getImageHashes();
-
-            for (int i = 0; i < urls.size(); i++) {
-                String imgUrl = urls.get(i);
-                String hash = (hashes != null && i < hashes.size()) ? hashes.get(i) : null;
-                String fileKey = null;
-                String storagePath = null;
-
-                if (imgUrl.contains("/rooms/images/file/")) {
-                    int start = imgUrl.indexOf("/rooms/images/file/") + "/rooms/images/file/".length();
-                    int end = imgUrl.indexOf("/watermarked", start);
-                    if (end > start) {
-                        fileKey = imgUrl.substring(start, end);
-                        storagePath = "rooms/" + fileKey + ".jpg";
-                    }
-                }
-
-                room.getImages().add(RoomImage.builder()
-                        .room(room)
-                        .imageUrl(imgUrl)
-                        .displayOrder(i)
-                        .imageHash(hash)
-                        .fileKey(fileKey)
-                        .storagePath(storagePath)
-                        .build());
-            }
-        }
-
         Room updated = roomRepository.save(room);
+
+        if (request.getImageUrls() != null) {
+            roomImageRepository.deleteByRoomId(updated.getId());
+            List<RoomImage> newImages = buildRoomImages(updated, request.getImageUrls(), request.getImageHashes());
+            updated.setImages(roomImageRepository.saveAll(newImages));
+        }
 
         // Ghi Audit Log cập nhật tin đăng
         com.doan.core.business.entity.User actor = userRepository.findById(landlordId).orElse(null);
@@ -582,7 +529,49 @@ public class RoomServiceImpl implements RoomService {
             throw new BaseException(ErrorCode.ROOM_HAS_HISTORY);
         }
 
+        // Xóa dữ liệu phụ thuộc (audit log, ảnh, dịch vụ gắn phòng) trước khi xóa phòng để tránh TransientObjectException
+        roomAuditLogRepository.deleteByRoomId(roomId);
+        roomImageRepository.deleteByRoomId(roomId);
+        if (room.getImages() != null) {
+            room.getImages().clear();
+        }
+        if (room.getServices() != null) {
+            room.getServices().clear();
+        }
+
         roomRepository.delete(room);
+    }
+
+    private List<RoomImage> buildRoomImages(Room room, List<String> urls, List<String> hashes) {
+        if (urls == null || urls.isEmpty()) {
+            return List.of();
+        }
+        List<RoomImage> images = new ArrayList<>(urls.size());
+        for (int i = 0; i < urls.size(); i++) {
+            String imgUrl = urls.get(i);
+            String hash = (hashes != null && i < hashes.size()) ? hashes.get(i) : null;
+            String fileKey = null;
+            String storagePath = null;
+
+            if (imgUrl.contains("/rooms/images/file/")) {
+                int start = imgUrl.indexOf("/rooms/images/file/") + "/rooms/images/file/".length();
+                int end = imgUrl.indexOf("/watermarked", start);
+                if (end > start) {
+                    fileKey = imgUrl.substring(start, end);
+                    storagePath = "rooms/" + fileKey + ".jpg";
+                }
+            }
+
+            images.add(RoomImage.builder()
+                    .room(room)
+                    .imageUrl(imgUrl)
+                    .displayOrder(i)
+                    .imageHash(hash)
+                    .fileKey(fileKey)
+                    .storagePath(storagePath)
+                    .build());
+        }
+        return images;
     }
 
     @Override

@@ -3,8 +3,6 @@ package com.doan.core.business.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDateTime;
-
 /**
  * Entity lưu vết lịch sử chỉnh sửa và nhật ký kiểm duyệt phòng trọ (Room Audit Log)
  */
@@ -15,11 +13,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Entity
 @Table(name = "room_audit_logs")
-public class RoomAuditLog {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+public class RoomAuditLog extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "room_id", nullable = false)
@@ -53,9 +47,5 @@ public class RoomAuditLog {
 
     @Column(name = "changed_summary", columnDefinition = "TEXT")
     private String changedSummary;
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 }
 

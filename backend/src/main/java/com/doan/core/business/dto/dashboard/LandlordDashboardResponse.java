@@ -33,9 +33,6 @@ public class LandlordDashboardResponse {
     @Schema(description = "Số phòng còn trống", example = "3")
     private Long availableRooms;
 
-    @Schema(description = "Số phòng đang sửa chữa", example = "0")
-    private Long maintenanceRooms;
-
     @Schema(description = "Số khách thuê đang ở", example = "78")
     private Long activeTenants;
 

@@ -72,7 +72,7 @@ public class RoomRequest {
     @Schema(description = "Mô tả chi tiết phòng trọ", example = "Phòng thoáng mát có cửa sổ lớn đón ánh sáng tự nhiên")
     private String description;
 
-    @Schema(description = "Trạng thái phòng (AVAILABLE, OCCUPIED, UNDER_MAINTENANCE, STOPPED)", example = "AVAILABLE")
+    @Schema(description = "Trạng thái phòng (AVAILABLE, OCCUPIED, STOPPED)", example = "AVAILABLE")
     private RoomStatus status;
 
     @Schema(description = "URL ảnh đại diện chính của phòng trọ", example = "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800")

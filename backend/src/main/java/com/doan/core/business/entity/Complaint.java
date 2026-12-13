@@ -6,7 +6,7 @@ import com.doan.core.business.enums.ComplaintStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 /**
  * Entity Khiếu nại / Báo hỏng thiết bị phòng trọ
@@ -57,5 +57,5 @@ public class Complaint extends BaseEntity {
     private String resolutionNote;
 
     @Column(name = "resolved_at")
-    private Instant resolvedAt;
+    private LocalDateTime resolvedAt;
 }

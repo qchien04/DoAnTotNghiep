@@ -51,7 +51,7 @@ public class LandlordVerification extends BaseEntity {
     @JoinColumn(name = "verified_by")
     private User verifiedBy;
 
-    @OneToMany(mappedBy = "verification", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "verification")
     @Builder.Default
     private List<LandlordVerificationDocument> documents = new ArrayList<>();
 }

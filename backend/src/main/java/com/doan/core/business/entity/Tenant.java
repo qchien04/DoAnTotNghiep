@@ -27,7 +27,7 @@ public class Tenant extends BaseEntity {
     @JoinColumn(name = "landlord_id", nullable = false)
     private User landlord;
 
-    @OneToMany(mappedBy = "tenant", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "tenant")
     @BatchSize(size = 30)
     @Builder.Default
     private List<ContractTenant> contractTenants = new ArrayList<>();

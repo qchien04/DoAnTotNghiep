@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @Schema(description = "Chi tiết dịch vụ trong phiên bản hợp đồng mới")
 public class AmendServiceItem {
 
-    @Schema(description = "ID dòng ContractService cũ nếu giữ lại dịch vụ từ bản trước")
+    @Schema(description = "ID dòng ContractUtilityService cũ nếu giữ lại dịch vụ từ bản trước")
     private Long contractServiceId;
 
     @Schema(description = "ID dịch vụ gốc (UtilityService) nếu chọn từ danh mục dịch vụ của chủ trọ")

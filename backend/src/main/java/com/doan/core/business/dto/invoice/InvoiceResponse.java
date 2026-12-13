@@ -13,7 +13,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,7 +40,7 @@ public class InvoiceResponse {
         private Long depositApplied;
         private Long refundAmount;
         private InvoiceStatus status;
-        private Instant paidAt;
+        private LocalDateTime paidAt;
         private String cancelReason;
         private String paymentNote;
         private String note;

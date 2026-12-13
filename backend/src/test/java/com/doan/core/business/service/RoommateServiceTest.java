@@ -22,6 +22,7 @@ import com.doan.core.business.enums.UserStatus;
 import com.doan.core.business.repository.ContractRepository;
 import com.doan.core.business.repository.RoomRepository;
 import com.doan.core.business.repository.RoommateApplicationRepository;
+import com.doan.core.business.repository.RoommatePostImageRepository;
 import com.doan.core.business.repository.RoommatePostRepository;
 import com.doan.core.business.repository.UserRepository;
 import com.doan.core.business.service.impl.RoommateServiceImpl;
@@ -41,7 +42,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -61,6 +61,8 @@ class RoommateServiceTest {
 
     @Mock
     private RoommatePostRepository postRepository;
+    @Mock
+    private RoommatePostImageRepository postImageRepository;
     @Mock
     private RoommateApplicationRepository applicationRepository;
     @Mock
@@ -282,7 +284,7 @@ class RoommateServiceTest {
         when(contractRepository.findActiveContractByUserIdAndRoomId(1L, TenantLinkStatus.LINKED, 55L))
                 .thenReturn(Optional.empty());
         when(contractRepository.existsTerminatedContractByUserIdAndRoomIdSince(
-                eq(1L), eq(TenantLinkStatus.LINKED), eq(55L), any(Instant.class)))
+                eq(1L), eq(TenantLinkStatus.LINKED), eq(55L), any(LocalDateTime.class)))
                 .thenReturn(true);
 
         assertThrows(BaseException.class, () -> roommateService.reopenPost(10L));
@@ -304,7 +306,7 @@ class RoommateServiceTest {
         when(contractRepository.findActiveContractByUserIdAndRoomId(1L, TenantLinkStatus.LINKED, 56L))
                 .thenReturn(Optional.empty());
         when(contractRepository.existsTerminatedContractByUserIdAndRoomIdSince(
-                eq(1L), eq(TenantLinkStatus.LINKED), eq(56L), any(Instant.class)))
+                eq(1L), eq(TenantLinkStatus.LINKED), eq(56L), any(LocalDateTime.class)))
                 .thenReturn(false);
 
         assertThrows(BaseException.class, () -> roommateService.reopenPost(10L));
@@ -325,7 +327,7 @@ class RoommateServiceTest {
         when(contractRepository.findActiveContractByUserIdAndRoomId(1L, TenantLinkStatus.LINKED, 57L))
                 .thenReturn(Optional.empty());
         when(contractRepository.existsTerminatedContractByUserIdAndRoomIdSince(
-                eq(1L), eq(TenantLinkStatus.LINKED), eq(57L), any(Instant.class)))
+                eq(1L), eq(TenantLinkStatus.LINKED), eq(57L), any(LocalDateTime.class)))
                 .thenReturn(false);
         when(postRepository.save(any(RoommatePost.class))).thenAnswer(inv -> inv.getArgument(0));
 
