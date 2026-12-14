@@ -5,89 +5,30 @@ skinparam style strictuml
 skinparam sequenceMessageAlign center
 
 actor "Người thuê" as Actor
-participant ":MyRoommatePostsPage" as ListPage
 participant ":CreatePostModal" as Modal
-participant ":RoomSelectModal" as RoomSelect
-participant ":RoomPublicController" as RoomPubCtrl
-participant ":RoomService" as RoomSvc
-participant ":RoomRepository" as RoomRepo
-participant ":RoomResponse" as RoomResp
 participant ":TenantRoommateController" as PostCtrl
 participant ":RoommateService" as PostSvc
 participant ":UserRepository" as UserRepo
+participant ":RoomRepository" as RoomRepo
 participant ":ContractRepository" as ContractRepo
 participant "room:Room" as Room
 participant "dto[i]:PostServiceDto" as ServiceDto
 participant ":RoommatePostRepository" as PostRepo
+participant ":ConversationService" as ConvSvc
 participant ":RoommatePostResponse" as PostResp
 
-' --- 1. Mở CreatePostModal ---
-Actor -> ListPage : bấm "Đăng tin tìm bạn"
-activate ListPage
-ListPage -> Modal : open(true)
-activate Modal
-Modal --> ListPage : mở modal thành công
-deactivate Modal
-ListPage --> Actor : hiển thị biểu mẫu đăng tin tìm bạn ở ghép
-deactivate ListPage
+' --- 1. Tìm và chọn phòng trên sàn ---
+ref over Actor, Modal : TimVaChonPhongTrenSan (searchRooms)
 
-' --- 2. Chọn nguồn Phòng trên sàn & tìm chọn phòng trên RoomSelectModal ---
-Actor -> Modal : chọn nguồn "Phòng trên sàn"
-activate Modal
-Modal -> Modal : handleSelectSource("PLATFORM_ROOM")
-Modal -> RoomSelect : open(true)
-activate RoomSelect
-RoomSelect --> Modal : mở modal chọn phòng
-deactivate RoomSelect
-Modal --> Actor : hiển thị cửa sổ tìm phòng trên sàn
-deactivate Modal
-
-Actor -> RoomSelect : nhập bộ lọc (từ khóa, khu vực) & bấm "Tìm kiếm"
-activate RoomSelect
-RoomSelect -> RoomSelect : handleSearch()
-RoomSelect -> RoomPubCtrl : searchRooms(filterRequest)
-activate RoomPubCtrl
-RoomPubCtrl -> RoomSvc : searchRooms(request)
-activate RoomSvc
-RoomSvc -> RoomSvc : toPageable(request)
-RoomSvc -> RoomRepo : searchPublicRooms(request, pageable)
-activate RoomRepo
-RoomRepo --> RoomSvc : roomPage
-deactivate RoomRepo
-
-loop từng room trong roomPage
-    RoomSvc -> RoomResp : publicView(room)
-    activate RoomResp
-    RoomResp --> RoomSvc : roomResponse
-    deactivate RoomResp
-end
-
-RoomSvc --> RoomPubCtrl : PageResponse<RoomResponse>
-deactivate RoomSvc
-RoomPubCtrl --> RoomSelect : 200 OK (PageResponse<RoomResponse>)
-deactivate RoomPubCtrl
-RoomSelect --> Actor : hiển thị danh sách phòng trọ công khai phù hợp
-deactivate RoomSelect
-
-Actor -> RoomSelect : chọn phòng trọ & bấm "Chọn phòng này"
-activate RoomSelect
-RoomSelect -> Modal : handlePickPlatformRoom(room)
-activate Modal
-Modal --> RoomSelect : đã gắn selectedPlatformRoom
-deactivate Modal
-RoomSelect --> Actor : đóng modal chọn phòng & điền sẵn địa chỉ, giá niêm yết
-deactivate RoomSelect
-
-' --- 3. Nhập tiêu chí & gửi yêu cầu tạo bài đăng ---
+' --- 2. Nhập tiêu chí & gửi yêu cầu tạo bài đăng ---
 Actor -> Modal : nhập tiêu đề, mô tả, số người cần tìm, tiêu chí & bấm "Đăng bài"
 activate Modal
-Modal -> Modal : form.validateFields() & handleOk()
 Modal -> PostCtrl : createPost(request)
 activate PostCtrl
 PostCtrl -> PostSvc : createPost(request)
 activate PostSvc
 
-' --- 4. Lấy tác giả, phòng trên sàn & kiểm tra hợp đồng ---
+' --- 3. Lấy tác giả, phòng trên sàn & kiểm tra hợp đồng ---
 PostSvc -> PostSvc : lấy userId hiện tại
 PostSvc -> UserRepo : findById(userId)
 activate UserRepo
@@ -104,7 +45,7 @@ activate ContractRepo
 ContractRepo --> PostSvc : activeContract (null)
 deactivate ContractRepo
 
-' --- 5. Tạo snapshot dịch vụ & đọc giá, thông tin phòng ---
+' --- 4. Tạo snapshot dịch vụ & đọc giá, thông tin phòng ---
 PostSvc -> Room : getServices()
 activate Room
 Room --> PostSvc : roomServices
@@ -126,7 +67,7 @@ deactivate Room
 
 PostSvc -> PostSvc : bổ sung vị trí từ Building (nếu thiếu) & kiểm tra sharePrice <= totalRoomPrice
 
-' --- 6. Khởi tạo & lưu bài đăng ở ghép ---
+' --- 5. Khởi tạo, lưu bài đăng ở ghép & đồng bộ nhóm chat ---
 create participant "post:RoommatePost" as Post
 PostSvc -->> Post : create(author, room, HAS_ROOM, request, serviceDetailsJson, OPEN, expiresAt)
 activate Post
@@ -138,7 +79,12 @@ activate PostRepo
 PostRepo --> PostSvc : savedPost
 deactivate PostRepo
 
-' --- 7. Ánh xạ DTO phản hồi & trả kết quả ---
+PostSvc -> ConvSvc : syncGroupParticipant(savedPost, author)
+activate ConvSvc
+ConvSvc --> PostSvc : hoàn tất đồng bộ nhóm chat
+deactivate ConvSvc
+
+' --- 6. Ánh xạ DTO phản hồi & trả kết quả ---
 PostSvc -> PostResp : fromEntity(savedPost)
 activate PostResp
 PostResp --> PostSvc : roommatePostResponse

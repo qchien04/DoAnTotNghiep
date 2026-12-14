@@ -5,79 +5,32 @@ skinparam style strictuml
 skinparam sequenceMessageAlign center
 
 actor "Chủ trọ" as Actor
-participant ":RoomListPage" as ListPage
 participant ":RoomFormModal" as Modal
 participant ":LandlordRoomController" as Controller
 participant ":RoomService" as RoomSvc
-participant ":RoomImageRepository" as ImgRepo
-participant ":SecureStorageService" as StorageSvc
-participant "resp[i]:RoomImageUploadResponse" as UploadResp
 participant ":UserRepository" as UserRepo
 participant ":BuildingRepository" as BuildingRepo
 participant ":RoomRepository" as RoomRepo
 participant ":UtilityServiceRepository" as USRepo
 participant ":RoomRiskScoringService" as RiskSvc
 participant "img[i]:RoomImage" as RoomImg
+participant ":RoomImageRepository" as ImgRepo
 participant ":RoomAuditLogService" as AuditSvc
-participant ":RoomAuditLogRepository" as AuditRepo
 participant ":RoomResponse" as RoomResp
 
-' --- 1. Mở modal thêm phòng trọ ---
-Actor -> ListPage : bấm "Thêm phòng mới"
-activate ListPage
-ListPage -> Modal : open(true)
-activate Modal
-Modal --> ListPage : mở modal thành công
-deactivate Modal
-ListPage --> Actor : hiển thị biểu mẫu thêm phòng trọ mới
-deactivate ListPage
+' --- 1. Tải & kiểm tra trùng lặp ảnh phòng trọ ---
+ref over Actor, Modal, Controller, RoomSvc : TaiVaKiemTraAnhPhongTro (uploadImages)
 
-' --- 2. Tải ảnh phòng trọ (bắt buộc >= 3 ảnh khi công khai) ---
-Actor -> Modal : chọn tệp ảnh phòng để tải lên
-activate Modal
-Modal -> Modal : handleFileUpload(files)
-Modal -> Controller : uploadImages(files)
-activate Controller
-Controller -> Controller : lấy landlordId hiện tại
-Controller -> RoomSvc : uploadRoomImages(landlordId, files)
-activate RoomSvc
-
-RoomSvc -> ImgRepo : findImagesOfOtherLandlords(landlordId)
-activate ImgRepo
-ImgRepo --> RoomSvc : otherLandlordImages
-deactivate ImgRepo
-
-loop từng file trong files
-    RoomSvc -> RoomSvc : tính mã băm perceptual dHash 64-bit
-    RoomSvc -> StorageSvc : storeSecureFile(file, "rooms")
-    activate StorageSvc
-    StorageSvc --> RoomSvc : fileInfo
-    deactivate StorageSvc
-    RoomSvc -> RoomSvc : đối soát Hamming dHash với otherLandlordImages
-    RoomSvc -->> UploadResp : create(fileInfo, watermarkedUrl, dHash)
-    activate UploadResp
-    UploadResp --> RoomSvc : uploadResponse
-    deactivate UploadResp
-end
-
-RoomSvc --> Controller : List<RoomImageUploadResponse>
-deactivate RoomSvc
-Controller --> Modal : 200 OK (List<RoomImageUploadResponse>)
-deactivate Controller
-Modal --> Actor : hiển thị danh sách ảnh đã tải lên
-deactivate Modal
-
-' --- 3. Nhập thông tin phòng & gửi yêu cầu tạo phòng ---
+' --- 2. Nhập thông tin phòng & gửi yêu cầu tạo phòng ---
 Actor -> Modal : nhập tên, giá, cọc, diện tích, sức chứa, dịch vụ & bấm "Xác nhận tạo phòng"
 activate Modal
-Modal -> Modal : form.validateFields() & handleOk()
 Modal -> Controller : createRoom(request)
 activate Controller
 Controller -> RoomSvc : createRoom(request)
 activate RoomSvc
 
-' --- 4. Kiểm tra dữ liệu, tòa nhà, trùng tên & dịch vụ ---
-RoomSvc -> RoomSvc : lấy landlordId & kiểm tra thông số đầu vào hợp lệ
+' --- 3. Kiểm tra tòa nhà, trùng tên & dịch vụ ---
+RoomSvc -> RoomSvc : lấy landlordId hiện tại
 RoomSvc -> UserRepo : findById(landlordId)
 activate UserRepo
 UserRepo --> RoomSvc : landlord
@@ -100,26 +53,13 @@ activate USRepo
 USRepo --> RoomSvc : services
 deactivate USRepo
 
-' --- 5. Chấm điểm rủi ro & đối soát ảnh trùng ---
+' --- 4. Chấm điểm rủi ro & đối soát ảnh trùng ---
 RoomSvc -> RiskSvc : evaluateRoomRisk(landlordId, null, request)
 activate RiskSvc
-RiskSvc -> RiskSvc : kiểm tra >= 3 ảnh, cọc hợp lệ & quét rủi ro nội dung, giá/cọc
-RiskSvc -> ImgRepo : findImagesOfOtherLandlords(landlordId)
-activate ImgRepo
-ImgRepo --> RiskSvc : existingImagesOtherLandlords
-deactivate ImgRepo
-RiskSvc -> RiskSvc : đối soát dHash & phân luồng kiểm duyệt (APPROVED, AVAILABLE)
-
-create participant "riskResult:RoomRiskEvaluationResult" as RiskRes
-RiskSvc -->> RiskRes : create(totalRiskScore, moderationAction, roomStatus, isPublic, moderationReason)
-activate RiskRes
-RiskRes --> RiskSvc : riskResult
-deactivate RiskRes
-
 RiskSvc --> RoomSvc : riskResult
 deactivate RiskSvc
 
-' --- 6. Khởi tạo, lưu Room & danh sách RoomImage ---
+' --- 5. Khởi tạo, lưu Room & danh sách RoomImage ---
 RoomSvc -> RoomSvc : tuần tự hóa riskEvaluationDetails JSON & xác định coverImageUrl
 
 create participant "room:Room" as Room
@@ -128,42 +68,35 @@ activate Room
 Room --> RoomSvc : room
 deactivate Room
 
-loop từng imgUrl trong request.imageUrls
-    RoomSvc -->> RoomImg : create(room, imgUrl, displayOrder, hash, fileKey, storagePath)
-    activate RoomImg
-    RoomImg --> RoomSvc : roomImage
-    deactivate RoomImg
-end
-
-RoomSvc -> Room : setImages(images)
-activate Room
-Room --> RoomSvc : đã gán images
-deactivate Room
-
 RoomSvc -> RoomRepo : save(room)
 activate RoomRepo
 RoomRepo --> RoomSvc : savedRoom
 deactivate RoomRepo
 
-' --- 7. Ghi Audit Log khởi tạo phòng ---
+loop từng imgUrl trong request.imageUrls
+    RoomSvc -->> RoomImg : create(savedRoom, imgUrl, displayOrder, hash, fileKey, storagePath)
+    activate RoomImg
+    RoomImg --> RoomSvc : roomImage
+    deactivate RoomImg
+end
+
+RoomSvc -> ImgRepo : saveAll(initialImages)
+activate ImgRepo
+ImgRepo --> RoomSvc : savedImages
+deactivate ImgRepo
+
+RoomSvc -> Room : setImages(savedImages)
+activate Room
+Room --> RoomSvc : đã gán images
+deactivate Room
+
+' --- 6. Ghi Audit Log khởi tạo phòng ---
 RoomSvc -> AuditSvc : logAction(savedRoom, landlord, "CREATED", null, AVAILABLE, null, APPROVED, riskScore, reason, summary)
 activate AuditSvc
-
-create participant "auditLog:RoomAuditLog" as AuditLog
-AuditSvc -->> AuditLog : create(savedRoom, landlord, "CREATED", ...)
-activate AuditLog
-AuditLog --> AuditSvc : auditLog
-deactivate AuditLog
-
-AuditSvc -> AuditRepo : save(auditLog)
-activate AuditRepo
-AuditRepo --> AuditSvc : savedAuditLog
-deactivate AuditRepo
-
 AuditSvc --> RoomSvc : hoàn tất ghi Audit Log
 deactivate AuditSvc
 
-' --- 8. Ánh xạ DTO phản hồi & trả kết quả ---
+' --- 7. Ánh xạ DTO phản hồi & trả kết quả ---
 RoomSvc -> RoomResp : fromEntity(savedRoom)
 activate RoomResp
 RoomResp --> RoomSvc : roomResponse

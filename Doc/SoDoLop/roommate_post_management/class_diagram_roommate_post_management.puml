@@ -1,12 +1,12 @@
-@startuml class_diagram_roommate_post_create
-title Biểu đồ Lớp Backend — Chức năng Tạo bài đăng ở ghép (Create Roommate Post)
+@startuml class_diagram_roommate_post_management
+title Biểu đồ Lớp Backend — Module Quản lý Bài đăng ở ghép (Roommate Post Management)
 
 skinparam classAttributeIconSize 0
 skinparam monochrome false
 skinparam roundcorner 6
 skinparam linetype ortho
-skinparam nodesep 30
-skinparam ranksep 40
+skinparam nodesep 28
+skinparam ranksep 38
 skinparam packageStyle rectangle
 skinparam shadowing false
 skinparam defaultFontName "Segoe UI"
@@ -22,7 +22,20 @@ namespace controller #FFF7ED {
 
     class TenantRoommateController {
         - roommateService : RoommateService
+        + searchPosts(request: RoommatePostSearchRequest) : ResponseEntity<PageResponse<RoommatePostResponse>>
+        + getPostById(id: Long) : ResponseEntity<RoommatePostResponse>
+        + getMyPosts(filter: TenantMyRoommatePostFilterRequest) : ResponseEntity<PageResponse<RoommatePostResponse>>
         + createPost(request: RoommatePostRequest) : ResponseEntity<RoommatePostResponse>
+        + closePost(id: Long) : ResponseEntity<Void>
+        + reopenPost(id: Long) : ResponseEntity<Void>
+        + lockGroup(id: Long) : ResponseEntity<Void>
+        + applyToGroup(request: RoommateApplicationRequest) : ResponseEntity<RoommateApplicationResponse>
+        + getPostApplications(id: Long) : ResponseEntity<List<RoommateApplicationResponse>>
+        + approveApplication(id: Long) : ResponseEntity<Void>
+        + rejectApplication(id: Long, request: TenantRejectApplicationRequest) : ResponseEntity<Void>
+        + kickMember(postId: Long, applicationId: Long) : ResponseEntity<Void>
+        + renewPost(id: Long) : ResponseEntity<Void>
+        + leavePost(id: Long) : ResponseEntity<Void>
     }
 }
 
@@ -30,6 +43,36 @@ namespace controller #FFF7ED {
 ' 2. DTO
 ' ============================================================================
 namespace dto #EFF6FF {
+
+    class RoommatePostSearchRequest {
+        - keyword : String
+        - authorId : Long
+        - district : String
+        - hasRoom : Boolean
+        - minPrice : BigDecimal
+        - maxPrice : BigDecimal
+        - genderPreference : GenderPreference
+        - noSmoking : Boolean
+        - page : int
+        - size : int
+        - sortBy : String
+        - sortDirection : String
+        + getGender() : GenderPreference
+        + setGender(gender: GenderPreference) : void
+        + toPageable() : Pageable
+    }
+
+    class TenantMyRoommatePostFilterRequest {
+        - status : RoommatePostStatus
+        - hasRoom : Boolean
+        - keyword : String
+        - page : int
+        - size : int
+        - sortBy : String
+        - sortDirection : String
+        + getResolvedKeyword() : String
+        + toPageable() : Pageable
+    }
 
     class RoommatePostRequest {
         - title : String
@@ -50,6 +93,18 @@ namespace dto #EFF6FF {
         - isPetFriendly : Boolean
         - isAutoApprove : Boolean
         - imageUrls : List<String>
+    }
+
+    class RoommateApplicationRequest {
+        - postId : Long
+        - introMessage : String
+        - gender : Gender
+        - isSmoking : Boolean
+        - isPet : Boolean
+    }
+
+    class TenantRejectApplicationRequest {
+        - reason : String
     }
 
     class RoommatePostResponse {
@@ -84,6 +139,21 @@ namespace dto #EFF6FF {
         - rejectReason : String
         - members : List<RoommateMemberDto>
         + {static} fromEntity(post: RoommatePost) : RoommatePostResponse
+    }
+
+    class RoommateApplicationResponse {
+        - id : Long
+        - postId : Long
+        - postTitle : String
+        - applicant : UserSummary
+        - introMessage : String
+        - gender : Gender
+        - isSmoking : Boolean
+        - isPet : Boolean
+        - status : RoommateApplicationStatus
+        - rejectReason : String
+        - createdAt : LocalDateTime
+        + {static} fromEntity(app: RoommateApplication) : RoommateApplicationResponse
     }
 
     class PostRoomInfo {
@@ -150,15 +220,30 @@ namespace service #FDF2F8 {
     class RoommateService {
         - postRepository : RoommatePostRepository
         - postImageRepository : RoommatePostImageRepository
+        - applicationRepository : RoommateApplicationRepository
         - userRepository : UserRepository
         - roomRepository : RoomRepository
         - contractRepository : ContractRepository
         - conversationService : ConversationService
+        + searchPosts(request: RoommatePostSearchRequest) : PageResponse<RoommatePostResponse>
+        + getPostById(id: Long) : RoommatePostResponse
+        + getMyPosts(filter: TenantMyRoommatePostFilterRequest) : PageResponse<RoommatePostResponse>
         + createPost(request: RoommatePostRequest) : RoommatePostResponse
+        + closePost(postId: Long) : void
+        + reopenPost(postId: Long) : void
+        + lockGroup(postId: Long) : void
+        + applyToGroup(request: RoommateApplicationRequest) : RoommateApplicationResponse
+        + getPostApplications(postId: Long) : List<RoommateApplicationResponse>
+        + approveApplication(applicationId: Long) : void
+        + rejectApplication(applicationId: Long, request: TenantRejectApplicationRequest) : void
+        + leavePost(postId: Long) : void
+        + kickMember(postId: Long, applicationId: Long) : void
+        + renewPost(postId: Long) : void
     }
 
     class ConversationService {
         + syncGroupParticipant(post: RoommatePost, user: User) : void
+        + removeGroupParticipant(postId: Long, userId: Long) : void
     }
 }
 
@@ -168,11 +253,23 @@ namespace service #FDF2F8 {
 namespace repository #FEF2F2 {
 
     interface RoommatePostRepository {
+        + findById(id: Long) : Optional<RoommatePost>
         + save(post: RoommatePost) : RoommatePost
+        + filterUserPosts(userId: Long, status: RoommatePostStatus, hasRoom: Boolean, keyword: String, pageable: Pageable) : Page<RoommatePost>
+        + searchPosts(authorId: Long, keyword: String, district: String, hasRoom: Boolean, minPrice: BigDecimal, maxPrice: BigDecimal, gender: GenderPreference, noSmoking: Boolean, pageable: Pageable) : Page<RoommatePost>
     }
 
     interface RoommatePostImageRepository {
         + saveAll(entities: Iterable<RoommatePostImage>) : List<RoommatePostImage>
+    }
+
+    interface RoommateApplicationRepository {
+        + findById(id: Long) : Optional<RoommateApplication>
+        + findByPostIdOrderByCreatedAtDesc(postId: Long) : List<RoommateApplication>
+        + findByPostIdAndApplicantId(postId: Long, applicantId: Long) : Optional<RoommateApplication>
+        + existsByPostIdAndApplicantIdAndStatus(postId: Long, applicantId: Long, status: RoommateApplicationStatus) : boolean
+        + save(entity: RoommateApplication) : RoommateApplication
+        + delete(entity: RoommateApplication) : void
     }
 
     interface UserRepository {
@@ -185,6 +282,7 @@ namespace repository #FEF2F2 {
 
     interface ContractRepository {
         + findActiveContractByUserIdAndRoomId(userId: Long, linkStatus: TenantLinkStatus, roomId: Long) : Optional<Contract>
+        + existsTerminatedContractByUserIdAndRoomIdSince(userId: Long, linkStatus: TenantLinkStatus, roomId: Long, since: LocalDateTime) : boolean
     }
 }
 
@@ -230,6 +328,20 @@ namespace entity #F0FDF4 {
         - createdAt : LocalDateTime
         - updatedAt : LocalDateTime
     }
+
+    class RoommateApplication {
+        - id : Long
+        - post : RoommatePost
+        - applicant : User
+        - introMessage : String
+        - gender : Gender
+        - isSmoking : Boolean
+        - isPet : Boolean
+        - status : RoommateApplicationStatus
+        - rejectReason : String
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
 }
 
 ' ============================================================================
@@ -240,24 +352,33 @@ controller.TenantRoommateController -- service.RoommateService
 service.RoommateService -- service.ConversationService
 service.RoommateService -- repository.RoommatePostRepository
 service.RoommateService -- repository.RoommatePostImageRepository
+service.RoommateService -- repository.RoommateApplicationRepository
 service.RoommateService -- repository.UserRepository
 service.RoommateService -- repository.RoomRepository
 service.RoommateService -- repository.ContractRepository
 
 service.RoommateService -- entity.RoommatePost
 service.RoommateService -- entity.RoommatePostImage
+service.RoommateService -- entity.RoommateApplication
 
+service.RoommateService -- dto.RoommatePostSearchRequest
+service.RoommateService -- dto.TenantMyRoommatePostFilterRequest
 service.RoommateService -- dto.RoommatePostRequest
+service.RoommateService -- dto.RoommateApplicationRequest
+service.RoommateService -- dto.TenantRejectApplicationRequest
 service.RoommateService -- dto.RoommatePostResponse
+service.RoommateService -- dto.RoommateApplicationResponse
 
 dto.RoommatePostResponse -- dto.PostRoomInfo
 dto.RoommatePostResponse -- dto.PostServiceDto
 dto.RoommatePostResponse -- dto.RoommateMemberDto
 dto.RoommatePostResponse -- dto.UserSummary
+dto.RoommateApplicationResponse -- dto.UserSummary
 
 ' ============================================================================
 ' QUAN HỆ GIỮA CÁC ENTITY (COMPOSITION)
 ' ============================================================================
 entity.RoommatePost *-- entity.RoommatePostImage
+entity.RoommatePost *-- entity.RoommateApplication
 
 @enduml

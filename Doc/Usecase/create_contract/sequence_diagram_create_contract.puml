@@ -5,51 +5,44 @@ skinparam style strictuml
 skinparam sequenceMessageAlign center
 
 actor "Chủ trọ" as Actor
-participant ":ContractListPage" as ListPage
 participant ":CreateContractModal" as Modal
 participant ":LandlordContractController" as Controller
 participant ":ContractService" as Service
 participant ":RoomRepository" as RoomRepo
 participant "room:Room" as Room
+participant ":ContractRepository" as ContractRepo
 participant ":TenantRepository" as TenantRepo
 participant ":UserRepository" as UserRepo
-participant ":ContractRepository" as ContractRepo
 participant "ct[i]:ContractTenant" as CT
 participant ":ContractTenantRepository" as CTRepo
 participant ":UtilityServiceRepository" as USRepo
-participant "cs[i]:ContractService" as CS
-participant ":ContractServiceRepository" as CSRepo
-participant "noti[i]:Notification" as Noti
-participant ":NotificationRepository" as NotiRepo
+participant "cs[i]:ContractUtilityService" as CS
+participant ":ContractUtilityServiceRepository" as CSRepo
 participant ":ContractResponse" as Resp
 
-' --- 1. Mở modal & gửi yêu cầu tạo hợp đồng ---
-Actor -> ListPage : bấm "Tạo hợp đồng mới"
-activate ListPage
-ListPage -> Modal : open(true)
-activate Modal
-Modal --> ListPage : mở modal thành công
-deactivate Modal
-ListPage --> Actor : hiển thị biểu mẫu tạo hợp đồng
-deactivate ListPage
-
+' --- 1. Nhập thông tin & gửi yêu cầu tạo hợp đồng ---
 Actor -> Modal : nhập thông tin & bấm "Tạo và ký hợp đồng"
 activate Modal
-Modal -> Modal : form.validateFields() & handleCreateSubmit(payload)
 Modal -> Controller : createContract(request)
 activate Controller
 Controller -> Service : createContract(request)
 activate Service
 
-' --- 2. Kiểm tra ngày hiệu lực & lấy phòng AVAILABLE ---
+' --- 2. Kiểm tra ngày hiệu lực & xác thực phòng AVAILABLE ---
 Service -> Service : lấy landlordId & kiểm tra endDate > startDate
 Service -> RoomRepo : findByIdAndBuildingLandlordId(roomId, landlordId)
 activate RoomRepo
 RoomRepo --> Service : room
 deactivate RoomRepo
 
+Service -> Service : kiểm tra room.status == AVAILABLE
+Service -> ContractRepo : existsByRoomIdAndStatus(room.id, ACTIVE)
+activate ContractRepo
+ContractRepo --> Service : false
+deactivate ContractRepo
+
 ' --- 3. Xác định người ở thực tế & lấy khách thuê ---
-Service -> Service : kiểm tra room.status == AVAILABLE & xác định residentIds
+Service -> Service : xác định residentIds & allTenantIds
 Service -> TenantRepo : findAllByIdsAndLandlordId(allTenantIds, landlordId)
 activate TenantRepo
 TenantRepo --> Service : contractTenants
@@ -98,7 +91,7 @@ activate Contract
 Contract --> Service : đã gán contractTenants
 deactivate Contract
 
-' --- 6. Gắn dịch vụ thỏa thuận vào hợp đồng ---
+' --- 6. Gắn dịch vụ tiện ích vào hợp đồng ---
 Service -> USRepo : findAllByIdInAndLandlordId(serviceIds, landlordId)
 activate USRepo
 USRepo --> Service : utilityServices
@@ -107,10 +100,10 @@ deactivate USRepo
 loop từng item trong request.services
     Service -->> CS : create(savedContract, us, appliedUnitPrice, initIndex)
     activate CS
-    CS --> Service : cs
+    CS --> Service : contractUtilityService
     deactivate CS
 end
-Service -> CSRepo : saveAll(csList)
+Service -> CSRepo : saveAll(createdServices)
 activate CSRepo
 CSRepo --> Service : csList
 deactivate CSRepo
@@ -130,16 +123,7 @@ RoomRepo --> Service : updatedRoom
 deactivate RoomRepo
 
 ' --- 8. Gửi thông báo cho khách thuê đã liên kết ---
-loop từng tenant đã liên kết (linkStatus == LINKED)
-    Service -->> Noti : create(tenant.user, title, content, CONTRACT, savedContract.id)
-    activate Noti
-    Noti --> Service : noti
-    deactivate Noti
-    Service -> NotiRepo : save(noti)
-    activate NotiRepo
-    NotiRepo --> Service : savedNoti
-    deactivate NotiRepo
-end
+ref over Service : GuiThongBaoKhachThue
 
 ' --- 9. Ánh xạ DTO phản hồi & trả kết quả ---
 Service -> Resp : fromEntity(savedContract)
