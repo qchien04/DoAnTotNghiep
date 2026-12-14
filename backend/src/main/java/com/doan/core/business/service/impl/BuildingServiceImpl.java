@@ -72,16 +72,6 @@ public class BuildingServiceImpl implements BuildingService {
         Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Tạo mới tòa nhà tên: {} cho chủ trọ id: {}", request.getName(), landlordId);
 
-        if (request.getName() == null || request.getName().trim().isBlank()) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Tên tòa nhà không được để trống");
-        }
-        if (request.getAddressDetail() == null || request.getAddressDetail().trim().isBlank()) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Địa chỉ chi tiết không được để trống");
-        }
-        if (request.getNumFloors() != null && request.getNumFloors() <= 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Số tầng tòa nhà phải lớn hơn 0");
-        }
-
         VietnamLocationConstants.validateLocation(request.getProvinceId(), request.getWardId());
 
         User landlord = userRepository.findById(landlordId)
@@ -108,16 +98,6 @@ public class BuildingServiceImpl implements BuildingService {
     public BuildingResponse updateBuilding(Long buildingId, BuildingRequest request) {
         Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Cập nhật tòa nhà id: {} cho chủ trọ id: {}", buildingId, landlordId);
-
-        if (request.getName() == null || request.getName().trim().isBlank()) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Tên tòa nhà không được để trống");
-        }
-        if (request.getAddressDetail() == null || request.getAddressDetail().trim().isBlank()) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Địa chỉ chi tiết không được để trống");
-        }
-        if (request.getNumFloors() != null && request.getNumFloors() <= 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Số tầng tòa nhà phải lớn hơn 0");
-        }
 
         Building building = buildingRepository.findByIdAndLandlordId(buildingId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.BUILDING_NOT_FOUND));

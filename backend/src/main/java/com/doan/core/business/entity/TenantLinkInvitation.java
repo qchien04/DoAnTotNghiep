@@ -27,13 +27,13 @@ public class TenantLinkInvitation extends BaseEntity {
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "contract_id")
-    private Contract contract;
+    @JoinColumn(name = "invited_by", nullable = false)
+    private User invitedBy;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
-    private InvitationStatus status = InvitationStatus.PENDING; // PENDING, ACCEPTED, REJECTED, EXPIRED
+    private InvitationStatus status = InvitationStatus.PENDING; // PENDING, ACCEPTED, REJECTED, CANCELLED
 
     @Column(name = "reject_reason")
     private String rejectReason;

@@ -209,15 +209,12 @@ export const landlordService = {
     await apiClient.delete<void>(`/api/v1/landlord/tenants/${id}`);
   },
 
-  removeTenantFromContract: async (id: string | number, contractId?: string | number): Promise<void> => {
-    const url = contractId
-      ? `/api/v1/landlord/contracts/${contractId}/tenants/${id}`
-      : `/api/v1/landlord/tenants/${id}/contract`;
-    await apiClient.delete<void>(url);
+  removeTenantFromContract: async (id: string | number, contractId: string | number): Promise<void> => {
+    await apiClient.delete<void>(`/api/v1/landlord/contracts/${contractId}/tenants/${id}`);
   },
 
   addTenantToContract: async (tenantId: string | number, contractId: string | number): Promise<void> => {
-    await apiClient.post<void>(`/api/v1/landlord/tenants/${tenantId}/contracts/${contractId}`);
+    await apiClient.post<void>(`/api/v1/landlord/contracts/${contractId}/tenants/${tenantId}`);
   },
 
   searchLinkableUsers: async (keyword: string, page = 0, size = 8): Promise<PageResponse<LinkableUser>> => {

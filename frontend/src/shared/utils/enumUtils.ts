@@ -183,8 +183,8 @@ export const getTenantLinkStatusLabel = (status?: string | null): string => {
       return 'Chờ xác nhận';
     case 'NOT_LINKED':
       return 'Chưa liên kết';
-    case 'UNLINKED':
-      return 'Đã hủy liên kết';
+    case 'REJECTED':
+      return 'Từ chối liên kết';
     default:
       return status || 'Chưa liên kết';
   }
@@ -241,21 +241,8 @@ export const getInvitationStatusLabel = (status?: string | null): string => {
       return 'Đã từ chối';
     case 'CANCELLED':
       return 'Đã hủy';
-    case 'EXPIRED':
-      return 'Đã hết hạn';
     default:
       return status || 'Chờ phản hồi';
-  }
-};
-
-export const getTenantRoleInRoomLabel = (role?: string | null): string => {
-  switch (role) {
-    case 'REPRESENTATIVE':
-      return 'Đại diện';
-    case 'MEMBER':
-      return 'Thành viên cùng phòng';
-    default:
-      return role || 'Thành viên';
   }
 };
 

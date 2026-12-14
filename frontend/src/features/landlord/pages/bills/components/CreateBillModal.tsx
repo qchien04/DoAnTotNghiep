@@ -362,7 +362,6 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
         quantity: qty,
         unitPrice: cost,
         amount: qty * cost,
-        unit,
         note: `${qty} ${unit} x ${cost.toLocaleString()} đ`,
       };
     });

@@ -6,21 +6,16 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
-
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class RoomLinkInvitationDto {
+public class TenantLinkInvitationDto {
     private String id;
     private String landlordName;
     private String landlordPhone;
-    private String buildingName;
-    private String roomName;
-    private String address;
-    private BigDecimal monthlyRent;
-    private String roleInRoom; // REPRESENTATIVE, MEMBER
+    private String tenantName;
+    private String tenantPhone;
     private String inviteDate;
-    private InvitationStatus status; // PENDING, ACCEPTED, REJECTED
+    private InvitationStatus status; // PENDING, ACCEPTED, REJECTED, CANCELLED
 }

@@ -120,11 +120,6 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
     className:
       'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
   },
-  UNLINKED: {
-    label: 'Chưa liên kết',
-    className:
-      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700',
-  },
   NOT_LINKED: {
     label: 'Chưa liên kết',
     className:

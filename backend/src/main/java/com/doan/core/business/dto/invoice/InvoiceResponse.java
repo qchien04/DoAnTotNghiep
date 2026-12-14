@@ -52,20 +52,24 @@ public class InvoiceResponse {
                         return null;
 
                 List<InvoiceItemResponse> itemList = invoice.getItems() != null
-                                ? invoice.getItems().stream().map(item -> InvoiceItemResponse.builder()
-                                                .id(item.getId())
-                                                .contractServiceId(item.getContractService() != null
-                                                                ? item.getContractService().getId()
-                                                                : null)
-                                                .itemType(item.getItemType())
-                                                .itemName(item.getItemName())
-                                                .previousIndex(item.getPreviousIndex())
-                                                .currentIndex(item.getCurrentIndex())
-                                                .quantity(item.getQuantity())
-                                                .unitPrice(item.getUnitPrice())
-                                                .amount(item.getAmount())
-                                                .note(item.getNote())
-                                                .build()).collect(Collectors.toList())
+                                ? invoice.getItems().stream().map(item -> {
+                                        int qty = item.getQuantity() != null ? item.getQuantity() : 0;
+                                        long unitPrice = item.getUnitPrice() != null ? item.getUnitPrice() : 0L;
+                                        return InvoiceItemResponse.builder()
+                                                        .id(item.getId())
+                                                        .contractServiceId(item.getContractService() != null
+                                                                        ? item.getContractService().getId()
+                                                                        : null)
+                                                        .itemType(item.getItemType())
+                                                        .itemName(item.getItemName())
+                                                        .previousIndex(item.getPreviousIndex())
+                                                        .currentIndex(item.getCurrentIndex())
+                                                        .quantity(item.getQuantity())
+                                                        .unitPrice(item.getUnitPrice())
+                                                        .amount((long) qty * unitPrice)
+                                                        .note(item.getNote())
+                                                        .build();
+                                }).collect(Collectors.toList())
                                 : List.of();
 
                 Contract contract = invoice.getContract();

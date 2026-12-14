@@ -120,7 +120,7 @@ export const useRemoveTenantFromContract = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: ({ id, contractId }: { id: string | number; contractId?: string | number }) =>
+    mutationFn: ({ id, contractId }: { id: string | number; contractId: string | number }) =>
       landlordService.removeTenantFromContract(id, contractId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: landlordKeys.tenants() });
@@ -134,7 +134,7 @@ export const useRemoveTenantFromContract = () => {
   });
 
   return {
-    removeTenantFromContract: (id: string | number, contractId?: string | number) =>
+    removeTenantFromContract: (id: string | number, contractId: string | number) =>
       mutation.mutateAsync({ id, contractId }),
     isRemovingFromContract: mutation.isPending,
   };

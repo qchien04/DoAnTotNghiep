@@ -6,8 +6,8 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TenantRejectRoomLinkRequest {
+public class TenantLinkRejectRequest {
 
     @Builder.Default
-    private String reason = "Tôi không thuê phòng này";
+    private String reason = "Tôi không liên kết hồ sơ khách thuê này";
 }

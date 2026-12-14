@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -36,9 +37,10 @@ public class ContractAmendRequest {
     private String termsAndConditions;
 
     @NotBlank(message = "Vui lòng nhập lý do điều chỉnh giá hợp đồng để công khai minh bạch")
+    @Size(max = 500, message = "Lý do điều chỉnh tối đa 500 ký tự")
     @Schema(description = "Lý do điều chỉnh giá hợp đồng", example = "Điều chỉnh giá điện nước theo biểu giá mới")
     private String amendmentReason;
 
-    @Schema(description = "Danh sách dịch vụ tiện ích áp dụng cho phiên bản mới (nếu null sẽ giữ nguyên như bản cũ)")
-    private List<@Valid AmendServiceItem> services;
+    @Schema(description = "Danh sách dịch vụ tiện ích áp dụng cho phiên bản mới")
+    private List<@Valid ContractServiceItemRequest> services;
 }

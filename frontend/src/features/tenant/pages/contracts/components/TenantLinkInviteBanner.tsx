@@ -1,20 +1,19 @@
 import React from 'react';
 import { Button } from '@/shared/components';
 import { Mail } from 'lucide-react';
-import { RoomLinkInvitation } from '@/shared/types/tenant';
+import { TenantLinkInvitation } from '@/shared/types/tenant';
 
-interface RoomInviteBannerProps {
-  invitation?: RoomLinkInvitation;
+interface TenantLinkInviteBannerProps {
+  invitation?: TenantLinkInvitation;
   onOpenInviteModal: () => void;
 }
 
-export const RoomInviteBanner: React.FC<RoomInviteBannerProps> = ({
+export const TenantLinkInviteBanner: React.FC<TenantLinkInviteBannerProps> = ({
   invitation,
   onOpenInviteModal,
 }) => {
   const landlord = invitation?.landlordName || 'Chủ trọ';
-  const roomName = invitation?.roomName ? `Phòng ${invitation.roomName}` : 'phòng trọ';
-  const buildingName = invitation?.buildingName ? ` - ${invitation.buildingName}` : '';
+  const tenantInfo = invitation?.tenantName ? ` (${invitation.tenantName})` : '';
 
   return (
     <div className="p-4 rounded-xl bg-stay-primary/5 border border-stay-primary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -24,10 +23,10 @@ export const RoomInviteBanner: React.FC<RoomInviteBannerProps> = ({
         </div>
         <div>
           <p className="font-bold text-sm text-stay-text">
-            Chủ nhà {landlord} vừa gửi lời mời bạn liên kết với {roomName}{buildingName}!
+            Chủ nhà {landlord} vừa gửi lời mời liên kết tài khoản khách thuê{tenantInfo}!
           </p>
           <p className="text-stay-text-secondary mt-0.5">
-            Xác nhận liên kết để kích hoạt hợp đồng điện tử, nhận thông báo đóng tiền và thanh toán hóa đơn.
+            Xác nhận liên kết để theo dõi hợp đồng, nhận thông báo đóng tiền và thanh toán hóa đơn.
           </p>
         </div>
       </div>

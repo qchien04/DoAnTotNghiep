@@ -2,18 +2,17 @@ package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.contract.ContractResponse;
 import com.doan.core.business.dto.tenant.LandlordTenantFilterRequest;
-import com.doan.core.business.dto.tenant.RoomLinkInvitationDto;
-import com.doan.core.business.dto.user.LinkableUserResponse;
+import com.doan.core.business.dto.tenant.TenantLinkInvitationDto;
 import com.doan.core.business.dto.tenant.TenantLinkInviteRequest;
-import com.doan.core.business.dto.tenant.TenantRejectRoomLinkRequest;
+import com.doan.core.business.dto.tenant.TenantLinkPendingResponse;
+import com.doan.core.business.dto.tenant.TenantLinkRejectRequest;
 import com.doan.core.business.dto.tenant.TenantRequest;
 import com.doan.core.business.dto.tenant.TenantResponse;
-import com.doan.core.business.dto.tenant.TenantRoomInvitationResponse;
+import com.doan.core.business.dto.user.LinkableUserResponse;
 import com.doan.core.business.entity.*;
 import com.doan.core.business.enums.*;
 import com.doan.core.business.repository.*;
 import com.doan.core.business.service.TenantService;
-import com.doan.core.common.constant.VietnamLocationConstants;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
@@ -27,10 +26,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Slf4j
 @Service
@@ -131,8 +128,7 @@ public class TenantServiceImpl implements TenantService {
         Tenant tenant = tenantRepository.findByIdAndLandlordId(tenantId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.TENANT_NOT_FOUND));
 
-        if (request.getIdCardNumber() != null
-                && !request.getIdCardNumber().trim().equalsIgnoreCase(tenant.getIdCardNumber())) {
+        if (!request.getIdCardNumber().trim().equalsIgnoreCase(tenant.getIdCardNumber())) {
             if (tenantRepository.existsActiveByLandlordIdAndIdCardNumberAndIdNot(landlordId,
                     request.getIdCardNumber().trim(), tenantId)) {
                 throw new BaseException(ErrorCode.TENANT_ID_CARD_EXISTS);
@@ -185,24 +181,9 @@ public class TenantServiceImpl implements TenantService {
         Tenant tenant = tenantRepository.findByIdAndLandlordId(tenantId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.TENANT_NOT_FOUND));
 
-        ContractTenant ct;
-        if (contractId != null) {
-            ct = contractTenantRepository.findByContractIdAndTenantId(contractId, tenantId)
-                    .orElseThrow(() -> new BaseException(ErrorCode.BAD_REQUEST,
-                            "Khách thuê không thuộc hợp đồng được chỉ định"));
-        } else {
-            List<ContractTenant> activeList = contractTenantRepository.findActiveByTenantId(tenantId);
-            if (activeList.isEmpty()) {
-                throw new BaseException(ErrorCode.BAD_REQUEST,
-                        "Khách thuê này hiện không ở trong phòng nào có hợp đồng hiệu lực.");
-            }
-            if (activeList.size() > 1) {
-                throw new BaseException(ErrorCode.BAD_REQUEST,
-                        "Khách thuê đang tham gia vào " + activeList.size()
-                                + " hợp đồng hiệu lực. Vui lòng chỉ định rõ hợp đồng cần chuyển khách ra!");
-            }
-            ct = activeList.get(0);
-        }
+        ContractTenant ct = contractTenantRepository.findByContractIdAndTenantId(contractId, tenantId)
+                .orElseThrow(() -> new BaseException(ErrorCode.BAD_REQUEST,
+                        "Khách thuê không thuộc hợp đồng được chỉ định"));
 
         if (Boolean.TRUE.equals(ct.getIsRepresentative())) {
             throw new BaseException(ErrorCode.TENANT_IS_REPRESENTATIVE);
@@ -295,14 +276,10 @@ public class TenantServiceImpl implements TenantService {
         User landlord = userRepository.findById(landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
 
-        List<ContractTenant> activeCts = contractTenantRepository.findActiveByTenantId(tenantId);
-        Contract activeContract = !activeCts.isEmpty() ? activeCts.get(0).getContract() : null;
-        Room activeRoom = activeContract != null ? activeContract.getRoom() : null;
-
         TenantLinkInvitation invitation = TenantLinkInvitation.builder()
                 .tenant(tenant)
                 .user(targetUser)
-                .contract(activeContract)
+                .invitedBy(landlord)
                 .status(InvitationStatus.PENDING)
                 .build();
         invitationRepository.save(invitation);
@@ -313,10 +290,10 @@ public class TenantServiceImpl implements TenantService {
         // Bắn thông báo đẩy cho user
         Notification notification = Notification.builder()
                 .user(targetUser)
-                .title("Lời mời liên kết phòng trọ từ chủ nhà " + landlord.getFullName())
-                .content("Chủ trọ đã gửi lời mời xác nhận bạn đang thuê phòng " +
-                        (activeRoom != null ? activeRoom.getName() : "") +
-                        ". Vui lòng xác nhận để xem hợp đồng và hóa đơn.")
+                .title("Lời mời liên kết tài khoản từ chủ nhà " + landlord.getFullName())
+                .content("Chủ trọ đã gửi lời mời liên kết tài khoản với hồ sơ khách thuê "
+                        + tenant.getFullName()
+                        + ". Vui lòng xác nhận để theo dõi hợp đồng và hóa đơn.")
                 .notificationType(NotificationType.ROOM_LINK)
                 .relatedEntityType("TENANT_INVITATION")
                 .relatedEntityId(invitation.getId())
@@ -338,18 +315,18 @@ public class TenantServiceImpl implements TenantService {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Khách thuê này không có lời mời đang chờ xử lý");
         }
 
-        // Xóa tất cả lời mời PENDING của tenant này
-        List<TenantLinkInvitation> pendingInvitations = invitationRepository.findByTenantId(tenantId);
-        pendingInvitations.stream()
+        // Hủy tất cả lời mời PENDING của tenant này
+        LocalDateTime now = LocalDateTime.now();
+        List<TenantLinkInvitation> pendingInvitations = invitationRepository.findByTenantId(tenantId).stream()
                 .filter(inv -> inv.getStatus() == InvitationStatus.PENDING)
-                .forEach(inv -> {
+                .peek(inv -> {
                     inv.setStatus(InvitationStatus.CANCELLED);
-                    inv.setRespondedAt(LocalDateTime.now());
-                    invitationRepository.save(inv);
-                });
+                    inv.setRespondedAt(now);
+                })
+                .toList();
+        invitationRepository.saveAll(pendingInvitations);
 
         tenant.setLinkStatus(TenantLinkStatus.NOT_LINKED);
-        tenant.setUser(null);
         tenantRepository.save(tenant);
 
         log.info("Đã hủy lời mời liên kết tài khoản cho khách thuê id={}", tenantId);
@@ -357,83 +334,48 @@ public class TenantServiceImpl implements TenantService {
 
     @Override
     @Transactional(readOnly = true)
-    public TenantRoomInvitationResponse getPendingRoomInvitation() {
+    public TenantLinkPendingResponse getPendingTenantLink() {
         Long userId = SecurityUtils.getCurrentUserId();
-        log.info("Kiểm tra lời mời liên kết phòng của người thuê userId={}", userId);
+        log.info("Kiểm tra lời mời liên kết tài khoản của người thuê userId={}", userId);
 
         List<TenantLinkInvitation> pendingInvites = invitationRepository.findByUserIdAndStatus(userId,
                 InvitationStatus.PENDING);
         if (!pendingInvites.isEmpty()) {
             TenantLinkInvitation invite = pendingInvites.get(0);
-            Contract contract = invite.getContract();
-            Room room = (contract != null) ? contract.getRoom() : null;
-            Building building = (room != null) ? room.getBuilding() : null;
-            User landlord = invite.getTenant() != null ? invite.getTenant().getLandlord() : null;
-            if (landlord == null && building != null) {
-                landlord = building.getLandlord();
-            }
+            Tenant tenant = invite.getTenant();
+            User landlord = invite.getInvitedBy() != null
+                    ? invite.getInvitedBy()
+                    : (tenant != null ? tenant.getLandlord() : null);
 
-            String addressStr = "";
-            if (building != null) {
-                addressStr = VietnamLocationConstants.formatAddress(
-                        building.getAddressDetail(), building.getWardId(),
-                        building.getProvinceId());
-            } else if (room != null) {
-                addressStr = VietnamLocationConstants.formatAddress(
-                        room.getAddressDetail(), room.getWardId(),
-                        room.getProvinceId());
-            }
-            if (room != null && room.getName() != null) {
-                addressStr = addressStr.isBlank() ? room.getName() : room.getName() + ", " + addressStr;
-            }
-
-            boolean isRep = false;
-            if (contract != null && invite.getTenant() != null && contract.getContractTenants() != null) {
-                isRep = contract.getContractTenants().stream()
-                        .anyMatch(ct -> ct.getTenant() != null
-                                && ct.getTenant().getId().equals(invite.getTenant().getId())
-                                && Boolean.TRUE.equals(ct.getIsRepresentative()));
-            }
-
-            BigDecimal rentPrice = BigDecimal.ZERO;
-            if (contract != null && contract.getRentPrice() != null) {
-                rentPrice = BigDecimal.valueOf(contract.getRentPrice());
-            } else if (room != null && room.getListedPrice() != null) {
-                rentPrice = BigDecimal.valueOf(room.getListedPrice());
-            }
-
-            RoomLinkInvitationDto invitationDto = RoomLinkInvitationDto
+            TenantLinkInvitationDto invitationDto = TenantLinkInvitationDto
                     .builder()
                     .id(String.valueOf(invite.getId()))
                     .landlordName(landlord != null ? landlord.getFullName() : "Chủ trọ")
                     .landlordPhone(landlord != null ? landlord.getPhone() : "")
-                    .buildingName(building != null ? building.getName() : "")
-                    .roomName(room != null ? room.getName() : "")
-                    .address(addressStr)
-                    .monthlyRent(rentPrice)
-                    .roleInRoom(isRep ? "REPRESENTATIVE" : "MEMBER")
+                    .tenantName(tenant != null ? tenant.getFullName() : "")
+                    .tenantPhone(tenant != null ? tenant.getPhone() : "")
                     .status(invite.getStatus())
                     .inviteDate(invite.getCreatedAt() != null ? invite.getCreatedAt().toString() : null)
                     .build();
 
-            return TenantRoomInvitationResponse.builder()
+            return TenantLinkPendingResponse.builder()
                     .hasPendingInvitation(true)
                     .invitation(invitationDto)
                     .build();
         }
 
-        return TenantRoomInvitationResponse.builder()
+        return TenantLinkPendingResponse.builder()
                 .hasPendingInvitation(false)
                 .build();
     }
 
     @Override
     @Transactional
-    public void acceptRoomLink(Long invitationId) {
+    public void acceptTenantLink(Long invitationId) {
         Long userId = SecurityUtils.getCurrentUserId();
         TenantLinkInvitation invitation = invitationRepository.findById(invitationId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND,
-                        "Không tìm thấy lời mời liên kết phòng"));
+                        "Không tìm thấy lời mời liên kết tài khoản"));
 
         if (!invitation.getUser().getId().equals(userId)) {
             throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền thực hiện hành động này");
@@ -458,16 +400,16 @@ public class TenantServiceImpl implements TenantService {
             tenantRepository.save(tenant);
         }
 
-        log.info("Chấp nhận liên kết phòng thành công user={}, invitationId={}", userId, invitationId);
+        log.info("Chấp nhận liên kết tài khoản thành công user={}, invitationId={}", userId, invitationId);
     }
 
     @Override
     @Transactional
-    public void rejectRoomLink(Long invitationId, TenantRejectRoomLinkRequest request) {
+    public void rejectTenantLink(Long invitationId, TenantLinkRejectRequest request) {
         Long userId = SecurityUtils.getCurrentUserId();
         TenantLinkInvitation invitation = invitationRepository.findById(invitationId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND,
-                        "Không tìm thấy lời mời liên kết phòng"));
+                        "Không tìm thấy lời mời liên kết tài khoản"));
 
         if (!invitation.getUser().getId().equals(userId)) {
             throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền từ chối lời mời này");
@@ -487,11 +429,10 @@ public class TenantServiceImpl implements TenantService {
 
         Tenant tenant = invitation.getTenant();
         if (tenant != null) {
-            tenant.setUser(null);
             tenant.setLinkStatus(TenantLinkStatus.REJECTED);
             tenantRepository.save(tenant);
         }
 
-        log.info("Từ chối liên kết phòng user={}, lý do={}", userId, reason);
+        log.info("Từ chối liên kết tài khoản user={}, lý do={}", userId, reason);
     }
 }

@@ -36,12 +36,8 @@ namespace controller #FFF7ED {
 
     class TenantContractController {
         - contractService : ContractService
-        - tenantService : TenantService
         + getMyContracts(filter: TenantContractFilterRequest) : ResponseEntity<PageResponse<ContractResponse>>
         + getMyContractHistory(id: Long) : ResponseEntity<List<ContractResponse>>
-        + getPendingRoomInvitation() : ResponseEntity<TenantRoomInvitationResponse>
-        + acceptRoomLink(id: Long) : ResponseEntity<Void>
-        + rejectRoomLink(id: Long, request: TenantRejectRoomLinkRequest) : ResponseEntity<Void>
     }
 }
 
@@ -87,21 +83,13 @@ namespace dto #EFF6FF {
         - rentPrice : Long
         - termsAndConditions : String
         - amendmentReason : String
-        - services : List<AmendServiceItem>
-    }
-
-    class AmendServiceItem {
-        - contractServiceId : Long
-        - serviceId : Long
-        - appliedUnitPrice : Long
-        - initialIndex : Integer
+        - services : List<ContractServiceItemRequest>
     }
 
     class ContractTerminateRequest {
         - items : List<InvoiceItemRequest>
         - adjustments : List<InvoiceAdjustmentRequest>
         - alreadyRefunded : Boolean
-        - refundPaymentMethod : String
         - note : String
     }
 
@@ -117,9 +105,7 @@ namespace dto #EFF6FF {
         - quantity : Integer
         - unitPrice : Long
         - amount : Long
-        - unit : String
         - note : String
-        + getAmount() : Long
     }
 
     class TerminationPreviewResponse {
@@ -193,28 +179,6 @@ namespace dto #EFF6FF {
         - keyword : String
         - status : ContractStatus
         + toPageable() : Pageable
-    }
-
-    class TenantRoomInvitationResponse {
-        - hasPendingInvitation : boolean
-        - invitation : RoomLinkInvitationDto
-    }
-
-    class RoomLinkInvitationDto {
-        - id : String
-        - landlordName : String
-        - landlordPhone : String
-        - buildingName : String
-        - roomName : String
-        - address : String
-        - monthlyRent : BigDecimal
-        - roleInRoom : String
-        - inviteDate : String
-        - status : InvitationStatus
-    }
-
-    class TenantRejectRoomLinkRequest {
-        - reason : String
     }
 
     class RoomResponse {
@@ -357,7 +321,6 @@ namespace service #FDF2F8 {
         - userRepository : UserRepository
         - utilityServiceRepository : UtilityServiceRepository
         - contractTenantRepository : ContractTenantRepository
-        - invitationRepository : TenantLinkInvitationRepository
         - roommatePostRepository : RoommatePostRepository
         - notificationRepository : NotificationRepository
         - invoiceService : InvoiceService
@@ -373,15 +336,8 @@ namespace service #FDF2F8 {
     }
 
     class TenantService {
-        - tenantRepository : TenantRepository
-        - contractRepository : ContractRepository
-        - contractTenantRepository : ContractTenantRepository
-        - invitationRepository : TenantLinkInvitationRepository
         + removeTenantFromContract(tenantId: Long, contractId: Long) : void
         + addTenantToContract(tenantId: Long, contractId: Long) : void
-        + getPendingRoomInvitation() : TenantRoomInvitationResponse
-        + acceptRoomLink(invitationId: Long) : void
-        + rejectRoomLink(invitationId: Long, request: TenantRejectRoomLinkRequest) : void
     }
 
     class InvoiceService {
@@ -408,12 +364,8 @@ namespace repository #FEF2F2 {
     }
 
     interface ContractTenantRepository {
-        + save(entity: ContractTenant) : ContractTenant
         + saveAll(entities: Iterable<ContractTenant>) : List<ContractTenant>
-        + delete(entity: ContractTenant) : void
         + countByContractIdAndIsResidentTrue(contractId: Long) : long
-        + findByContractIdAndTenantId(contractId: Long, tenantId: Long) : Optional<ContractTenant>
-        + existsByContractIdAndTenantId(contractId: Long, tenantId: Long) : boolean
     }
 
     interface ContractUtilityServiceRepository {
@@ -426,9 +378,7 @@ namespace repository #FEF2F2 {
     }
 
     interface TenantRepository {
-        + findByIdAndLandlordId(id: Long, landlordId: Long) : Optional<Tenant>
         + findAllByIdsAndLandlordId(ids: Collection<Long>, landlordId: Long) : List<Tenant>
-        + save(tenant: Tenant) : Tenant
     }
 
     interface UtilityServiceRepository {
@@ -439,21 +389,13 @@ namespace repository #FEF2F2 {
         + getReferenceById(id: Long) : User
     }
 
-    interface TenantLinkInvitationRepository {
-        + findById(id: Long) : Optional<TenantLinkInvitation>
-        + findByUserIdAndStatus(userId: Long, status: InvitationStatus) : List<TenantLinkInvitation>
-        + findByContractIdAndStatus(contractId: Long, status: InvitationStatus) : List<TenantLinkInvitation>
-        + save(entity: TenantLinkInvitation) : TenantLinkInvitation
-        + saveAll(entities: Iterable<TenantLinkInvitation>) : List<TenantLinkInvitation>
-    }
-
     interface RoommatePostRepository {
         + findByRoomIdAndStatus(roomId: Long, status: RoommatePostStatus) : List<RoommatePost>
         + saveAll(posts: Iterable<RoommatePost>) : List<RoommatePost>
     }
 
     interface NotificationRepository {
-        + save(notification: Notification) : Notification
+        + saveAll(entities: Iterable<Notification>) : List<Notification>
     }
 }
 
@@ -532,18 +474,6 @@ namespace entity #F0FDF4 {
         - dateOfBirth : LocalDate
         - hometown : String
         - linkStatus : TenantLinkStatus
-        - createdAt : LocalDateTime
-        - updatedAt : LocalDateTime
-    }
-
-    class TenantLinkInvitation {
-        - id : Long
-        - tenant : Tenant
-        - user : User
-        - contract : Contract
-        - status : InvitationStatus
-        - rejectReason : String
-        - respondedAt : LocalDateTime
         - createdAt : LocalDateTime
         - updatedAt : LocalDateTime
     }
@@ -682,7 +612,6 @@ controller.LandlordContractController -- service.ContractService
 controller.LandlordContractController -- service.TenantService
 
 controller.TenantContractController -- service.ContractService
-controller.TenantContractController -- service.TenantService
 
 service.ContractService -- service.InvoiceService
 
@@ -693,20 +622,13 @@ service.ContractService -- repository.RoomRepository
 service.ContractService -- repository.TenantRepository
 service.ContractService -- repository.UtilityServiceRepository
 service.ContractService -- repository.UserRepository
-service.ContractService -- repository.TenantLinkInvitationRepository
 service.ContractService -- repository.RoommatePostRepository
 service.ContractService -- repository.NotificationRepository
 
 service.ContractService -- entity.Contract
 service.ContractService -- entity.ContractTenant
 service.ContractService -- entity.ContractUtilityService
-service.ContractService -- entity.UtilityService
-service.ContractService -- entity.Room
-service.ContractService -- entity.Tenant
-service.ContractService -- entity.TenantLinkInvitation
-service.ContractService -- entity.RoommatePost
 service.ContractService -- entity.Notification
-service.ContractService -- entity.User
 
 service.ContractService -- dto.ContractFilterRequest
 service.ContractService -- dto.ContractCreateRequest
@@ -717,30 +639,14 @@ service.ContractService -- dto.ContractResponse
 service.ContractService -- dto.InvoiceResponse
 service.ContractService -- dto.TenantContractFilterRequest
 
-service.TenantService -- repository.TenantRepository
-service.TenantService -- repository.ContractRepository
-service.TenantService -- repository.ContractTenantRepository
-service.TenantService -- repository.TenantLinkInvitationRepository
-
-service.TenantService -- entity.Contract
 service.TenantService -- entity.ContractTenant
-service.TenantService -- entity.Tenant
-service.TenantService -- entity.TenantLinkInvitation
-service.TenantService -- entity.Room
-service.TenantService -- entity.Building
-service.TenantService -- entity.User
-
-service.TenantService -- dto.TenantRoomInvitationResponse
-service.TenantService -- dto.RoomLinkInvitationDto
-service.TenantService -- dto.TenantRejectRoomLinkRequest
 
 service.InvoiceService -- dto.ContractTerminateRequest
 service.InvoiceService -- dto.BlockingInvoiceItem
 service.InvoiceService -- dto.InvoiceResponse
-service.InvoiceService -- entity.Contract
 
 dto.ContractCreateRequest -- dto.ContractServiceItemRequest
-dto.ContractAmendRequest -- dto.AmendServiceItem
+dto.ContractAmendRequest -- dto.ContractServiceItemRequest
 dto.ContractTerminateRequest -- dto.InvoiceItemRequest
 dto.ContractTerminateRequest -- dto.InvoiceAdjustmentRequest
 
@@ -758,8 +664,6 @@ dto.TenantResponse -- dto.UserSummary
 dto.RoomResponse -- dto.UtilityServiceResponse
 dto.RoomResponse -- dto.UserSummary
 
-dto.TenantRoomInvitationResponse -- dto.RoomLinkInvitationDto
-
 dto.InvoiceResponse -- dto.RoomResponse
 dto.InvoiceResponse -- dto.InvoiceItemResponse
 
@@ -775,9 +679,6 @@ entity.ContractUtilityService -- entity.UtilityService
 
 entity.UtilityService -- entity.User
 entity.Tenant -- entity.User
-entity.TenantLinkInvitation -- entity.Tenant
-entity.TenantLinkInvitation -- entity.User
-entity.TenantLinkInvitation -- entity.Contract
 
 entity.Building o-- entity.Room
 entity.Building -- entity.User

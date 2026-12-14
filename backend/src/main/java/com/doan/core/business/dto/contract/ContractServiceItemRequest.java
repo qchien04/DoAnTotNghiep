@@ -1,5 +1,6 @@
 package com.doan.core.business.dto.contract;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -12,6 +13,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 @Schema(description = "Dịch vụ tiện ích áp dụng trong hợp đồng kèm chỉ số ban đầu")
 public class ContractServiceItemRequest {
 

@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +22,22 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
     boolean existsByContractRootContractIdAndBillingPeriodAndInvoiceTypeAndStatusNot(
             Long rootContractId, String billingPeriod, InvoiceType invoiceType, InvoiceStatus status);
+
+    @Query(value = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM invoices i
+                JOIN contracts c ON c.id = i.contract_id
+                WHERE c.root_contract_id = :rootContractId
+                  AND i.invoice_type = 'MONTHLY'
+                  AND i.status <> 'CANCELLED'
+                  AND i.billing_period ~ '^(0[1-9]|1[0-2])/\\d{4}$'
+                  AND TO_DATE(i.billing_period, 'MM/YYYY') > TO_DATE(:billingPeriod, 'MM/YYYY')
+            )
+            """, nativeQuery = true)
+    boolean existsLaterMonthlyInvoice(
+            @Param("rootContractId") Long rootContractId,
+            @Param("billingPeriod") String billingPeriod);
 
     List<Invoice> findByContractRootContractIdAndStatusInOrderByIdDesc(Long rootContractId, List<InvoiceStatus> statuses);
 
@@ -120,10 +137,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
                                        @Param("keyword") String keyword,
                                        Pageable pageable);
 
-    @Query("SELECT i FROM Invoice i WHERE i.contract.id = :contractId ORDER BY i.id DESC")
-    List<Invoice> findLatestByContractId(@Param("contractId") Long contractId);
-
-    long countByContractLandlordIdAndStatus(Long landlordId, InvoiceStatus status);
+    List<Invoice> findByStatusInAndDueDateBefore(Collection<InvoiceStatus> statuses, LocalDate date);
 
     long countByContractLandlordIdAndStatusIn(Long landlordId, Collection<InvoiceStatus> statuses);
 

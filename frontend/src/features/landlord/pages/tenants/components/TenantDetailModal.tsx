@@ -36,11 +36,13 @@ export const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
   const renderLinkStatus = (st?: TenantLinkStatus) => {
     switch (st) {
       case 'LINKED':
-        return <StatusBadge status="LINKED" size="lg" label={`Đã liên kết`} />;
+        return <StatusBadge status="LINKED" size="lg" label="Đã liên kết" />;
       case 'PENDING':
-        return <StatusBadge status="PENDING" size="lg" label={`Chờ xác nhận`} />;
+        return <StatusBadge status="PENDING" size="lg" label="Chờ xác nhận" />;
+      case 'REJECTED':
+        return <StatusBadge status="REJECTED" size="lg" label="Từ chối liên kết" />;
       default:
-        return <StatusBadge status="UNLINKED" size="lg" label="Chưa liên kết" />;
+        return <StatusBadge status="NOT_LINKED" size="lg" label="Chưa liên kết" />;
     }
   };
 

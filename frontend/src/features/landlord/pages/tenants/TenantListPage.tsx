@@ -111,7 +111,7 @@ export const TenantListPage: React.FC = () => {
     }
   };
 
-  const handleRemoveFromContract = async (tenantId: string | number, contractId?: string | number) => {
+  const handleRemoveFromContract = async (tenantId: string | number, contractId: string | number) => {
     try {
       await removeTenantFromContract(tenantId, contractId);
       if (detailModalOpen) {

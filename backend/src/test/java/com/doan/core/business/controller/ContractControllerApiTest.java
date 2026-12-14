@@ -379,15 +379,21 @@ class ContractControllerApiTest extends ContractInvoiceApiTestSupport {
                 .build());
         flushAndClear();
 
-        // Amend lần 1: cập nhật giá điện mới 4000đ nhưng initialIndex=null -> kế thừa lastIndex=240, đồng thời thêm dịch vụ nước mới
+        // Amend lần 1: cập nhật giá điện mới 4000đ với chỉ số 240 từ FE, đồng thời thêm dịch vụ nước mới
         ContractAmendRequest amendV2 = ContractAmendRequest.builder()
                 .startDate(v1.getStartDate())
                 .endDate(v1.getEndDate().plusMonths(6))
                 .rentPrice(3_900_000L)
                 .amendmentReason("Cập nhật giá điện nước v2")
                 .services(List.of(
-                        AmendServiceItem.builder().contractServiceId(csElec.getId()).appliedUnitPrice(4000L).build(),
-                        AmendServiceItem.builder().serviceId(fixedPersonService.getId()).build()
+                        ContractServiceItemRequest.builder()
+                                .serviceId(electricService.getId())
+                                .appliedUnitPrice(4000L)
+                                .initialIndex(240)
+                                .build(),
+                        ContractServiceItemRequest.builder()
+                                .serviceId(fixedPersonService.getId())
+                                .build()
                 ))
                 .build();
 
@@ -434,8 +440,8 @@ class ContractControllerApiTest extends ContractInvoiceApiTestSupport {
     }
 
     @Test
-    @DisplayName("Điều chỉnh với services = [] xóa toàn bộ dịch vụ ở bản mới; services = null giữ nguyên dịch vụ bản cũ")
-    void amendContract_EmptyServicesClearsAll_NullServicesKeepsExisting() throws Exception {
+    @DisplayName("Điều chỉnh lấy trực tiếp danh sách dịch vụ từ request (services = null hoặc [] thì bản mới không gắn dịch vụ)")
+    void amendContract_EmptyOrNullServices_SetsEmptyOnNewVersion() throws Exception {
         Contract v1 = persistActiveContract(
                 roomAvailable, landlordA, tenantRepLinked,
                 LocalDate.now().minusMonths(1), LocalDate.now().plusMonths(6),
@@ -443,20 +449,19 @@ class ContractControllerApiTest extends ContractInvoiceApiTestSupport {
         persistContractService(v1, electricService, 3500L, 100);
         flushAndClear();
 
-        ContractAmendRequest keepReq = ContractAmendRequest.builder()
+        ContractAmendRequest nullReq = ContractAmendRequest.builder()
                 .startDate(v1.getStartDate())
                 .endDate(v1.getEndDate().plusMonths(1))
                 .rentPrice(3_600_000L)
-                .amendmentReason("Giữ dịch vụ")
+                .amendmentReason("Không chọn dịch vụ")
                 .services(null)
                 .build();
         String v2Json = mockMvc.perform(post("/api/v1/landlord/contracts/{id}/amend", v1.getId())
                         .with(asUser(landlordA))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(keepReq)))
+                        .content(objectMapper.writeValueAsString(nullReq)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.services", hasSize(1)))
-                .andExpect(jsonPath("$.services[0].lastIndex").value(100))
+                .andExpect(jsonPath("$.services", hasSize(0)))
                 .andReturn().getResponse().getContentAsString();
         Long v2Id = objectMapper.readTree(v2Json).get("id").asLong();
         flushAndClear();

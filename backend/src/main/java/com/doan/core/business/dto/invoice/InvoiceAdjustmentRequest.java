@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -22,6 +23,7 @@ public class InvoiceAdjustmentRequest {
     private AdjustmentType type;
 
     @NotBlank(message = "Lý do / tên khoản phát sinh không được để trống")
+    @Size(max = 100, message = "Lý do khoản phát sinh tối đa 100 ký tự")
     @Schema(description = "Lý do / tên khoản phát sinh", example = "Phí dọn vệ sinh phát sinh", requiredMode = Schema.RequiredMode.REQUIRED)
     private String reason;
 
@@ -33,21 +35,11 @@ public class InvoiceAdjustmentRequest {
     @Schema(description = "Đơn giá", example = "50000")
     private Long unitPrice;
 
+    @PositiveOrZero(message = "Thành tiền không được là số âm")
     @Schema(description = "Thành tiền", example = "50000")
     private Long amount;
 
-    @Schema(description = "Đơn vị tính", example = "lần")
-    private String unit;
-
+    @Size(max = 255, message = "Ghi chú khoản phát sinh tối đa 255 ký tự")
     @Schema(description = "Ghi chú", example = "Dọn rác đột xuất")
     private String note;
-
-    public Long getAmount() {
-        if (amount != null) return amount;
-        if (unitPrice != null) {
-            int q = quantity != null ? quantity : 1;
-            return unitPrice * q;
-        }
-        return 0L;
-    }
 }

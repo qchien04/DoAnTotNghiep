@@ -4,6 +4,5 @@ public enum TenantLinkStatus {
     NOT_LINKED,
     PENDING,
     LINKED,
-    REJECTED,
-    UNLINKED
+    REJECTED
 }

@@ -57,7 +57,7 @@ class CoreApplicationTests {
                     principal, null, principal.getAuthorities());
             org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
             try {
-                var response = tenantService.getPendingRoomInvitation();
+                var response = tenantService.getPendingTenantLink();
                 assertNotNull(response);
 
                 var contracts = contractService.getMyContracts(new com.doan.core.business.dto.contract.TenantContractFilterRequest());

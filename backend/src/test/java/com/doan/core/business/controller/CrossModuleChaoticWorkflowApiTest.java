@@ -326,8 +326,8 @@ class CrossModuleChaoticWorkflowApiTest extends ContractInvoiceApiTestSupport {
                 .rentPrice(4_500_000L)
                 .amendmentReason("Gia hạn và bỏ phí rác")
                 .services(List.of(
-                        AmendServiceItem.builder().contractServiceId(csElecId).serviceId(elecId).appliedUnitPrice(3500L).build(),
-                        AmendServiceItem.builder().contractServiceId(csWaterId).serviceId(waterId).appliedUnitPrice(100_000L).build()
+                        ContractServiceItemRequest.builder().serviceId(elecId).appliedUnitPrice(3500L).initialIndex(120).build(),
+                        ContractServiceItemRequest.builder().serviceId(waterId).appliedUnitPrice(100_000L).build()
                 ))
                 .build();
         String c2Json = mockMvc.perform(post("/api/v1/landlord/contracts/{id}/amend", contract1Id)
@@ -451,14 +451,8 @@ class CrossModuleChaoticWorkflowApiTest extends ContractInvoiceApiTestSupport {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("400"));
 
-        // Chặn gỡ người đại diện bằng cả 2 controller endpoint
+        // Chặn gỡ người đại diện
         mockMvc.perform(delete("/api/v1/landlord/contracts/{cid}/tenants/{tid}", contractId, repId)
-                        .with(asUser(landlordA)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("TNT_003"));
-
-        mockMvc.perform(delete("/api/v1/landlord/tenants/{tid}/contract", repId)
-                        .param("contractId", contractId.toString())
                         .with(asUser(landlordA)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("TNT_003"));
@@ -522,7 +516,7 @@ class CrossModuleChaoticWorkflowApiTest extends ContractInvoiceApiTestSupport {
                 .endDate(end.plusMonths(1))
                 .rentPrice(4_100_000L)
                 .amendmentReason("Không dùng wifi tòa nhà nữa")
-                .services(List.of(AmendServiceItem.builder().serviceId(elecId).appliedUnitPrice(3500L).build()))
+                .services(List.of(ContractServiceItemRequest.builder().serviceId(elecId).appliedUnitPrice(3500L).build()))
                 .build();
         String v2Json = mockMvc.perform(post("/api/v1/landlord/contracts/{id}/amend", v1Id)
                         .with(asUser(landlordA))

@@ -19,9 +19,6 @@ public interface ContractTenantRepository extends JpaRepository<ContractTenant, 
     Optional<ContractTenant> findByContractIdAndTenantId(Long contractId, Long tenantId);
     boolean existsByContractIdAndTenantId(Long contractId, Long tenantId);
 
-    @Query("SELECT ct FROM ContractTenant ct JOIN FETCH ct.contract c WHERE ct.tenant.id = :tenantId AND c.status = 'ACTIVE'")
-    List<ContractTenant> findActiveByTenantId(@Param("tenantId") Long tenantId);
-
     @Query("SELECT ct FROM ContractTenant ct JOIN FETCH ct.contract c JOIN FETCH ct.tenant t " +
            "WHERE c.id = :contractId AND t.user.id = :userId AND c.status = 'ACTIVE'")
     Optional<ContractTenant> findByContractIdAndUserId(@Param("contractId") Long contractId, @Param("userId") Long userId);

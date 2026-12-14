@@ -27,8 +27,8 @@ Hãy vẽ Class Diagram Backend (PlantUML `@startuml`) cho module **[TÊN MODULE
    - Giữa các tầng khác nhau, **chỉ nối bằng Association (`--`)** theo đúng 4 cặp:
      - `Controller ↔ Service`
      - `Service ↔ Repository`
-     - `Service ↔ Entity`
-     - `Service ↔ DTO`
+     - `Service ↔ Entity`: **chỉ nối khi `Service` trực tiếp khởi tạo `Entity` đó** (gọi `new` / `.builder()`), không nối các `Entity` chỉ đọc hoặc lấy tham chiếu.
+     - `Service ↔ DTO`: chỉ nối với các DTO đầu vào/đầu ra chính (**Request cha, Response cha**) xuất hiện trong chữ ký phương thức của `Service` (các DTO con nối qua `DTO ↔ DTO`).
    - Trong cùng 1 tầng: được nối Association (`--`) cho `Service ↔ Service` và `DTO ↔ DTO` nếu có thuộc tính/thành phần tham chiếu lẫn nhau.
    - **Composition (`*--`)** và **Aggregation (`o--`)** **chỉ** dùng ở tầng Entity (`entity.*` với `entity.*`), bên cạnh Association (`--`) giữa các Entity với nhau.
    - Không ghi bội số (`1`, `0..1`, `0..*`) và không ghi nhãn chữ trên bất kỳ đường nối nào.

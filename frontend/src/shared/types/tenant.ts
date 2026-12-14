@@ -141,7 +141,7 @@ export interface TenantComplaintFilterParams extends PagingParams {
   severity?: string;
 }
 
-export interface TenantRejectRoomLinkDto {
+export interface TenantLinkRejectDto {
   reason?: string;
 }
 
@@ -174,23 +174,20 @@ export interface ApplyRoommateDto {
   isPet?: boolean;
 }
 
-// 3. Phòng của tôi & Lời mời liên kết (UC 41 - 42)
-export interface RoomLinkInvitation {
+// 3. Phòng của tôi & Lời mời liên kết tài khoản (UC 41 - 42)
+export interface TenantLinkInvitation {
   id: string;
   landlordName: string;
   landlordPhone: string;
-  buildingName: string;
-  roomName: string;
-  address: string;
-  monthlyRent: number;
-  roleInRoom: 'REPRESENTATIVE' | 'MEMBER';
+  tenantName: string;
+  tenantPhone: string;
   inviteDate: string;
-  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
 }
 
-export interface TenantRoomInvitationResponse {
+export interface TenantLinkPendingResponse {
   hasPendingInvitation?: boolean;
-  invitation?: RoomLinkInvitation;
+  invitation?: TenantLinkInvitation;
 }
 
 // 4. Lịch sử hóa đơn

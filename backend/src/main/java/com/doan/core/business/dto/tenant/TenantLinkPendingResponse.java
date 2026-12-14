@@ -9,8 +9,8 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TenantRoomInvitationResponse {
+public class TenantLinkPendingResponse {
 
     private boolean hasPendingInvitation;
-    private RoomLinkInvitationDto invitation;
+    private TenantLinkInvitationDto invitation;
 }

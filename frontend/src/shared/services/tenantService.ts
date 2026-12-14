@@ -11,7 +11,7 @@ import {
   CreateRoommatePostDto,
   RoommateApplication,
   ApplyRoommateDto,
-  TenantRoomInvitationResponse,
+  TenantLinkPendingResponse,
   CreateTenantComplaintDto,
 } from '@/shared/types/tenant';
 import { InvoiceResponse, Complaint, RentalContract } from '@/shared/types/landlord';
@@ -93,17 +93,17 @@ export const tenantService = {
     await apiClient.post<void>(`/api/v1/tenant/posts/${postId}/leave`);
   },
 
-  // 3. Phòng của tôi (UC 41 - 42)
-  acceptRoomLink: async (invitationId: string | number): Promise<void> => {
-    await apiClient.post<void>(`/api/v1/tenant/room-links/${invitationId}/accept`);
+  // 3. Liên kết tài khoản & Hợp đồng của tôi (UC 41 - 42)
+  acceptTenantLink: async (invitationId: string | number): Promise<void> => {
+    await apiClient.post<void>(`/api/v1/tenant/link-invitations/${invitationId}/accept`);
   },
 
-  rejectRoomLink: async (invitationId: string | number, reason?: string): Promise<void> => {
-    await apiClient.post<void>(`/api/v1/tenant/room-links/${invitationId}/reject`, { reason });
+  rejectTenantLink: async (invitationId: string | number, reason?: string): Promise<void> => {
+    await apiClient.post<void>(`/api/v1/tenant/link-invitations/${invitationId}/reject`, { reason });
   },
 
-  getPendingRoomInvitation: async (): Promise<TenantRoomInvitationResponse> => {
-    const res = await apiClient.get<TenantRoomInvitationResponse>('/api/v1/tenant/room-links/pending');
+  getPendingTenantLink: async (): Promise<TenantLinkPendingResponse> => {
+    const res = await apiClient.get<TenantLinkPendingResponse>('/api/v1/tenant/link-invitations/pending');
     return res.data;
   },
 

@@ -9,13 +9,16 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Validated
 @RestController
 @RequestMapping("/api/v1/landlord/contracts")
 @RequiredArgsConstructor
@@ -83,8 +86,8 @@ public class LandlordContractController {
     @DeleteMapping("/{contractId}/tenants/{tenantId}")
     @Operation(summary = "Gỡ khách thuê khỏi hợp đồng", description = "Chuyển khách thuê thành viên ra khỏi hợp đồng cụ thể (yêu cầu khách không phải đại diện)")
     public ResponseEntity<Void> removeTenantFromContract(
-            @PathVariable Long contractId,
-            @PathVariable Long tenantId) {
+            @PathVariable @NotNull(message = "Vui lòng chỉ định hợp đồng cần chuyển khách ra") Long contractId,
+            @PathVariable @NotNull(message = "Vui lòng chỉ định khách thuê") Long tenantId) {
         tenantService.removeTenantFromContract(tenantId, contractId);
         return ResponseEntity.ok().build();
     }
@@ -92,8 +95,8 @@ public class LandlordContractController {
     @PostMapping("/{contractId}/tenants/{tenantId}")
     @Operation(summary = "Thêm thành viên vào hợp đồng", description = "Thêm một khách thuê vào danh sách thành viên của hợp đồng")
     public ResponseEntity<Void> addTenantToContract(
-            @PathVariable Long contractId,
-            @PathVariable Long tenantId) {
+            @PathVariable @NotNull(message = "Vui lòng chỉ định hợp đồng") Long contractId,
+            @PathVariable @NotNull(message = "Vui lòng chỉ định khách thuê") Long tenantId) {
         tenantService.addTenantToContract(tenantId, contractId);
         return ResponseEntity.ok().build();
     }

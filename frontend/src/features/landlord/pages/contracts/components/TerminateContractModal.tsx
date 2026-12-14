@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Select, Input, Button, Tag, StatusBadge } from '@/shared/components';
-import { Checkbox, InputNumber, Radio, Spin, Tooltip } from 'antd';
+import { Checkbox, InputNumber, Spin, Tooltip } from 'antd';
 import { HelpCircle, FileText, Plus, Minus, Trash2, AlertTriangle, Info } from 'lucide-react';
 import {
   ContractServiceItem,
@@ -57,7 +57,6 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
   const [adjustments, setAdjustments] = useState<AdjustmentRow[]>([]);
   const [note, setNote] = useState('');
   const [alreadyRefunded, setAlreadyRefunded] = useState(false);
-  const [refundPaymentMethod, setRefundPaymentMethod] = useState<'BANK_TRANSFER' | 'CASH'>('BANK_TRANSFER');
   const initializedContractRef = useRef<string | number | null>(null);
 
   const sourceServices: ContractServiceItem[] = useMemo(
@@ -107,7 +106,6 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
     setAdjustments([]);
     setNote('');
     setAlreadyRefunded(false);
-    setRefundPaymentMethod('BANK_TRANSFER');
   }, [open, contract, isPreviewLoading, preview?.residentCount, sourceServices]);
 
   const removedServices = useMemo(() => {
@@ -247,7 +245,7 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
         quantity: qty,
         unitPrice,
         amount: qty * unitPrice,
-        unit: adj.unit.trim() || 'lần',
+        note: `${qty} ${adj.unit.trim() || 'lần'} x ${unitPrice.toLocaleString()} đ`,
       });
     }
 
@@ -259,7 +257,6 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
       })),
       adjustments: adjustmentDtos,
       alreadyRefunded: refundAmount > 0 ? alreadyRefunded : false,
-      refundPaymentMethod: refundAmount > 0 && alreadyRefunded ? refundPaymentMethod : undefined,
       note: note.trim() || undefined,
     };
 
@@ -707,16 +704,6 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
                           Đã hoàn tiền cọc cho khách ngay (đánh dấu REFUND)
                         </span>
                       </Checkbox>
-                      {alreadyRefunded && (
-                        <Radio.Group
-                          size="small"
-                          value={refundPaymentMethod}
-                          onChange={(e) => setRefundPaymentMethod(e.target.value)}
-                        >
-                          <Radio value="BANK_TRANSFER">Chuyển khoản</Radio>
-                          <Radio value="CASH">Tiền mặt</Radio>
-                        </Radio.Group>
-                      )}
                     </div>
                   </>
                 ) : owedAmount > 0 ? (

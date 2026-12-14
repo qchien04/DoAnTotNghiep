@@ -1,3 +1,6 @@
+-- Visual Paradigm ERD DDL (PostgreSQL compatible)
+-- Synced with E:\DoAnTotNgiep\backend\src\main\resources\schema.sql (26 tables)
+
 CREATE TABLE users (
     id BIGINT NOT NULL,
     username VARCHAR(50) NOT NULL,
@@ -23,13 +26,17 @@ CREATE TABLE users (
     landlord_verification_status VARCHAR(30) NOT NULL,
     landlord_rejection_reason VARCHAR(500),
     landlord_verified_at TIMESTAMP,
+    landlord_verified_by BIGINT,
+    has_bad_warning BOOLEAN NOT NULL,
+    warning_count INTEGER NOT NULL,
+    warning_note VARCHAR(500),
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE (username),
-    UNIQUE (email),
-    UNIQUE (phone),
-    UNIQUE (id_card_number)
+    CONSTRAINT uq_users_username UNIQUE (username),
+    CONSTRAINT uq_users_email UNIQUE (email),
+    CONSTRAINT uq_users_phone UNIQUE (phone),
+    CONSTRAINT uq_users_id_card_number UNIQUE (id_card_number)
 );
 
 CREATE TABLE refresh_tokens (
@@ -39,8 +46,9 @@ CREATE TABLE refresh_tokens (
     expiry_date TIMESTAMP NOT NULL,
     revoked BOOLEAN NOT NULL,
     created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE (token)
+    CONSTRAINT uq_refresh_tokens_token UNIQUE (token)
 );
 
 CREATE TABLE buildings (
@@ -52,8 +60,8 @@ CREATE TABLE buildings (
     address_detail VARCHAR(255) NOT NULL,
     num_floors INTEGER NOT NULL,
     general_rules TEXT,
-    latitude NUMERIC(10, 8),
-    longitude NUMERIC(11, 8),
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP,
     PRIMARY KEY (id)
@@ -78,8 +86,8 @@ CREATE TABLE rooms (
     description TEXT,
     status VARCHAR(30) NOT NULL,
     cover_image_url VARCHAR(500),
-    latitude NUMERIC(10, 8),
-    longitude NUMERIC(11, 8),
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
     is_public BOOLEAN NOT NULL,
     risk_score INTEGER NOT NULL,
     risk_evaluation_details TEXT,
@@ -101,6 +109,7 @@ CREATE TABLE room_images (
     storage_path VARCHAR(500),
     file_key VARCHAR(100),
     created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP,
     PRIMARY KEY (id)
 );
 
@@ -117,6 +126,7 @@ CREATE TABLE room_audit_logs (
     reason VARCHAR(500),
     changed_summary TEXT,
     created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP,
     PRIMARY KEY (id)
 );
 
@@ -186,7 +196,7 @@ CREATE TABLE contract_tenants (
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE (contract_id, tenant_id)
+    CONSTRAINT uq_contract_tenant UNIQUE (contract_id, tenant_id)
 );
 
 CREATE TABLE contract_services (
@@ -199,6 +209,7 @@ CREATE TABLE contract_services (
     billing_method VARCHAR(50) NOT NULL,
     last_index INTEGER NOT NULL,
     created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP,
     PRIMARY KEY (id)
 );
 
@@ -206,11 +217,12 @@ CREATE TABLE tenant_link_invitations (
     id BIGINT NOT NULL,
     tenant_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
-    contract_id BIGINT,
+    invited_by BIGINT NOT NULL,
     status VARCHAR(30) NOT NULL,
     reject_reason VARCHAR(255),
-    created_at TIMESTAMP NOT NULL,
     responded_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP,
     PRIMARY KEY (id)
 );
 
@@ -227,10 +239,10 @@ CREATE TABLE invoices (
     deposit_applied BIGINT NOT NULL,
     refund_amount BIGINT NOT NULL,
     status VARCHAR(30) NOT NULL,
-    payment_method VARCHAR(30),
     paid_at TIMESTAMP,
     cancel_reason VARCHAR(255),
     payment_note TEXT,
+    note TEXT,
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP,
     PRIMARY KEY (id)
@@ -246,8 +258,9 @@ CREATE TABLE invoice_items (
     current_index INTEGER,
     quantity INTEGER NOT NULL,
     unit_price BIGINT NOT NULL,
-    amount BIGINT NOT NULL,
     note VARCHAR(255),
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP,
     PRIMARY KEY (id)
 );
 
@@ -308,8 +321,9 @@ CREATE TABLE landlord_verification_documents (
     content_type VARCHAR(100) NOT NULL,
     file_size BIGINT NOT NULL,
     created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE (file_key)
+    CONSTRAINT uq_landlord_ver_docs_file_key UNIQUE (file_key)
 );
 
 CREATE TABLE roommate_posts (
@@ -326,9 +340,9 @@ CREATE TABLE roommate_posts (
     total_room_price NUMERIC(12, 2),
     needed_roommates INTEGER NOT NULL,
     current_roommates INTEGER NOT NULL,
-    latitude FLOAT8,
-    longitude FLOAT8,
-    radius_km FLOAT8,
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    radius_km DOUBLE PRECISION,
     gender_preference VARCHAR(20),
     is_no_smoking BOOLEAN,
     is_pet_friendly BOOLEAN,
@@ -347,6 +361,7 @@ CREATE TABLE roommate_post_images (
     image_url VARCHAR(500) NOT NULL,
     display_order INTEGER NOT NULL,
     created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP,
     PRIMARY KEY (id)
 );
 
@@ -363,13 +378,38 @@ CREATE TABLE roommate_applications (
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE (post_id, applicant_id)
+    CONSTRAINT uq_rma_post_applicant UNIQUE (post_id, applicant_id)
 );
 
-CREATE TABLE roommate_chat_messages (
+CREATE TABLE conversations (
     id BIGINT NOT NULL,
-    post_id BIGINT NOT NULL,
+    type VARCHAR(30) NOT NULL,
+    direct_key VARCHAR(60),
+    post_id BIGINT,
+    last_message_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_conversations_direct_key UNIQUE (direct_key),
+    CONSTRAINT uq_conversations_post_id UNIQUE (post_id)
+);
+
+CREATE TABLE conversation_participants (
+    id BIGINT NOT NULL,
+    conversation_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    last_read_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_cp_conv_user UNIQUE (conversation_id, user_id)
+);
+
+CREATE TABLE chat_messages (
+    id BIGINT NOT NULL,
+    conversation_id BIGINT NOT NULL,
     sender_id BIGINT NOT NULL,
+    message_type VARCHAR(20) NOT NULL,
     content TEXT NOT NULL,
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP,
@@ -392,9 +432,10 @@ CREATE TABLE reports (
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE (code)
+    CONSTRAINT uq_reports_code UNIQUE (code)
 );
 
+ALTER TABLE users ADD CONSTRAINT fk_users_verified_by FOREIGN KEY (landlord_verified_by) REFERENCES users (id);
 ALTER TABLE refresh_tokens ADD CONSTRAINT fk_refresh_tokens_user FOREIGN KEY (user_id) REFERENCES users (id);
 ALTER TABLE buildings ADD CONSTRAINT fk_buildings_landlord FOREIGN KEY (landlord_id) REFERENCES users (id);
 ALTER TABLE rooms ADD CONSTRAINT fk_rooms_building FOREIGN KEY (building_id) REFERENCES buildings (id);
@@ -418,7 +459,7 @@ ALTER TABLE contract_services ADD CONSTRAINT fk_contract_services_contract FOREI
 ALTER TABLE contract_services ADD CONSTRAINT fk_contract_services_service FOREIGN KEY (service_id) REFERENCES services (id);
 ALTER TABLE tenant_link_invitations ADD CONSTRAINT fk_tenant_link_inv_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (id);
 ALTER TABLE tenant_link_invitations ADD CONSTRAINT fk_tenant_link_inv_user FOREIGN KEY (user_id) REFERENCES users (id);
-ALTER TABLE tenant_link_invitations ADD CONSTRAINT fk_tenant_link_inv_contract FOREIGN KEY (contract_id) REFERENCES contracts (id);
+ALTER TABLE tenant_link_invitations ADD CONSTRAINT fk_tenant_link_inv_invited_by FOREIGN KEY (invited_by) REFERENCES users (id);
 ALTER TABLE invoices ADD CONSTRAINT fk_invoices_contract FOREIGN KEY (contract_id) REFERENCES contracts (id);
 ALTER TABLE invoice_items ADD CONSTRAINT fk_invoice_items_invoice FOREIGN KEY (invoice_id) REFERENCES invoices (id);
 ALTER TABLE invoice_items ADD CONSTRAINT fk_invoice_items_service FOREIGN KEY (contract_service_id) REFERENCES contract_services (id);
@@ -433,8 +474,11 @@ ALTER TABLE roommate_posts ADD CONSTRAINT fk_roommate_posts_room FOREIGN KEY (ro
 ALTER TABLE roommate_post_images ADD CONSTRAINT fk_post_images_post FOREIGN KEY (post_id) REFERENCES roommate_posts (id);
 ALTER TABLE roommate_applications ADD CONSTRAINT fk_rma_post FOREIGN KEY (post_id) REFERENCES roommate_posts (id);
 ALTER TABLE roommate_applications ADD CONSTRAINT fk_rma_applicant FOREIGN KEY (applicant_id) REFERENCES users (id);
-ALTER TABLE roommate_chat_messages ADD CONSTRAINT fk_rcm_post FOREIGN KEY (post_id) REFERENCES roommate_posts (id);
-ALTER TABLE roommate_chat_messages ADD CONSTRAINT fk_rcm_sender FOREIGN KEY (sender_id) REFERENCES users (id);
+ALTER TABLE conversations ADD CONSTRAINT fk_conv_post FOREIGN KEY (post_id) REFERENCES roommate_posts (id);
+ALTER TABLE conversation_participants ADD CONSTRAINT fk_cp_conv FOREIGN KEY (conversation_id) REFERENCES conversations (id);
+ALTER TABLE conversation_participants ADD CONSTRAINT fk_cp_user FOREIGN KEY (user_id) REFERENCES users (id);
+ALTER TABLE chat_messages ADD CONSTRAINT fk_cm_conv FOREIGN KEY (conversation_id) REFERENCES conversations (id);
+ALTER TABLE chat_messages ADD CONSTRAINT fk_cm_sender FOREIGN KEY (sender_id) REFERENCES users (id);
 ALTER TABLE reports ADD CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users (id);
 ALTER TABLE reports ADD CONSTRAINT fk_reports_landlord FOREIGN KEY (landlord_id) REFERENCES users (id);
 ALTER TABLE reports ADD CONSTRAINT fk_reports_handler FOREIGN KEY (handled_by) REFERENCES users (id);

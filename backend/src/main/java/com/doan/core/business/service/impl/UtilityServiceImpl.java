@@ -57,8 +57,6 @@ public class UtilityServiceImpl implements com.doan.core.business.service.Utilit
         Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Tạo mới dịch vụ: {} cho chủ trọ: {}", request.getName(), landlordId);
 
-        validateServiceRequest(request);
-
         if (utilityServiceRepository.existsByLandlordIdAndName(landlordId, request.getName().trim())) {
             throw new BaseException(ErrorCode.SERVICE_ALREADY_EXISTS);
         }
@@ -69,8 +67,8 @@ public class UtilityServiceImpl implements com.doan.core.business.service.Utilit
         UtilityService service = UtilityService.builder()
                 .landlord(landlord)
                 .name(request.getName().trim())
-                .category(request.getCategory() != null ? request.getCategory().trim() : "OTHER")
-                .unit(request.getUnit() != null ? request.getUnit().trim() : "Lần")
+                .category(request.getCategory().trim())
+                .unit(request.getUnit().trim())
                 .unitPrice(request.getUnitPrice())
                 .billingMethod(request.getBillingMethod())
                 .build();
@@ -85,8 +83,6 @@ public class UtilityServiceImpl implements com.doan.core.business.service.Utilit
         Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Cập nhật dịch vụ id: {} của chủ trọ: {}", serviceId, landlordId);
 
-        validateServiceRequest(request);
-
         UtilityService service = utilityServiceRepository.findByIdAndLandlordId(serviceId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.SERVICE_NOT_FOUND));
 
@@ -96,10 +92,8 @@ public class UtilityServiceImpl implements com.doan.core.business.service.Utilit
         }
 
         service.setName(request.getName().trim());
-        if (request.getCategory() != null)
-            service.setCategory(request.getCategory().trim());
-        if (request.getUnit() != null)
-            service.setUnit(request.getUnit().trim());
+        service.setCategory(request.getCategory().trim());
+        service.setUnit(request.getUnit().trim());
         service.setUnitPrice(request.getUnitPrice());
         service.setBillingMethod(request.getBillingMethod());
 
@@ -125,17 +119,5 @@ public class UtilityServiceImpl implements com.doan.core.business.service.Utilit
         }
 
         utilityServiceRepository.delete(service);
-    }
-
-    private void validateServiceRequest(UtilityServiceRequest request) {
-        if (request.getName() == null || request.getName().trim().isBlank()) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Tên dịch vụ không được để trống");
-        }
-        if (request.getUnitPrice() == null || request.getUnitPrice() < 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Đơn giá dịch vụ không được là số âm");
-        }
-        if (request.getBillingMethod() == null) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Phương thức tính tiền không được để trống");
-        }
     }
 }

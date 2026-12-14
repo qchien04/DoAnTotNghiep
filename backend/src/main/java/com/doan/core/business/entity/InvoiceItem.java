@@ -44,9 +44,6 @@ public class InvoiceItem extends BaseEntity {
     @Column(name = "unit_price", nullable = false)
     private Long unitPrice;
 
-    @Column(name = "amount", nullable = false)
-    private Long amount;
-
     @Column(name = "note")
     private String note;
 }

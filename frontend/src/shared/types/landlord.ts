@@ -195,7 +195,7 @@ export interface UpdateServiceDto extends Partial<CreateServiceDto> { }
 // =========================================================================
 // 4. Khách thuê (UC 13 - 17)
 // =========================================================================
-export type TenantLinkStatus = 'NOT_LINKED' | 'PENDING' | 'LINKED' | 'UNLINKED';
+export type TenantLinkStatus = 'NOT_LINKED' | 'PENDING' | 'LINKED' | 'REJECTED';
 
 // --- 4.A. RESPONSE OBJECTS (Backend trả về) ---
 export interface Tenant {
@@ -340,7 +340,6 @@ export interface TerminateContractDto {
   items?: InvoiceItemRequest[];
   adjustments?: InvoiceAdjustmentRequest[];
   alreadyRefunded?: boolean;
-  refundPaymentMethod?: 'CASH' | 'BANK_TRANSFER' | string;
   note?: string;
 }
 
@@ -427,7 +426,6 @@ export interface InvoiceAdjustmentRequest {
   quantity?: number;
   unitPrice?: number;
   amount?: number;
-  unit?: string;
   note?: string;
 }
 

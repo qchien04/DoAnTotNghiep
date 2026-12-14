@@ -5,6 +5,7 @@ import com.doan.core.business.enums.ComplaintIncidentType;
 import com.doan.core.business.enums.ComplaintSeverity;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.util.List;
@@ -23,6 +24,7 @@ public class TenantComplaintRequest {
     private ComplaintIncidentType type; // ELECTRICITY, WATER, AIR_CONDITIONER, SECURITY, OTHER
 
     @NotBlank(message = "Tiêu đề không được để trống!")
+    @Size(max = 200, message = "Tiêu đề tối đa 200 ký tự")
     private String title;
 
     @NotBlank(message = "Mô tả chi tiết không được để trống!")

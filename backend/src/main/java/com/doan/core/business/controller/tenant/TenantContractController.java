@@ -2,10 +2,7 @@ package com.doan.core.business.controller.tenant;
 
 import com.doan.core.business.dto.contract.ContractResponse;
 import com.doan.core.business.dto.contract.TenantContractFilterRequest;
-import com.doan.core.business.dto.tenant.TenantRejectRoomLinkRequest;
-import com.doan.core.business.dto.tenant.TenantRoomInvitationResponse;
 import com.doan.core.business.service.ContractService;
-import com.doan.core.business.service.TenantService;
 import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -22,11 +19,10 @@ import java.util.List;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "12. Người thuê - Hợp đồng & Lời mời liên kết (UC 16)", description = "Quản lý hợp đồng thuê và phản hồi lời mời liên kết phòng")
+@Tag(name = "12. Người thuê - Hợp đồng thuê phòng (UC 16)", description = "Tra cứu danh sách và lịch sử các phiên bản hợp đồng thuê")
 public class TenantContractController {
 
     private final ContractService contractService;
-    private final TenantService tenantService;
 
     @GetMapping("/contracts")
     @Operation(summary = "UC 16: Tra cứu danh sách hợp đồng thuê phòng của tôi", description = "Lấy danh sách các hợp đồng hiện tại và hợp đồng trước đó kèm tìm kiếm và sắp xếp")
@@ -39,28 +35,5 @@ public class TenantContractController {
     @Operation(summary = "Xem lịch sử các phiên bản hợp đồng thuê", description = "Lấy toàn bộ chuỗi phiên bản hợp đồng (từ bản gốc đến các bản điều chỉnh) để đối chiếu minh bạch")
     public ResponseEntity<List<ContractResponse>> getMyContractHistory(@PathVariable Long id) {
         return ResponseEntity.ok(contractService.getMyContractHistory(id));
-    }
-
-    @GetMapping("/room-links/pending")
-    @Operation(summary = "UC 16: Kiểm tra lời mời liên kết phòng đang chờ", description = "Kiểm tra xem người thuê có lời mời liên kết phòng nào đang chờ phản hồi hay không")
-    public ResponseEntity<TenantRoomInvitationResponse> getPendingRoomInvitation() {
-        TenantRoomInvitationResponse response = tenantService.getPendingRoomInvitation();
-        return ResponseEntity.ok(response);
-    }
-
-    @PostMapping("/room-links/{id}/accept")
-    @Operation(summary = "UC 16: Chấp nhận lời mời liên kết phòng", description = "Xác nhận liên kết tài khoản với phòng trọ và hợp đồng thuê")
-    public ResponseEntity<Void> acceptRoomLink(@PathVariable Long id) {
-        tenantService.acceptRoomLink(id);
-        return ResponseEntity.ok().build();
-    }
-
-    @PostMapping("/room-links/{id}/reject")
-    @Operation(summary = "UC 16: Từ chối lời mời liên kết phòng", description = "Hủy lời mời liên kết kèm lý do")
-    public ResponseEntity<Void> rejectRoomLink(
-            @PathVariable Long id,
-            @RequestBody(required = false) TenantRejectRoomLinkRequest request) {
-        tenantService.rejectRoomLink(id, request);
-        return ResponseEntity.ok().build();
     }
 }

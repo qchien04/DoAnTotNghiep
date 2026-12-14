@@ -7,7 +7,6 @@ import com.doan.core.business.dto.complaint.TenantComplaintFilterRequest;
 import com.doan.core.business.dto.complaint.TenantComplaintRequest;
 import com.doan.core.business.entity.Complaint;
 import com.doan.core.business.entity.ContractTenant;
-import com.doan.core.business.enums.ComplaintIncidentType;
 import com.doan.core.business.enums.ComplaintSeverity;
 import com.doan.core.business.enums.ComplaintStatus;
 import com.doan.core.business.entity.Notification;
@@ -80,9 +79,6 @@ public class ComplaintServiceImpl implements ComplaintService {
         Complaint complaint = complaintRepository.findByIdAndContractLandlordId(complaintId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.COMPLAINT_NOT_FOUND));
 
-        if (request.getStatus() == null) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Trạng thái không được để trống");
-        }
         ComplaintStatus newStatus = request.getStatus();
 
         complaint.setStatus(newStatus);
@@ -135,18 +131,11 @@ public class ComplaintServiceImpl implements ComplaintService {
     @Transactional
     public ComplaintResponse createComplaint(TenantComplaintRequest request) {
         Long userId = SecurityUtils.getCurrentUserId();
-        if (request.getTitle() == null || request.getTitle().trim().isBlank()) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Tiêu đề khiếu nại không được để trống");
-        }
-        if (request.getContent() == null || request.getContent().trim().isBlank()) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Nội dung phản ánh không được để trống");
-        }
 
         ContractTenant ct = contractTenantRepository.findByContractIdAndUserId(request.getContractId(), userId)
                 .orElseThrow(() -> new BaseException(ErrorCode.BAD_REQUEST,
                         "Hợp đồng không tồn tại, đã kết thúc hoặc bạn không tham gia hợp đồng này"));
 
-        ComplaintIncidentType incType = request.getType() != null ? request.getType() : ComplaintIncidentType.OTHER;
         ComplaintSeverity sev = request.getUrgency() != null ? request.getUrgency() : ComplaintSeverity.MEDIUM;
 
         Complaint complaint = Complaint.builder()
@@ -154,7 +143,7 @@ public class ComplaintServiceImpl implements ComplaintService {
                 .tenant(ct.getTenant())
                 .title(request.getTitle().trim())
                 .content(request.getContent().trim())
-                .incidentType(incType)
+                .incidentType(request.getType())
                 .severity(sev)
                 .images(request.getImages())
                 .status(ComplaintStatus.PENDING)

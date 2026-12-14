@@ -73,24 +73,6 @@ public class LandlordTenantController {
         return ResponseEntity.ok().build();
     }
 
-    @DeleteMapping("/{id}/contract")
-    @Operation(summary = "UC 16b: Chuyển khách thuê ra khỏi phòng/hợp đồng", description = "Gỡ khách thuê khỏi phòng đang thuê nhưng vẫn lưu giữ hồ sơ khách (yêu cầu khách không phải đại diện hợp đồng)")
-    public ResponseEntity<Void> removeTenantFromContract(
-            @PathVariable Long id,
-            @RequestParam(required = false) Long contractId) {
-        tenantService.removeTenantFromContract(id, contractId);
-        return ResponseEntity.ok().build();
-    }
-
-    @PostMapping("/{id}/contracts/{contractId}")
-    @Operation(summary = "Thêm khách thuê vào hợp đồng", description = "Gán khách thuê vào hợp đồng đang hoạt động với vai trò thành viên")
-    public ResponseEntity<Void> addTenantToContract(
-            @PathVariable Long id,
-            @PathVariable Long contractId) {
-        tenantService.addTenantToContract(id, contractId);
-        return ResponseEntity.ok().build();
-    }
-
     @GetMapping("/linkable-users")
     @Operation(summary = "Tìm kiếm tài khoản người dùng để mời liên kết", description = "Tìm các tài khoản khớp với tên, SĐT, email hoặc username để chọn mời liên kết")
     public ResponseEntity<PageResponse<LinkableUserResponse>> searchLinkableUsers(

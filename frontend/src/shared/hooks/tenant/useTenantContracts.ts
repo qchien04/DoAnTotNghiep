@@ -4,10 +4,10 @@ import { tenantService } from '@/shared/services/tenantService';
 import { tenantKeys } from '../queryKeys';
 import { TenantContractFilterParams } from '@/shared/types/tenant';
 
-export const usePendingRoomInvitation = () => {
+export const usePendingTenantLink = () => {
   const query = useQuery({
     queryKey: tenantKeys.pendingInvitation(),
-    queryFn: () => tenantService.getPendingRoomInvitation(),
+    queryFn: () => tenantService.getPendingTenantLink(),
   });
 
   return {
@@ -50,45 +50,45 @@ export const useTenantContractHistory = (id?: string | number | null) => {
   };
 };
 
-export const useAcceptRoomLink = () => {
+export const useAcceptTenantLink = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: (invitationId: string | number) => tenantService.acceptRoomLink(invitationId),
+    mutationFn: (invitationId: string | number) => tenantService.acceptTenantLink(invitationId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tenantKeys.pendingInvitation() });
       queryClient.invalidateQueries({ queryKey: tenantKeys.contracts() });
-      message.success('Liên kết phòng thành công!');
+      message.success('Liên kết tài khoản thành công!');
     },
     onError: (err: any) => {
-      message.error(err?.response?.data?.message || err?.message || 'Không thể liên kết phòng');
+      message.error(err?.response?.data?.message || err?.message || 'Không thể liên kết tài khoản');
     },
   });
 
   return {
-    acceptRoomLink: mutation.mutateAsync,
+    acceptTenantLink: mutation.mutateAsync,
     isAccepting: mutation.isPending,
   };
 };
 
-export const useRejectRoomLink = () => {
+export const useRejectTenantLink = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: ({ invitationId, reason }: { invitationId: string | number; reason?: string }) =>
-      tenantService.rejectRoomLink(invitationId, reason),
+      tenantService.rejectTenantLink(invitationId, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tenantKeys.pendingInvitation() });
       queryClient.invalidateQueries({ queryKey: tenantKeys.contracts() });
-      message.success('Đã từ chối lời mời liên kết phòng!');
+      message.success('Đã từ chối lời mời liên kết tài khoản!');
     },
     onError: (err: any) => {
-      message.error(err?.response?.data?.message || err?.message || 'Không thể từ chối liên kết phòng');
+      message.error(err?.response?.data?.message || err?.message || 'Không thể từ chối liên kết tài khoản');
     },
   });
 
   return {
-    rejectRoomLink: mutation.mutateAsync,
+    rejectTenantLink: mutation.mutateAsync,
     isRejecting: mutation.isPending,
   };
 };

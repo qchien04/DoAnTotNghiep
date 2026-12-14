@@ -7,6 +7,8 @@
 -- =============================================================================
 -- PHẦN 1: DỌN DẸP BẢNG CŨ (BAO GỒM CẢ CÁC BẢNG LEGACY KHÔNG CÒN DÙNG)
 -- =============================================================================
+DROP TABLE IF EXISTS flyway_schema_history CASCADE;
+DROP TABLE IF EXISTS room_amenities CASCADE;
 DROP TABLE IF EXISTS roommate_application_lifestyle_answers CASCADE;
 DROP TABLE IF EXISTS roommate_post_lifestyle_answers CASCADE;
 DROP TABLE IF EXISTS user_lifestyle_answers CASCADE;
@@ -44,7 +46,7 @@ DROP TABLE IF EXISTS refresh_tokens CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
 -- =============================================================================
--- PHẦN 2: ĐỊNH NGHĨA TOÀN BỘ 24 BẢNG CHUẨN HÓA
+-- PHẦN 2: ĐỊNH NGHĨA TOÀN BỘ 26 BẢNG CHUẨN HÓA
 -- =============================================================================
 
 -- 1. Người dùng hệ thống (Admin, Landlord, Tenant)
@@ -78,7 +80,8 @@ CREATE TABLE IF NOT EXISTS users (
     warning_count INT NOT NULL DEFAULT 0,
     warning_note VARCHAR(500),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_users_verified_by FOREIGN KEY (landlord_verified_by) REFERENCES users (id) ON DELETE SET NULL
 );
 
 -- 2. Refresh Token xác thực JWT
@@ -213,7 +216,7 @@ CREATE TABLE IF NOT EXISTS tenants (
     gender VARCHAR(20) CHECK (gender IS NULL OR gender IN ('MALE', 'FEMALE', 'OTHER')),
     date_of_birth DATE,
     hometown VARCHAR(150),
-    link_status VARCHAR(30) NOT NULL DEFAULT 'NOT_LINKED' CHECK (link_status IN ('NOT_LINKED', 'PENDING', 'LINKED', 'REJECTED', 'UNLINKED')),
+    link_status VARCHAR(30) NOT NULL DEFAULT 'NOT_LINKED' CHECK (link_status IN ('NOT_LINKED', 'PENDING', 'LINKED', 'REJECTED')),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_tenants_landlord FOREIGN KEY (landlord_id) REFERENCES users (id) ON DELETE CASCADE,
@@ -282,15 +285,15 @@ CREATE TABLE IF NOT EXISTS tenant_link_invitations (
     id BIGSERIAL PRIMARY KEY,
     tenant_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
-    contract_id BIGINT,
-    status VARCHAR(30) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED', 'EXPIRED')),
+    invited_by BIGINT NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED')),
     reject_reason VARCHAR(255),
     responded_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_tenant_link_inv_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (id) ON DELETE CASCADE,
     CONSTRAINT fk_tenant_link_inv_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-    CONSTRAINT fk_tenant_link_inv_contract FOREIGN KEY (contract_id) REFERENCES contracts (id) ON DELETE SET NULL
+    CONSTRAINT fk_tenant_link_inv_invited_by FOREIGN KEY (invited_by) REFERENCES users (id) ON DELETE CASCADE
 );
 
 -- 14. Hóa đơn tiền phòng hàng tháng
@@ -307,7 +310,6 @@ CREATE TABLE IF NOT EXISTS invoices (
     deposit_applied BIGINT NOT NULL DEFAULT 0,
     refund_amount BIGINT NOT NULL DEFAULT 0,
     status VARCHAR(30) NOT NULL DEFAULT 'UNPAID' CHECK (status IN ('DRAFT', 'UNPAID', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'PENDING_REFUND', 'REFUND', 'CANCELLED')),
-    payment_method VARCHAR(30),
     paid_at TIMESTAMP WITH TIME ZONE,
     cancel_reason VARCHAR(255),
     payment_note TEXT,
@@ -328,7 +330,6 @@ CREATE TABLE IF NOT EXISTS invoice_items (
     current_index INT,
     quantity INT NOT NULL DEFAULT 1,
     unit_price BIGINT NOT NULL,
-    amount BIGINT NOT NULL,
     note VARCHAR(255),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -475,7 +476,7 @@ CREATE TABLE IF NOT EXISTS conversations (
     CONSTRAINT fk_conv_post FOREIGN KEY (post_id) REFERENCES roommate_posts (id) ON DELETE CASCADE
 );
 
--- 23b. Thành viên tham gia hội thoại & mốc đã đọc
+-- 24. Thành viên tham gia hội thoại & mốc đã đọc
 CREATE TABLE IF NOT EXISTS conversation_participants (
     id BIGSERIAL PRIMARY KEY,
     conversation_id BIGINT NOT NULL,
@@ -488,7 +489,7 @@ CREATE TABLE IF NOT EXISTS conversation_participants (
     CONSTRAINT uq_cp_conv_user UNIQUE (conversation_id, user_id)
 );
 
--- 23c. Tin nhắn hợp nhất (1-1 & Nhóm ở ghép)
+-- 25. Tin nhắn hợp nhất (1-1 & Nhóm ở ghép)
 CREATE TABLE IF NOT EXISTS chat_messages (
     id BIGSERIAL PRIMARY KEY,
     conversation_id BIGINT NOT NULL,
@@ -501,7 +502,7 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     CONSTRAINT fk_cm_sender FOREIGN KEY (sender_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
--- 24. Báo xấu chủ trọ (Reports - tố cáo trực tiếp chủ trọ)
+-- 26. Báo xấu chủ trọ (Reports - tố cáo trực tiếp chủ trọ)
 CREATE TABLE IF NOT EXISTS reports (
     id BIGSERIAL PRIMARY KEY,
     code VARCHAR(30) NOT NULL UNIQUE,
@@ -556,7 +557,6 @@ CREATE INDEX IF NOT EXISTS idx_contracts_parent_id ON contracts (parent_contract
 CREATE INDEX IF NOT EXISTS idx_contract_tenants_tenant_id ON contract_tenants (tenant_id);
 CREATE INDEX IF NOT EXISTS idx_contract_services_contract_id ON contract_services (contract_id);
 CREATE INDEX IF NOT EXISTS idx_tenant_link_inv_user_status ON tenant_link_invitations (user_id, status);
-CREATE INDEX IF NOT EXISTS idx_tenant_link_inv_contract_status ON tenant_link_invitations (contract_id, status);
 
 CREATE INDEX IF NOT EXISTS idx_invoices_period ON invoices (billing_period);
 CREATE INDEX IF NOT EXISTS idx_invoices_status ON invoices (status);
@@ -666,10 +666,10 @@ VALUES
     (3, 2, 1, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     (4, 3, 3, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
--- 4.10. Lời mời liên kết phòng (Tenant Link Invitations)
-INSERT INTO tenant_link_invitations (id, tenant_id, user_id, contract_id, status, reject_reason, created_at, responded_at)
+-- 4.10. Lời mời liên kết tài khoản (Tenant Link Invitations)
+INSERT INTO tenant_link_invitations (id, tenant_id, user_id, invited_by, status, reject_reason, created_at, responded_at)
 VALUES
-    (1, 2, 5, 1, 'PENDING', NULL, CURRENT_TIMESTAMP, NULL);
+    (1, 2, 5, 2, 'PENDING', NULL, CURRENT_TIMESTAMP, NULL);
 
 -- 4.11. Dịch vụ thỏa thuận trong hợp đồng (Contract Services - đồng bộ last_index theo hóa đơn mới nhất)
 INSERT INTO contract_services (id, contract_id, service_id, service_name, unit, applied_unit_price, billing_method, last_index, created_at)
@@ -686,28 +686,28 @@ VALUES
     (10, 3, 4, 'Vệ sinh hành lang & rác', 'người/tháng', 50000, 'FIXED_PER_PERSON', 0, CURRENT_TIMESTAMP);
 
 -- 4.12. Hóa đơn hàng tháng (Invoices)
-INSERT INTO invoices (id, contract_id, billing_period, due_date, room_price, services_amount, total_amount, paid_amount, status, payment_method, paid_at, payment_note, created_at, updated_at)
+INSERT INTO invoices (id, contract_id, billing_period, due_date, room_price, services_amount, total_amount, paid_amount, status, paid_at, payment_note, created_at, updated_at)
 VALUES
-    (1, 1, '09/2026', '2026-10-05', 3800000, 835000, 4635000, 4635000, 'PAID', 'BANK_TRANSFER', '2026-10-04 15:30:00+07', 'Đã gạch nợ thành công qua chuyển khoản ngân hàng', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (2, 1, '10/2026', CURRENT_DATE + INTERVAL '5 days', 3800000, 827500, 4627500, 0, 'UNPAID', NULL, NULL, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (3, 2, '12/2025', '2026-01-05', 3500000, 617500, 4117500, 4117500, 'PAID', 'BANK_TRANSFER', '2026-01-04 10:00:00+07', 'Đã thanh toán đủ kỳ tháng 12/2025', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (1, 1, '09/2026', '2026-10-05', 3800000, 835000, 4635000, 4635000, 'PAID', '2026-10-04 15:30:00+07', 'Đã gạch nợ thành công qua chuyển khoản ngân hàng', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (2, 1, '10/2026', CURRENT_DATE + INTERVAL '5 days', 3800000, 827500, 4627500, 0, 'UNPAID', NULL, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (3, 2, '12/2025', '2026-01-05', 3500000, 617500, 4117500, 4117500, 'PAID', '2026-01-04 10:00:00+07', 'Đã thanh toán đủ kỳ tháng 12/2025', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- 4.13. Chi tiết khoản thu trong hóa đơn (Invoice Items - trỏ đúng contract_service_id theo từng hợp đồng)
-INSERT INTO invoice_items (id, invoice_id, contract_service_id, item_type, item_name, previous_index, current_index, quantity, unit_price, amount, note)
+INSERT INTO invoice_items (id, invoice_id, contract_service_id, item_type, item_name, previous_index, current_index, quantity, unit_price, note)
 VALUES
-    (1, 2, NULL, 'ROOM_RENT', 'Tiền thuê phòng P102 (Tháng 10/2026)', NULL, NULL, 1, 3800000, 3800000, 'Tiền phòng cố định theo hợp đồng'),
-    (2, 2, 1, 'SERVICE', 'Tiền điện sinh hoạt (115 kWh)', 120, 235, 115, 3500, 402500, 'Từ số 120 đến 235'),
-    (3, 2, 2, 'SERVICE', 'Tiền nước sạch sinh hoạt (9 m³)', 15, 24, 9, 25000, 225000, 'Từ số 15 đến 24'),
-    (4, 2, 3, 'SERVICE', 'Internet Wifi cáp quang', NULL, NULL, 1, 100000, 100000, 'Trọn gói phòng'),
-    (5, 2, 4, 'SERVICE', 'Phí vệ sinh & rác thải (2 người)', NULL, NULL, 2, 50000, 100000, '50.000 đ/người/tháng'),
-    (6, 1, NULL, 'ROOM_RENT', 'Tiền thuê phòng P102 (Tháng 09/2026)', NULL, NULL, 1, 3800000, 3800000, 'Tiền phòng cố định theo hợp đồng'),
-    (7, 1, 1, 'SERVICE', 'Tiền điện sinh hoạt (110 kWh)', 10, 120, 110, 3500, 385000, 'Từ số 10 đến 120'),
-    (8, 1, 2, 'SERVICE', 'Tiền nước sạch sinh hoạt (10 m³)', 5, 15, 10, 25000, 250000, 'Từ số 5 đến 15'),
-    (9, 1, 3, 'SERVICE', 'Internet Wifi cáp quang', NULL, NULL, 1, 100000, 100000, 'Trọn gói phòng'),
-    (10, 1, 4, 'SERVICE', 'Phí vệ sinh & rác thải (2 người)', NULL, NULL, 2, 50000, 100000, '50.000 đ/người/tháng'),
-    (11, 3, NULL, 'ROOM_RENT', 'Tiền thuê phòng P101 (Tháng 12/2025)', NULL, NULL, 1, 3500000, 3500000, 'Kỳ thanh toán cuối cùng trước khi thanh lý'),
-    (12, 3, 5, 'SERVICE', 'Tiền điện sinh hoạt (105 kWh)', 210, 315, 105, 3500, 367500, 'Từ số 210 đến 315'),
-    (13, 3, 6, 'SERVICE', 'Tiền nước sinh hoạt (10 m³)', 30, 40, 10, 25000, 250000, 'Từ số 30 đến 40');
+    (1, 2, NULL, 'ROOM_RENT', 'Tiền thuê phòng P102 (Tháng 10/2026)', NULL, NULL, 1, 3800000, 'Tiền phòng cố định theo hợp đồng'),
+    (2, 2, 1, 'SERVICE', 'Tiền điện sinh hoạt (115 kWh)', 120, 235, 115, 3500, 'Từ số 120 đến 235'),
+    (3, 2, 2, 'SERVICE', 'Tiền nước sạch sinh hoạt (9 m³)', 15, 24, 9, 25000, 'Từ số 15 đến 24'),
+    (4, 2, 3, 'SERVICE', 'Internet Wifi cáp quang', NULL, NULL, 1, 100000, 'Trọn gói phòng'),
+    (5, 2, 4, 'SERVICE', 'Phí vệ sinh & rác thải (2 người)', NULL, NULL, 2, 50000, '50.000 đ/người/tháng'),
+    (6, 1, NULL, 'ROOM_RENT', 'Tiền thuê phòng P102 (Tháng 09/2026)', NULL, NULL, 1, 3800000, 'Tiền phòng cố định theo hợp đồng'),
+    (7, 1, 1, 'SERVICE', 'Tiền điện sinh hoạt (110 kWh)', 10, 120, 110, 3500, 'Từ số 10 đến 120'),
+    (8, 1, 2, 'SERVICE', 'Tiền nước sạch sinh hoạt (10 m³)', 5, 15, 10, 25000, 'Từ số 5 đến 15'),
+    (9, 1, 3, 'SERVICE', 'Internet Wifi cáp quang', NULL, NULL, 1, 100000, 'Trọn gói phòng'),
+    (10, 1, 4, 'SERVICE', 'Phí vệ sinh & rác thải (2 người)', NULL, NULL, 2, 50000, '50.000 đ/người/tháng'),
+    (11, 3, NULL, 'ROOM_RENT', 'Tiền thuê phòng P101 (Tháng 12/2025)', NULL, NULL, 1, 3500000, 'Kỳ thanh toán cuối cùng trước khi thanh lý'),
+    (12, 3, 5, 'SERVICE', 'Tiền điện sinh hoạt (105 kWh)', 210, 315, 105, 3500, 'Từ số 210 đến 315'),
+    (13, 3, 6, 'SERVICE', 'Tiền nước sinh hoạt (10 m³)', 30, 40, 10, 25000, 'Từ số 30 đến 40');
 
 -- 4.14. Khiếu nại / Báo hỏng thiết bị (Complaints)
 INSERT INTO complaints (id, contract_id, tenant_id, title, content, incident_type, severity, status, resolution_note, resolved_at, created_at, updated_at)

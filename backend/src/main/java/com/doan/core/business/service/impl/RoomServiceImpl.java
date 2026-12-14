@@ -52,6 +52,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -104,22 +105,6 @@ public class RoomServiceImpl implements RoomService {
         Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Tạo mới phòng trọ: {} tại tòa: {} cho chủ trọ: {}", request.getName(), request.getBuildingId(),
                 landlordId);
-
-        if (request.getName() == null || request.getName().trim().isBlank()) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Tên phòng không được để trống");
-        }
-        if (request.getListedPrice() == null || request.getListedPrice() <= 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Giá thuê phòng phải lớn hơn 0");
-        }
-        if (request.getStandardDeposit() != null && request.getStandardDeposit() < 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Tiền cọc phòng không được là số âm");
-        }
-        if (request.getMaxCapacity() != null && request.getMaxCapacity() <= 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Sức chứa tối đa của phòng phải lớn hơn 0");
-        }
-        if (request.getArea() != null && request.getArea().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Diện tích phòng phải lớn hơn 0");
-        }
 
         com.doan.core.business.entity.User landlord = userRepository.findById(landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
@@ -199,7 +184,7 @@ public class RoomServiceImpl implements RoomService {
                 .amenitiesMask(amenitiesMask)
                 .addressDetail(addressDetail)
                 .name(request.getName().trim())
-                .floor(request.getFloor() != null ? request.getFloor() : 1)
+                .floor(request.getFloor())
                 .area(request.getArea())
                 .listedPrice(request.getListedPrice())
                 .standardDeposit(request.getStandardDeposit())
@@ -262,22 +247,6 @@ public class RoomServiceImpl implements RoomService {
         Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Cập nhật phòng trọ id: {} của chủ trọ: {}", roomId, landlordId);
 
-        if (request.getName() == null || request.getName().trim().isBlank()) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Tên phòng không được để trống");
-        }
-        if (request.getListedPrice() != null && request.getListedPrice() <= 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Giá thuê phòng phải lớn hơn 0");
-        }
-        if (request.getStandardDeposit() != null && request.getStandardDeposit() < 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Tiền cọc phòng không được là số âm");
-        }
-        if (request.getMaxCapacity() != null && request.getMaxCapacity() <= 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Sức chứa tối đa của phòng phải lớn hơn 0");
-        }
-        if (request.getArea() != null && request.getArea().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Diện tích phòng phải lớn hơn 0");
-        }
-
         Room room = roomRepository.findByIdAndBuildingLandlordId(roomId, landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.ROOM_NOT_FOUND));
 
@@ -319,9 +288,13 @@ public class RoomServiceImpl implements RoomService {
         }
 
         RoomStatus newStatus = request.getStatus();
+        Long oldBuildingId = room.getBuilding() != null ? room.getBuilding().getId() : null;
+        Long newBuildingId = building != null ? building.getId() : null;
 
-        // Phòng đang có hợp đồng hiệu lực thì không được tự ý đổi sang trạng thái khác
-        if (newStatus != null && newStatus != room.getStatus()) {
+        // Phòng đang có hợp đồng hiệu lực thì không được đổi trạng thái hoặc chuyển tòa nhà / tách độc lập
+        boolean statusChanged = newStatus != null && newStatus != room.getStatus();
+        boolean buildingChanged = !Objects.equals(oldBuildingId, newBuildingId);
+        if (statusChanged || buildingChanged) {
             boolean hasActiveContract = contractRepository.existsByRoomIdAndStatus(roomId, ContractStatus.ACTIVE);
             if (hasActiveContract) {
                 throw new BaseException(ErrorCode.ROOM_HAS_ACTIVE_CONTRACT);
@@ -359,7 +332,7 @@ public class RoomServiceImpl implements RoomService {
         }
 
         room.setName(request.getName().trim());
-        room.setFloor(request.getFloor() != null ? request.getFloor() : 1);
+        room.setFloor(request.getFloor());
         room.setArea(request.getArea());
         room.setListedPrice(request.getListedPrice());
         room.setStandardDeposit(request.getStandardDeposit());

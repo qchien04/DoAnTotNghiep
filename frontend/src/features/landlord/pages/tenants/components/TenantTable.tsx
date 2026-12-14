@@ -13,7 +13,7 @@ interface TenantTableProps {
   onView: (tenant: Tenant) => void;
   onEdit: (tenant: Tenant) => void;
   onDelete: (id: string | number) => void;
-  onRemoveFromContract?: (tenantId: string | number, contractId?: string | number) => void;
+  onRemoveFromContract?: (tenantId: string | number, contractId: string | number) => void;
   onAssignContract?: (tenant: Tenant) => void;
   onInvite: (tenant: Tenant) => void;
   onCancelInvite: (tenant: Tenant) => void;
@@ -33,16 +33,13 @@ export const TenantTable: React.FC<TenantTableProps> = ({
   const renderLinkStatus = (status: TenantLinkStatus) => {
     switch (status) {
       case 'LINKED':
-        return <StatusBadge status="LINKED" label={'Đã liên kết'} />;
+        return <StatusBadge status="LINKED" label="Đã liên kết" />;
       case 'PENDING':
-        return (
-          <StatusBadge
-            status="PENDING"
-            label={'Chờ xác nhận'}
-          />
-        );
+        return <StatusBadge status="PENDING" label="Chờ xác nhận" />;
+      case 'REJECTED':
+        return <StatusBadge status="REJECTED" label="Từ chối liên kết" />;
       default:
-        return <StatusBadge status="UNLINKED" label="Chưa liên kết" />;
+        return <StatusBadge status="NOT_LINKED" label="Chưa liên kết" />;
     }
   };
 
@@ -124,7 +121,7 @@ export const TenantTable: React.FC<TenantTableProps> = ({
             </Tooltip>
           )}
 
-          {(r.linkStatus === 'NOT_LINKED' || r.linkStatus === 'UNLINKED') && (
+          {(r.linkStatus === 'NOT_LINKED' || r.linkStatus === 'REJECTED') && (
             <Tooltip title="Mời liên kết tài khoản">
               <button
                 type="button"

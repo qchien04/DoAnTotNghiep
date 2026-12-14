@@ -46,7 +46,7 @@ export const tenantKeys = {
   applications: () => [...tenantKeys.all, 'applications'] as const,
   postApplications: (postId: string | number) => [...tenantKeys.applications(), 'post', String(postId)] as const,
 
-  pendingInvitation: () => [...tenantKeys.all, 'room-links', 'pending'] as const,
+  pendingInvitation: () => [...tenantKeys.all, 'link-invitations', 'pending'] as const,
   contracts: () => [...tenantKeys.all, 'contracts'] as const,
   contractList: (params?: any) => [...tenantKeys.contracts(), 'list', params] as const,
   contractDetail: (id: string | number) => [...tenantKeys.contracts(), 'detail', String(id)] as const,

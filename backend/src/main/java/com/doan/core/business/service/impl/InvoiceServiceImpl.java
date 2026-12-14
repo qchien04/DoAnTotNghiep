@@ -217,6 +217,10 @@ public class InvoiceServiceImpl implements InvoiceService {
                 contract.getRootContractId(), billingPeriod, InvoiceType.MONTHLY, InvoiceStatus.CANCELLED)) {
             throw new BaseException(ErrorCode.INVOICE_ALREADY_EXISTS);
         }
+        if (invoiceRepository.existsLaterMonthlyInvoice(contract.getRootContractId(), billingPeriod)) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    "Đã có hóa đơn của kỳ cước mới hơn, không thể lập lùi về kỳ " + billingPeriod);
+        }
 
         boolean isDraft = Boolean.TRUE.equals(request.getIsDraft());
 
@@ -242,7 +246,6 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .itemName("Tiền thuê phòng " + contract.getRoom().getName())
                 .quantity(1)
                 .unitPrice(contract.getRentPrice())
-                .amount(contract.getRentPrice())
                 .note("1 tháng")
                 .build());
 
@@ -256,7 +259,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         // 4. Các khoản phụ thu & giảm trừ phát sinh
         long adjustmentTotal = appendAdjustmentItems(null, request.getAdjustments(), items);
 
-        long totalAmount = Math.max(0L, contract.getRentPrice() + servicesAmount + adjustmentTotal);
+        long totalAmount = Math.max(0L, safeAdd(safeAdd(contract.getRentPrice(), servicesAmount), adjustmentTotal));
 
         String invoiceNote = (request.getNote() != null && !request.getNote().trim().isBlank())
                 ? request.getNote().trim()
@@ -317,6 +320,14 @@ public class InvoiceServiceImpl implements InvoiceService {
         if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Hóa đơn đã bị hủy, không thể chỉnh sửa");
         }
+        if (invoice.getBillingPeriod() != null
+                && invoice.getBillingPeriod().matches("^(0[1-9]|1[0-2])/\\d{4}$")
+                && invoiceRepository.existsLaterMonthlyInvoice(
+                        invoice.getContract().getRootContractId(), invoice.getBillingPeriod())) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    "Đã phát sinh hóa đơn kỳ cước mới hơn, không thể chỉnh sửa hóa đơn kỳ "
+                            + invoice.getBillingPeriod());
+        }
 
         if (request.getDueDate() != null) {
             invoice.setDueDate(request.getDueDate());
@@ -357,7 +368,6 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .itemName("Tiền thuê phòng " + contract.getRoom().getName())
                 .quantity(1)
                 .unitPrice(invoice.getRoomPrice())
-                .amount(invoice.getRoomPrice())
                 .note("1 tháng")
                 .build());
 
@@ -369,7 +379,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         long adjustmentTotal = appendAdjustmentItems(invoice, request.getAdjustments(), items);
 
-        long grandTotal = Math.max(0L, invoice.getRoomPrice() + servicesAmount + adjustmentTotal);
+        long grandTotal = Math.max(0L, safeAdd(safeAdd(invoice.getRoomPrice(), servicesAmount), adjustmentTotal));
         if (grandTotal < invoice.getPaidAmount()) {
             throw new BaseException(ErrorCode.BAD_REQUEST,
                     "Tổng tiền sau điều chỉnh (" + grandTotal + " VNĐ) không được nhỏ hơn số tiền đã thanh toán ("
@@ -411,12 +421,12 @@ public class InvoiceServiceImpl implements InvoiceService {
         if (invoice.getStatus() == InvoiceStatus.PAID) {
             throw new BaseException(ErrorCode.INVOICE_ALREADY_PAID);
         }
+        if (invoice.getStatus() == InvoiceStatus.PARTIALLY_PAID || invoice.getPaidAmount() > 0) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    "Hóa đơn đã thu một phần tiền, không thể hủy ngang. Vui lòng điều chỉnh hóa đơn thay vì hủy");
+        }
         if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Hóa đơn này đã được hủy trước đó");
-        }
-
-        if (request.getCancelReason() == null || request.getCancelReason().trim().isBlank()) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Vui lòng nhập lý do hủy hóa đơn");
         }
 
         boolean wasPublished = invoice.getStatus() != InvoiceStatus.DRAFT;
@@ -471,10 +481,6 @@ public class InvoiceServiceImpl implements InvoiceService {
         }
         if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Hóa đơn đã bị hủy, không thể thu tiền");
-        }
-
-        if (request.getPaymentAmount() == null || request.getPaymentAmount() <= 0) {
-            throw new BaseException(ErrorCode.BAD_REQUEST, "Số tiền thanh toán phải lớn hơn 0");
         }
 
         long currentPaid = invoice.getPaidAmount();
@@ -658,7 +664,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                 contract, null, request.getItems(), Collections.emptyMap(), false, false, items, new ArrayList<>());
         long adjustmentTotal = appendAdjustmentItems(null, request.getAdjustments(), items);
 
-        long totalAmount = Math.max(0L, servicesAmount + adjustmentTotal);
+        long totalAmount = Math.max(0L, safeAdd(servicesAmount, adjustmentTotal));
         long deposit = contract.getDepositAmount();
         long paidAmount = Math.min(deposit, totalAmount);
         long refundAmount = Math.max(0L, deposit - totalAmount);
@@ -808,9 +814,6 @@ public class InvoiceServiceImpl implements InvoiceService {
         long servicesAmount = 0L;
 
         for (InvoiceItemRequest itemReq : itemRequests) {
-            if (itemReq.getContractServiceId() == null) {
-                throw new BaseException(ErrorCode.BAD_REQUEST, "Vui lòng chọn dịch vụ hợp đồng");
-            }
             if (!seenCsIds.add(itemReq.getContractServiceId())) {
                 throw new BaseException(ErrorCode.BAD_REQUEST,
                         "Dịch vụ tiện ích (id=" + itemReq.getContractServiceId() + ") bị trùng lặp trong hóa đơn");
@@ -860,10 +863,6 @@ public class InvoiceServiceImpl implements InvoiceService {
                 }
             } else if (method == BillingMethod.FIXED_PER_PERSON) {
                 if (itemReq.getQuantity() != null) {
-                    if (itemReq.getQuantity() < 0) {
-                        throw new BaseException(ErrorCode.BAD_REQUEST,
-                                "Số lượng dịch vụ không được âm: " + cs.getServiceName());
-                    }
                     qty = itemReq.getQuantity();
                 } else {
                     long stayingCount = contractTenantRepository.countByContractIdAndIsResidentTrue(contract.getId());
@@ -878,8 +877,8 @@ public class InvoiceServiceImpl implements InvoiceService {
                 note = "Cố định / phòng";
             }
 
-            long amount = (long) qty * price;
-            servicesAmount += amount;
+            long amount = safeMultiply(qty, price);
+            servicesAmount = safeAdd(servicesAmount, amount);
 
             items.add(InvoiceItem.builder()
                     .invoice(invoice)
@@ -890,7 +889,6 @@ public class InvoiceServiceImpl implements InvoiceService {
                     .currentIndex(cIdx)
                     .quantity(qty)
                     .unitPrice(price)
-                    .amount(amount)
                     .note(note)
                     .build());
         }
@@ -913,18 +911,24 @@ public class InvoiceServiceImpl implements InvoiceService {
                     ? InvoiceItemType.DISCOUNT
                     : InvoiceItemType.SURCHARGE;
 
-            int qty = (adjReq.getQuantity() != null && adjReq.getQuantity() > 0)
-                    ? adjReq.getQuantity()
-                    : 1;
-            long unitPrice = adjReq.getUnitPrice() != null ? adjReq.getUnitPrice() : 0L;
-            long amount = unitPrice > 0
-                    ? (long) qty * unitPrice
-                    : (adjReq.getAmount() != null ? adjReq.getAmount() : 0L);
+            long rawUnitPrice = adjReq.getUnitPrice() != null ? adjReq.getUnitPrice() : 0L;
+            int qty;
+            long unitPrice;
+            if (rawUnitPrice > 0) {
+                qty = (adjReq.getQuantity() != null && adjReq.getQuantity() > 0)
+                        ? adjReq.getQuantity()
+                        : 1;
+                unitPrice = rawUnitPrice;
+            } else {
+                qty = 1;
+                unitPrice = adjReq.getAmount() != null ? adjReq.getAmount() : 0L;
+            }
+            long amount = safeMultiply(qty, unitPrice);
 
             if (itemType == InvoiceItemType.DISCOUNT) {
-                adjustmentTotal -= amount;
+                adjustmentTotal = safeSubtract(adjustmentTotal, amount);
             } else {
-                adjustmentTotal += amount;
+                adjustmentTotal = safeAdd(adjustmentTotal, amount);
             }
 
             items.add(InvoiceItem.builder()
@@ -934,10 +938,33 @@ public class InvoiceServiceImpl implements InvoiceService {
                     .itemName(adjReq.getReason().trim())
                     .quantity(qty)
                     .unitPrice(unitPrice)
-                    .amount(amount)
                     .note(adjReq.getNote())
                     .build());
         }
         return adjustmentTotal;
+    }
+
+    private long safeMultiply(long a, long b) {
+        try {
+            return Math.multiplyExact(a, b);
+        } catch (ArithmeticException ex) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Giá trị tính toán tiền vượt quá giới hạn cho phép");
+        }
+    }
+
+    private long safeAdd(long a, long b) {
+        try {
+            return Math.addExact(a, b);
+        } catch (ArithmeticException ex) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Tổng tiền hóa đơn vượt quá giới hạn cho phép");
+        }
+    }
+
+    private long safeSubtract(long a, long b) {
+        try {
+            return Math.subtractExact(a, b);
+        } catch (ArithmeticException ex) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Tổng tiền điều chỉnh vượt quá giới hạn cho phép");
+        }
     }
 }

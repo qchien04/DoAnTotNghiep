@@ -1,0 +1,263 @@
+@startuml class_diagram_roommate_post_create
+title Biểu đồ Lớp Backend — Chức năng Tạo bài đăng ở ghép (Create Roommate Post)
+
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam roundcorner 6
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam classFontSize 11
+skinparam classAttributeFontSize 10
+skinparam arrowColor #2C3E50
+skinparam arrowThickness 1.2
+
+' ============================================================================
+' 1. CONTROLLER
+' ============================================================================
+namespace controller #FFF7ED {
+
+    class TenantRoommateController {
+        - roommateService : RoommateService
+        + createPost(request: RoommatePostRequest) : ResponseEntity<RoommatePostResponse>
+    }
+}
+
+' ============================================================================
+' 2. DTO
+' ============================================================================
+namespace dto #EFF6FF {
+
+    class RoommatePostRequest {
+        - title : String
+        - description : String
+        - postType : RoommatePostType
+        - roomId : Long
+        - roomAddress : String
+        - district : String
+        - city : String
+        - sharePrice : BigDecimal
+        - totalRoomPrice : BigDecimal
+        - neededRoommates : Integer
+        - latitude : Double
+        - longitude : Double
+        - radiusKm : Double
+        - genderPreference : GenderPreference
+        - isNoSmoking : Boolean
+        - isPetFriendly : Boolean
+        - isAutoApprove : Boolean
+        - imageUrls : List<String>
+    }
+
+    class RoommatePostResponse {
+        - id : Long
+        - title : String
+        - description : String
+        - postType : RoommatePostType
+        - author : UserSummary
+        - room : PostRoomInfo
+        - areaName : String
+        - district : String
+        - city : String
+        - sharePrice : BigDecimal
+        - totalRoomPrice : BigDecimal
+        - neededRoommates : Integer
+        - currentRoommates : Integer
+        - latitude : Double
+        - longitude : Double
+        - radiusKm : Double
+        - genderPreference : GenderPreference
+        - isNoSmoking : Boolean
+        - isPetFriendly : Boolean
+        - status : RoommatePostStatus
+        - isAutoApprove : Boolean
+        - amenities : List<String>
+        - services : List<PostServiceDto>
+        - imageUrls : List<String>
+        - expiresAt : LocalDateTime
+        - createdAt : LocalDateTime
+        - currentUserApplicationStatus : RoommateApplicationStatus
+        - isMember : Boolean
+        - rejectReason : String
+        - members : List<RoommateMemberDto>
+        + {static} fromEntity(post: RoommatePost) : RoommatePostResponse
+    }
+
+    class PostRoomInfo {
+        - id : Long
+        - name : String
+        - buildingName : String
+        - floor : Integer
+        - area : BigDecimal
+        - listedPrice : Long
+        - provinceId : Integer
+        - wardId : Integer
+        - addressDetail : String
+        - fullAddress : String
+        + {static} fromEntity(room: Room) : PostRoomInfo
+    }
+
+    class PostServiceDto {
+        - name : String
+        - unitPrice : Long
+        - unit : String
+        - billingMethod : BillingMethod
+    }
+
+    class RoommateMemberDto {
+        - userId : Long
+        - username : String
+        - fullName : String
+        - avatarUrl : String
+        - isAuthor : Boolean
+        - hasBadWarning : Boolean
+        - warningCount : Integer
+        - warningNote : String
+        - joinedAt : LocalDateTime
+        + {static} fromAuthor(post: RoommatePost) : RoommateMemberDto
+        + {static} fromApplication(app: RoommateApplication) : RoommateMemberDto
+    }
+
+    class UserSummary {
+        - id : Long
+        - username : String
+        - fullName : String
+        - avatarUrl : String
+        - phone : String
+        - email : String
+        - role : String
+        - verified : Boolean
+        - hasBadWarning : Boolean
+        - warningCount : Integer
+        - warningNote : String
+        + {static} publicProfile(user: User) : UserSummary
+        + {static} withContact(user: User) : UserSummary
+        + {static} landlordPublic(user: User) : UserSummary
+        + {static} withVerificationContact(user: User) : UserSummary
+        + {static} accountRef(user: User) : UserSummary
+        + {static} chatParticipant(user: User) : UserSummary
+    }
+}
+
+' ============================================================================
+' 3. SERVICE
+' ============================================================================
+namespace service #FDF2F8 {
+
+    class RoommateService {
+        - postRepository : RoommatePostRepository
+        - postImageRepository : RoommatePostImageRepository
+        - userRepository : UserRepository
+        - roomRepository : RoomRepository
+        - contractRepository : ContractRepository
+        - conversationService : ConversationService
+        + createPost(request: RoommatePostRequest) : RoommatePostResponse
+    }
+
+    class ConversationService {
+        + syncGroupParticipant(post: RoommatePost, user: User) : void
+    }
+}
+
+' ============================================================================
+' 4. REPOSITORY
+' ============================================================================
+namespace repository #FEF2F2 {
+
+    interface RoommatePostRepository {
+        + save(post: RoommatePost) : RoommatePost
+    }
+
+    interface RoommatePostImageRepository {
+        + saveAll(entities: Iterable<RoommatePostImage>) : List<RoommatePostImage>
+    }
+
+    interface UserRepository {
+        + findById(id: Long) : Optional<User>
+    }
+
+    interface RoomRepository {
+        + findById(id: Long) : Optional<Room>
+    }
+
+    interface ContractRepository {
+        + findActiveContractByUserIdAndRoomId(userId: Long, linkStatus: TenantLinkStatus, roomId: Long) : Optional<Contract>
+    }
+}
+
+' ============================================================================
+' 5. ENTITY
+' ============================================================================
+namespace entity #F0FDF4 {
+
+    class RoommatePost {
+        - id : Long
+        - author : User
+        - title : String
+        - description : String
+        - postType : RoommatePostType
+        - room : Room
+        - areaName : String
+        - district : String
+        - city : String
+        - sharePrice : BigDecimal
+        - totalRoomPrice : BigDecimal
+        - neededRoommates : Integer
+        - currentRoommates : Integer
+        - latitude : Double
+        - longitude : Double
+        - radiusKm : Double
+        - genderPreference : GenderPreference
+        - isNoSmoking : Boolean
+        - isPetFriendly : Boolean
+        - status : RoommatePostStatus
+        - isAutoApprove : Boolean
+        - serviceDetails : String
+        - expiresAt : LocalDateTime
+        - images : List<RoommatePostImage>
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+
+    class RoommatePostImage {
+        - id : Long
+        - post : RoommatePost
+        - imageUrl : String
+        - displayOrder : Integer
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+}
+
+' ============================================================================
+' QUAN HỆ ASSOCIATION (CONTROLLER <-> SERVICE <-> REPOSITORY / ENTITY / DTO)
+' ============================================================================
+controller.TenantRoommateController -- service.RoommateService
+
+service.RoommateService -- service.ConversationService
+service.RoommateService -- repository.RoommatePostRepository
+service.RoommateService -- repository.RoommatePostImageRepository
+service.RoommateService -- repository.UserRepository
+service.RoommateService -- repository.RoomRepository
+service.RoommateService -- repository.ContractRepository
+
+service.RoommateService -- entity.RoommatePost
+service.RoommateService -- entity.RoommatePostImage
+
+service.RoommateService -- dto.RoommatePostRequest
+service.RoommateService -- dto.RoommatePostResponse
+
+dto.RoommatePostResponse -- dto.PostRoomInfo
+dto.RoommatePostResponse -- dto.PostServiceDto
+dto.RoommatePostResponse -- dto.RoommateMemberDto
+dto.RoommatePostResponse -- dto.UserSummary
+
+' ============================================================================
+' QUAN HỆ GIỮA CÁC ENTITY (COMPOSITION)
+' ============================================================================
+entity.RoommatePost *-- entity.RoommatePostImage
+
+@enduml

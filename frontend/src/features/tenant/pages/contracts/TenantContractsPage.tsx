@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import {
-  usePendingRoomInvitation,
+  usePendingTenantLink,
   useTenantContracts,
-  useAcceptRoomLink,
-  useRejectRoomLink,
+  useAcceptTenantLink,
+  useRejectTenantLink,
 } from '@/shared/hooks';
 import { Table, StatusBadge, Button, Input } from '@/shared/components';
 import { Select, Tooltip } from 'antd';
 import { Eye, Search, RotateCcw } from 'lucide-react';
 import { RentalContract } from '@/shared/types/landlord';
 import { formatCurrency, formatDate, isTenantCurrentContract } from '@/shared/utils';
-import { RoomInviteBanner } from './components/RoomInviteBanner';
-import { RoomInvitationModal } from './components/RoomInvitationModal';
+import { TenantLinkInviteBanner } from './components/TenantLinkInviteBanner';
+import { TenantLinkInvitationModal } from './components/TenantLinkInvitationModal';
 import { TenantContractDetailModal } from './components/TenantContractDetailModal';
 import { useAuthStore } from '@/stores/useAuthStore';
 
@@ -22,10 +22,10 @@ export const TenantContractsPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [keyword, setKeyword] = useState('');
 
-  // Lời mời liên kết phòng từ chủ trọ
-  const { invitationData, refetch: refetchInvitation } = usePendingRoomInvitation();
-  const { acceptRoomLink } = useAcceptRoomLink();
-  const { rejectRoomLink } = useRejectRoomLink();
+  // Lời mời liên kết tài khoản từ chủ trọ
+  const { invitationData, refetch: refetchInvitation } = usePendingTenantLink();
+  const { acceptTenantLink } = useAcceptTenantLink();
+  const { rejectTenantLink } = useRejectTenantLink();
 
   // Danh sách hợp đồng thuê phòng của người thuê (Server-side Pagination)
   const { pageInfo: contractsPageInfo, isLoading, refetch: refetchContracts } = useTenantContracts({
@@ -49,7 +49,7 @@ export const TenantContractsPage: React.FC = () => {
     const inviteId = invitationData?.invitation?.id;
     if (!inviteId) return;
     try {
-      await acceptRoomLink(inviteId);
+      await acceptTenantLink(inviteId);
       setInviteModalOpen(false);
       refetchInvitation();
       refetchContracts();
@@ -62,7 +62,7 @@ export const TenantContractsPage: React.FC = () => {
     const inviteId = invitationData?.invitation?.id;
     if (!inviteId) return;
     try {
-      await rejectRoomLink({ invitationId: inviteId, reason });
+      await rejectTenantLink({ invitationId: inviteId, reason });
       setInviteModalOpen(false);
       refetchInvitation();
       refetchContracts();
@@ -225,9 +225,9 @@ export const TenantContractsPage: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0 space-y-3.5">
-      {/* 1. Lời mời liên kết phòng từ chủ trọ (nếu có) */}
+      {/* 1. Lời mời liên kết tài khoản từ chủ trọ (nếu có) */}
       {invitationData?.hasPendingInvitation && invitationData.invitation && (
-        <RoomInviteBanner
+        <TenantLinkInviteBanner
           invitation={invitationData.invitation}
           onOpenInviteModal={() => setInviteModalOpen(true)}
         />
@@ -303,8 +303,8 @@ export const TenantContractsPage: React.FC = () => {
         }}
       />
 
-      {/* Modal phản hồi lời mời liên kết phòng */}
-      <RoomInvitationModal
+      {/* Modal phản hồi lời mời liên kết tài khoản */}
+      <TenantLinkInvitationModal
         open={inviteModalOpen}
         invitation={invitationData?.invitation}
         onCancel={() => setInviteModalOpen(false)}

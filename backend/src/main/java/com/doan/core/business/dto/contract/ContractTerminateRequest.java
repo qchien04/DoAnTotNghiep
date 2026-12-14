@@ -23,9 +23,6 @@ public class ContractTerminateRequest {
     @Schema(description = "Đánh dấu chủ trọ đã hoàn trả tiền cọc dư ngay lúc thanh lý", example = "false")
     private Boolean alreadyRefunded;
 
-    @Schema(description = "Phương thức hoàn tiền nếu đã hoàn ngay (CASH, BANK_TRANSFER)", example = "BANK_TRANSFER")
-    private String refundPaymentMethod;
-
     @Schema(description = "Ghi chú quyết toán thanh lý")
     private String note;
 }

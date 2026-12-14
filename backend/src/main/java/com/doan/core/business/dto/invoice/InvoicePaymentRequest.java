@@ -10,7 +10,7 @@ import lombok.Data;
 public class InvoicePaymentRequest {
 
     @NotNull(message = "Số tiền thanh toán không được để trống")
-    @Min(value = 1, message = "Số tiền thanh toán phải lớn hơn 0")
+    @Min(value = 0, message = "Số tiền thanh toán không được là số âm")
     @Schema(description = "Số tiền khách thực tế thanh toán", example = "4707000")
     private Long paymentAmount;
 
