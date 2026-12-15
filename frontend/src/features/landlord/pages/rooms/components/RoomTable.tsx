@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Edit2, Trash2, Image as ImageIcon, CheckCircle2 } from 'lucide-react';
+import { Eye, Edit2, Trash2, Send, Image as ImageIcon, CheckCircle2 } from 'lucide-react';
 import { Table, Popconfirm, Tag, StatusBadge } from '@/shared/components';
 import { Tooltip } from 'antd';
 import { Room, RoomStatus } from '@/shared/types/landlord';
@@ -10,20 +10,36 @@ interface RoomTableProps {
   pageInfo?: PageResponse<Room>;
   isLoading: boolean;
   isDeleting: boolean;
+  isPosting?: boolean;
   onPageChange?: (page: number, size: number) => void;
   onView: (room: Room) => void;
   onEdit: (room: Room) => void;
   onDelete: (id: string | number) => void;
+  onPost: (room: Room) => void;
 }
+
+const isSameLocalDateAsToday = (isoDate?: string): boolean => {
+  if (!isoDate) return false;
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return false;
+  const now = new Date();
+  return (
+    parsed.getFullYear() === now.getFullYear() &&
+    parsed.getMonth() === now.getMonth() &&
+    parsed.getDate() === now.getDate()
+  );
+};
 
 export const RoomTable: React.FC<RoomTableProps> = ({
   pageInfo,
   isLoading,
   isDeleting,
+  isPosting = false,
   onPageChange,
   onView,
   onEdit,
   onDelete,
+  onPost,
 }) => {
   const renderStatusTag = (st: RoomStatus) => <StatusBadge status={st} />;
 
@@ -185,10 +201,11 @@ export const RoomTable: React.FC<RoomTableProps> = ({
     {
       title: 'Thao tác',
       key: 'action',
-      width: 120,
+      width: 156,
       fixed: 'right' as const,
       render: (_: any, r: Room) => {
         const item = r || (_ as Room) || {};
+        const postedToday = isSameLocalDateAsToday(item.lastPostedAt);
         return (
           <div className="flex items-center justify-start gap-1.5">
             <Tooltip title="Xem chi tiết">
@@ -198,6 +215,17 @@ export const RoomTable: React.FC<RoomTableProps> = ({
                 onClick={() => onView(item)}
               >
                 <Eye className="w-4 h-4" />
+              </button>
+            </Tooltip>
+
+            <Tooltip title={postedToday ? 'Đã đăng hôm nay (1 lần/ngày)' : 'Đăng phòng (Post)'}>
+              <button
+                type="button"
+                className={`stay-action-btn ${postedToday ? 'opacity-45' : 'text-stay-primary'}`}
+                disabled={isPosting}
+                onClick={() => onPost(item)}
+              >
+                <Send className="w-4 h-4" />
               </button>
             </Tooltip>
 

@@ -63,6 +63,7 @@ public class PublicRoomSearchRequest extends PagingRequest {
             case "price", "listedprice" -> "listedPrice";
             case "area" -> "area";
             case "createdat" -> "createdAt";
+            case "updatedat" -> "updatedAt";
             default -> "id";
         };
         int pageNumber = Math.max(0, getPage());

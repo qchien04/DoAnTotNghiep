@@ -147,6 +147,8 @@ public class RoomRepositoryImpl implements RoomRepositoryCustom {
                 sortColumn = "r.area";
             } else if ("createdAt".equalsIgnoreCase(sortBy)) {
                 sortColumn = "r.created_at";
+            } else if ("updatedAt".equalsIgnoreCase(sortBy)) {
+                sortColumn = "r.updated_at";
             } else if ("name".equalsIgnoreCase(sortBy)) {
                 sortColumn = "r.name";
             }

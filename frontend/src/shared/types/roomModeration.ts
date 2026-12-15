@@ -19,7 +19,7 @@ export interface ContentDetectionDetail {
 
 export interface RoomRiskEvaluationResult {
   totalRiskScore: number;
-  moderationAction: 'APPROVED' | 'PENDING_REVIEW' | 'REJECTED' | 'LOCKED_STOLEN_IMAGES' | string;
+  moderationAction: 'APPROVED' | 'PENDING_REVIEW' | 'REJECTED' | string;
   roomStatus: string;
   isPublic: boolean;
   moderationReason: string;
@@ -36,7 +36,7 @@ export interface RoomAuditLogItem {
   actorId: number;
   actorName: string;
   actorRole: string;
-  action: 'CREATED' | 'UPDATED' | 'MODERATION_APPROVED' | 'MODERATION_REJECTED' | 'MODERATION_UNLOCKED' | string;
+  action: 'CREATED' | 'UPDATED' | 'POSTED' | 'MODERATION_APPROVED' | 'MODERATION_REJECTED' | string;
   oldStatus?: string;
   newStatus?: string;
   oldModerationStatus?: string;
@@ -58,7 +58,7 @@ export interface RoomModerationItem {
   standardDeposit: number;
   riskScore?: number;
   riskEvaluationDetails?: string;
-  moderationStatus: 'APPROVED' | 'PENDING_REVIEW' | 'REJECTED' | 'LOCKED_STOLEN_IMAGES' | string;
+  moderationStatus: 'APPROVED' | 'PENDING_REVIEW' | 'REJECTED' | string;
   moderationReason?: string;
   moderatedAt?: string;
   moderatedByName?: string;

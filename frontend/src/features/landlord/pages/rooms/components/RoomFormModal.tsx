@@ -30,6 +30,7 @@ import {
 import {
   getProvinceName,
   getWardName,
+  isValidWardForProvince,
 } from '@/shared/constants/vietnamLocations';
 import { AmenitySelectorGrid } from '@/shared/components/ui/AmenityBadge';
 import { RoomLocationSection } from '@/shared/components/ui/RoomLocationSection';
@@ -83,7 +84,9 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
           : [];
 
         const pId = editingRoom.provinceId ?? 1;
-        const wId = editingRoom.wardId;
+        const wId = isValidWardForProvince(editingRoom.wardId, pId || 1)
+          ? editingRoom.wardId
+          : undefined;
 
         form.setFieldsValue({
           buildingId: editingRoom.buildingId || null,
@@ -137,7 +140,9 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
       const lat = selectedBuilding.latitude ? Number(selectedBuilding.latitude) : 21.0285;
       const lng = selectedBuilding.longitude ? Number(selectedBuilding.longitude) : 105.8048;
       const pId = selectedBuilding.provinceId ?? 1;
-      const wId = selectedBuilding.wardId;
+      const wId = isValidWardForProvince(selectedBuilding.wardId, pId)
+        ? selectedBuilding.wardId
+        : undefined;
 
       form.setFieldsValue({
         provinceId: pId,
@@ -231,8 +236,11 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
     const isInheritingBuilding = Boolean(watchedBuildingId && selectedBuilding);
     const provinceId =
       isInheritingBuilding && selectedBuilding?.provinceId ? selectedBuilding.provinceId : values.provinceId;
-    const wardId =
-      isInheritingBuilding && selectedBuilding?.wardId ? selectedBuilding.wardId : values.wardId;
+    const rawWardId =
+      isInheritingBuilding && selectedBuilding?.wardId && isValidWardForProvince(selectedBuilding.wardId, provinceId)
+        ? selectedBuilding.wardId
+        : values.wardId;
+    const wardId = isValidWardForProvince(rawWardId, provinceId) ? rawWardId : undefined;
     const imageHashes = imageUrls.map((url) => hashByUrl[url] || '');
     await onSubmit({
       ...values,

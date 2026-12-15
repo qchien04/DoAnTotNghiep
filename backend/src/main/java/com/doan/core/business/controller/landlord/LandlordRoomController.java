@@ -66,6 +66,13 @@ public class LandlordRoomController {
         return ResponseEntity.ok(updated);
     }
 
+    @PostMapping("/{id}/post")
+    @Operation(summary = "Đăng phòng trọ", description = "Đăng phòng trọ và cập nhật updated_at thành thời điểm hiện tại (tối đa 1 lần/ngày mỗi phòng)")
+    public ResponseEntity<RoomResponse> postRoom(@PathVariable Long id) {
+        RoomResponse posted = roomService.postRoom(id);
+        return ResponseEntity.ok(posted);
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "UC 08: Xóa phòng trọ", description = "Xóa phòng trọ nếu chưa từng phát sinh hợp đồng hoặc hóa đơn")
     public ResponseEntity<Void> deleteRoom(@PathVariable Long id) {

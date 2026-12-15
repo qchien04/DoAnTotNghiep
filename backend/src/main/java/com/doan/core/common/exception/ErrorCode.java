@@ -110,9 +110,9 @@ public enum ErrorCode {
 
     // Lỗi Nghiệp Vụ - Đánh giá rủi ro & Bản quyền hình ảnh phòng trọ (Room Moderation & Copyright)
     ROOM_MIN_IMAGES_REQUIRED("ROOM_010", "Cần tải lên tối thiểu 3 ảnh thực tế của phòng trọ", HttpStatus.BAD_REQUEST),
-    ROOM_STOLEN_IMAGES_DETECTED("ROOM_007", "Phát hiện hình ảnh trùng khớp với tin đăng của chủ trọ khác. Tin đăng đã bị khóa vĩnh viễn do vi phạm bản quyền hình ảnh.", HttpStatus.FORBIDDEN),
+    ROOM_STOLEN_IMAGES_DETECTED("ROOM_007", "Phát hiện hình ảnh trùng khớp với tin đăng của chủ trọ khác, không thể đăng tin.", HttpStatus.FORBIDDEN),
     ROOM_CONTENT_RISK_REJECTED("ROOM_008", "Nội dung bài đăng chứa thông tin rủi ro cao (SĐT, liên kết ngoài hoặc tài khoản thanh toán trái phép). Tin bị từ chối duyệt.", HttpStatus.BAD_REQUEST),
-    ROOM_LOCKED_MODERATION("ROOM_009", "Phòng trọ đang bị khóa do vi phạm chính sách kiểm duyệt, không thể thao tác.", HttpStatus.FORBIDDEN);
+    ROOM_POST_DAILY_LIMIT("ROOM_011", "Mỗi phòng chỉ được đăng tối đa 1 lần trong ngày", HttpStatus.BAD_REQUEST);
 
     private final String code;
     private final String message;

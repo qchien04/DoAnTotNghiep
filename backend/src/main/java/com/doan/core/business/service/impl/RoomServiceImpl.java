@@ -50,6 +50,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -129,7 +131,8 @@ public class RoomServiceImpl implements RoomService {
             if (provinceId == null) {
                 provinceId = building.getProvinceId();
             }
-            if (wardId == null) {
+            if (wardId == null && building.getWardId() != null
+                    && VietnamLocationConstants.isValidWardOfProvince(building.getWardId(), provinceId)) {
                 wardId = building.getWardId();
             }
         } else {
@@ -226,12 +229,6 @@ public class RoomServiceImpl implements RoomService {
                 createSummary
         );
 
-        // Trường hợp phát hiện trộm ảnh chủ trọ khác: Khóa tin B ngay lập tức và ném lỗi 403 Forbidden
-        if (riskResult.isHasStolenImages()) {
-            log.warn("KHÓA TIN ĐĂNG B DO TRỘM ẢNH: RoomId={}, LandlordId={}", saved.getId(), landlordId);
-            throw new BaseException(ErrorCode.ROOM_STOLEN_IMAGES_DETECTED, riskResult.getModerationReason());
-        }
-
         // Trường hợp điểm rủi ro quá cao (> 60 điểm): Từ chối duyệt và thông báo lỗi
         if (riskResult.getTotalRiskScore() > 60) {
             log.warn("TỪ CHỐI TIN ĐĂNG DO ĐIỂM RỦI RO CAO: RoomId={}, Score={}", saved.getId(), riskResult.getTotalRiskScore());
@@ -255,12 +252,8 @@ public class RoomServiceImpl implements RoomService {
         Long oldPrice = room.getListedPrice();
         String oldName = room.getName();
 
-        // Kiểm tra nếu phòng bị khóa do trộm ảnh vi phạm bản quyền
-        if ("LOCKED_STOLEN_IMAGES".equalsIgnoreCase(room.getModerationStatus())) {
-            log.warn("Chủ trọ ID [{}] cố gắng chỉnh sửa phòng bị khóa vi phạm bản quyền ID [{}]", landlordId, roomId);
-            throw new BaseException(ErrorCode.ROOM_LOCKED_MODERATION,
-                    "Phòng trọ này đang bị khóa do vi phạm sao chép ảnh của chủ trọ khác. Vui lòng liên hệ Quản trị viên để được hỗ trợ.");
-        }
+        List<String> resolvedHashes = resolveImageHashes(room, request.getImageUrls(), request.getImageHashes());
+        request.setImageHashes(resolvedHashes);
 
         // Đánh giá lại rủi ro khi cập nhật thông tin phòng
         RoomRiskEvaluationResult riskResult = roomRiskScoringService.evaluateRoomRisk(landlordId, roomId, request);
@@ -303,26 +296,42 @@ public class RoomServiceImpl implements RoomService {
 
         room.setBuilding(building);
 
+        boolean provinceExplicitlyChanged = request.getProvinceId() != null
+                && !Objects.equals(request.getProvinceId(), room.getProvinceId());
+        boolean buildingChangedToAnotherProvince = building != null
+                && building.getProvinceId() != null
+                && !Objects.equals(building.getProvinceId(), room.getProvinceId());
+
         Integer provinceId = request.getProvinceId();
         Integer wardId = request.getWardId();
         if (building != null) {
             if (provinceId == null) {
                 provinceId = building.getProvinceId();
             }
-            if (wardId == null) {
+            Integer effectiveProvinceId = provinceId != null ? provinceId : room.getProvinceId();
+            if (wardId == null && building.getWardId() != null
+                    && VietnamLocationConstants.isValidWardOfProvince(building.getWardId(), effectiveProvinceId)) {
                 wardId = building.getWardId();
             }
         }
 
         Integer targetProvinceId = provinceId != null ? provinceId : room.getProvinceId();
-        Integer targetWardId = wardId != null ? wardId : room.getWardId();
+        Integer targetWardId = wardId;
+        if (targetWardId == null && !provinceExplicitlyChanged && !buildingChangedToAnotherProvince
+                && room.getWardId() != null
+                && VietnamLocationConstants.isValidWardOfProvince(room.getWardId(), targetProvinceId)) {
+            targetWardId = room.getWardId();
+        }
         VietnamLocationConstants.validateLocation(targetProvinceId, targetWardId);
 
         if (provinceId != null) {
             room.setProvinceId(provinceId);
         }
-        if (wardId != null) {
-            room.setWardId(wardId);
+        if (targetWardId != null) {
+            room.setWardId(targetWardId);
+        } else if (provinceExplicitlyChanged || buildingChangedToAnotherProvince
+                || (room.getWardId() != null && !VietnamLocationConstants.isValidWardOfProvince(room.getWardId(), targetProvinceId))) {
+            room.setWardId(null);
         }
 
         if (request.getAddressDetail() != null && !request.getAddressDetail().isBlank()) {
@@ -410,12 +419,6 @@ public class RoomServiceImpl implements RoomService {
             );
         }
 
-        // Trường hợp phát hiện trộm ảnh chủ trọ khác: Khóa tin B ngay lập tức và ném lỗi 403 Forbidden
-        if (riskResult.isHasStolenImages()) {
-            log.warn("CẬP NHẬT: KHÓA TIN ĐĂNG B DO TRỘM ẢNH: RoomId={}, LandlordId={}", updated.getId(), landlordId);
-            throw new BaseException(ErrorCode.ROOM_STOLEN_IMAGES_DETECTED, riskResult.getModerationReason());
-        }
-
         // Trường hợp điểm rủi ro quá cao (> 60 điểm): Từ chối duyệt và thông báo lỗi
         if (riskResult.getTotalRiskScore() > 60) {
             log.warn("CẬP NHẬT: TỪ CHỐI TIN ĐĂNG DO ĐIỂM RỦI RO CAO: RoomId={}, Score={}", updated.getId(), riskResult.getTotalRiskScore());
@@ -423,6 +426,124 @@ public class RoomServiceImpl implements RoomService {
         }
 
         return RoomResponse.fromEntity(updated);
+    }
+
+    @Override
+    @Transactional
+    public RoomResponse postRoom(Long roomId) {
+        Long landlordId = SecurityUtils.getCurrentUserId();
+        log.info("Đăng phòng trọ id: {} của chủ trọ: {}", roomId, landlordId);
+
+        Room room = roomRepository.findByIdAndBuildingLandlordId(roomId, landlordId)
+                .orElseThrow(() -> new BaseException(ErrorCode.ROOM_NOT_FOUND));
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDate today = now.toLocalDate();
+        if (room.getLastPostedAt() != null && room.getLastPostedAt().toLocalDate().equals(today)) {
+            throw new BaseException(ErrorCode.ROOM_POST_DAILY_LIMIT);
+        }
+
+        List<String> imageUrls = room.getImages() != null
+                ? room.getImages().stream().map(RoomImage::getImageUrl).filter(Objects::nonNull).toList()
+                : List.of();
+        if (imageUrls.isEmpty() && room.getCoverImageUrl() != null && !room.getCoverImageUrl().isBlank()) {
+            imageUrls = List.of(room.getCoverImageUrl());
+        }
+        List<String> imageHashes = room.getImages() != null
+                ? room.getImages().stream().map(img -> img.getImageHash() != null ? img.getImageHash() : "").toList()
+                : List.of();
+
+        RoomRequest evalRequest = new RoomRequest();
+        evalRequest.setBuildingId(room.getBuilding() != null ? room.getBuilding().getId() : null);
+        evalRequest.setName(room.getName());
+        evalRequest.setFloor(room.getFloor());
+        evalRequest.setArea(room.getArea());
+        evalRequest.setListedPrice(room.getListedPrice());
+        evalRequest.setStandardDeposit(room.getStandardDeposit());
+        evalRequest.setMaxCapacity(room.getMaxCapacity());
+        evalRequest.setFurnishingLevel(room.getFurnishingLevel());
+        evalRequest.setDescription(room.getDescription());
+        evalRequest.setAddressDetail(room.getAddressDetail());
+        evalRequest.setProvinceId(room.getProvinceId());
+        evalRequest.setWardId(room.getWardId());
+        evalRequest.setIsPublic(true);
+        evalRequest.setImageUrls(imageUrls);
+        evalRequest.setImageHashes(imageHashes);
+
+        RoomRiskEvaluationResult riskResult = roomRiskScoringService.evaluateRoomRisk(landlordId, roomId, evalRequest);
+
+        if (riskResult.getTotalRiskScore() > 60) {
+            log.warn("ĐĂNG PHÒNG: TỪ CHỐI TIN ĐĂNG DO ĐIỂM RỦI RO CAO: RoomId={}, Score={}",
+                    room.getId(), riskResult.getTotalRiskScore());
+            throw new BaseException(ErrorCode.ROOM_CONTENT_RISK_REJECTED, riskResult.getModerationReason());
+        }
+
+        String riskDetailsJson = null;
+        try {
+            riskDetailsJson = objectMapper.writeValueAsString(riskResult);
+        } catch (Exception e) {
+            log.error("Không thể tuần tự hóa kết quả đánh giá rủi ro", e);
+        }
+
+        String oldStatus = room.getStatus() != null ? room.getStatus().name() : null;
+        String oldModStatus = room.getModerationStatus();
+
+        room.setRiskScore(riskResult.getTotalRiskScore());
+        room.setRiskEvaluationDetails(riskDetailsJson);
+        room.setModerationStatus(riskResult.getModerationAction());
+        room.setModerationReason(riskResult.getModerationReason());
+        if (riskResult.getRoomStatus() == RoomStatus.STOPPED) {
+            room.setStatus(RoomStatus.STOPPED);
+        } else if (room.getStatus() != RoomStatus.OCCUPIED) {
+            room.setStatus(riskResult.getRoomStatus());
+        }
+        room.setIsPublic(riskResult.isPublic());
+        room.setLastPostedAt(now);
+        room.setUpdatedAt(now);
+
+        Room saved = roomRepository.saveAndFlush(room);
+
+        User actor = userRepository.findById(landlordId).orElse(null);
+        if (actor != null) {
+            roomAuditLogService.logAction(
+                    saved,
+                    actor,
+                    "POSTED",
+                    oldStatus,
+                    saved.getStatus() != null ? saved.getStatus().name() : null,
+                    oldModStatus,
+                    saved.getModerationStatus(),
+                    saved.getRiskScore(),
+                    saved.getModerationReason(),
+                    String.format("Đăng phòng %s (công khai: %s, điểm rủi ro: %d)",
+                            saved.getName(), saved.getIsPublic(), saved.getRiskScore())
+            );
+        }
+
+        return RoomResponse.fromEntity(saved);
+    }
+
+    private List<String> resolveImageHashes(Room existingRoom, List<String> urls, List<String> incomingHashes) {
+        if (urls == null || urls.isEmpty()) {
+            return incomingHashes;
+        }
+        java.util.Map<String, String> existingHashByUrl = new java.util.HashMap<>();
+        if (existingRoom.getImages() != null) {
+            for (RoomImage img : existingRoom.getImages()) {
+                if (img.getImageUrl() != null && img.getImageHash() != null && !img.getImageHash().isBlank()) {
+                    existingHashByUrl.putIfAbsent(img.getImageUrl(), img.getImageHash());
+                }
+            }
+        }
+        List<String> resolved = new ArrayList<>(urls.size());
+        for (int i = 0; i < urls.size(); i++) {
+            String hash = (incomingHashes != null && i < incomingHashes.size()) ? incomingHashes.get(i) : null;
+            if (hash == null || hash.isBlank()) {
+                hash = existingHashByUrl.getOrDefault(urls.get(i), "");
+            }
+            resolved.add(hash);
+        }
+        return resolved;
     }
 
     @Override
@@ -641,20 +762,6 @@ public class RoomServiceImpl implements RoomService {
                 resolvedReason,
                 "MODERATION_REJECTED",
                 "Quản trị viên từ chối tin đăng: " + resolvedReason
-        );
-    }
-
-    @Override
-    @Transactional
-    public RoomResponse unlockRoom(Long roomId) {
-        return applyModerationDecision(
-                roomId,
-                "APPROVED",
-                RoomStatus.AVAILABLE,
-                true,
-                "Quản trị viên đã xác minh và mở khóa hình ảnh chính chủ",
-                "MODERATION_UNLOCKED",
-                "Đã xác minh chính chủ và mở khóa hiển thị tin đăng"
         );
     }
 

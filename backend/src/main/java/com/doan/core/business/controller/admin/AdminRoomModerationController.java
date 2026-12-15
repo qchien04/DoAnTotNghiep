@@ -29,7 +29,7 @@ public class AdminRoomModerationController {
     @GetMapping("/moderation")
     @Operation(summary = "Xem danh sách phòng trọ cần kiểm duyệt hoặc có rủi ro")
     public ResponseEntity<List<RoomResponse>> getModerationRooms(
-            @Parameter(description = "Trạng thái kiểm duyệt (PENDING_REVIEW, REJECTED, LOCKED_STOLEN_IMAGES, APPROVED)")
+            @Parameter(description = "Trạng thái kiểm duyệt (PENDING_REVIEW, REJECTED, APPROVED)")
             @RequestParam(required = false) String moderationStatus,
             @Parameter(description = "Điểm rủi ro tối thiểu cần lọc (ví dụ 30)")
             @RequestParam(required = false) Integer minRiskScore) {
@@ -61,11 +61,5 @@ public class AdminRoomModerationController {
             @RequestBody(required = false) Map<String, String> body) {
         String reason = body != null ? body.get("reason") : null;
         return ResponseEntity.ok(roomService.rejectRoom(id, reason));
-    }
-
-    @PostMapping("/{id}/unlock")
-    @Operation(summary = "Mở khóa phòng trọ bị khóa do bản quyền ảnh")
-    public ResponseEntity<RoomResponse> unlockRoom(@PathVariable Long id) {
-        return ResponseEntity.ok(roomService.unlockRoom(id));
     }
 }

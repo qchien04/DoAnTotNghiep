@@ -4352,41 +4352,39 @@ class UserBehaviorChaosApiTest extends ContractInvoiceApiTestSupport {
                 .andExpect(status().isBadRequest());
     }
 
-    // ==================== 48. PHÁ KHÓA BẢN QUYỀN ẢNH PHÒNG (LOCKED_STOLEN_IMAGES) & MỞ KHÓA ====================
+    // ==================== 48. CHẶN ĐĂNG PHÒNG KHI PHÁT HIỆN ẢNH TRÙNG LẶP ====================
 
     @Test
-    @DisplayName("[Cố tình phá] Phòng bị khóa do trộm ảnh (LOCKED_STOLEN_IMAGES): chủ trọ tự sửa phòng để lách mở khóa bị 403 ROOM_009; chỉ Admin unlock xong mới sửa được")
-    void sabotage_LockedStolenImagesRoomCannotBeSelfUnlockedByEditing_AdminUnlockRestores() throws Exception {
-        Long bId = apiCreateBuilding("Tòa Chống Lách Bản Quyền");
-        Long rId = apiCreateRoom(bId, "P_STOLEN", List.of(), 2);
+    @DisplayName("[Cố tình phá] Phòng sử dụng ảnh trùng khớp dHash với chủ trọ khác: bị chặn đăng với 403 ROOM_007 và không lưu tin mới")
+    void sabotage_DuplicateImagesFromOtherLandlordCannotBeCreated() throws Exception {
+        Long bId = apiCreateBuilding("Tòa Chủ Trọ A");
+        Long rId = apiCreateRoom(bId, "P_ORIGINAL", List.of(), 2);
 
-        Room stolen = roomRepository.findById(rId).orElseThrow();
-        stolen.setModerationStatus("LOCKED_STOLEN_IMAGES");
-        stolen.setStatus(RoomStatus.STOPPED);
-        stolen.setIsPublic(false);
-        roomRepository.save(stolen);
+        Room originalRoom = roomRepository.findById(rId).orElseThrow();
+        List<RoomImage> imgs = roomImageRepository.findAll().stream()
+                .filter(img -> img.getRoom() != null && img.getRoom().getId().equals(rId))
+                .toList();
+        if (!imgs.isEmpty()) {
+            RoomImage first = imgs.get(0);
+            first.setImageHash("f0e1d2c3b4a59687");
+            roomImageRepository.save(first);
+        } else {
+            roomImageRepository.save(RoomImage.builder()
+                    .room(originalRoom)
+                    .imageUrl("https://stayconnect.vn/img-a.jpg")
+                    .imageHash("f0e1d2c3b4a59687")
+                    .displayOrder(0)
+                    .build());
+        }
         flushAndClear();
 
-        // Chủ trọ cố tình PUT /rooms/{id} đổi ảnh mới & status AVAILABLE -> 403 ROOM_009
-        RoomRequest bypassAttempt = roomRequest(bId, "P_STOLEN_FIX", List.of(), 2);
-        bypassAttempt.setStatus(RoomStatus.AVAILABLE);
-        mockMvc.perform(put("/api/v1/landlord/rooms/{id}", rId)
-                        .with(asUser(landlordA)).contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(bypassAttempt)))
+        RoomRequest stolenAttempt = roomRequest(null, "P_DUPLICATE_IMG", List.of(), 2);
+        stolenAttempt.setImageHashes(List.of("f0e1d2c3b4a59687", "1111222233334444", "5555666677778888"));
+        mockMvc.perform(post("/api/v1/landlord/rooms")
+                        .with(asUser(landlordB)).contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(stolenAttempt)))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("ROOM_009"));
-
-        // Người không phải Admin cố unlock -> 403; Admin unlock -> chủ trọ sửa bình thường 200 OK
-        mockMvc.perform(post("/api/v1/admin/rooms/{id}/unlock", rId).with(asUser(landlordA)))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(post("/api/v1/admin/rooms/{id}/unlock", rId).with(asUser(admin)))
-                .andExpect(status().isOk());
-
-        mockMvc.perform(put("/api/v1/landlord/rooms/{id}", rId)
-                        .with(asUser(landlordA)).contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(bypassAttempt)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("P_STOLEN_FIX"));
+                .andExpect(jsonPath("$.code").value("ROOM_007"));
     }
 
     // ==================== 49. TẤN CÔNG CHAT RỖNG, TRỘM TỆP XÁC MINH & PATH TRAVERSAL ====================

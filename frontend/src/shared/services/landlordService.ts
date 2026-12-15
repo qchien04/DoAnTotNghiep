@@ -128,6 +128,11 @@ export const landlordService = {
     await apiClient.delete<void>(`/api/v1/landlord/rooms/${id}`);
   },
 
+  postRoom: async (id: string | number): Promise<Room> => {
+    const res = await apiClient.post<Room>(`/api/v1/landlord/rooms/${id}/post`);
+    return res.data;
+  },
+
   uploadRoomImages: async (
     files: File[]
   ): Promise<

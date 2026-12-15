@@ -183,11 +183,17 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
             }
         }
 
+        if (hasStolenImages) {
+            String stolenReason = "Hệ thống phát hiện hình ảnh trùng khớp với " + stolenFromRoomInfo
+                    + ". Không thể đăng tin khi có hình ảnh trùng lặp với chủ trọ khác.";
+            log.warn("CHẶN ĐĂNG TIN DO ẢNH TRÙNG: {}", stolenReason);
+            throw new BaseException(ErrorCode.ROOM_STOLEN_IMAGES_DETECTED, stolenReason);
+        }
+
         // 5. Phân luồng kiểm duyệt theo điểm rủi ro:
-        // - Trộm ảnh của chủ trọ khác: Khóa tin B ngay lập tức (LOCKED_STOLEN_IMAGES, 100 điểm)
         // - Điểm > 60: Từ chối tin (REJECTED)
-        // - Điểm 30 - 60: Chờ Admin duyệt (PENDING_ADMIN_REVIEW)
-        // - Điểm < 30: Tự động duyệt (AUTO_APPROVED)
+        // - Điểm 30 - 60: Chờ Admin duyệt (PENDING_REVIEW)
+        // - Điểm < 30: Tự động duyệt (APPROVED)
         String moderationAction;
         RoomStatus roomStatus;
         boolean isPublic;
@@ -197,13 +203,7 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
                 .map(r -> r.getRuleName() + " (+" + r.getPenaltyPoints() + "đ)")
                 .collect(Collectors.joining("; "));
 
-        if (hasStolenImages) {
-            totalRiskScore = 100;
-            moderationAction = "LOCKED_STOLEN_IMAGES";
-            roomStatus = RoomStatus.STOPPED;
-            isPublic = false;
-            moderationReason = "Hệ thống phát hiện sao chép trái phép hình ảnh từ " + stolenFromRoomInfo + ". Tin đăng đã bị khóa vĩnh viễn do vi phạm bản quyền.";
-        } else if (totalRiskScore > 60) {
+        if (totalRiskScore > 60) {
             moderationAction = "REJECTED";
             roomStatus = RoomStatus.STOPPED;
             isPublic = false;

@@ -5,6 +5,7 @@ import {
   useCreateRoom,
   useUpdateRoom,
   useDeleteRoom,
+  usePostRoom,
   useBuildings,
 } from '@/shared/hooks';
 import { ShieldCheck } from 'lucide-react';
@@ -39,6 +40,7 @@ export const RoomListPage: React.FC = () => {
   const { createRoom, isCreating } = useCreateRoom();
   const { updateRoom, isUpdating } = useUpdateRoom();
   const { deleteRoom, isDeleting } = useDeleteRoom();
+  const { postRoom, isPosting } = usePostRoom();
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -88,6 +90,14 @@ export const RoomListPage: React.FC = () => {
   const handleDelete = async (id: string | number) => {
     try {
       await deleteRoom(id);
+    } catch {
+      // Handled in mutation hook
+    }
+  };
+
+  const handlePost = async (room: Room) => {
+    try {
+      await postRoom(room.id);
     } catch {
       // Handled in mutation hook
     }
@@ -149,6 +159,7 @@ export const RoomListPage: React.FC = () => {
         pageInfo={roomsPageInfo}
         isLoading={isLoading}
         isDeleting={isDeleting}
+        isPosting={isPosting}
         onPageChange={(p, s) => {
           setPage(p);
           setSize(s);
@@ -156,6 +167,7 @@ export const RoomListPage: React.FC = () => {
         onView={handleOpenView}
         onEdit={handleOpenEdit}
         onDelete={handleDelete}
+        onPost={handlePost}
       />
 
       {/* Form Modal */}

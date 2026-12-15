@@ -58,6 +58,8 @@ public class RoomResponse {
     private Double longitude;
     private UserSummary landlord;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private LocalDateTime lastPostedAt;
 
     // Nhóm trường quản trị & kiểm duyệt (chỉ điền ở fromEntity, null ở publicView)
     private Integer amenitiesMask;
@@ -89,6 +91,7 @@ public class RoomResponse {
                 .moderationReason(room.getModerationReason())
                 .moderatedAt(room.getModeratedAt())
                 .moderatedByName(room.getModeratedBy() != null ? room.getModeratedBy().getFullName() : null)
+                .lastPostedAt(room.getLastPostedAt())
                 .build();
     }
 
@@ -219,6 +222,7 @@ public class RoomResponse {
                 .latitude(lat)
                 .longitude(lng)
                 .landlord(UserSummary.landlordPublic(landlord))
-                .createdAt(room.getCreatedAt());
+                .createdAt(room.getCreatedAt())
+                .updatedAt(room.getUpdatedAt());
     }
 }

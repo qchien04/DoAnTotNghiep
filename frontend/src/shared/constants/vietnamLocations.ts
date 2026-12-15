@@ -43,6 +43,17 @@ export const getWardById = (id?: number | null): Ward | undefined => {
   return VIETNAM_WARDS.find((w) => w.id === Number(id));
 };
 
+export const isValidWardForProvince = (
+  wardId?: number | null,
+  provinceId?: number | null
+): boolean => {
+  if (!wardId) return false;
+  const ward = getWardById(wardId);
+  if (!ward) return false;
+  if (provinceId && ward.provinceId !== Number(provinceId)) return false;
+  return true;
+};
+
 export const getProvinceName = (id?: number | null): string => {
   const p = getProvinceById(id);
   return p ? p.name : '';

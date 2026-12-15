@@ -42,6 +42,7 @@ public class RoomFilterRequest extends PagingRequest {
             case "floor" -> "floor";
             case "status" -> "status";
             case "createdat" -> "createdAt";
+            case "updatedat" -> "updatedAt";
             default -> "id";
         };
         int pageNumber = Math.max(0, getPage());

@@ -11,6 +11,7 @@ import {
   getWardById,
   getProvinceName,
   getWardName,
+  isValidWardForProvince,
 } from '@/shared/constants/vietnamLocations';
 import { reverseGeocodeLocation, removeAccents } from '@/shared/utils/locationGeocode';
 
@@ -78,7 +79,9 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
   const [isReverseGeocoding, setIsReverseGeocoding] = useState(false);
   const [selectedProvinceId, setSelectedProvinceId] = useState<number | null>(initialProvinceId);
   const [customWard, setCustomWard] = useState<{ id: number; name: string } | null>(
-    initialWardId ? { id: initialWardId, name: getWardName(initialWardId) } : null
+    initialWardId && isValidWardForProvince(initialWardId, initialProvinceId)
+      ? { id: initialWardId, name: getWardName(initialWardId) }
+      : null
   );
 
   const provinces = useMemo(() => getProvinces(), []);
@@ -89,7 +92,12 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
 
   const wardOptions = useMemo(() => {
     const list = availableWards.map((w) => ({ value: w.id, label: w.name }));
-    if (customWard && selectedProvinceId && customWard.name) {
+    if (
+      customWard &&
+      selectedProvinceId &&
+      customWard.name &&
+      isValidWardForProvince(customWard.id, selectedProvinceId)
+    ) {
       const idx = list.findIndex((w) => w.value === customWard.id);
       if (idx !== -1) {
         list[idx] = { value: customWard.id, label: customWard.name };
@@ -139,11 +147,11 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
     if (initialProvinceId && initialProvinceId !== selectedProvinceId) {
       setSelectedProvinceId(initialProvinceId);
     }
-    if (initialWardId) {
+    if (initialWardId && isValidWardForProvince(initialWardId, initialProvinceId)) {
       const wName = getWardName(initialWardId);
-      if (wName) {
-        setCustomWard({ id: initialWardId, name: wName });
-      }
+      setCustomWard(wName ? { id: initialWardId, name: wName } : null);
+    } else {
+      setCustomWard(null);
     }
     if (initialLat && initialLng && (initialLat !== currentCoords.lat || initialLng !== currentCoords.lng)) {
       setCurrentCoords({ lat: initialLat, lng: initialLng });
@@ -346,6 +354,7 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
               options={provinces.map((p) => ({ value: p.id, label: p.name }))}
               onChange={(val) => {
                 setSelectedProvinceId(val);
+                setCustomWard(null);
                 const provName = getProvinceName(val);
                 form.setFieldsValue({
                   wardId: undefined,
@@ -376,7 +385,9 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
             label={<span className="font-semibold text-stay-text text-xs">Phường / Xã</span>}
             name="wardId"
             className="mb-2"
-            initialValue={initialWardId}
+            initialValue={
+              isValidWardForProvince(initialWardId, initialProvinceId) ? initialWardId : undefined
+            }
           >
             <Select
               showSearch

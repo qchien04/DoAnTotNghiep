@@ -101,13 +101,16 @@ public class Room extends BaseEntity {
 
     @Column(name = "moderation_status", nullable = false, length = 50, columnDefinition = "VARCHAR(50) DEFAULT 'APPROVED'")
     @Builder.Default
-    private String moderationStatus = "APPROVED"; // APPROVED, PENDING_REVIEW, REJECTED, LOCKED_STOLEN_IMAGES
+    private String moderationStatus = "APPROVED"; // APPROVED, PENDING_REVIEW, REJECTED
 
     @Column(name = "moderation_reason", length = 500)
     private String moderationReason;
 
     @Column(name = "moderated_at")
     private java.time.LocalDateTime moderatedAt;
+
+    @Column(name = "last_posted_at")
+    private java.time.LocalDateTime lastPostedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "moderated_by")

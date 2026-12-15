@@ -145,7 +145,7 @@ class RoomRiskScoringServiceTest {
     }
 
     @Test
-    @DisplayName("BE-07: Phát hiện ảnh chủ trọ A xuất hiện trong tin chủ trọ B -> Khóa tin B ngay lập tức (100 điểm)")
+    @DisplayName("BE-07: Phát hiện ảnh chủ trọ A xuất hiện trong tin chủ trọ B -> Chặn đăng tin (ROOM_STOLEN_IMAGES_DETECTED)")
     void testDetectStolenImagesAcrossLandlords() {
         String originalLandlordAHash = "f0e1d2c3b4a59687";
 
@@ -168,15 +168,11 @@ class RoomRiskScoringServiceTest {
 
         when(roomImageRepository.findImagesOfOtherLandlords(2L)).thenReturn(List.of(imageA));
 
-        RoomRiskEvaluationResult result = scoringService.evaluateRoomRisk(2L, null, baseRequest);
+        BaseException ex = assertThrows(BaseException.class, () ->
+                scoringService.evaluateRoomRisk(2L, null, baseRequest));
 
-        assertTrue(result.isHasStolenImages());
-        assertEquals(100, result.getTotalRiskScore());
-        assertEquals("LOCKED_STOLEN_IMAGES", result.getModerationAction());
-        assertEquals(RoomStatus.STOPPED, result.getRoomStatus());
-        assertFalse(result.isPublic());
-        assertNotNull(result.getStolenFromRoomInfo());
-        assertTrue(result.getStolenFromRoomInfo().contains("Chủ trọ Nguyễn Văn A"));
+        assertEquals(ErrorCode.ROOM_STOLEN_IMAGES_DETECTED, ex.getErrorCode());
+        assertTrue(ex.getMessage().contains("Chủ trọ Nguyễn Văn A"));
     }
 
     @Test

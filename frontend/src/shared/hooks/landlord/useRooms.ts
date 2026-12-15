@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
 import { landlordService } from '@/shared/services/landlordService';
-import { landlordKeys } from '../queryKeys';
+import { landlordKeys, publicRoomKeys } from '../queryKeys';
 import { CreateRoomDto, UpdateRoomDto, RoomFilterParams } from '@/shared/types/landlord';
 
 export const useRooms = (params?: RoomFilterParams) => {
@@ -98,5 +98,30 @@ export const useDeleteRoom = () => {
   return {
     deleteRoom: mutation.mutateAsync,
     isDeleting: mutation.isPending,
+  };
+};
+
+export const usePostRoom = () => {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: (id: string | number) => landlordService.postRoom(id),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: landlordKeys.rooms() });
+      queryClient.invalidateQueries({ queryKey: publicRoomKeys.all });
+      if (data?.moderationStatus === 'PENDING_REVIEW') {
+        message.warning('Phòng có dấu hiệu rủi ro, đã chuyển sang trạng thái chờ Admin duyệt.');
+      } else {
+        message.success('Đăng phòng thành công!');
+      }
+    },
+    onError: (err: any) => {
+      message.error(err?.response?.data?.message || err?.message || 'Không thể đăng phòng');
+    },
+  });
+
+  return {
+    postRoom: mutation.mutateAsync,
+    isPosting: mutation.isPending,
   };
 };

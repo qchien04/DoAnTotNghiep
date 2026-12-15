@@ -21,7 +21,7 @@ public class RoomRiskEvaluationResult {
     @Schema(description = "Tổng điểm rủi ro tính theo hệ thống rule-based (0 - 100)", example = "25")
     private int totalRiskScore;
 
-    @Schema(description = "Hành động phân luồng kiểm duyệt (AUTO_APPROVED, PENDING_ADMIN_REVIEW, REJECTED, LOCKED_STOLEN_IMAGES)", example = "AUTO_APPROVED")
+    @Schema(description = "Hành động phân luồng kiểm duyệt (APPROVED, PENDING_REVIEW, REJECTED)", example = "APPROVED")
     private String moderationAction;
 
     @Schema(description = "Trạng thái hiển thị phòng trọ (AVAILABLE, PENDING_APPROVAL, STOPPED)", example = "AVAILABLE")

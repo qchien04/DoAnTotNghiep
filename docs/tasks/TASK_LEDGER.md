@@ -22,6 +22,7 @@
 | `TASK-KYC-07-AI-UPGRADE` | Nâng cấp eKYC AI: ArcFace + RetinaFace, Tiền xử lý CCCD, Liveness 3 tầng & Bảo mật Vector 512 chiều | Toàn sàn / eKYC | `implement-backend-module`, `implement-frontend-module` | `COMPLETED` | 2026-11-07 |
 | `TASK-CONTRACT-VERSIONING-01` | Điều chỉnh / Gia hạn hợp đồng bằng Clone phiên bản, Tự động áp dụng + Thông báo & Lịch sử công khai | Landlord / Tenant / Contract | `implement-backend-module`, `implement-frontend-module` | `COMPLETED` | 2026-12-01 |
 | `TASK-VIOLATION-WARNING-MERGE` | Hợp nhất `origin/main` + Tố cáo vi phạm Sidebar (Landlord/Tenant), Gắn cờ Cảnh báo xấu, Hồ sơ `/profile/:id` & Gỡ eKYC UI | Toàn sàn / Moderation / Profile | `implement-backend-module`, `implement-frontend-module` | `COMPLETED` | 2026-12-05 |
+| `TASK-ROOM-POST-01` | Thêm thao tác Post phòng tại `/landlord/rooms`, cập nhật `updated_at = now()`, giới hạn 1 lần/ngày mỗi phòng | Landlord / Room | `implement-backend-module`, `implement-frontend-module` | `COMPLETED` | 2026-12-15 |
 
 
 *Quy ước trạng thái*:  
@@ -419,6 +420,19 @@
   - [x] Backend `mvn test`: 24/24 tests PASS (`ReportServiceTest` 7/7, `RoomRiskScoringServiceTest`, `RoomAmenityConstantsTest`, `CoreApplicationTests` 6/6) -> **BUILD SUCCESS**.
   - [x] Frontend `npm run build`: `tsc -b` + Vite production build -> **0 lỗi TypeScript** (`dist/` built cleanly).
   - [x] Python AI Service `python -c "import app; print('App syntax OK')"` -> **OK**.
+- **Trạng thái**: `COMPLETED`
+
+---
+
+### 🟢 [TASK-ROOM-POST-01] Thêm thao tác Post phòng tại `/landlord/rooms` (Giới hạn 1 lần/ngày)
+- **Thời gian**: 2026-12-15 | **Actor**: Landlord
+- **Mục tiêu**: Bổ sung nút Post cho từng phòng ở `/landlord/rooms`; khi bấm sẽ cập nhật `updated_at` thành `now()`, hiển thị thông báo `Đăng phòng thành công!`, và chặn nếu phòng đã đăng trong ngày.
+- **Tệp thay đổi (Outputs)**:
+  - Backend: `ErrorCode.java`, `Room.java`, `schema.sql`, `RoomResponse.java`, `RoomFilterRequest.java`, `PublicRoomSearchRequest.java`, `RoomRepositoryImpl.java`, `RoomService.java`, `RoomServiceImpl.java`, `LandlordRoomController.java`, `RoomServicePostTest.java`
+  - Frontend: `landlord.ts`, `landlordService.ts`, `useRooms.ts`, `RoomTable.tsx`, `RoomListPage.tsx`
+- **Definition of Done (DOD)**:
+  - [x] Backend `mvn test-compile` + `RoomServicePostTest` (`Tests run: 4, Failures: 0, Errors: 0, Skipped: 0`).
+  - [x] Frontend `npm run build` (`tsc -b` + Vite build thành công, 0 lỗi).
 - **Trạng thái**: `COMPLETED`
 
 ---

@@ -59,15 +59,5 @@ export const roomModerationService = {
     );
     return res.data;
   },
-
-  /**
-   * Mở khóa tin đăng bị khóa do bản quyền hình ảnh (sau khi xác minh)
-   */
-  unlockRoom: async (roomId: number): Promise<RoomModerationItem> => {
-    const res = await apiClient.post<RoomModerationItem>(
-      `/api/v1/admin/rooms/${roomId}/unlock`
-    );
-    return res.data;
-  },
 };
 

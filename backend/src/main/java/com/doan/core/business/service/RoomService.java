@@ -22,6 +22,8 @@ public interface RoomService {
 
     RoomResponse updateRoom(Long roomId, RoomRequest request);
 
+    RoomResponse postRoom(Long roomId);
+
     void deleteRoom(Long roomId);
 
     List<RoomImageUploadResponse> uploadRoomImages(Long landlordId, MultipartFile[] files);
@@ -39,8 +41,6 @@ public interface RoomService {
     RoomResponse approveRoom(Long roomId);
 
     RoomResponse rejectRoom(Long roomId, String reason);
-
-    RoomResponse unlockRoom(Long roomId);
 
     byte[] getWatermarkedImageByFileKey(String fileKey);
 

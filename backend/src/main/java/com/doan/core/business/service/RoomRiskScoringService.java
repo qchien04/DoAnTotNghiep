@@ -12,10 +12,10 @@ public interface RoomRiskScoringService {
      * 3. Quét bất thường về đơn giá phòng, tiền cọc, giá điện/nước
      * 4. Tính toán perceptual hash (dHash) & đối soát ảnh trùng lặp giữa các chủ trọ
      * 5. Phân luồng kiểm duyệt:
-     *    - < 30: Tự động duyệt (AUTO_APPROVED)
-     *    - 30 - 60: Chờ quản trị viên duyệt (PENDING_ADMIN_REVIEW)
+     *    - < 30: Tự động duyệt (APPROVED)
+     *    - 30 - 60: Chờ quản trị viên duyệt (PENDING_REVIEW)
      *    - > 60: Tự động từ chối (REJECTED)
-     *    - Phát hiện ảnh trùng lặp từ chủ trọ khác: Khóa tin ngay lập tức (LOCKED_STOLEN_IMAGES, 100 điểm)
+     *    - Phát hiện ảnh trùng lặp từ chủ trọ khác: Không cho phép đăng tin (ném ROOM_STOLEN_IMAGES_DETECTED)
      */
     RoomRiskEvaluationResult evaluateRoomRisk(Long landlordId, Long currentRoomId, RoomRequest request);
 }

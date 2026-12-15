@@ -18,6 +18,7 @@ import {
   getWardById,
   getProvinceName,
   getWardName,
+  isValidWardForProvince,
 } from '@/shared/constants/vietnamLocations';
 import { reverseGeocodeLocation, removeAccents } from '@/shared/utils/locationGeocode';
 
@@ -90,7 +91,12 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
 
   const wardOptions = React.useMemo(() => {
     const list = availableWards.map((w) => ({ value: w.id, label: w.name }));
-    if (customWard && selectedProvinceId && customWard.name) {
+    if (
+      customWard &&
+      selectedProvinceId &&
+      customWard.name &&
+      isValidWardForProvince(customWard.id, selectedProvinceId)
+    ) {
       const idx = list.findIndex((w) => w.value === customWard.id);
       if (idx !== -1) {
         list[idx] = { value: customWard.id, label: customWard.name };
@@ -139,9 +145,12 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
         setCurrentCoords(coords);
 
         const pId = editingBuilding.provinceId ?? 1;
-        const wId = editingBuilding.wardId;
+        const wId = isValidWardForProvince(editingBuilding.wardId, pId || 1)
+          ? editingBuilding.wardId
+          : undefined;
 
         setSelectedProvinceId(pId || 1);
+        setCustomWard(wId ? { id: wId, name: getWardName(wId) } : null);
 
         form.setFieldsValue({
           name: editingBuilding.name,
@@ -168,6 +177,7 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
 
         setCurrentCoords(coords);
         setSelectedProvinceId(1);
+        setCustomWard(null);
 
         form.setFieldsValue({
           provinceId: 1,
@@ -413,6 +423,7 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
                   options={provinces.map((p) => ({ value: p.id, label: p.name }))}
                   onChange={(val) => {
                     setSelectedProvinceId(val);
+                    setCustomWard(null);
                     const provName = getProvinceName(val);
                     form.setFieldsValue({
                       wardId: undefined,

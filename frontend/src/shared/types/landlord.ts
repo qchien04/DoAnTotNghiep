@@ -104,6 +104,8 @@ export interface Room {
   longitude?: number;
   landlord?: UserSummary;
   createdAt?: string;
+  updatedAt?: string;
+  lastPostedAt?: string;
   amenitiesMask?: number;
   serviceIds?: number[];
   imageHashes?: string[];

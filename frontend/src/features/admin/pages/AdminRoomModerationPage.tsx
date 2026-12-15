@@ -12,8 +12,6 @@ import {
   Phone,
   RefreshCw,
   History,
-  Unlock,
-  AlertOctagon,
 } from 'lucide-react';
 import { Table, Modal, Input, message, Tag, Tabs, Tooltip, Progress, Timeline } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -126,23 +124,6 @@ export const AdminRoomModerationPage: React.FC = () => {
     }
   };
 
-  // Unlock Stolen Images room
-  const handleUnlock = async (roomId: number) => {
-    try {
-      setIsSubmitting(true);
-      await roomModerationService.unlockRoom(roomId);
-      message.success('Đã mở khóa phòng trọ thành công!');
-      fetchRooms();
-      if (isDetailModalOpen && selectedRoomId === roomId) {
-        setIsDetailModalOpen(false);
-      }
-    } catch (err: any) {
-      message.error(err?.response?.data?.message || 'Lỗi khi mở khóa phòng trọ');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   // Filtered rooms
   const filteredRooms = useMemo(() => {
     return rooms.filter((r) => {
@@ -170,22 +151,13 @@ export const AdminRoomModerationPage: React.FC = () => {
     return {
       total: rooms.length,
       pending: rooms.filter((r) => r.moderationStatus === 'PENDING_REVIEW').length,
-      stolenLocked: rooms.filter((r) => r.moderationStatus === 'LOCKED_STOLEN_IMAGES').length,
       rejected: rooms.filter((r) => r.moderationStatus === 'REJECTED').length,
       approved: rooms.filter((r) => r.moderationStatus === 'APPROVED').length,
     };
   }, [rooms]);
 
   // Risk Score Badge Helper
-  const renderRiskBadge = (score: number = 0, moderationStatus: string) => {
-    if (moderationStatus === 'LOCKED_STOLEN_IMAGES') {
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 animate-pulse">
-          <AlertOctagon className="w-3.5 h-3.5" /> 100đ • Trộm ảnh vi phạm
-        </span>
-      );
-    }
-
+  const renderRiskBadge = (score: number = 0) => {
     if (score >= 60) {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
@@ -216,12 +188,6 @@ export const AdminRoomModerationPage: React.FC = () => {
         return (
           <Tag color="gold" className="font-medium">
             Chờ admin duyệt
-          </Tag>
-        );
-      case 'LOCKED_STOLEN_IMAGES':
-        return (
-          <Tag color="magenta" className="font-bold">
-            Khóa do trộm ảnh
           </Tag>
         );
       case 'REJECTED':
@@ -316,7 +282,7 @@ export const AdminRoomModerationPage: React.FC = () => {
       title: 'Điểm rủi ro AI',
       key: 'riskScore',
       width: 200,
-      render: (_, record) => renderRiskBadge(record.riskScore, record.moderationStatus),
+      render: (_, record) => renderRiskBadge(record.riskScore),
     },
     {
       title: 'Trạng thái',
@@ -340,41 +306,27 @@ export const AdminRoomModerationPage: React.FC = () => {
             </button>
           </Tooltip>
 
-          {record.moderationStatus === 'LOCKED_STOLEN_IMAGES' ? (
-            <Tooltip title="Mở khóa tin vi phạm">
+          {record.moderationStatus !== 'APPROVED' && (
+            <Tooltip title="Phê duyệt tin">
               <button
-                onClick={() => handleUnlock(record.id)}
+                onClick={() => handleApprove(record.id)}
                 disabled={isSubmitting}
-                className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 border border-amber-500/30 flex items-center gap-1 transition"
+                className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition disabled:opacity-50"
               >
-                <Unlock className="w-3.5 h-3.5" /> Mở khóa
+                <Check className="w-4 h-4" />
               </button>
             </Tooltip>
-          ) : (
-            <>
-              {record.moderationStatus !== 'APPROVED' && (
-                <Tooltip title="Phê duyệt tin">
-                  <button
-                    onClick={() => handleApprove(record.id)}
-                    disabled={isSubmitting}
-                    className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition disabled:opacity-50"
-                  >
-                    <Check className="w-4 h-4" />
-                  </button>
-                </Tooltip>
-              )}
-              {record.moderationStatus !== 'REJECTED' && (
-                <Tooltip title="Từ chối tin">
-                  <button
-                    onClick={() => handleOpenRejectModal(record.id)}
-                    disabled={isSubmitting}
-                    className="p-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition disabled:opacity-50"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </Tooltip>
-              )}
-            </>
+          )}
+          {record.moderationStatus !== 'REJECTED' && (
+            <Tooltip title="Từ chối tin">
+              <button
+                onClick={() => handleOpenRejectModal(record.id)}
+                disabled={isSubmitting}
+                className="p-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </Tooltip>
           )}
         </div>
       ),
@@ -405,7 +357,7 @@ export const AdminRoomModerationPage: React.FC = () => {
       </div>
 
       {/* Metrics Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <div
           onClick={() => setStatusFilter('PENDING_REVIEW')}
           className={`p-4 rounded-2xl border bg-stay-card-bg cursor-pointer transition shadow-sm ${
@@ -422,24 +374,6 @@ export const AdminRoomModerationPage: React.FC = () => {
           </div>
           <p className="text-2xl font-bold text-stay-text mt-2">{stats.pending}</p>
           <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">Điểm rủi ro 30 - 60 điểm</p>
-        </div>
-
-        <div
-          onClick={() => setStatusFilter('LOCKED_STOLEN_IMAGES')}
-          className={`p-4 rounded-2xl border bg-stay-card-bg cursor-pointer transition shadow-sm ${
-            statusFilter === 'LOCKED_STOLEN_IMAGES'
-              ? 'border-rose-600 ring-2 ring-rose-600/20'
-              : 'border-stay-border hover:border-rose-500/50'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-stay-text-secondary">Trộm ảnh vi phạm</span>
-            <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
-              <AlertOctagon className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-bold text-stay-text mt-2">{stats.stolenLocked}</p>
-          <p className="text-xs text-rose-600 dark:text-rose-400 mt-0.5">Khóa vĩnh viễn (100 điểm)</p>
         </div>
 
         <div
@@ -486,7 +420,6 @@ export const AdminRoomModerationPage: React.FC = () => {
           {[
             { key: 'ALL', label: 'Tất cả' },
             { key: 'PENDING_REVIEW', label: `Chờ duyệt (${stats.pending})` },
-            { key: 'LOCKED_STOLEN_IMAGES', label: `Trộm ảnh (${stats.stolenLocked})` },
             { key: 'REJECTED', label: `Từ chối (${stats.rejected})` },
             { key: 'APPROVED', label: `Đã duyệt (${stats.approved})` },
           ].map((tab) => (
@@ -552,22 +485,6 @@ export const AdminRoomModerationPage: React.FC = () => {
           </div>
         ) : moderationDetail ? (
           <div className="space-y-6 pt-2">
-            {/* Cảnh báo trộm ảnh nếu có */}
-            {moderationDetail.riskEvaluation?.hasStolenImages && (
-              <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 flex items-start gap-3">
-                <AlertOctagon className="w-5 h-5 shrink-0 mt-0.5 text-rose-600" />
-                <div>
-                  <h4 className="font-bold text-sm text-rose-700 dark:text-rose-300">
-                    CẢNH BÁO VI PHẠM BẢN QUYỀN HÌNH ẢNH (100 ĐIỂM)
-                  </h4>
-                  <p className="text-xs mt-1">
-                    {moderationDetail.riskEvaluation.moderationReason ||
-                      'Hệ thống phát hiện hình ảnh trùng khớp với tin đăng của chủ trọ khác. Tin đăng đã bị khóa vĩnh viễn.'}
-                  </p>
-                </div>
-              </div>
-            )}
-
             {/* Tabs Chi Tiết */}
             <Tabs
               defaultActiveKey="evaluation"
@@ -762,32 +679,20 @@ export const AdminRoomModerationPage: React.FC = () => {
 
             {/* Modal Actions */}
             <div className="flex items-center justify-end gap-2 pt-4 border-t border-stay-border">
-              {moderationDetail.room.moderationStatus === 'LOCKED_STOLEN_IMAGES' ? (
-                <button
-                  onClick={() => handleUnlock(moderationDetail.room.id)}
-                  disabled={isSubmitting}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition flex items-center gap-1.5"
-                >
-                  <Unlock className="w-4 h-4" /> Mở khóa bản quyền
-                </button>
-              ) : (
-                <>
-                  <button
-                    onClick={() => handleOpenRejectModal(moderationDetail.room.id)}
-                    disabled={isSubmitting}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition flex items-center gap-1.5"
-                  >
-                    <X className="w-4 h-4" /> Từ chối duyệt tin
-                  </button>
-                  <button
-                    onClick={() => handleApprove(moderationDetail.room.id)}
-                    disabled={isSubmitting}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5"
-                  >
-                    <Check className="w-4 h-4" /> Phê duyệt tin đăng
-                  </button>
-                </>
-              )}
+              <button
+                onClick={() => handleOpenRejectModal(moderationDetail.room.id)}
+                disabled={isSubmitting}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition flex items-center gap-1.5"
+              >
+                <X className="w-4 h-4" /> Từ chối duyệt tin
+              </button>
+              <button
+                onClick={() => handleApprove(moderationDetail.room.id)}
+                disabled={isSubmitting}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5"
+              >
+                <Check className="w-4 h-4" /> Phê duyệt tin đăng
+              </button>
             </div>
           </div>
         ) : null}

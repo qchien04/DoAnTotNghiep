@@ -138,10 +138,11 @@ CREATE TABLE IF NOT EXISTS rooms (
     is_public BOOLEAN NOT NULL DEFAULT TRUE,
     risk_score INT NOT NULL DEFAULT 0,
     risk_evaluation_details TEXT,
-    moderation_status VARCHAR(50) NOT NULL DEFAULT 'APPROVED' CHECK (moderation_status IN ('APPROVED', 'PENDING_REVIEW', 'REJECTED', 'LOCKED_STOLEN_IMAGES')),
+    moderation_status VARCHAR(50) NOT NULL DEFAULT 'APPROVED' CHECK (moderation_status IN ('APPROVED', 'PENDING_REVIEW', 'REJECTED')),
     moderation_reason VARCHAR(500),
     moderated_at TIMESTAMP WITH TIME ZONE,
     moderated_by BIGINT,
+    last_posted_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_rooms_building FOREIGN KEY (building_id) REFERENCES buildings (id) ON DELETE RESTRICT,
@@ -606,8 +607,8 @@ VALUES
 -- 4.2. Tòa nhà / Khu trọ (Buildings)
 INSERT INTO buildings (id, landlord_id, name, province_id, ward_id, address_detail, num_floors, general_rules, latitude, longitude, created_at, updated_at)
 VALUES
-    (1, 2, 'Tòa nhà Ánh Dương', 1, 116, 'Số 15 ngõ 68 Triều Khúc', 5, 'Giữ gìn vệ sinh chung, không làm ồn sau 23h, khóa cổng cẩn thận.', 20.98520000, 105.79810000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (2, 2, 'Chung cư Mini Cầu Giấy', 1, 101, 'Ngõ 175 Xuân Thủy', 7, 'Thang máy quẹt thẻ, khóa vân tay, để xe đúng vị trí quy định.', 21.03710000, 105.78320000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (1, 2, 'Tòa nhà Ánh Dương', 1, 643, 'Số 15 ngõ 68 Triều Khúc', 5, 'Giữ gìn vệ sinh chung, không làm ồn sau 23h, khóa cổng cẩn thận.', 20.98520000, 105.79810000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (2, 2, 'Chung cư Mini Cầu Giấy', 1, 166, 'Ngõ 175 Xuân Thủy', 7, 'Thang máy quẹt thẻ, khóa vân tay, để xe đúng vị trí quy định.', 21.03710000, 105.78320000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- 4.3. Dịch vụ tiện ích chủ trọ (Services)
 INSERT INTO services (id, landlord_id, name, category, unit, unit_price, billing_method, created_at, updated_at)
@@ -620,11 +621,11 @@ VALUES
 -- 4.4. Phòng trọ (Rooms)
 INSERT INTO rooms (id, building_id, landlord_id, name, province_id, ward_id, amenities_mask, address_detail, floor, area, listed_price, standard_deposit, max_capacity, current_occupancy, furnishing_level, description, status, cover_image_url, risk_score, moderation_status, latitude, longitude, is_public, created_at, updated_at)
 VALUES
-    (1, 1, 2, 'Phòng 101 - Ban công thoáng', 1, 116, 183, 'Số 15 ngõ 68 Triều Khúc', 1, 28.50, 3500000, 3500000, 2, 0, 'FULL', 'Phòng tầng 1 thoáng mát có ban công, cửa sổ đón gió tự nhiên.', 'AVAILABLE', 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800', 0, 'APPROVED', 20.98520000, 105.79810000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (2, 1, 2, 'Phòng 102 - Khép kín cao cấp', 1, 116, 783, 'Số 15 ngõ 68 Triều Khúc', 1, 32.00, 3800000, 3800000, 3, 2, 'FULL', 'Phòng tầng 1 khép kín, có gác xép kiên cố, để xe miễn phí.', 'OCCUPIED', 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800', 0, 'APPROVED', 20.98525000, 105.79820000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (3, 1, 2, 'Phòng 201 - View phố thoáng đãng', 1, 116, 71, 'Số 15 ngõ 68 Triều Khúc', 2, 35.00, 4200000, 4200000, 3, 0, 'FULL', 'Phòng tầng 2 view thoáng mát, bếp nấu ăn riêng biệt.', 'AVAILABLE', 'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800', 0, 'APPROVED', 20.98530000, 105.79830000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (4, 2, 2, 'Phòng 302 - Studio Xuân Thủy', 1, 101, 6149, 'Ngõ 175 Xuân Thủy', 3, 30.00, 4400000, 4400000, 2, 1, 'FULL', 'Gần ĐH Sư Phạm, ĐH Quốc Gia, full nội thất cao cấp.', 'OCCUPIED', 'https://images.unsplash.com/photo-1502005229762-ee1b2da94088?w=800', 0, 'APPROVED', 21.03710000, 105.78320000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (5, NULL, 2, 'Nhà trọ độc lập Bách Khoa', 1, 111, 67, 'Số 25 ngõ 40 Tạ Quang Bửu', 1, 25.00, 3200000, 3200000, 2, 0, 'BASIC', 'Nhà trọ riêng độc lập không chung chủ, giờ giấc tự do, gần ĐHBK Hà Nội.', 'AVAILABLE', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800', 0, 'APPROVED', 21.00560000, 105.84330000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    (1, 1, 2, 'Phòng 101 - Ban công thoáng', 1, 643, 183, 'Số 15 ngõ 68 Triều Khúc', 1, 28.50, 3500000, 3500000, 2, 0, 'FULL', 'Phòng tầng 1 thoáng mát có ban công, cửa sổ đón gió tự nhiên.', 'AVAILABLE', 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800', 0, 'APPROVED', 20.98520000, 105.79810000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (2, 1, 2, 'Phòng 102 - Khép kín cao cấp', 1, 643, 783, 'Số 15 ngõ 68 Triều Khúc', 1, 32.00, 3800000, 3800000, 3, 2, 'FULL', 'Phòng tầng 1 khép kín, có gác xép kiên cố, để xe miễn phí.', 'OCCUPIED', 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800', 0, 'APPROVED', 20.98525000, 105.79820000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (3, 1, 2, 'Phòng 201 - View phố thoáng đãng', 1, 643, 71, 'Số 15 ngõ 68 Triều Khúc', 2, 35.00, 4200000, 4200000, 3, 0, 'FULL', 'Phòng tầng 2 view thoáng mát, bếp nấu ăn riêng biệt.', 'AVAILABLE', 'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800', 0, 'APPROVED', 20.98530000, 105.79830000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (4, 2, 2, 'Phòng 302 - Studio Xuân Thủy', 1, 166, 6149, 'Ngõ 175 Xuân Thủy', 3, 30.00, 4400000, 4400000, 2, 1, 'FULL', 'Gần ĐH Sư Phạm, ĐH Quốc Gia, full nội thất cao cấp.', 'OCCUPIED', 'https://images.unsplash.com/photo-1502005229762-ee1b2da94088?w=800', 0, 'APPROVED', 21.03710000, 105.78320000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (5, NULL, 2, 'Nhà trọ độc lập Bách Khoa', 1, 292, 67, 'Số 25 ngõ 40 Tạ Quang Bửu', 1, 25.00, 3200000, 3200000, 2, 0, 'BASIC', 'Nhà trọ riêng độc lập không chung chủ, giờ giấc tự do, gần ĐHBK Hà Nội.', 'AVAILABLE', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800', 0, 'APPROVED', 21.00560000, 105.84330000, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- 4.5. Ảnh phòng trọ (Room Images)
 INSERT INTO room_images (id, room_id, image_url, display_order, image_hash, created_at)
