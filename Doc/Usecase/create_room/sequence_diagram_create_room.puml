@@ -46,7 +46,7 @@ activate RoomRepo
 RoomRepo --> RoomSvc : exists (false)
 deactivate RoomRepo
 
-RoomSvc -> RoomSvc : kế thừa địa chỉ/tọa độ từ building, validateLocation & mã hóa amenitiesMask
+RoomSvc -> RoomSvc : kế thừa địa chỉ/tọa độ từ building, validateLocation & set tiện nghi
 
 RoomSvc -> USRepo : findAllByIdInAndLandlordId(serviceIds, landlordId)
 activate USRepo

@@ -12,7 +12,7 @@ Khung tham chiếu (ref): TaiVaKiemTraAnhPhongTro (uploadImages) — Chủ trọ
 8. BuildingRepository trả về đối tượng building cho RoomService.
 9. RoomService gọi existsByBuildingIdAndName(buildingId, name) trên RoomRepository để kiểm tra trùng tên phòng trong tòa nhà.
 10. RoomRepository trả về kết quả exists (false) xác nhận tên phòng hợp lệ cho RoomService.
-11. RoomService tự kế thừa địa chỉ/tọa độ từ building (nếu thiếu), kiểm tra vị trí hành chính (validateLocation) và mã hóa amenitiesMask.
+11. RoomService tự kế thừa địa chỉ/tọa độ từ building (nếu thiếu), kiểm tra vị trí hành chính (validateLocation) và set tiện nghi.
 12. RoomService gọi findAllByIdInAndLandlordId(serviceIds, landlordId) trên UtilityServiceRepository.
 13. UtilityServiceRepository trả về danh sách services cho RoomService.
 14. RoomService gọi evaluateRoomRisk(landlordId, null, request) sang RoomRiskScoringService để chấm điểm rủi ro và đối soát dHash chống sao chép ảnh.
