@@ -47,6 +47,11 @@ export const useCreateRoom = () => {
       message.success('Thêm phòng trọ thành công!');
     },
     onError: (err: any) => {
+      if ((err as { response?: { data?: { code?: string } } })?.response?.data?.code === 'ROOM_008') {
+        queryClient.invalidateQueries({ queryKey: landlordKeys.rooms() });
+        queryClient.invalidateQueries({ queryKey: landlordKeys.buildings() });
+        queryClient.invalidateQueries({ queryKey: landlordKeys.dashboard() });
+      }
       message.error(err?.response?.data?.message || err?.message || 'Không thể tạo phòng trọ');
     },
   });
@@ -69,6 +74,10 @@ export const useUpdateRoom = () => {
       message.success('Cập nhật phòng trọ thành công!');
     },
     onError: (err: any) => {
+      if ((err as { response?: { data?: { code?: string } } })?.response?.data?.code === 'ROOM_008') {
+        queryClient.invalidateQueries({ queryKey: landlordKeys.rooms() });
+        queryClient.invalidateQueries({ queryKey: landlordKeys.dashboard() });
+      }
       message.error(err?.response?.data?.message || err?.message || 'Không thể cập nhật phòng trọ');
     },
   });

@@ -32,7 +32,7 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
     private final ObjectMapper objectMapper;
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, noRollbackFor = BaseException.class)
     public RoomRiskEvaluationResult evaluateRoomRisk(Long landlordId, Long currentRoomId, RoomRequest request) {
         log.info("Bắt đầu đánh giá điểm rủi ro tin đăng phòng trọ: '{}', landlordId: {}, currentRoomId: {}",
                 request.getName(), landlordId, currentRoomId);

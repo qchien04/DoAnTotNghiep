@@ -82,7 +82,12 @@ export const RoomListPage: React.FC = () => {
         await createRoom(values);
       }
       setIsModalOpen(false);
-    } catch {
+    } catch (err: unknown) {
+      // Phòng bị từ chối rủi ro (ROOM_008) vẫn được lưu ở trạng thái STOPPED/REJECTED kèm Audit Log
+      const errorCode = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
+      if (!editingRoom && errorCode === 'ROOM_008') {
+        setIsModalOpen(false);
+      }
       // Handled in mutation hooks
     }
   };

@@ -40,14 +40,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.math.BigDecimal;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
@@ -102,13 +99,13 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = BaseException.class)
     public RoomResponse createRoom(RoomRequest request) {
         Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Tạo mới phòng trọ: {} tại tòa: {} cho chủ trọ: {}", request.getName(), request.getBuildingId(),
                 landlordId);
 
-        com.doan.core.business.entity.User landlord = userRepository.findById(landlordId)
+        User landlord = userRepository.findById(landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
 
         Building building = null;
@@ -179,6 +176,8 @@ public class RoomServiceImpl implements RoomService {
             cover = request.getImageUrls().get(0);
         }
 
+        String safeModerationReason = truncateReason(riskResult.getModerationReason());
+
         Room room = Room.builder()
                 .building(building)
                 .landlord(landlord)
@@ -194,7 +193,7 @@ public class RoomServiceImpl implements RoomService {
                 .riskScore(riskResult.getTotalRiskScore())
                 .riskEvaluationDetails(riskDetailsJson)
                 .moderationStatus(riskResult.getModerationAction())
-                .moderationReason(riskResult.getModerationReason())
+                .moderationReason(safeModerationReason)
                 .maxCapacity(request.getMaxCapacity())
                 .currentOccupancy(0)
                 .furnishingLevel(request.getFurnishingLevel() != null ? request.getFurnishingLevel() : "BASIC")
@@ -239,7 +238,7 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = BaseException.class)
     public RoomResponse updateRoom(Long roomId, RoomRequest request) {
         Long landlordId = SecurityUtils.getCurrentUserId();
         log.info("Cập nhật phòng trọ id: {} của chủ trọ: {}", roomId, landlordId);
@@ -294,8 +293,6 @@ public class RoomServiceImpl implements RoomService {
             }
         }
 
-        room.setBuilding(building);
-
         boolean provinceExplicitlyChanged = request.getProvinceId() != null
                 && !Objects.equals(request.getProvinceId(), room.getProvinceId());
         boolean buildingChangedToAnotherProvince = building != null
@@ -324,6 +321,8 @@ public class RoomServiceImpl implements RoomService {
         }
         VietnamLocationConstants.validateLocation(targetProvinceId, targetWardId);
 
+        room.setBuilding(building);
+
         if (provinceId != null) {
             room.setProvinceId(provinceId);
         }
@@ -348,7 +347,7 @@ public class RoomServiceImpl implements RoomService {
         room.setRiskScore(riskResult.getTotalRiskScore());
         room.setRiskEvaluationDetails(riskDetailsJson);
         room.setModerationStatus(riskResult.getModerationAction());
-        room.setModerationReason(riskResult.getModerationReason());
+        room.setModerationReason(truncateReason(riskResult.getModerationReason()));
         room.setMaxCapacity(request.getMaxCapacity());
         if (request.getFurnishingLevel() != null) {
             room.setFurnishingLevel(request.getFurnishingLevel());
@@ -401,7 +400,7 @@ public class RoomServiceImpl implements RoomService {
         }
 
         // Ghi Audit Log cập nhật tin đăng
-        com.doan.core.business.entity.User actor = userRepository.findById(landlordId).orElse(null);
+        User actor = userRepository.findById(landlordId).orElse(null);
         String updateSummary = String.format("Chỉnh sửa phòng %s (Giá cũ: %s đ -> Mới: %s đ, Cọc: %s đ)",
                 oldName, oldPrice, updated.getListedPrice(), updated.getStandardDeposit());
         if (actor != null) {
@@ -491,7 +490,7 @@ public class RoomServiceImpl implements RoomService {
         room.setRiskScore(riskResult.getTotalRiskScore());
         room.setRiskEvaluationDetails(riskDetailsJson);
         room.setModerationStatus(riskResult.getModerationAction());
-        room.setModerationReason(riskResult.getModerationReason());
+        room.setModerationReason(truncateReason(riskResult.getModerationReason()));
         if (riskResult.getRoomStatus() == RoomStatus.STOPPED) {
             room.setStatus(RoomStatus.STOPPED);
         } else if (room.getStatus() != RoomStatus.OCCUPIED) {
@@ -666,6 +665,13 @@ public class RoomServiceImpl implements RoomService {
                     .build());
         }
         return images;
+    }
+
+    private String truncateReason(String reason) {
+        if (reason == null || reason.length() <= 500) {
+            return reason;
+        }
+        return reason.substring(0, 497) + "...";
     }
 
     @Override
