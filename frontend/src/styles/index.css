@@ -525,25 +525,39 @@ html.dark .ant-table-pagination.ant-pagination,
 
 
 /* Primary Button Styling - Strict Brand Color and White Text */
-.ant-btn.bg-stay-primary,
-.ant-btn-primary:not(.ant-btn-text):not(.ant-btn-link) {
+.ant-btn.bg-stay-primary:not(:disabled),
+.ant-btn-primary:not(.ant-btn-text):not(.ant-btn-link):not(:disabled) {
   background-color: var(--stay-primary) !important;
   color: #ffffff !important;
   border: none !important;
 }
 
-.ant-btn.bg-stay-primary:hover,
-.ant-btn.bg-stay-primary:focus,
-.ant-btn-primary:not(.ant-btn-text):not(.ant-btn-link):hover,
-.ant-btn-primary:not(.ant-btn-text):not(.ant-btn-link):focus {
+.ant-btn.bg-stay-primary:not(:disabled):hover,
+.ant-btn.bg-stay-primary:not(:disabled):focus,
+.ant-btn-primary:not(.ant-btn-text):not(.ant-btn-link):not(:disabled):hover,
+.ant-btn-primary:not(.ant-btn-text):not(.ant-btn-link):not(:disabled):focus {
   background-color: var(--stay-primary-hover) !important;
   color: #ffffff !important;
   border: none !important;
 }
 
-.ant-btn.bg-stay-primary *,
-.ant-btn-primary:not(.ant-btn-text):not(.ant-btn-link) * {
+.ant-btn.bg-stay-primary:not(:disabled) *,
+.ant-btn-primary:not(.ant-btn-text):not(.ant-btn-link):not(:disabled) * {
   color: #ffffff !important;
+}
+
+.ant-btn.bg-stay-primary:disabled,
+.ant-btn-primary:not(.ant-btn-text):not(.ant-btn-link):disabled {
+  background-color: #64748b !important;
+  color: #cbd5e1 !important;
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+  border: none !important;
+}
+
+.ant-btn.bg-stay-primary:disabled *,
+.ant-btn-primary:not(.ant-btn-text):not(.ant-btn-link):disabled * {
+  color: #cbd5e1 !important;
 }
 
 /* Ensure tables always occupy 100% available container width without white gaps on the right */

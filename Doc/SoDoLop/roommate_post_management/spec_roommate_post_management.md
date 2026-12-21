@@ -1,36 +1,54 @@
-# Mô tả Biểu đồ Lớp — Module Quản lý Bài đăng ở ghép (Roommate Post Management)
+# Đặc tả lớp — Module Quản lý Bài đăng ở ghép (Roommate Post Management)
 
-Biểu đồ lớp mô tả kiến trúc Backend của module **Quản lý Bài đăng ở ghép** (bao gồm tìm kiếm, xem chi tiết, đăng tin mới, đóng/mở lại/hoàn thành/gia hạn bài đăng, nộp đơn ứng tuyển, duyệt/từ chối ứng viên, rời hoặc mời thành viên khỏi nhóm và đồng bộ nhóm chat) theo cấu trúc 5 tầng: `controller`, `dto`, `service`, `repository` và `entity`.
+Đặc tả danh sách lớp và từng hàm chính trong sơ đồ lớp class_diagram_roommate_post_management.puml (cụm RoommatePost + RoommatePostImage + RoommateApplication được gộp gọn ở tầng Entity).
 
-## 1. Bảng mô tả các lớp
-
-| Tầng | Tên lớp / Interface | Mô tả vai trò |
+| Lớp / Nhóm lớp | Hàm | Mô tả chức năng |
 |---|---|---|
-| Controller | `TenantRoommateController` | Tiếp nhận các API quản lý bài đăng và đơn ứng tuyển ở ghép (`/api/v1/tenant/posts/**`, `/api/v1/tenant/applications/**`) từ phía người thuê. |
-| DTO | `RoommatePostSearchRequest` | Tham số lọc và phân trang khi tìm kiếm bài đăng ở ghép công khai (từ khóa, khu vực, có phòng hay không, khoảng giá, giới tính, hút thuốc). |
-| DTO | `TenantMyRoommatePostFilterRequest` | Tham số lọc và phân trang danh sách bài đăng ở ghép của bản thân người dùng (trạng thái, loại tin, từ khóa). |
-| DTO | `RoommatePostRequest` | Dữ liệu đầu vào khi tạo bài đăng ở ghép (tiêu đề, mô tả, loại bài đăng, `roomId` nếu gắn phòng hệ thống, khu vực, giá chia sẻ, tọa độ bản đồ, tiêu chí và danh sách ảnh). |
-| DTO | `RoommateApplicationRequest` | Dữ liệu đầu vào khi người thuê gửi đơn xin gia nhập nhóm ở ghép (lời giới thiệu, giới tính, thói quen hút thuốc, thú cưng). |
-| DTO | `TenantRejectApplicationRequest` | Chứa lý do từ chối khi chủ bài đăng từ chối đơn ứng tuyển của ứng viên. |
-| DTO | `RoommatePostResponse` | Dữ liệu phản hồi chi tiết bài đăng ở ghép (tác giả, phòng liên kết, tiện nghi, dịch vụ snapshot, ảnh, trạng thái ứng tuyển và danh sách thành viên). |
-| DTO | `RoommateApplicationResponse` | Dữ liệu phản hồi thông tin đơn ứng tuyển ở ghép kèm hồ sơ ứng viên (`UserSummary`). |
-| DTO | `PostRoomInfo` | Thông tin tóm tắt phòng trọ liên kết gắn kèm trong `RoommatePostResponse`. |
-| DTO | `PostServiceDto` | Snapshot thông tin dịch vụ tiện ích (tên, đơn giá, đơn vị, cách tính) lấy từ hợp đồng hiệu lực hoặc cấu hình phòng. |
-| DTO | `RoommateMemberDto` | Mô tả thông tin thành viên chính thức trong nhóm ở ghép (trưởng nhóm và các ứng viên đã được duyệt). |
-| DTO | `UserSummary` | Thông tin tóm tắt người dùng (tác giả bài đăng hoặc ứng viên ứng tuyển). |
-| Service | `RoommateService` | Điều phối toàn bộ nghiệp vụ bài đăng ở ghép: tìm kiếm, tạo bài, đóng/mở lại/hoàn thành/gia hạn tin, nộp đơn, tự động duyệt hoặc duyệt/từ chối thủ công, kick/rời nhóm và đồng bộ nhóm chat. |
-| Service | `ConversationService` | Giao diện liên kết sang module Chat để thêm hoặc gỡ thành viên khỏi nhóm trò chuyện của bài đăng (`syncGroupParticipant`, `removeGroupParticipant`). |
-| Repository | `RoommatePostRepository` | Truy vấn, lọc phân trang và lưu trữ thực thể bài đăng ở ghép (`roommate_posts`). |
-| Repository | `RoommatePostImageRepository` | Lưu danh sách hình ảnh đính kèm của bài đăng (`roommate_post_images`). |
-| Repository | `RoommateApplicationRepository` | Truy vấn, kiểm tra trùng lặp, lưu và xóa đơn ứng tuyển ở ghép (`roommate_applications`). |
-| Repository | `UserRepository` | Truy vấn tài khoản tác giả bài đăng hoặc ứng viên ứng tuyển (`users`). |
-| Repository | `RoomRepository` | Truy vấn phòng trọ liên kết và kiểm tra trạng thái phòng khi mở lại bài đăng (`rooms`). |
-| Repository | `ContractRepository` | Kiểm tra hợp đồng hiệu lực hoặc hợp đồng đã thanh lý của người đăng để lấy giá/dịch vụ và xác thực quyền mở lại bài đăng (`contracts`). |
-| Entity | `RoommatePost` | Thực thể lưu toàn bộ thông tin bài đăng ở ghép, tiêu chí lọc, vị trí bản đồ, thời hạn 30 ngày và trạng thái nhóm. |
-| Entity | `RoommatePostImage` | Thực thể lưu đường dẫn ảnh và thứ tự hiển thị gắn với bài đăng ở ghép. |
-| Entity | `RoommateApplication` | Thực thể lưu đơn ứng tuyển xin gia nhập nhóm ở ghép, tiêu chí cá nhân, trạng thái duyệt và lý do từ chối. |
-
-## 2. Tóm tắt quan hệ trong sơ đồ
-
-- **Quan hệ kết hợp (`Association`)**: Nối giữa `controller` – `service`, `service` – `service` (`RoommateService` – `ConversationService`), `service` – `repository`, `service` – `entity` (chỉ nối tới `RoommatePost`, `RoommatePostImage` và `RoommateApplication` do `RoommateService` trực tiếp khởi tạo), `service` – `dto` (với các DTO Request/Response chính) và nội tầng `dto` – `dto` (không nối `repository` – `entity`, `controller` – `dto` hay `dto` – `entity`).
-- **Quan hệ thành phần (`Composition`)**: `RoommatePost` sở hữu danh sách `RoommatePostImage` và các đơn ứng tuyển `RoommateApplication`.
+| **TenantRoommateController (Controller)** | `searchPosts()` | Tìm kiếm công khai bài đăng tìm bạn ở ghép theo bộ lọc. |
+|  | `getPostById()` | Xem chi tiết bài đăng ở ghép kèm dịch vụ và thành viên. |
+|  | `getMyPosts()` | Lấy danh sách bài đăng ở ghép cá nhân của người thuê. |
+|  | `createPost()` | Tạo bài đăng tìm bạn ở ghép theo nguồn phòng đã chọn. |
+|  | `closePost()` | Đóng bài đăng ở ghép, ngừng nhận đơn mới. |
+|  | `reopenPost()` | Mở lại bài đăng đang đóng nếu phòng/hợp đồng vẫn hợp lệ. |
+|  | `lockGroup()` | Đánh dấu hoàn thành và chốt danh sách nhóm ở ghép. |
+|  | `applyToGroup()` | Nộp đơn ứng tuyển tham gia nhóm ở ghép. |
+|  | `getPostApplications()` | Xem danh sách đơn ứng tuyển và thành viên của bài đăng. |
+|  | `approveApplication()` | Duyệt đơn ứng tuyển vào nhóm ở ghép. |
+|  | `rejectApplication()` | Từ chối đơn ứng tuyển kèm lý do phản hồi. |
+|  | `kickMember()` | Mời một thành viên đã duyệt rời khỏi nhóm ở ghép. |
+|  | `renewPost()` | Gia hạn thời gian hiển thị bài đăng thêm 30 ngày. |
+|  | `leavePost()` | Rút đơn ứng tuyển hoặc tự rời khỏi nhóm ở ghép. |
+| **RoommateService (Service)** | `searchPosts()` | Kiểm tra khoảng giá hợp lệ và lọc danh sách bài đăng đang mở. |
+|  | `getPostById()` | Trả chi tiết bài đăng kèm danh sách thành viên nhóm. |
+|  | `getMyPosts()` | Lọc phân trang các bài đăng của tác giả hoặc bài đã tham gia. |
+|  | `createPost()` | Nạp giá/dịch vụ từ hợp đồng hoặc phòng, lưu bài 30 ngày và tạo nhóm chat. |
+|  | `closePost()` | Kiểm tra quyền tác giả và chuyển bài sang trạng thái CLOSED. |
+|  | `reopenPost()` | Kiểm tra hợp đồng/phòng chưa bị thanh lý hay mất trống trước khi mở lại OPEN. |
+|  | `lockGroup()` | Chuyển trạng thái bài đăng sang COMPLETED để chốt nhóm. |
+|  | `applyToGroup()` | Kiểm tra điều kiện ứng tuyển, đối chiếu tiêu chí lọc và tự duyệt nếu bật auto-approve. |
+|  | `getPostApplications()` | Lấy toàn bộ đơn ứng tuyển của bài đăng theo quyền tác giả. |
+|  | `approveApplication()` | Kiểm tra sức chứa tối đa, duyệt đơn và đồng bộ thêm vào nhóm chat. |
+|  | `rejectApplication()` | Cập nhật đơn ứng tuyển sang REJECTED kèm lý do từ chối. |
+|  | `leavePost()` | Xóa đơn/rời nhóm, giảm số thành viên và gỡ khỏi nhóm chat (đóng bài nếu là tác giả). |
+|  | `kickMember()` | Chuyển đơn thành viên sang REJECTED, giảm sĩ số và xóa khỏi nhóm chat. |
+|  | `renewPost()` | Cộng thêm 30 ngày hạn hiển thị và mở lại bài nếu đủ điều kiện. |
+| **ConversationService (Service)** | `syncGroupParticipant()` | Thêm người dùng vào nhóm trò chuyện của bài đăng ở ghép. |
+|  | `removeGroupParticipant()` | Xóa người dùng khỏi nhóm trò chuyện của bài đăng ở ghép. |
+| **RoommatePostRepository (Repository)** | `findById()` | Tìm bài đăng ở ghép theo ID. |
+|  | `save()` | Lưu hoặc cập nhật thực thể bài đăng ở ghép. |
+|  | `filterUserPosts()` | Lọc danh sách bài đăng liên quan tới người dùng hiện tại. |
+|  | `searchPosts()` | Tìm kiếm công khai bài đăng ở ghép theo từ khóa, khu vực, giá và tiêu chí. |
+| **RoommatePostImageRepository (Repository)** | `saveAll()` | Lưu danh sách ảnh phòng ngoài sàn đính kèm bài đăng. |
+| **RoommateApplicationRepository (Repository)** | `findById()` | Tìm đơn ứng tuyển theo ID. |
+|  | `findByPostIdOrderByCreatedAtDesc()` | Lấy danh sách đơn ứng tuyển của bài đăng theo thời gian giảm dần. |
+|  | `findByPostIdAndApplicantId()` | Tìm đơn ứng tuyển theo bài đăng và ứng viên. |
+|  | `existsByPostIdAndApplicantIdAndStatus()` | Kiểm tra ứng viên đã có đơn ở trạng thái chỉ định hay chưa. |
+|  | `save()` | Lưu hoặc cập nhật đơn ứng tuyển. |
+|  | `delete()` | Xóa đơn ứng tuyển khi ứng viên rút đơn hoặc rời nhóm. |
+| **UserRepository (Repository)** | `findById()` | Tìm tài khoản người dùng theo ID. |
+| **RoomRepository (Repository)** | `findById()` | Tìm phòng trọ gắn với bài đăng theo ID. |
+| **ContractRepository (Repository)** | `findActiveContractByUserIdAndRoomId()` | Tìm hợp đồng hiệu lực của người thuê tại phòng gắn bài. |
+|  | `existsTerminatedContractByUserIdAndRoomIdSince()` | Kiểm tra hợp đồng tại phòng đã thanh lý sau thời điểm đăng bài hay chưa. |
+| **DTO (Nhóm Request ở ghép)** | `toPageable(), getResolvedKeyword(), getGender(), setGender()` | RoommatePostSearchRequest và TenantMyRoommatePostFilterRequest lọc tìm kiếm phân trang; RoommatePostRequest, RoommateApplicationRequest và TenantRejectApplicationRequest mang dữ liệu đăng bài, ứng tuyển và từ chối. |
+| **DTO (Nhóm Response ở ghép)** | `fromEntity(), fromAuthor(), fromApplication()` | RoommatePostResponse (+ PostRoomInfo, PostServiceDto, RoommateMemberDto), RoommateApplicationResponse và UserSummary trả thông tin bài đăng, dịch vụ snapshot, thành viên và hồ sơ ứng tuyển. |
+| **Entity (Cụm dữ liệu Ở ghép)** | — | RoommatePost sở hữu danh sách RoommatePostImage và RoommateApplication (Composition). |

@@ -22,15 +22,15 @@ participant ":RoomResponse" as RoomResp
 ref over Actor, Modal, Controller, RoomSvc : TaiVaKiemTraAnhPhongTro (uploadImages)
 
 ' --- 2. Nhập thông tin phòng & gửi yêu cầu tạo phòng ---
-Actor -> Modal : nhập tên, giá, cọc, diện tích, sức chứa, dịch vụ & bấm "Xác nhận tạo phòng"
+Actor -> Modal : nhập thông tin phòng, chọn tiện nghi/dịch vụ & bấm "Xác nhận tạo phòng"
 activate Modal
 Modal -> Controller : createRoom(request)
 activate Controller
 Controller -> RoomSvc : createRoom(request)
 activate RoomSvc
 
-' --- 3. Kiểm tra tòa nhà, trùng tên & dịch vụ ---
-RoomSvc -> RoomSvc : lấy landlordId hiện tại
+' --- 3. Kiểm tra chủ trọ, tòa nhà, trùng tên, địa bàn & dịch vụ ---
+RoomSvc -> RoomSvc : layLandlordIdHienTai()
 RoomSvc -> UserRepo : findById(landlordId)
 activate UserRepo
 UserRepo --> RoomSvc : landlord
@@ -43,24 +43,26 @@ deactivate BuildingRepo
 
 RoomSvc -> RoomRepo : existsByBuildingIdAndName(buildingId, name)
 activate RoomRepo
-RoomRepo --> RoomSvc : exists (false)
+RoomRepo --> RoomSvc : false
 deactivate RoomRepo
 
-RoomSvc -> RoomSvc : kế thừa địa chỉ/tọa độ từ building, validateLocation & set tiện nghi
+RoomSvc -> RoomSvc : keThuaDiaBanHopLeVaMaHoaTienNghi(building, provinceId, wardId, amenities)
 
 RoomSvc -> USRepo : findAllByIdInAndLandlordId(serviceIds, landlordId)
 activate USRepo
 USRepo --> RoomSvc : services
 deactivate USRepo
 
-' --- 4. Chấm điểm rủi ro & đối soát ảnh trùng ---
+RoomSvc -> RoomSvc : keThuaToaDoTuBuildingNeuThieu(building, latitude, longitude)
+
+' --- 4. Chấm điểm rủi ro & đối soát dHash chống sao chép ảnh ---
 RoomSvc -> RiskSvc : evaluateRoomRisk(landlordId, null, request)
 activate RiskSvc
 RiskSvc --> RoomSvc : riskResult
 deactivate RiskSvc
 
 ' --- 5. Khởi tạo, lưu Room & danh sách RoomImage ---
-RoomSvc -> RoomSvc : tuần tự hóa riskEvaluationDetails JSON & xác định coverImageUrl
+RoomSvc -> RoomSvc : chuanBiJsonRuiRoVaAnhDaiDien(riskResult, request)
 
 create participant "room:Room" as Room
 RoomSvc -->> Room : create(building, landlord, request, services, riskResult)
@@ -93,7 +95,7 @@ deactivate Room
 ' --- 6. Ghi Audit Log khởi tạo phòng ---
 RoomSvc -> AuditSvc : logAction(savedRoom, landlord, "CREATED", null, AVAILABLE, null, APPROVED, riskScore, reason, summary)
 activate AuditSvc
-AuditSvc --> RoomSvc : hoàn tất ghi Audit Log
+AuditSvc --> RoomSvc : đã ghi Audit Log
 deactivate AuditSvc
 
 ' --- 7. Ánh xạ DTO phản hồi & trả kết quả ---

@@ -37,10 +37,12 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
         log.info("Bắt đầu đánh giá điểm rủi ro tin đăng phòng trọ: '{}', landlordId: {}, currentRoomId: {}",
                 request.getName(), landlordId, currentRoomId);
 
-        // 1. Kiểm tra xác thực phía máy chủ (khi công khai phòng yêu cầu tối thiểu 3 ảnh)
+        // 1. Kiểm tra xác thực phía máy chủ (khi công khai phòng yêu cầu tối thiểu 3
+        // ảnh)
         boolean wantsPublic = request.getIsPublic() == null || Boolean.TRUE.equals(request.getIsPublic());
         if (wantsPublic && (request.getImageUrls() == null || request.getImageUrls().size() < 3)) {
-            log.warn("Tin đăng công khai vi phạm số lượng ảnh tối thiểu: {}", request.getImageUrls() != null ? request.getImageUrls().size() : 0);
+            log.warn("Tin đăng công khai vi phạm số lượng ảnh tối thiểu: {}",
+                    request.getImageUrls() != null ? request.getImageUrls().size() : 0);
             throw new BaseException(ErrorCode.ROOM_MIN_IMAGES_REQUIRED);
         }
 
@@ -68,7 +70,8 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
                     .ruleCode("RISK_PHONE_DETECTED")
                     .ruleName("Phát hiện số điện thoại trong bài đăng")
                     .penaltyPoints(25)
-                    .description("Nội dung chứa SĐT cá nhân: " + String.join(", ", detection.getDetectedPhoneNumbers()) + ". Quy định yêu cầu trao đổi qua ứng dụng.")
+                    .description("Nội dung chứa SĐT cá nhân: " + String.join(", ", detection.getDetectedPhoneNumbers())
+                            + ". Quy định yêu cầu trao đổi qua ứng dụng.")
                     .build());
         }
 
@@ -79,7 +82,8 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
                     .ruleCode("RISK_SOCIAL_LINK_DETECTED")
                     .ruleName("Phát hiện link mạng xã hội hoặc lôi kéo ra ngoài")
                     .penaltyPoints(30)
-                    .description("Nội dung chứa liên kết mạng xã hội hoặc mời chat ngoài: " + String.join(", ", detection.getDetectedSocialLinks()))
+                    .description("Nội dung chứa liên kết mạng xã hội hoặc mời chat ngoài: "
+                            + String.join(", ", detection.getDetectedSocialLinks()))
                     .build());
         }
 
@@ -112,7 +116,8 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
                     .ruleCode("RISK_PRICE_TOO_LOW")
                     .ruleName("Giá thuê niêm yết thấp bất thường")
                     .penaltyPoints(30)
-                    .description("Giá thuê " + listedPrice + " VNĐ/tháng quá thấp so với mặt bằng chung (nghi vấn tin mồi câu khách)")
+                    .description("Giá thuê " + listedPrice
+                            + " VNĐ/tháng quá thấp so với mặt bằng chung (nghi vấn tin mồi câu khách)")
                     .build());
         }
 
@@ -123,7 +128,8 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
                     .ruleCode("RISK_DEPOSIT_TOO_HIGH")
                     .ruleName("Tiền cọc cao bất thường")
                     .penaltyPoints(20)
-                    .description("Tiền cọc " + deposit + " VNĐ vượt quá 3 tháng tiền phòng niêm yết (" + listedPrice + " VNĐ)")
+                    .description("Tiền cọc " + deposit + " VNĐ vượt quá 3 tháng tiền phòng niêm yết (" + listedPrice
+                            + " VNĐ)")
                     .build());
         }
 
@@ -138,7 +144,8 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
                     .build());
         }
 
-        // 4. Quét mã băm Perceptual Hash (dHash) & Phát hiện trộm/sao chép ảnh của chủ trọ khác
+        // 4. Quét mã băm Perceptual Hash (dHash) & Phát hiện trộm/sao chép ảnh của chủ
+        // trọ khác
         List<String> inputHashes = new ArrayList<>();
         if (request.getImageHashes() != null && !request.getImageHashes().isEmpty()) {
             inputHashes.addAll(request.getImageHashes());
@@ -149,10 +156,12 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
         log.info("Đối soát dHash với {} ảnh của các chủ trọ khác trong hệ thống", existingImagesOtherLandlords.size());
 
         for (String incomingHash : inputHashes) {
-            if (incomingHash == null || incomingHash.isBlank()) continue;
+            if (incomingHash == null || incomingHash.isBlank())
+                continue;
 
             for (RoomImage otherImg : existingImagesOtherLandlords) {
-                if (otherImg.getImageHash() == null) continue;
+                if (otherImg.getImageHash() == null)
+                    continue;
 
                 int hammingDistance = ImageHashUtil.calculateHammingDistance(incomingHash, otherImg.getImageHash());
                 if (hammingDistance <= ImageHashUtil.DUPLICATE_HAMMING_THRESHOLD) {
@@ -161,9 +170,11 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
                     Long stolenRoomId = otherImg.getRoom() != null ? otherImg.getRoom().getId() : null;
                     String stolenRoomName = otherImg.getRoom() != null ? otherImg.getRoom().getName() : "Không rõ";
                     String origLandlordName = otherImg.getRoom() != null && otherImg.getRoom().getLandlord() != null
-                            ? otherImg.getRoom().getLandlord().getFullName() : "Chủ trọ khác";
+                            ? otherImg.getRoom().getLandlord().getFullName()
+                            : "Chủ trọ khác";
 
-                    stolenFromRoomInfo = String.format("Phòng '%s' (ID: %s) của %s", stolenRoomName, stolenRoomId, origLandlordName);
+                    stolenFromRoomInfo = String.format("Phòng '%s' (ID: %s) của %s", stolenRoomName, stolenRoomId,
+                            origLandlordName);
 
                     log.warn("CẢNH BÁO TRỘM ẢNH: Hash {} trùng với ảnh ID {} của {} (Khoảng cách Hamming: {})",
                             incomingHash, otherImg.getId(), stolenFromRoomInfo, hammingDistance);
@@ -172,7 +183,8 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
                             .ruleCode("VIOLATION_STOLEN_IMAGE")
                             .ruleName("Phát hiện sao chép ảnh của chủ trọ khác")
                             .penaltyPoints(100)
-                            .description(String.format("Hình ảnh trùng khớp với %s (Khoảng cách Hamming: %d <= %d). Vi phạm bản quyền hình ảnh.",
+                            .description(String.format(
+                                    "Hình ảnh trùng khớp với %s (Khoảng cách Hamming: %d <= %d). Vi phạm bản quyền hình ảnh.",
                                     stolenFromRoomInfo, hammingDistance, ImageHashUtil.DUPLICATE_HAMMING_THRESHOLD))
                             .build());
                     break;
@@ -207,17 +219,17 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
             moderationAction = "REJECTED";
             roomStatus = RoomStatus.STOPPED;
             isPublic = false;
-            moderationReason = "Hệ thống tự động từ chối tin do điểm rủi ro cao (" + totalRiskScore + "/100). Vi phạm: " + ruleSummary;
+            moderationReason = "Hệ thống tự động từ chối tin do có dấu hiệu vi phạm chính sách!";
         } else if (totalRiskScore >= 30) {
             moderationAction = "PENDING_REVIEW";
             roomStatus = RoomStatus.AVAILABLE; // hoặc hiển thị trong danh sách chủ trọ nhưng chưa public
             isPublic = false;
-            moderationReason = "Tin đăng có dấu hiệu nghi ngờ (Điểm rủi ro: " + totalRiskScore + "/100). Chờ Quản trị viên kiểm duyệt: " + ruleSummary;
+            moderationReason = "Tin đăng có dấu hiệu nghi ngờ. Chờ Quản trị viên kiểm duyệt!";
         } else {
             moderationAction = "APPROVED";
             roomStatus = RoomStatus.AVAILABLE;
             isPublic = request.getIsPublic() == null || Boolean.TRUE.equals(request.getIsPublic());
-            moderationReason = "Hệ thống tự động phê duyệt (Điểm rủi ro an toàn: " + totalRiskScore + "/100).";
+            moderationReason = "Hệ thống tự động phê duyệt!";
         }
 
         RoomRiskEvaluationResult result = RoomRiskEvaluationResult.builder()
@@ -238,4 +250,3 @@ public class RoomRiskScoringServiceImpl implements RoomRiskScoringService {
         return result;
     }
 }
-

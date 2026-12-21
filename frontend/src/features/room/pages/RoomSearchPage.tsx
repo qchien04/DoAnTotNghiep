@@ -150,10 +150,13 @@ export const RoomSearchPage: React.FC = () => {
 
 
         {/* Thanh tiêu đề trang & Công cụ chuyển đổi View Mode */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stay-border">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-stay-border">
           <div>
-
+            <h1 className="text-xl sm:text-2xl font-bold text-stay-text tracking-tight m-0">
+              Tìm Phòng Trọ
+            </h1>
             <p className="text-xs text-stay-text-secondary m-0 mt-1">
+              {totalElements} phòng trọ phù hợp
               {viewMode === 'map' && (
                 <span className="ml-2 font-semibold text-stay-match">
                   • Hiển thị toàn bộ trên bản đồ
@@ -162,7 +165,7 @@ export const RoomSearchPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             {/* Bộ chọn sắp xếp */}
             <Select
               value={sortKey}
@@ -171,11 +174,12 @@ export const RoomSearchPage: React.FC = () => {
                 setPage(0);
               }}
               options={SORT_OPTIONS}
-              className="w-44 h-10"
+              style={{ height: 40 }}
+              className="w-44"
             />
 
             {/* Chuyển đổi View: Grid Card 🔲 vs Big Map 🗺️ */}
-            <div className="bg-stay-card-bg border border-stay-border rounded-xl p-1 flex items-center shadow-xs">
+            <div className="h-10 bg-stay-card-bg border border-stay-border rounded-xl p-1 flex items-center shadow-xs">
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}

@@ -18,7 +18,7 @@ public class EmailServiceImpl implements EmailService {
     @Autowired(required = false)
     private JavaMailSender mailSender;
 
-    @Value("${spring.mail.username:no-reply@stayconnect.vn}")
+    @Value("${spring.mail.username:no-reply@ROOMI.vn}")
     private String fromEmail;
 
     @Value("${spring.mail.password:}")
@@ -28,7 +28,7 @@ public class EmailServiceImpl implements EmailService {
     public void sendRegistrationOtp(String toEmail, String otpCode) {
         log.info("\n" +
                 "========================================================================================\n" +
-                "📧 [STAYCONNECT - XÁC THỰC EMAIL ĐĂNG KÝ]\n" +
+                "📧 [ROOMI - XÁC THỰC EMAIL ĐĂNG KÝ]\n" +
                 "   Người nhận: {}\n" +
                 "   MÃ OTP:     >>> [ {} ] <<<\n" +
                 "   Hiệu lực:   3 phút (180 giây)\n" +
@@ -79,7 +79,7 @@ public class EmailServiceImpl implements EmailService {
     public void sendForgotPasswordOtp(String toEmail, String otpCode) {
         log.info("\n" +
                 "========================================================================================\n" +
-                "🔑 [STAYCONNECT - XÁC THỰC ĐẶT LẠI MẬT KHẨU]\n" +
+                "🔑 [ROOMI - XÁC THỰC ĐẶT LẠI MẬT KHẨU]\n" +
                 "   Người nhận: {}\n" +
                 "   MÃ OTP:     >>> [ {} ] <<<\n" +
                 "   Hiệu lực:   3 phút (180 giây)\n" +

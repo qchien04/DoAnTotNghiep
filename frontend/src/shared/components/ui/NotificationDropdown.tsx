@@ -13,6 +13,7 @@ import {
   Clock,
   Inbox,
   Loader2,
+  Building2,
 } from 'lucide-react';
 import { AppTooltip } from './Tooltip';
 import {
@@ -53,8 +54,22 @@ const formatRelativeTime = (dateStr?: string) => {
   });
 };
 
-const resolveNotificationLink = (type: string, role?: string) => {
+const resolveNotificationLink = (
+  type: string,
+  role?: string,
+  relatedEntityType?: string
+) => {
   const isLandlord = role === 'ROLE_LANDLORD';
+  const isAdmin = role === 'ROLE_ADMIN';
+
+  if (relatedEntityType === 'ROOM') {
+    if (isAdmin) return '/admin/rooms/moderation';
+    if (isLandlord) return '/landlord/rooms';
+  }
+  if (relatedEntityType === 'REPORT' && isAdmin) {
+    return '/admin/reports';
+  }
+
   switch (type) {
     case 'INVOICE':
       return isLandlord ? '/landlord/bills' : '/tenant/bills';
@@ -68,11 +83,15 @@ const resolveNotificationLink = (type: string, role?: string) => {
       return isLandlord ? '/roommates' : '/tenant/posts';
     case 'SYSTEM':
     default:
+      if (isAdmin) return '/admin';
       return isLandlord ? '/landlord' : '/tenant/contracts';
   }
 };
 
-const getIcon = (type: string) => {
+const getIcon = (type: string, relatedEntityType?: string) => {
+  if (relatedEntityType === 'ROOM') {
+    return <Building2 className="w-4 h-4 text-indigo-500" />;
+  }
   switch (type) {
     case 'COMPLAINT':
       return <AlertTriangle className="w-4 h-4 text-amber-500" />;
@@ -89,7 +108,10 @@ const getIcon = (type: string) => {
   }
 };
 
-const getIconBg = (type: string) => {
+const getIconBg = (type: string, relatedEntityType?: string) => {
+  if (relatedEntityType === 'ROOM') {
+    return 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-900/50';
+  }
   switch (type) {
     case 'COMPLAINT':
       return 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/50';
@@ -149,7 +171,11 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
       }
     }
     setOpen(false);
-    const targetLink = resolveNotificationLink(item.notificationType, user?.role);
+    const targetLink = resolveNotificationLink(
+      item.notificationType,
+      user?.role,
+      item.relatedEntityType
+    );
     navigate(targetLink);
   };
 
@@ -195,10 +221,11 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
               {/* Icon */}
               <div
                 className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center border ${getIconBg(
-                  item.notificationType
+                  item.notificationType,
+                  item.relatedEntityType
                 )}`}
               >
-                {getIcon(item.notificationType)}
+                {getIcon(item.notificationType, item.relatedEntityType)}
               </div>
 
               {/* Text content */}

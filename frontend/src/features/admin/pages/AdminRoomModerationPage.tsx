@@ -337,34 +337,16 @@ export const AdminRoomModerationPage: React.FC = () => {
     <div className="min-h-full space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-stay-text flex items-center gap-2">
-            <ShieldAlert className="w-6 h-6 text-rose-500" />
-            Kiểm duyệt & Xử lý Rủi ro Tin đăng
-          </h1>
-          <p className="text-xs sm:text-sm text-stay-text-secondary mt-0.5">
-            Hệ thống phân tích điểm rủi ro rule-based, phát hiện SĐT/mạng xã hội/STK và chống trộm ảnh dHash
-          </p>
-        </div>
-        <button
-          onClick={fetchRooms}
-          disabled={isLoading}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stay-border bg-stay-card-bg text-stay-text hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium transition shadow-sm"
-        >
-          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          Làm mới
-        </button>
       </div>
 
       {/* Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <div
           onClick={() => setStatusFilter('PENDING_REVIEW')}
-          className={`p-4 rounded-2xl border bg-stay-card-bg cursor-pointer transition shadow-sm ${
-            statusFilter === 'PENDING_REVIEW'
-              ? 'border-amber-500 ring-2 ring-amber-500/20'
-              : 'border-stay-border hover:border-amber-500/50'
-          }`}
+          className={`p-4 rounded-2xl border bg-stay-card-bg cursor-pointer transition shadow-sm ${statusFilter === 'PENDING_REVIEW'
+            ? 'border-amber-500 ring-2 ring-amber-500/20'
+            : 'border-stay-border hover:border-amber-500/50'
+            }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-stay-text-secondary">Chờ kiểm duyệt</span>
@@ -378,11 +360,10 @@ export const AdminRoomModerationPage: React.FC = () => {
 
         <div
           onClick={() => setStatusFilter('REJECTED')}
-          className={`p-4 rounded-2xl border bg-stay-card-bg cursor-pointer transition shadow-sm ${
-            statusFilter === 'REJECTED'
-              ? 'border-red-500 ring-2 ring-red-500/20'
-              : 'border-stay-border hover:border-red-500/50'
-          }`}
+          className={`p-4 rounded-2xl border bg-stay-card-bg cursor-pointer transition shadow-sm ${statusFilter === 'REJECTED'
+            ? 'border-red-500 ring-2 ring-red-500/20'
+            : 'border-stay-border hover:border-red-500/50'
+            }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-stay-text-secondary">Bị từ chối</span>
@@ -396,11 +377,10 @@ export const AdminRoomModerationPage: React.FC = () => {
 
         <div
           onClick={() => setStatusFilter('APPROVED')}
-          className={`p-4 rounded-2xl border bg-stay-card-bg cursor-pointer transition shadow-sm ${
-            statusFilter === 'APPROVED'
-              ? 'border-emerald-500 ring-2 ring-emerald-500/20'
-              : 'border-stay-border hover:border-emerald-500/50'
-          }`}
+          className={`p-4 rounded-2xl border bg-stay-card-bg cursor-pointer transition shadow-sm ${statusFilter === 'APPROVED'
+            ? 'border-emerald-500 ring-2 ring-emerald-500/20'
+            : 'border-stay-border hover:border-emerald-500/50'
+            }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-stay-text-secondary">Đã phê duyệt</span>
@@ -426,11 +406,10 @@ export const AdminRoomModerationPage: React.FC = () => {
             <button
               key={tab.key}
               onClick={() => setStatusFilter(tab.key)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${
-                statusFilter === tab.key
-                  ? 'bg-stay-primary text-white shadow-sm'
-                  : 'text-stay-text-secondary hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${statusFilter === tab.key
+                ? 'bg-stay-primary text-white shadow-sm'
+                : 'text-stay-text-secondary hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
             >
               {tab.label}
             </button>
@@ -518,15 +497,15 @@ export const AdminRoomModerationPage: React.FC = () => {
                             (moderationDetail.room.riskScore || 0) >= 60
                               ? 'exception'
                               : (moderationDetail.room.riskScore || 0) >= 30
-                              ? 'active'
-                              : 'success'
+                                ? 'active'
+                                : 'success'
                           }
                           strokeColor={
                             (moderationDetail.room.riskScore || 0) >= 60
                               ? '#ef4444'
                               : (moderationDetail.room.riskScore || 0) >= 30
-                              ? '#f59e0b'
-                              : '#10b981'
+                                ? '#f59e0b'
+                                : '#10b981'
                           }
                         />
                         <p className="text-xs text-stay-text-secondary mt-2">
@@ -543,7 +522,7 @@ export const AdminRoomModerationPage: React.FC = () => {
                           Các luật rủi ro bị kích hoạt:
                         </h4>
                         {moderationDetail.riskEvaluation?.triggeredRules &&
-                        moderationDetail.riskEvaluation.triggeredRules.length > 0 ? (
+                          moderationDetail.riskEvaluation.triggeredRules.length > 0 ? (
                           <div className="space-y-2">
                             {moderationDetail.riskEvaluation.triggeredRules.map((rule, idx) => (
                               <div

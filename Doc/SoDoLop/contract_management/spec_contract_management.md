@@ -1,57 +1,53 @@
-# Mô tả Biểu đồ Lớp — Module Quản lý Hợp đồng
+# Đặc tả lớp — Module Quản lý Hợp đồng (Contract Management)
 
-Biểu đồ lớp mô tả kiến trúc Backend của Module Quản lý Hợp đồng (bao gồm nghiệp vụ phía Chủ trọ và Người thuê) theo cấu trúc 5 tầng: `controller`, `dto`, `service`, `repository` và `entity`.
+Đặc tả danh sách lớp và từng hàm chính trong sơ đồ lớp class_diagram_contract_management.puml (các thực thể và DTO con cùng cụm được gộp chung gọn theo tầng).
 
-## 1. Bảng mô tả các lớp
-
-| Tầng | Tên lớp / Interface | Mô tả vai trò |
+| Lớp / Nhóm lớp | Hàm | Mô tả chức năng |
 |---|---|---|
-| Controller | `LandlordContractController` | Tiếp nhận các yêu cầu API quản lý hợp đồng từ phía chủ trọ (tra cứu, xem chi tiết/lịch sử, tạo mới, điều chỉnh phiên bản, thanh lý và thêm/gỡ khách thuê). |
-| Controller | `TenantContractController` | Tiếp nhận các yêu cầu API xem danh sách hợp đồng và lịch sử phiên bản hợp đồng từ phía người thuê. |
-| DTO | `ContractFilterRequest` | Chứa các tham số lọc và phân trang danh sách hợp đồng cho chủ trọ (`buildingId`, `tenantId`, `status`, `keyword`, `page`, `size`, `sortBy`, `sortDirection`). |
-| DTO | `ContractCreateRequest` | Chứa dữ liệu đầu vào để tạo hợp đồng thuê phòng mới (phòng, người đại diện, danh sách khách ở, thời hạn, giá thuê, tiền cọc, điều khoản, dịch vụ). |
-| DTO | `ContractServiceItemRequest` | Mô tả thông tin từng dịch vụ tiện ích đăng ký ban đầu trong hợp đồng kèm đơn giá thỏa thuận và chỉ số bàn giao. |
-| DTO | `ContractAmendRequest` | Chứa dữ liệu điều chỉnh hoặc gia hạn hợp đồng để sinh phiên bản mới (thời hạn mới, giá thuê, điều khoản, lý do điều chỉnh, dịch vụ). |
-| DTO | `ContractTerminateRequest` | Chứa dữ liệu chốt dịch vụ kỳ cuối, khoản phát sinh và trạng thái hoàn trả tiền cọc khi thanh lý hợp đồng. |
-| DTO | `InvoiceItemRequest` | Mô tả chỉ số đồng hồ mới hoặc số lượng sử dụng của dịch vụ khi lập hóa đơn thanh lý. |
-| DTO | `InvoiceAdjustmentRequest` | Mô tả các khoản phụ thu hoặc giảm trừ phát sinh khi thanh lý hợp đồng. |
-| DTO | `TerminationPreviewResponse` | Trả về thông tin xem trước điều kiện thanh lý hợp đồng (tiền cọc, hóa đơn chưa hoàn tất, số người cư trú và danh sách dịch vụ). |
-| DTO | `BlockingInvoiceItem` | Chứa thông tin tóm tắt của từng hóa đơn chưa hoàn tất đang chặn thao tác thanh lý hợp đồng. |
-| DTO | `ContractResponse` | Chứa thông tin chi tiết hợp đồng dùng chung cho cả chủ trọ và người thuê (phòng, chủ trọ, thành viên thuê, dịch vụ, phiên bản). |
-| DTO | `ContractServiceResponse` | Chứa thông tin dịch vụ thỏa thuận gắn trong dữ liệu phản hồi hợp đồng và dữ liệu xem trước thanh lý. |
-| DTO | `ContractTenantResponse` | Chứa thông tin khách thuê trong hợp đồng kèm vai trò người đại diện và cờ cư trú thực tế. |
-| DTO | `TenantContractFilterRequest` | Chứa tham số tìm kiếm, lọc trạng thái và phân trang danh sách hợp đồng phía người thuê. |
-| DTO | `RoomResponse` | Chứa thông tin phòng trọ dùng chung (bao gồm view rút gọn cho hợp đồng và hóa đơn). |
-| DTO | `UtilityServiceResponse` | Chứa thông tin dịch vụ tiện ích gắn kèm trong thông tin phòng. |
-| DTO | `TenantResponse` | Chứa thông tin hồ sơ khách thuê gắn trong chi tiết thành viên hợp đồng. |
-| DTO | `UserSummary` | Chứa thông tin cơ bản và liên hệ của người dùng/chủ trọ. |
-| DTO | `InvoiceResponse` | Chứa thông tin hóa đơn thanh lý trả về sau khi kết thúc hợp đồng. |
-| DTO | `InvoiceItemResponse` | Chứa chi tiết từng dòng dịch vụ, phụ thu hoặc giảm trừ trong hóa đơn thanh lý. |
-| Service | `ContractService` | Xử lý các nghiệp vụ vòng đời hợp đồng (tìm kiếm, tạo mới, điều chỉnh phiên bản, xem trước/thanh lý hợp đồng và tra cứu hợp đồng phía người thuê). |
-| Service | `TenantService` | Giao diện liên kết sang module Khách thuê để thực hiện thao tác thêm hoặc gỡ khách thuê thành viên trong hợp đồng. |
-| Service | `InvoiceService` | Giao diện liên kết sang module Hóa đơn để kiểm tra hóa đơn tồn và lập hóa đơn thanh lý. |
-| Repository | `ContractRepository` | Truy vấn, lọc phân trang, lấy lịch sử phiên bản và lưu trữ dữ liệu bảng hợp đồng (`contracts`). |
-| Repository | `ContractTenantRepository` | Thao tác và đếm số lượng liên kết giữa hợp đồng và khách thuê (`contract_tenants`). |
-| Repository | `ContractUtilityServiceRepository` | Lưu danh sách dịch vụ thỏa thuận của hợp đồng (`contract_services`). |
-| Repository | `RoomRepository` | Truy vấn và cập nhật trạng thái, số người đang ở của phòng trọ (`rooms`). |
-| Repository | `TenantRepository` | Truy vấn danh sách hồ sơ khách thuê thuộc quyền quản lý của chủ trọ (`tenants`). |
-| Repository | `UtilityServiceRepository` | Truy vấn danh mục dịch vụ tiện ích của chủ trọ (`services`). |
-| Repository | `UserRepository` | Lấy tham chiếu thực thể người dùng chủ trọ (`users`). |
-| Repository | `RoommatePostRepository` | Tìm và đóng các bài đăng tìm bạn ở ghép đang mở khi phòng được trả (`roommate_posts`). |
-| Repository | `NotificationRepository` | Tạo và lưu thông báo gửi tới khách thuê khi có thay đổi hợp đồng (`notifications`). |
-| Entity | `Contract` | Thực thể lưu thông tin hợp đồng thuê phòng, thời hạn, giá thuê, tiền cọc, chuỗi phiên bản và trạng thái hiệu lực. |
-| Entity | `ContractTenant` | Thực thể trung gian lưu mối quan hệ giữa hợp đồng và khách thuê (vai trò đại diện, cư trú thực tế). |
-| Entity | `ContractUtilityService` | Thực thể lưu bản sao dịch vụ tiện ích áp dụng riêng cho từng hợp đồng cùng chỉ số chốt gần nhất. |
-| Entity | `UtilityService` | Thực thể danh mục dịch vụ tiện ích chuẩn của chủ trọ. |
-| Entity | `Tenant` | Thực thể hồ sơ khách thuê và trạng thái liên kết với tài khoản hệ thống. |
-| Entity | `Room` | Thực thể phòng trọ lưu thông tin cơ bản, sức chứa, số người ở hiện tại và trạng thái cho thuê. |
-| Entity | `Building` | Thực thể tòa nhà / khu trọ quản lý tập các phòng thuộc sở hữu của chủ trọ. |
-| Entity | `RoommatePost` | Thực thể bài đăng tìm người ở ghép gắn với phòng trọ. |
-| Entity | `Notification` | Thực thể thông báo hệ thống gửi đến người dùng. |
-| Entity | `User` | Thực thể tài khoản người dùng trong hệ thống (chủ trọ, khách thuê, quản trị viên). |
-
-## 2. Tóm tắt quan hệ trong sơ đồ
-
-- **Quan hệ kết hợp (`Association`)**: Nối giữa `controller` – `service`, `service` – `repository`, `service` – `entity` (chỉ nối khi `service` trực tiếp khởi tạo `entity`), `service` – `dto` (nối với các request/response chính ở chữ ký hàm), cùng các kết nối nội tầng giữa `service` – `service`, `dto` – `dto` và tham chiếu chéo giữa các `entity` (không nối trực tiếp `repository` – `entity`, `controller` – `dto` hay `dto` – `entity`).
-- **Quan hệ thành phần (`Composition`)**: `Contract` sở hữu danh sách `ContractUtilityService` và `ContractTenant`.
-- **Quan hệ tập hợp (`Aggregation`)**: `Building` chứa tập hợp các `Room`.
+| **LandlordContractController (Controller)** | `getContracts()` | Lấy danh sách hợp đồng theo bộ lọc phân trang của chủ trọ. |
+|  | `getContractById()` | Xem thông tin chi tiết một hợp đồng theo ID. |
+|  | `getContractHistory()` | Xem lịch sử các phiên bản của hợp đồng. |
+|  | `createContract()` | Tiếp nhận yêu cầu tạo hợp đồng thuê phòng mới. |
+|  | `amendContract()` | Tiếp nhận yêu cầu điều chỉnh và tạo phiên bản hợp đồng mới. |
+|  | `getTerminationPreview()` | Xem trước tiền cọc, hóa đơn tồn và dịch vụ trước khi thanh lý. |
+|  | `terminateContract()` | Xác nhận thanh lý hợp đồng, quyết toán cọc và trả phòng. |
+|  | `removeTenantFromContract()` | Gỡ khách thuê thành viên ra khỏi hợp đồng hiệu lực. |
+|  | `addTenantToContract()` | Bổ sung khách thuê thành viên vào hợp đồng hiệu lực. |
+| **TenantContractController (Controller)** | `getMyContracts()` | Lấy danh sách hợp đồng mà người thuê đang tham gia. |
+|  | `getMyContractHistory()` | Xem lịch sử các phiên bản hợp đồng của người thuê. |
+| **ContractService (Service)** | `getContracts()` | Lọc và phân trang danh sách hợp đồng của chủ trọ. |
+|  | `getContractById()` | Truy xuất chi tiết hợp đồng theo quyền sở hữu chủ trọ. |
+|  | `getContractHistory()` | Lấy chuỗi lịch sử phiên bản hợp đồng theo rootContractId. |
+|  | `createContract()` | Kiểm tra phòng trống, tạo hợp đồng v1, gắn khách/dịch vụ và đổi trạng thái phòng. |
+|  | `amendContract()` | Kiểm tra không còn hóa đơn tồn, đóng băng bản cũ (REPLACED) và clone bản mới. |
+|  | `getTerminationPreview()` | Kiểm tra hóa đơn tồn đọng và tổng hợp thông số thanh lý. |
+|  | `terminateContract()` | Chốt công tơ cuối, gọi lập hóa đơn thanh lý, trả phòng và đóng bài ở ghép. |
+|  | `getMyContracts()` | Lọc và phân trang hợp đồng gắn với tài khoản người thuê. |
+|  | `getMyContractHistory()` | Kiểm tra quyền tham gia và trả về chuỗi phiên bản hợp đồng của người thuê. |
+| **TenantService (Service)** | `removeTenantFromContract()` | Gỡ liên kết khách thuê (không phải đại diện) khỏi hợp đồng. |
+|  | `addTenantToContract()` | Thêm hồ sơ khách thuê vào hợp đồng đang hiệu lực. |
+| **InvoiceService (Service)** | `createTerminationInvoice()` | Lập hóa đơn thanh lý và tự động cấn trừ tiền cọc. |
+|  | `getUnfinishedInvoices()` | Lấy danh sách hóa đơn chưa hoàn tất đang chặn điều chỉnh/thanh lý. |
+|  | `hasMonthlyInvoice()` | Kiểm tra chuỗi hợp đồng đã lập hóa đơn định kỳ cho tháng hay chưa. |
+| **ContractRepository (Repository)** | `findByIdAndLandlordId()` | Tìm hợp đồng theo ID và chủ trọ. |
+|  | `findByIdAndLandlordIdWithDetails()` | Tìm hợp đồng kèm dịch vụ và khách thuê theo quyền chủ trọ. |
+|  | `findByIdWithDetails()` | Tìm hợp đồng kèm toàn bộ thông tin liên kết. |
+|  | `findHistoryByRootId()` | Lấy tất cả phiên bản hợp đồng theo rootContractId. |
+|  | `existsByRoomIdAndStatus()` | Kiểm tra phòng có hợp đồng ở trạng thái chỉ định hay không. |
+|  | `filterContracts()` | Tìm kiếm và lọc phân trang hợp đồng phía chủ trọ. |
+|  | `filterTenantContracts()` | Tìm kiếm và lọc phân trang hợp đồng phía người thuê. |
+|  | `save()` | Lưu hoặc cập nhật bản ghi hợp đồng. |
+| **ContractTenantRepository (Repository)** | `saveAll()` | Lưu danh sách thành viên gắn với hợp đồng. |
+|  | `countByContractIdAndIsResidentTrue()` | Đếm số người đang thực tế cư trú trong hợp đồng. |
+| **ContractUtilityServiceRepository (Repository)** | `saveAll()` | Lưu danh sách dịch vụ thỏa thuận của hợp đồng. |
+| **RoomRepository (Repository)** | `findByIdAndBuildingLandlordId()` | Tìm phòng trọ thuộc quyền quản lý của chủ trọ. |
+|  | `save()` | Cập nhật trạng thái và số người ở của phòng trọ. |
+| **TenantRepository (Repository)** | `findAllByIdsAndLandlordId()` | Lấy danh sách hồ sơ khách thuê hợp lệ theo ID. |
+| **UtilityServiceRepository (Repository)** | `findAllByIdInAndLandlordId()` | Lấy danh sách dịch vụ tiện ích hợp lệ của chủ trọ. |
+| **UserRepository (Repository)** | `getReferenceById()` | Lấy tham chiếu thực thể người dùng theo ID. |
+| **RoommatePostRepository (Repository)** | `findByRoomIdAndStatus()` | Tìm các bài đăng ở ghép đang mở gắn với phòng. |
+|  | `saveAll()` | Lưu hàng loạt bài ở ghép khi tự động đóng lúc trả phòng. |
+| **NotificationRepository (Repository)** | `saveAll()` | Lưu hàng loạt thông báo gửi tới khách thuê. |
+| **DTO (Nhóm Request lọc & đầu vào)** | `toPageable()` | ContractFilterRequest, TenantContractFilterRequest cung cấp toPageable() phân trang; cụm ContractCreateRequest (+ ContractServiceItemRequest), ContractAmendRequest, ContractTerminateRequest (+ InvoiceItemRequest, InvoiceAdjustmentRequest) nhận dữ liệu tạo/sửa/thanh lý. |
+| **DTO (Nhóm Response đầu ra)** | `fromEntity(), publicView(), brief(), forContract()` | Ánh xạ từ Entity sang ContractResponse (+ Service, Tenant), TerminationPreviewResponse (+ BlockingInvoiceItem), InvoiceResponse (+ InvoiceItemResponse), RoomResponse, UtilityServiceResponse, TenantResponse và UserSummary. |
+| **Entity (Cụm dữ liệu Hợp đồng)** | — | Contract sở hữu ContractTenant và ContractUtilityService; liên kết tới Room (+ Building, UtilityService), Tenant, RoommatePost, Notification và User (getFailedLoginAttempts, getHasBadWarning, getWarningCount). |

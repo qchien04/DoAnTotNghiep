@@ -28,7 +28,8 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-Doc/pre_build/
+Doc/
+docs/
 AI_Service/
 AI_Service/*
 AI-Room-Image/

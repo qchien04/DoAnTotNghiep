@@ -12,16 +12,16 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Tiện ích tự động đóng dấu Watermark chống trộm ảnh cho tin đăng phòng trọ StayConnect
+ * Tiện ích tự động đóng dấu Watermark chống trộm ảnh cho tin đăng phòng trọ Roomi
  */
 @Slf4j
 public final class ImageWatermarkUtil {
 
     private ImageWatermarkUtil() {}
 
-    private static final String MAIN_TEXT = "StayConnect • Phòng Trọ Xác Minh";
-    private static final String SUB_TEXT = "stayconnect.vn • Cảnh báo: Không chuyển cọc ngoài sàn";
-    private static final String DIAGONAL_TEXT = "STAYCONNECT.VN";
+    private static final String MAIN_TEXT = "Roomi • Phòng Trọ Xác Minh";
+    private static final String SUB_TEXT = "Roomi.vn • Cảnh báo: Không chuyển cọc ngoài sàn";
+    private static final String DIAGONAL_TEXT = "ROOMI.VN";
 
     /**
      * Áp dụng Watermark tự động lên ảnh gốc và trả về mảng byte ảnh JPEG đã đóng dấu
@@ -59,7 +59,9 @@ public final class ImageWatermarkUtil {
         g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 
-        // 1. Vẽ ảnh gốc
+        // 1. Vẽ nền trắng (tránh nền đen khi chuyển ảnh PNG trong suốt sang JPEG) rồi vẽ ảnh gốc
+        g2d.setColor(Color.WHITE);
+        g2d.fillRect(0, 0, width, height);
         g2d.drawImage(originalImage, 0, 0, null);
 
         // 2. Vẽ chữ chìm nghiêng ở giữa ảnh (Diagonal Watermark)

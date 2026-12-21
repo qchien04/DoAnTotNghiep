@@ -13,9 +13,11 @@ import {
   HelpCircle,
   Upload,
   Image as ImageIcon,
+  ImageOff,
   Trash2,
   Star,
 } from 'lucide-react';
+import { env } from '@/configs/env';
 import { CreateRoomDto, Room } from '@/shared/types/landlord';
 import {
   useBuildings,
@@ -59,8 +61,31 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
   // Room Images State
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [hashByUrl, setHashByUrl] = useState<Record<string, string>>({});
+  const [duplicateUrls, setDuplicateUrls] = useState<Record<string, boolean>>({});
+  const [failedPreviewUrls, setFailedPreviewUrls] = useState<Record<string, boolean>>({});
   const [isProcessingFiles, setIsProcessingFiles] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const hasDuplicateImages = React.useMemo(() => {
+    const seenHashes = new Set<string>();
+    for (const url of imageUrls) {
+      if (duplicateUrls[url]) return true;
+      const hash = hashByUrl[url];
+      if (hash) {
+        if (seenHashes.has(hash)) return true;
+        seenHashes.add(hash);
+      }
+    }
+    return false;
+  }, [imageUrls, hashByUrl, duplicateUrls]);
+
+  const resolvePreviewUrl = (url: string) => {
+    if (!url) return url;
+    if (url.startsWith('/') && env.API_BASE_URL) {
+      return `${env.API_BASE_URL}${url}`;
+    }
+    return url;
+  };
 
   // Form initialization
   useEffect(() => {
@@ -76,6 +101,8 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
               : [];
         setImageUrls(initialImages);
         setHashByUrl({});
+        setDuplicateUrls({});
+        setFailedPreviewUrls({});
 
         const parsedAmenities = editingRoom.amenities || [];
 
@@ -105,6 +132,7 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
           serviceIds: roomServiceIds,
           description: editingRoom.description,
           status: editingRoom.status,
+          furnishingLevel: editingRoom.furnishingLevel || 'BASIC',
           isPublic: Boolean(editingRoom.isPublic),
           latitude: effectiveLat,
           longitude: effectiveLng,
@@ -113,6 +141,8 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
         form.resetFields();
         setImageUrls([]);
         setHashByUrl({});
+        setDuplicateUrls({});
+        setFailedPreviewUrls({});
         form.setFieldsValue({
           buildingId: null,
           provinceId: 1,
@@ -191,16 +221,25 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
       if (uploadedItems && uploadedItems.length > 0) {
         const newUrls = uploadedItems.map((item) => item.watermarkedUrl).filter(Boolean);
         const newHashEntries: Record<string, string> = {};
+        const newDuplicateEntries: Record<string, boolean> = {};
         uploadedItems.forEach((item) => {
           if (item.watermarkedUrl && item.imageHash) {
             newHashEntries[item.watermarkedUrl] = item.imageHash;
           }
-          if (item.duplicateWithOtherLandlord && item.duplicateWarningMessage) {
-            message.warning(item.duplicateWarningMessage);
+          if (item.duplicateWithOtherLandlord) {
+            if (item.watermarkedUrl) {
+              newDuplicateEntries[item.watermarkedUrl] = true;
+            }
+            if (item.duplicateWarningMessage) {
+              message.warning(item.duplicateWarningMessage);
+            }
           }
         });
         setImageUrls((prev) => [...prev, ...newUrls]);
         setHashByUrl((prev) => ({ ...prev, ...newHashEntries }));
+        if (Object.keys(newDuplicateEntries).length > 0) {
+          setDuplicateUrls((prev) => ({ ...prev, ...newDuplicateEntries }));
+        }
         message.success(`Đã tải lên ${newUrls.length} ảnh phòng thành công.`);
       }
     } catch (err: any) {
@@ -261,6 +300,7 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
       onCancel={onCancel}
       confirmLoading={confirmLoading}
       okText={editingRoom ? 'Lưu thay đổi' : 'Xác nhận tạo phòng'}
+      okButtonProps={{ disabled: hasDuplicateImages || isProcessingFiles }}
       cancelText="Hủy"
       width={940}
       centered
@@ -275,6 +315,7 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
           maxCapacity: 2,
           listedPrice: 3500000,
           standardDeposit: 3500000,
+          furnishingLevel: 'BASIC',
           isPublic: true,
           amenities: ['Điều hòa', 'Nóng lạnh', 'Wi-Fi tốc độ cao'],
         }}
@@ -436,6 +477,22 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
         <div className="space-y-3 pt-4 border-t border-stay-border-subtle">
           <div className="space-y-4">
             <Form.Item
+              label={<span className="font-semibold text-stay-text text-sm">Mức độ nội thất</span>}
+              name="furnishingLevel"
+              initialValue="BASIC"
+              className="mb-2"
+            >
+              <Select
+                className="w-full h-10"
+                options={[
+                  { label: 'Đầy đủ nội thất (FULL)', value: 'FULL' },
+                  { label: 'Nội thất cơ bản (BASIC)', value: 'BASIC' },
+                  { label: 'Phòng trống (EMPTY)', value: 'EMPTY' },
+                ]}
+              />
+            </Form.Item>
+
+            <Form.Item
               name="amenities"
               className="mb-3"
             >
@@ -518,7 +575,11 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
             {imageUrls.length > 0 && (
               <button
                 type="button"
-                onClick={() => setImageUrls([])}
+                onClick={() => {
+                  setImageUrls([]);
+                  setHashByUrl({});
+                  setDuplicateUrls({});
+                }}
                 className="text-xs text-rose-500 hover:text-rose-600 transition-colors cursor-pointer"
               >
                 Xóa tất cả ảnh
@@ -565,20 +626,27 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-1">
                 {imageUrls.map((url, idx) => {
                   const isCover = idx === 0;
+                  const isBroken = Boolean(failedPreviewUrls[url]);
                   return (
                     <div
-                      key={idx}
+                      key={`${url}-${idx}`}
                       className="group relative aspect-4/3 rounded-xl overflow-hidden border border-stay-border bg-stay-card-bg shadow-xs"
                     >
-                      <img
-                        src={url}
-                        alt={`Ảnh phòng ${idx + 1}`}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src =
-                            'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&auto=format&fit=crop&q=80';
-                        }}
-                      />
+                      {isBroken ? (
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-stay-bg-app text-stay-text-muted p-2 text-center">
+                          <ImageOff className="w-6 h-6 text-rose-500" />
+                          <span className="text-[11px] font-medium">Không tải được ảnh xem trước</span>
+                        </div>
+                      ) : (
+                        <img
+                          src={resolvePreviewUrl(url)}
+                          alt={`Ảnh phòng ${idx + 1}`}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          onError={() => {
+                            setFailedPreviewUrls((prev) => ({ ...prev, [url]: true }));
+                          }}
+                        />
+                      )}
 
                       {/* Huy hiệu ảnh bìa */}
                       {isCover && (

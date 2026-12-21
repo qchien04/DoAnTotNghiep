@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 @RestController
 @RequestMapping("/api/v1/public/rooms/images")
 @RequiredArgsConstructor
-@Tag(name = "0. Hình ảnh Phòng trọ có Watermark", description = "Phục vụ truyền luồng ảnh đã tự động đóng dấu Watermark bảo vệ bản quyền StayConnect, ngăn chặn tải ảnh gốc")
+@Tag(name = "0. Hình ảnh Phòng trọ có Watermark", description = "Phục vụ truyền luồng ảnh đã tự động đóng dấu Watermark bảo vệ bản quyền Roomi, ngăn chặn tải ảnh gốc")
 public class PublicRoomImageController {
 
     private final RoomService roomService;

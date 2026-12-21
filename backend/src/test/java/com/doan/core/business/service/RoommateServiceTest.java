@@ -13,6 +13,7 @@ import com.doan.core.business.entity.User;
 import com.doan.core.business.entity.UtilityService;
 import com.doan.core.business.enums.BillingMethod;
 import com.doan.core.business.enums.Gender;
+import com.doan.core.business.enums.GenderPreference;
 import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.enums.RoommateApplicationStatus;
 import com.doan.core.business.enums.RoommatePostStatus;
@@ -335,5 +336,59 @@ class RoommateServiceTest {
 
         assertEquals(RoommatePostStatus.OPEN, post.getStatus());
         verify(postRepository, times(1)).save(post);
+    }
+
+    @Test
+    @DisplayName("Chặn ứng tuyển khi giới tính ứng viên không khớp genderPreference của bài đăng")
+    void applyToGroup_GenderMismatch_ThrowsBadRequest() {
+        post.setGenderPreference(GenderPreference.FEMALE_ONLY);
+        applicant.setGender(Gender.MALE);
+        mockAuthUser(applicant);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(applicant));
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(applicationRepository.existsByPostIdAndApplicantIdAndStatus(10L, 2L, RoommateApplicationStatus.PENDING))
+                .thenReturn(false);
+
+        assertThrows(BaseException.class, () -> roommateService.applyToGroup(RoommateApplicationRequest.builder()
+                .postId(10L)
+                .introMessage("Xin vào")
+                .build()));
+        verify(applicationRepository, never()).save(any(RoommateApplication.class));
+    }
+
+    @Test
+    @DisplayName("Chặn ứng tuyển khi bài đăng không hút thuốc nhưng hồ sơ ứng viên có hút thuốc")
+    void applyToGroup_NoSmokingViolatedByProfile_ThrowsBadRequest() {
+        post.setIsNoSmoking(true);
+        applicant.setSmokes(true);
+        mockAuthUser(applicant);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(applicant));
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(applicationRepository.existsByPostIdAndApplicantIdAndStatus(10L, 2L, RoommateApplicationStatus.PENDING))
+                .thenReturn(false);
+
+        assertThrows(BaseException.class, () -> roommateService.applyToGroup(RoommateApplicationRequest.builder()
+                .postId(10L)
+                .introMessage("Xin vào")
+                .build()));
+        verify(applicationRepository, never()).save(any(RoommateApplication.class));
+    }
+
+    @Test
+    @DisplayName("Chặn ứng tuyển khi bài đăng không cho nuôi thú cưng nhưng ứng viên có thú cưng")
+    void applyToGroup_PetPolicyViolated_ThrowsBadRequest() {
+        post.setIsPetFriendly(false);
+        mockAuthUser(applicant);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(applicant));
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(applicationRepository.existsByPostIdAndApplicantIdAndStatus(10L, 2L, RoommateApplicationStatus.PENDING))
+                .thenReturn(false);
+
+        assertThrows(BaseException.class, () -> roommateService.applyToGroup(RoommateApplicationRequest.builder()
+                .postId(10L)
+                .introMessage("Xin vào")
+                .isPet(true)
+                .build()));
+        verify(applicationRepository, never()).save(any(RoommateApplication.class));
     }
 }

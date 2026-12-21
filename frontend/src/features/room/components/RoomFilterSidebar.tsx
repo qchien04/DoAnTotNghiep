@@ -104,7 +104,7 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
       </div>
 
       {/* Khu vực & Khoanh vùng */}
-      <div className="p-4 space-y-2">
+      <div className="p-4 flex flex-col gap-2.5">
         <label className="block text-xs font-medium text-stay-text-secondary">
           Khu vực
         </label>
@@ -150,7 +150,7 @@ export const RoomFilterSidebar: React.FC<RoomFilterSidebarProps> = ({
           >
             <MapPin className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">
-              {zoneCount > 0 ? `Đang chọn ${zoneCount} vùng` : 'Vẽ vùng trên bản đồ'}
+              {zoneCount > 0 ? `Đang chọn ${zoneCount} vùng` : 'Chọn trên bản đồ'}
             </span>
           </button>
           {zoneCount > 0 && (

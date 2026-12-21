@@ -11,9 +11,7 @@ import {
   User,
   LogOut,
   Building2,
-  Shield,
   PlusCircle,
-  Home,
   ChevronDown,
   MessageSquare,
 } from 'lucide-react';
@@ -30,55 +28,9 @@ export const RoomiHeader: React.FC = () => {
 
   const role = user?.role;
 
-  // Cấu hình thông tin portal phù hợp với vai trò
-  const adminMeta = (() => {
-    if (!isAuthenticated) {
-      return {
-        label: 'Kênh quản lý',
-        path: '/login',
-        icon: Building2,
-        active: false,
-      };
-    }
-    if (role === 'ROLE_ADMIN') {
-      return {
-        label: 'Quản trị hệ thống',
-        path: '/admin',
-        icon: Shield,
-        active: location.pathname.startsWith('/admin'),
-      };
-    }
-    if (role === 'ROLE_LANDLORD') {
-      return {
-        label: 'Kênh chủ trọ',
-        path: '/landlord',
-        icon: Building2,
-        active: location.pathname.startsWith('/landlord'),
-      };
-    }
-    if (role === 'ROLE_TENANT') {
-      return {
-        label: 'Cổng người thuê',
-        path: '/tenant',
-        icon: Home,
-        active: location.pathname.startsWith('/tenant'),
-      };
-    }
-    return {
-      label: 'Kênh quản lý',
-      path: '/login',
-      icon: Building2,
-      active: false,
-    };
-  })();
-
   const isRoomActive = location.pathname.startsWith('/rooms');
   const isRoommateActive = location.pathname.startsWith('/roommates');
   const isLandlordDirectoryActive = location.pathname.startsWith('/landlords');
-
-  const handleAdminNavigate = () => {
-    navigate(adminMeta.path);
-  };
 
   const userMenuItems: MenuProps['items'] = [
     {
@@ -133,7 +85,7 @@ export const RoomiHeader: React.FC = () => {
             <RoomiLogo size="md" />
           </Link>
 
-          {/* Center Navigation - Exactly 3 Items: Tìm phòng, Bài đăng ở ghép, Trang quản trị */}
+          {/* Center Navigation */}
           <nav className="hidden md:flex items-center gap-1">
             {/* 1. Nút Tìm phòng */}
             <Link
@@ -147,7 +99,7 @@ export const RoomiHeader: React.FC = () => {
               <span>Tìm phòng</span>
             </Link>
 
-            {/* 2. Nút Bài đăng ở ghép */}
+            {/* 2. Nút Ở ghép */}
             <Link
               to="/roommates"
               className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl transition-colors ${isRoommateActive
@@ -156,7 +108,7 @@ export const RoomiHeader: React.FC = () => {
                 }`}
             >
               <Users className="w-4 h-4 shrink-0" />
-              <span>Bài đăng ở ghép</span>
+              <span>Ở ghép</span>
             </Link>
 
             {/* 3. Nút Tìm chủ trọ */}
@@ -170,33 +122,6 @@ export const RoomiHeader: React.FC = () => {
               <UserSearch className="w-4 h-4 shrink-0" />
               <span>Tìm chủ trọ</span>
             </Link>
-
-            {/* 3. Nút Quản lý theo vai trò */}
-            <button
-              type="button"
-              onClick={handleAdminNavigate}
-              className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl transition-colors cursor-pointer ${adminMeta.active
-                ? 'text-stay-primary bg-stay-primary-subtle font-semibold'
-                : 'text-stay-text hover:text-stay-primary hover:bg-stay-bg-app'
-                }`}
-            >
-              <adminMeta.icon className="w-4 h-4 shrink-0" />
-              <span>{adminMeta.label}</span>
-            </button>
-
-            {isAuthenticated && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDrawerOpen(false);
-                  useFloatingChatStore.getState().openList();
-                }}
-                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-stay-text hover:bg-stay-bg-app transition-colors text-left cursor-pointer"
-              >
-                <MessageSquare className="w-4 h-4 shrink-0" />
-                <span>Tin nhắn</span>
-              </button>
-            )}
           </nav>
         </div>
 
@@ -350,7 +275,7 @@ export const RoomiHeader: React.FC = () => {
                 }`}
             >
               <Users className="w-4 h-4 shrink-0" />
-              <span>Bài đăng ở ghép</span>
+              <span>Ở ghép</span>
             </Link>
 
             <Link
@@ -364,91 +289,6 @@ export const RoomiHeader: React.FC = () => {
               <UserSearch className="w-4 h-4 shrink-0" />
               <span>Tìm chủ trọ</span>
             </Link>
-
-            <button
-              type="button"
-              onClick={() => {
-                setDrawerOpen(false);
-                handleAdminNavigate();
-              }}
-              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left cursor-pointer ${adminMeta.active
-                ? 'bg-stay-primary-subtle text-stay-primary font-semibold'
-                : 'text-stay-text hover:bg-stay-bg-app'
-                }`}
-            >
-              <adminMeta.icon className="w-4 h-4 shrink-0" />
-              <span>{adminMeta.label}</span>
-            </button>
-
-            {isAuthenticated && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDrawerOpen(false);
-                  useFloatingChatStore.getState().openList();
-                }}
-                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-stay-text hover:bg-stay-bg-app transition-colors text-left cursor-pointer"
-              >
-                <MessageSquare className="w-4 h-4 shrink-0" />
-                <span>Tin nhắn</span>
-              </button>
-            )}
-          </div>
-
-          {/* Quick Post CTA in Mobile Drawer */}
-          <div className="pt-2 border-t border-stay-border">
-            {role === 'ROLE_LANDLORD' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDrawerOpen(false);
-                  navigate('/landlord/rooms?create=true');
-                }}
-                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-semibold bg-stay-primary text-white hover:bg-stay-primary-hover transition-colors cursor-pointer"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>Đăng phòng cho thuê</span>
-              </button>
-            )}
-            {role === 'ROLE_TENANT' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDrawerOpen(false);
-                  navigate('/tenant/posts?create=true');
-                }}
-                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-semibold bg-stay-primary text-white hover:bg-stay-primary-hover transition-colors cursor-pointer"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>Đăng tin ở ghép</span>
-              </button>
-            )}
-            {!isAuthenticated && (
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDrawerOpen(false);
-                    navigate('/login', { state: { from: { pathname: '/landlord/rooms?create=true' } } });
-                  }}
-                  className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold bg-stay-primary text-white hover:bg-stay-primary-hover transition-colors cursor-pointer"
-                >
-                  <PlusCircle className="w-3.5 h-3.5" />
-                  <span>Đăng phòng (Chủ trọ)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDrawerOpen(false);
-                    navigate('/login', { state: { from: { pathname: '/tenant/posts?create=true' } } });
-                  }}
-                  className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold border border-stay-border text-stay-text hover:bg-stay-bg-app transition-colors cursor-pointer"
-                >
-                  <Users className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Đăng tin ở ghép (Người thuê)</span>
-                </button>
-              </div>
-            )}
           </div>
 
           <div className="pt-4 border-t border-stay-border">

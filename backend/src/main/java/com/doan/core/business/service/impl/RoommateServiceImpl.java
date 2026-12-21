@@ -326,8 +326,14 @@ public class RoommateServiceImpl implements RoommateService {
         }
 
         Gender appGender = request.getGender() != null ? request.getGender() : applicant.getGender();
-        boolean appSmokes = Boolean.TRUE.equals(request.getIsSmoking()) || Boolean.TRUE.equals(applicant.getSmokes());
-        boolean appHasPet = Boolean.TRUE.equals(request.getIsPet()) || Boolean.TRUE.equals(applicant.getHasPet());
+        boolean appSmokes = request.getIsSmoking() != null
+                ? Boolean.TRUE.equals(request.getIsSmoking())
+                : Boolean.TRUE.equals(applicant.getSmokes());
+        boolean appHasPet = request.getIsPet() != null
+                ? Boolean.TRUE.equals(request.getIsPet())
+                : Boolean.TRUE.equals(applicant.getHasPet());
+
+        validateApplicationDealbreakers(post, appGender, appSmokes, appHasPet);
 
         int maxCapacity = (post.getNeededRoommates() != null ? post.getNeededRoommates() : 1) + 1;
         boolean isFull = post.getCurrentRoommates() >= maxCapacity;
@@ -547,6 +553,25 @@ public class RoommateServiceImpl implements RoommateService {
     private RoommateApplication findApplicationOrThrow(Long applicationId) {
         return applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy đơn ứng tuyển"));
+    }
+
+    private void validateApplicationDealbreakers(
+            RoommatePost post,
+            Gender appGender,
+            boolean appSmokes,
+            boolean appHasPet) {
+        if (post.getGenderPreference() == GenderPreference.MALE_ONLY && appGender != Gender.MALE) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Bài đăng này chỉ nhận thành viên Nam");
+        }
+        if (post.getGenderPreference() == GenderPreference.FEMALE_ONLY && appGender != Gender.FEMALE) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Bài đăng này chỉ nhận thành viên Nữ");
+        }
+        if (Boolean.TRUE.equals(post.getIsNoSmoking()) && appSmokes) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Bài đăng này yêu cầu không hút thuốc");
+        }
+        if (!Boolean.TRUE.equals(post.getIsPetFriendly()) && appHasPet) {
+            throw new BaseException(ErrorCode.BAD_REQUEST, "Bài đăng này không cho phép nuôi thú cưng");
+        }
     }
 
     private void verifyAuthor(RoommatePost post, Long userId, String message) {

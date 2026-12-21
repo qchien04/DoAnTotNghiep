@@ -4371,7 +4371,7 @@ class UserBehaviorChaosApiTest extends ContractInvoiceApiTestSupport {
         } else {
             roomImageRepository.save(RoomImage.builder()
                     .room(originalRoom)
-                    .imageUrl("https://stayconnect.vn/img-a.jpg")
+                    .imageUrl("https://roomi.vn/img-a.jpg")
                     .imageHash("f0e1d2c3b4a59687")
                     .displayOrder(0)
                     .build());

@@ -1,39 +1,40 @@
 Sơ đồ tuần tự: Tạo phòng trọ mới (UC-06 - Luồng chính)
-Tổng số bước: 33 (khớp 1-1 theo thứ tự và số đánh tự động trong file sequence_diagram_create_room.puml)
+Tổng số bước: 34 (khớp 1-1 theo thứ tự và số đánh tự động trong file sequence_diagram_create_room.puml)
 
-Khung tham chiếu (ref): TaiVaKiemTraAnhPhongTro (uploadImages) — Chủ trọ tải ảnh phòng qua RoomFormModal -> LandlordRoomController -> RoomService để lưu trữ an toàn, tính mã băm dHash 64-bit và đối soát chống trùng lặp ảnh.
-1. Chủ trọ nhập tên phòng, giá thuê, tiền cọc, diện tích, sức chứa, chọn tiện nghi/dịch vụ và bấm nút "Xác nhận tạo phòng" trên RoomFormModal.
+Khung tham chiếu (ref): TaiVaKiemTraAnhPhongTro (uploadImages) — Chủ trọ tải ảnh phòng qua RoomFormModal -> LandlordRoomController -> RoomService để lưu trữ an toàn vào private secure storage, tính mã băm dHash 64-bit và cảnh báo sớm nếu trùng ảnh chủ trọ khác.
+1. Chủ trọ nhập thông tin phòng, chọn tiện nghi/dịch vụ và bấm nút "Xác nhận tạo phòng" trên RoomFormModal.
 2. RoomFormModal gọi API createRoom(request) tới LandlordRoomController.
 3. LandlordRoomController gọi createRoom(request) sang RoomService.
-4. RoomService tự lấy landlordId hiện tại.
+4. RoomService tự thực hiện layLandlordIdHienTai() từ SecurityContext.
 5. RoomService gọi findById(landlordId) trên UserRepository.
 6. UserRepository trả về đối tượng landlord cho RoomService.
 7. RoomService gọi findByIdAndLandlordId(buildingId, landlordId) trên BuildingRepository.
 8. BuildingRepository trả về đối tượng building cho RoomService.
 9. RoomService gọi existsByBuildingIdAndName(buildingId, name) trên RoomRepository để kiểm tra trùng tên phòng trong tòa nhà.
-10. RoomRepository trả về kết quả exists (false) xác nhận tên phòng hợp lệ cho RoomService.
-11. RoomService tự kế thừa địa chỉ/tọa độ từ building (nếu thiếu), kiểm tra vị trí hành chính (validateLocation) và set tiện nghi.
+10. RoomRepository trả về kết quả false xác nhận tên phòng hợp lệ cho RoomService.
+11. RoomService tự thực hiện keThuaDiaBanHopLeVaMaHoaTienNghi(building, provinceId, wardId, amenities) (kế thừa địa chỉ/tỉnh/phường hợp lệ theo isValidWardOfProvince, gọi validateLocation và mã hóa amenitiesMask).
 12. RoomService gọi findAllByIdInAndLandlordId(serviceIds, landlordId) trên UtilityServiceRepository.
 13. UtilityServiceRepository trả về danh sách services cho RoomService.
-14. RoomService gọi evaluateRoomRisk(landlordId, null, request) sang RoomRiskScoringService để chấm điểm rủi ro và đối soát dHash chống sao chép ảnh.
-15. RoomRiskScoringService trả về đối tượng riskResult cho RoomService.
-16. RoomService tự tuần tự hóa riskEvaluationDetails JSON và xác định ảnh đại diện coverImageUrl.
-17. RoomService khởi tạo mới (create) đối tượng room:Room với building, landlord, thông tin request, services và kết quả riskResult.
-18. room:Room trả về đối tượng room vừa khởi tạo cho RoomService.
-19. RoomService gọi save(room) trên RoomRepository để lưu phòng trọ và sinh ID.
-20. RoomRepository trả về đối tượng savedRoom đã lưu cho RoomService.
+14. RoomService tự thực hiện keThuaToaDoTuBuildingNeuThieu(building, latitude, longitude).
+15. RoomService gọi evaluateRoomRisk(landlordId, null, request) sang RoomRiskScoringService để chấm điểm rủi ro và đối soát dHash chống sao chép ảnh.
+16. RoomRiskScoringService trả về đối tượng riskResult cho RoomService (ở luồng chính không trùng ảnh và tổng điểm đạt ngưỡng cho phép).
+17. RoomService tự thực hiện chuanBiJsonRuiRoVaAnhDaiDien(riskResult, request) để tuần tự hóa JSON đánh giá rủi ro và xác định coverImageUrl.
+18. RoomService khởi tạo mới (create) đối tượng room:Room với building, landlord, thông tin request, services và kết quả riskResult.
+19. room:Room trả về đối tượng room vừa khởi tạo cho RoomService.
+20. RoomService gọi save(room) trên RoomRepository để lưu phòng trọ và sinh ID.
+21. RoomRepository trả về đối tượng savedRoom đã lưu cho RoomService.
 Vòng lặp: từng imgUrl trong request.imageUrls
-21. RoomService khởi tạo (create) phần tử img[i]:RoomImage với savedRoom, imgUrl, displayOrder, hash, fileKey và storagePath.
-22. img[i]:RoomImage trả về đối tượng roomImage vừa khởi tạo cho RoomService.
+22. RoomService khởi tạo (create) phần tử img[i]:RoomImage với savedRoom, imgUrl, displayOrder, hash, fileKey và storagePath.
+23. img[i]:RoomImage trả về đối tượng roomImage vừa khởi tạo cho RoomService.
 Kết thúc vòng lặp
-23. RoomService gọi saveAll(initialImages) trên RoomImageRepository để lưu danh sách ảnh phòng.
-24. RoomImageRepository trả về danh sách savedImages đã lưu cho RoomService.
-25. RoomService gọi setImages(savedImages) trên room:Room.
-26. room:Room xác nhận đã gán images về cho RoomService.
-27. RoomService gọi logAction(savedRoom, landlord, "CREATED", null, AVAILABLE, null, APPROVED, riskScore, reason, summary) sang RoomAuditLogService để ghi nhật ký khởi tạo phòng.
-28. RoomAuditLogService xác nhận hoàn tất ghi Audit Log về cho RoomService.
-29. RoomService gọi fromEntity(savedRoom) trên RoomResponse.
-30. RoomResponse trả về đối tượng roomResponse cho RoomService.
-31. RoomService trả về roomResponse cho LandlordRoomController.
-32. LandlordRoomController trả về phản hồi 200 OK (roomResponse) cho RoomFormModal.
-33. RoomFormModal hiển thị thông báo tạo phòng thành công và cập nhật danh sách cho Chủ trọ.
+24. RoomService gọi saveAll(initialImages) trên RoomImageRepository để lưu danh sách ảnh phòng.
+25. RoomImageRepository trả về danh sách savedImages đã lưu cho RoomService.
+26. RoomService gọi setImages(savedImages) trên room:Room.
+27. room:Room xác nhận đã gán images về cho RoomService.
+28. RoomService gọi logAction(savedRoom, landlord, "CREATED", null, AVAILABLE, null, APPROVED, riskScore, reason, summary) sang RoomAuditLogService để ghi nhật ký khởi tạo phòng.
+29. RoomAuditLogService xác nhận đã ghi Audit Log về cho RoomService.
+30. RoomService gọi fromEntity(savedRoom) trên RoomResponse.
+31. RoomResponse trả về đối tượng roomResponse cho RoomService.
+32. RoomService trả về roomResponse cho LandlordRoomController.
+33. LandlordRoomController trả về phản hồi 200 OK (roomResponse) cho RoomFormModal.
+34. RoomFormModal hiển thị thông báo tạo phòng thành công và cập nhật danh sách cho Chủ trọ.

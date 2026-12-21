@@ -1,26 +1,34 @@
-# Mô tả Biểu đồ Lớp — Module Nhắn tin & Hội thoại
+# Đặc tả lớp — Module Nhắn tin & Hội thoại (Chat Management)
 
-Biểu đồ lớp mô tả kiến trúc Backend cốt lõi của Module Nhắn tin & Hội thoại (hỗ trợ danh sách hội thoại, chat 1-1 và chat nhóm qua REST API kết hợp phát tin nhắn thời gian thực) theo cấu trúc 5 tầng: `controller`, `dto`, `service`, `repository` và `entity`.
+Đặc tả danh sách lớp và từng hàm chính trong sơ đồ lớp class_diagram_chat_management.puml (cụm Conversation + ConversationParticipant + ChatMessage được gộp gọn ở tầng Entity).
 
-## 1. Bảng mô tả các lớp
-
-| Tầng | Tên lớp / Interface | Mô tả vai trò |
+| Lớp / Nhóm lớp | Hàm | Mô tả chức năng |
 |---|---|---|
-| Controller | `ConversationController` | Tiếp nhận các yêu cầu API lấy danh sách hội thoại, mở/tạo hội thoại 1-1 hoặc nhóm, xem lịch sử tin nhắn, gửi tin nhắn và đánh dấu đã đọc. |
-| DTO | `StartConversationRequest` | Chứa mã người dùng mục tiêu (`targetUserId`) để mở hoặc khởi tạo hội thoại trực tiếp 1-1. |
-| DTO | `SendMessageRequest` | Chứa nội dung (`content`) và loại tin nhắn (`TEXT`, `IMAGE`...) khi gửi tin nhắn vào cuộc hội thoại. |
-| DTO | `ConversationResponse` | Trả về thông tin cuộc hội thoại (loại hội thoại, tiêu đề, đối tác, tin nhắn cuối, số tin chưa đọc, thời gian cập nhật). |
-| DTO | `MessageResponse` | Trả về thông tin chi tiết từng tin nhắn kèm người gửi (`sender`) dùng cho REST API và phát realtime. |
-| DTO | `UserSummary` | Chứa thông tin tóm tắt của người tham gia/người gửi tin nhắn trong hội thoại (`UserSummary.chatParticipant`). |
-| Service | `ConversationService` | Xử lý nghiệp vụ quản lý hội thoại, kiểm tra quyền thành viên, lưu tin nhắn, đếm tin chưa đọc và đánh dấu đã đọc. |
-| Repository | `ConversationRepository` | Truy vấn cuộc hội thoại theo `directKey`, `postId`, danh sách hội thoại của người dùng và lưu mốc tin nhắn cuối (`conversations`). |
-| Repository | `ConversationParticipantRepository` | Quản lý thành viên tham gia hội thoại, cập nhật thời điểm đọc gần nhất (`lastReadAt`) và lấy danh sách người nhận thông báo realtime (`conversation_participants`). |
-| Repository | `ChatMessageRepository` | Truy vấn lịch sử tin nhắn theo thứ tự thời gian, lấy tin nhắn mới nhất và thống kê số tin chưa đọc (`chat_messages`). |
-| Entity | `Conversation` | Thực thể đại diện cho một cuộc hội thoại (`DIRECT` hoặc `ROOMMATE_GROUP`). |
-| Entity | `ConversationParticipant` | Thực thể lưu liên kết thành viên tham gia hội thoại và mốc thời gian đã đọc gần nhất (`lastReadAt`). |
-| Entity | `ChatMessage` | Thực thể lưu nội dung và phân loại từng tin nhắn thuộc về một cuộc hội thoại. |
-
-## 2. Tóm tắt quan hệ trong sơ đồ
-
-- **Quan hệ kết hợp (`Association`)**: Nối giữa `controller` – `service`, `service` – `repository`, `service` – `entity` (nối tới `Conversation`, `ConversationParticipant`, `ChatMessage`), `service` – `dto` và kết nối nội tầng `dto` – `dto` (không nối trực tiếp `repository` – `entity`, `controller` – `dto` hay `dto` – `entity`).
-- **Quan hệ thành phần (`Composition`)**: `Conversation` sở hữu tập hợp các `ConversationParticipant` và `ChatMessage`.
+| **ConversationController (Controller)** | `getMyConversations()` | Lấy danh sách các cuộc hội thoại của người dùng hiện tại. |
+|  | `openOrCreateDirect()` | Mở hoặc khởi tạo hội thoại trực tiếp 1-1 theo targetUserId. |
+|  | `openOrGetRoommateGroup()` | Mở hoặc đồng bộ hội thoại nhóm của bài đăng ở ghép. |
+|  | `getMessages()` | Tải lịch sử tin nhắn trong một cuộc hội thoại. |
+|  | `sendMessage()` | Gửi tin nhắn văn bản hoặc hình ảnh vào cuộc hội thoại. |
+|  | `markAsRead()` | Đánh dấu người dùng đã đọc toàn bộ tin nhắn đến hiện tại. |
+| **ConversationService (Service)** | `getMyConversations()` | Tổng hợp danh sách hội thoại kèm tin cuối và số tin chưa đọc. |
+|  | `openOrCreateDirect()` | Tạo khóa directKey duy nhất, tìm hoặc tạo mới hội thoại 1-1. |
+|  | `openOrCreateRoommateGroup()` | Tìm hoặc khởi tạo nhóm chat gắn bài ở ghép và đồng bộ thành viên. |
+|  | `getMessages()` | Kiểm tra tư cách thành viên (403 nếu ngoài nhóm) và trả về tin nhắn. |
+|  | `sendMessage()` | Kiểm tra thành viên, lưu tin nhắn vào DB và phát realtime qua STOMP. |
+|  | `markAsRead()` | Cập nhật mốc thời gian đã đọc gần nhất (lastReadAt) của thành viên. |
+| **ConversationRepository (Repository)** | `findByDirectKey()` | Tìm hội thoại 1-1 duy nhất theo cặp directKey. |
+|  | `findByPostId()` | Tìm hội thoại nhóm gắn với ID bài đăng ở ghép. |
+|  | `findUserConversations()` | Lấy danh sách hội thoại mà người dùng đang tham gia. |
+|  | `findByIdWithPost()` | Tìm hội thoại kèm thông tin bài đăng ở ghép liên kết. |
+|  | `save()` | Lưu hoặc cập nhật thông tin cuộc hội thoại. |
+| **ConversationParticipantRepository (Repository)** | `findByConversationIdAndUserId()` | Tìm bản ghi thành viên trong hội thoại theo userId. |
+|  | `existsByConversationIdAndUserId()` | Kiểm tra người dùng có phải thành viên hợp lệ của hội thoại. |
+|  | `findParticipantUserIds()` | Lấy danh sách ID thành viên để phát tin nhắn realtime. |
+|  | `findByConversationIdInWithUser()` | Tải thông tin người tham gia cho nhiều hội thoại cùng lúc. |
+|  | `save()` | Lưu thành viên hoặc cập nhật lastReadAt. |
+| **ChatMessageRepository (Repository)** | `findByConversationIdOrderByCreatedAtAsc()` | Lấy lịch sử tin nhắn theo thứ tự thời gian tăng dần. |
+|  | `findLatestMessagesByConversationIds()` | Lấy tin nhắn cuối cùng cho từng cuộc hội thoại. |
+|  | `countUnreadMessagesByConversation()` | Thống kê số lượng tin nhắn chưa đọc của người dùng theo từng hội thoại. |
+|  | `save()` | Lưu nội dung tin nhắn mới vào cơ sở dữ liệu. |
+| **DTO (Request & Response Chat)** | `publicProfile(), withContact(), chatParticipant()...` | StartConversationRequest và SendMessageRequest nhận dữ liệu mở chat/gửi tin; ConversationResponse, MessageResponse và UserSummary trả dữ liệu hội thoại và thành viên. |
+| **Entity (Cụm dữ liệu Hội thoại)** | — | Conversation (DIRECT / ROOMMATE_GROUP) sở hữu danh sách ConversationParticipant và ChatMessage. |
