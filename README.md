@@ -1,111 +1,134 @@
-# HỆ THỐNG ĐỒ ÁN TỐT NGHIỆP (MONO-SERVICE CORE)
+# ROOMI — Hệ Thống Quản Lý Nhà Trọ & Hỗ Trợ Tìm Người Ở Ghép
 
-Hệ thống mẫu (Base Project) hoàn chỉnh phục vụ cho Đồ án tốt nghiệp đại học / cao đẳng, được kế thừa và tinh gọn từ chuẩn kiến trúc thực tế của Viettel (`auth-service` và `merchant-cms`).
-
----
-
-## 📌 Công Nghệ Sử Dụng
-
-### 1. Backend
-- **Framework**: Spring Boot 3.4.3
-- **Ngôn ngữ**: Java 21 LTS
-- **Bảo mật**: Spring Security 6 + JJWT 0.12.6
-  - **Cơ chế JWT**: Toàn bộ thông tin định danh (`userId`, `username`, `email`, `role`, `fullName`) được mã hóa trực tiếp trong **Payload/Claims**. Bộ lọc `JwtAuthenticationFilter` giải mã trực tiếp từ token để nạp `UserPrincipal` vào `SecurityContextHolder` mà **không cần Redis hay Kafka**.
-- **Cơ sở dữ liệu**: H2 Database (In-Memory sẵn sàng chạy ngay) & hỗ trợ chuyển đổi PostgreSQL chỉ với 1 cấu hình trong `application.yml`.
-- **Tài liệu API**: Springdoc OpenAPI 2.8.5 (Swagger UI tương tác trực quan).
-- **Chuẩn hóa API**: Cấu trúc phản hồi `ResponseData<T>` thống nhất (`code`, `message`, `data`, `serverTime`, `service`).
-
-### 2. Frontend
-- **Framework**: React 19 (TypeScript) + Vite
-- **CSS / Styling**: Tailwind CSS v4 (Giao diện hiện đại, responsive, hỗ trợ bảng biểu và thẻ chỉ số thống kê)
-- **State Management**: Zustand (`useAuthStore`)
-- **Routing**: React Router DOM v7 (Public Routes & Protected Routes)
-- **HTTP Client**: Axios Client với Request & Response Interceptors (tự động đính kèm `Authorization: Bearer <token>` và tự động bắt lỗi `401 Unauthorized`).
-- **Icons**: Lucide React
+Ứng dụng web phục vụ Đồ án Tốt nghiệp gồm **Backend Spring Boot** và **Frontend React + TypeScript (Vite)**.
 
 ---
 
-## 🗂️ Cấu Trúc Thư Mục Dự Án
+## Tính năng chính theo vai trò
 
-```
-E:\Đồ án tốt nghiệp\
-├── backend/                               # Mã nguồn Backend (Spring Boot 3)
+- **Công khai & Dùng chung**:
+  - Tìm kiếm phòng trọ theo địa chính 2 cấp (34 tỉnh/thành, 3.321 phường/xã), mức giá, diện tích, tiện nghi và bản đồ Leaflet.
+  - Xem chi tiết phòng, hồ sơ chủ trọ/thành viên, xác thực tài khoản (JWT + Refresh Token, quên mật khẩu qua OTP email).
+  - Nhắn tin realtime qua WebSocket (STOMP), nhận thông báo hệ thống và gửi báo cáo vi phạm.
+- **Chủ trọ (`ROLE_LANDLORD`)**:
+  - Gửi hồ sơ xác minh chủ trọ.
+  - Quản lý tòa nhà, phòng trọ, hình ảnh phòng (kiểm trùng ảnh), dịch vụ tiện ích.
+  - Quản lý khách thuê, hợp đồng (tạo mới, chỉnh sửa theo phiên bản, thanh lý), hóa đơn (chỉ số công tơ, thanh toán, hoàn tiền), xử lý khiếu nại và dashboard thống kê.
+- **Người thuê (`ROLE_TENANT`)**:
+  - Tìm người ở ghép, tạo/quản lý bài đăng ở ghép và duyệt đơn xin ở ghép.
+  - Theo dõi hợp đồng thuê, lời mời liên kết hợp đồng, hóa đơn, gửi khiếu nại và theo dõi báo cáo vi phạm.
+- **Quản trị viên (`ROLE_ADMIN`)**:
+  - Dashboard thống kê hệ thống, quản lý người dùng (khóa/mở khóa), kiểm duyệt tin đăng phòng, duyệt xác minh chủ trọ và xử lý báo cáo vi phạm.
+
+---
+
+## Công nghệ sử dụng
+
+### 1. Backend (`backend/`)
+- **Framework & Ngôn ngữ**: Spring Boot `3.4.3`, Java `21`
+- **Bảo mật**: Spring Security + JWT (`jjwt` `0.12.6`) với Access Token & Refresh Token
+- **Cơ sở dữ liệu**: PostgreSQL (`org.postgresql:postgresql`), Spring Data JPA (`hibernate.ddl-auto: update`, Flyway đang tắt trong `application.yml`)
+- **Realtime & Email**: Spring WebSocket (STOMP tại `/ws`, broker `/topic`, app prefix `/app`), Spring Mail (SMTP)
+- **Tài liệu API**: Springdoc OpenAPI `2.8.5` (Swagger UI)
+- **Quy ước phản hồi API**: Trả payload trực tiếp qua `ResponseEntity<T>` / `ResponseEntity<Void>`, phân trang bằng `PageResponse<T>`, lỗi chuẩn hóa qua `ErrorResponse` + `GlobalExceptionHandler`
+
+### 2. Frontend (`frontend/`)
+- **Framework**: React `19`, TypeScript `~5.7.3`, Vite `6.0.11` (`@vitejs/plugin-react-swc`)
+- **UI & Styling**: Tailwind CSS v4 (`@tailwindcss/vite`), Ant Design `6.6.4`, Lucide React
+- **State, Routing & Data**: Zustand `5.0.3` (`useAuthStore`), React Router DOM `7.1.3`, TanStack React Query `5.103.1`
+- **HTTP & WebSocket**: Axios `1.7.9` (tự động gắn Bearer Token và refresh khi `401`), `@stomp/stompjs` `7.5.0`
+- **Bản đồ & Soạn thảo**: Leaflet `1.9.4` (kèm Vite tile proxy cache ở `frontend/.cache/tiles`), `react-quill-new`
+
+---
+
+## Cấu trúc thư mục dự án
+
+```text
+E:\DoAnTotNgiep\
+├── backend/                                   # Mã nguồn Backend (Spring Boot 3.4.3 / Java 21)
 │   ├── pom.xml
-│   └── src/main/
-│       ├── java/com/doan/core/
-│       │   ├── CoreApplication.java       # Main entry point
-│       │   ├── common/                    # Các thành phần cốt lõi (tương tự aitcorp.net.base)
-│       │   │   ├── config/                # Spring Security 6, CORS, Swagger OpenAPI
-│       │   │   ├── constant/              # Hằng số token, header, public urls
-│       │   │   ├── data/                  # ResponseData<T>, PageResponse<T>, PagingRequest
-│       │   │   ├── exception/             # ErrorCode, BaseException, GlobalExceptionHandler
-│       │   │   └── security/              # JwtTokenProvider, JwtAuthenticationFilter, UserPrincipal
-│       │   └── business/                  # Nghiệp vụ dự án (tương tự aitcorp.net.business)
-│       │       ├── controller/            # AuthController, UserController, HomeController
-│       │       ├── dto/                   # LoginRequest, RegisterRequest, AuthResponse, UserDto
-│       │       ├── entity/                # BaseEntity, User, Role
-│       │       ├── repository/            # UserRepository
-│       │       └── service/               # AuthService, UserService và các lớp Impl
-│       └── resources/
-│           └── application.yml            # Cấu hình cổng 8080, datasource, jwt secret
-│
-├── frontend/                              # Mã nguồn Frontend (React 19 + Vite)
-│   ├── package.json
-│   ├── vite.config.ts
-│   ├── index.html
 │   └── src/
-│       ├── configs/                       # env.ts (API endpoint, storage keys)
-│       ├── features/                      # Các màn hình chức năng (tương tự merchant-cms)
-│       │   ├── home/pages/HomePage.tsx    # Trang chủ đồ án (Banner, Stats, Shortcuts)
-│       │   ├── auth/pages/LoginPage.tsx   # Đăng nhập (có nút điền nhanh tài khoản test)
-│       │   ├── auth/pages/RegisterPage.tsx# Đăng ký tài khoản
-│       │   └── user/pages/UserListPage.tsx# Quản lý người dùng (Protected Table)
-│       ├── routes/                        # AppRoutes.tsx, ProtectedRoute.tsx
-│       ├── shared/                        # Thành phần dùng chung
-│       │   ├── components/                # Header, Sidebar, Footer, LoadingSpinner
-│       │   ├── layouts/                   # MainLayout.tsx, AuthLayout.tsx
-│       │   ├── services/                  # api.ts (Axios Interceptors), authService.ts
-│       │   ├── types/                     # api.ts, auth.ts
-│       │   └── utils/                     # token.ts (LocalStorage helpers)
-│       ├── stores/                        # useAuthStore.ts (Zustand)
-│       ├── styles/                        # index.css (Tailwind CSS)
-│       ├── App.tsx
-│       └── main.tsx
+│       ├── main/
+│       │   ├── java/com/doan/core/
+│       │   │   ├── CoreApplication.java
+│       │   │   ├── common/                    # config, constant, data (PageResponse), exception, security, task, util
+│       │   │   └── business/                  # controller/{admin,landlord,tenant}, dto, entity, enums, repository, scheduler, service/impl
+│       │   └── resources/
+│       │       ├── application.yml            # Cấu hình port 8080, PostgreSQL, JWT, Mail, Swagger, uploads
+│       │       ├── schema.sql                 # DDL tham khảo cho PostgreSQL 14+
+│       │       ├── seed_data.sql              # Dữ liệu mẫu ~1.400+ bản ghi
+│       │       └── data/                      # vietnam_provinces.json, vietnam_wards.json
+│       └── test/                              # Unit test & API integration test
+│
+└── frontend/                                  # Mã nguồn Frontend (React 19 + TypeScript + Vite 6)
+    ├── package.json
+    ├── vite.config.ts                         # Port 5173, proxy /api, /uploads, /ws -> 8080 & cache map tiles
+    ├── scripts/                               # tile-server.mjs, download-tiles.mjs
+    └── src/
+        ├── configs/
+        ├── features/                          # admin, auth, chat, home, landlord, landlords, room, showcase, tenant, user
+        ├── routes/                            # AppRoutes.tsx, ProtectedRoute.tsx
+        ├── shared/                            # components, constants, hooks, layouts, providers, services, types, utils
+        ├── stores/                            # useAuthStore.ts
+        └── styles/
 ```
 
 ---
 
-## 🚀 Hướng Dẫn Chạy Ứng Dụng
+## Hướng dẫn cài đặt & chạy
 
-### Bước 1: Khởi động Backend (Spring Boot)
-Mở một cửa sổ Terminal (PowerShell hoặc CMD):
+### Yêu cầu môi trường
+- **JDK 21** và **Maven**
+- **PostgreSQL 14+**
+- **Node.js** (khuyến nghị bản LTS) và **npm**
+
+### Bước 1: Thiết lập cơ sở dữ liệu PostgreSQL
+Cấu hình mặc định trong `backend/src/main/resources/application.yml`:
+- URL: `jdbc:postgresql://localhost:5432/rental_room_management`
+- Username / Password: `chien` / `140704` *(chỉnh lại trong `application.yml` nếu PostgreSQL máy bạn dùng thông tin khác)*
+
+Vì `spring.flyway.enabled` đang đặt là `false`, cần tạo database `rental_room_management` rồi import thủ công hai file sau để có bảng chuẩn và dữ liệu mẫu:
+1. `backend/src/main/resources/schema.sql`
+2. `backend/src/main/resources/seed_data.sql`
+
+### Bước 2: Khởi động Backend (Spring Boot)
 ```powershell
-cd "E:\Đồ án tốt nghiệp\backend"
+cd backend
 mvn spring-boot:run
 ```
-- Máy chủ sẽ khởi động tại: `http://localhost:8080`
-- Xem tài liệu Swagger API: `http://localhost:8080/swagger-ui.html`
-- Xem cơ sở dữ liệu H2 Console: `http://localhost:8080/h2-console`
-  - JDBC URL: `jdbc:h2:mem:graduation_db`
-  - Username: `sa` (Password để trống)
+- Backend chạy tại: `http://localhost:8080`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- Thư mục lưu file tải lên: `backend/uploads` (và `backend/uploads/secure`)
+- Kiểm tra biên dịch / test:
+  - Biên dịch cả test: `mvn test-compile`
+  - Chạy unit test độc lập: `mvn -Dtest=ReportServiceTest test`
+  - Lưu ý: `mvn test` khởi động Spring context kết nối PostgreSQL thật và một số test phụ thuộc dữ liệu trong `seed_data.sql`.
 
-### Bước 2: Khởi động Frontend (ReactJS)
-Mở cửa sổ Terminal thứ hai:
+### Bước 3: Khởi động Frontend (React + Vite)
 ```powershell
-cd "E:\Đồ án tốt nghiệp\frontend"
+cd frontend
+npm install
 npm run dev
 ```
-- Truy cập giao diện tại: `http://localhost:3000`
+
+- Giao diện truy cập tại: `http://localhost:5173`
+- Vite dev server tự động proxy `/api`, `/uploads` và WebSocket `/ws` về `http://localhost:8080`.
+- Kiểm tra TypeScript và đóng gói production:
+  ```powershell
+  cd frontend
+  npm run build
+  ```
 
 ---
 
-## 🔑 Tài Khoản Mặc Định Sẵn Có
+## Tài khoản mẫu (`seed_data.sql`)
 
-Hệ thống đã cấu hình `DataInitializer` tự động khởi tạo 2 tài khoản mẫu khi ứng dụng khởi chạy lần đầu:
+Sau khi import `backend/src/main/resources/seed_data.sql`, tất cả tài khoản mẫu dùng mật khẩu mặc định là **`123456`** (màn hình Đăng nhập có sẵn nút điền nhanh 3 tài khoản chính):
 
-| Tên Đăng Nhập | Mật Khẩu | Họ và Tên | Vai Trò |
-| :--- | :--- | :--- | :--- |
-| **`admin`** | `admin123` | Quản Trị Viên Hệ Thống | `ROLE_ADMIN` |
-| **`student`** | `123456` | Nguyễn Văn Sinh Viên | `ROLE_STUDENT` |
-
-*(Tại màn hình Đăng nhập đã có sẵn nút bấm điền nhanh tài khoản giúp thuận tiện demo khi báo cáo đồ án).*
+| Tên đăng nhập | Mật khẩu | Họ và tên | Vai trò | Ghi chú |
+| :--- | :--- | :--- | :--- | :--- |
+| **`admin`** | `123456` | Quản Trị Viên Hệ Thống | `ROLE_ADMIN` | Quản trị hệ thống |
+| **`landlord`** | `123456` | Nguyễn Văn Thành | `ROLE_LANDLORD` | Chủ trọ đã xác minh (`VERIFIED`) |
+| **`tenant`** | `123456` | Trần Quang Chiến | `ROLE_TENANT` | Người thuê phòng |
+| `tenant2`, `tenant3` | `123456` | Lê Thị Mai, Hoàng Đức Anh | `ROLE_TENANT` | Tài khoản người thuê bổ sung |
+| `landlord_pending`, `landlord_rejected`, `landlord_locked` | `123456` | — | `ROLE_LANDLORD` | Các trạng thái chờ duyệt / từ chối / bị khóa |

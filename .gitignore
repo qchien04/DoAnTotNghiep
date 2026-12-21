@@ -30,6 +30,7 @@ pnpm-debug.log*
 
 Doc/
 docs/
+chart/
 AI_Service/
 AI_Service/*
 AI-Room-Image/
