@@ -27,7 +27,7 @@
 ### 1. Backend (`backend/`)
 - **Framework & Ngôn ngữ**: Spring Boot `3.4.3`, Java `21`
 - **Bảo mật**: Spring Security + JWT (`jjwt` `0.12.6`) với Access Token & Refresh Token
-- **Cơ sở dữ liệu**: PostgreSQL (`org.postgresql:postgresql`), Spring Data JPA (`hibernate.ddl-auto: update`, Flyway đang tắt trong `application.yml`)
+- **Cơ sở dữ liệu & Migration**: PostgreSQL (`org.postgresql:postgresql`), Spring Data JPA (`spring.jpa.hibernate.ddl-auto=validate`), Flyway (`spring.flyway.enabled=true` với `db/migration/V1__init_schema.sql` và `V2__seed_data.sql`)
 - **Realtime & Email**: Spring WebSocket (STOMP tại `/ws`, broker `/topic`, app prefix `/app`), Spring Mail (SMTP)
 - **Tài liệu API**: Springdoc OpenAPI `2.8.5` (Swagger UI)
 - **Quy ước phản hồi API**: Trả payload trực tiếp qua `ResponseEntity<T>` / `ResponseEntity<Void>`, phân trang bằng `PageResponse<T>`, lỗi chuẩn hóa qua `ErrorResponse` + `GlobalExceptionHandler`
@@ -54,9 +54,12 @@ E:\DoAnTotNgiep\
 │       │   │   ├── common/                    # config, constant, data (PageResponse), exception, security, task, util
 │       │   │   └── business/                  # controller/{admin,landlord,tenant}, dto, entity, enums, repository, scheduler, service/impl
 │       │   └── resources/
-│       │       ├── application.yml            # Cấu hình port 8080, PostgreSQL, JWT, Mail, Swagger, uploads
+│       │       ├── application.properties     # Cấu hình port 8080, PostgreSQL, Flyway, JWT, Mail, Swagger, uploads
+│       │       ├── db/migration/
+│       │       │   ├── V1__init_schema.sql    # Flyway migration khởi tạo 26 bảng & chỉ mục
+│       │       │   └── V2__seed_data.sql      # Flyway migration nạp dữ liệu mẫu & đồng bộ sequence
 │       │       ├── schema.sql                 # DDL tham khảo cho PostgreSQL 14+
-│       │       ├── seed_data.sql              # Dữ liệu mẫu ~1.400+ bản ghi
+│       │       ├── seed_data.sql              # Script seed mẫu tham khảo (~1.400+ bản ghi)
 │       │       └── data/                      # vietnam_provinces.json, vietnam_wards.json
 │       └── test/                              # Unit test & API integration test
 │
@@ -83,13 +86,13 @@ E:\DoAnTotNgiep\
 - **Node.js** (khuyến nghị bản LTS) và **npm**
 
 ### Bước 1: Thiết lập cơ sở dữ liệu PostgreSQL
-Cấu hình mặc định trong `backend/src/main/resources/application.yml`:
+Cấu hình mặc định trong `backend/src/main/resources/application.properties` (có thể ghi đè qua biến môi trường `DATASOURCE_URL`, `DATASOURCE_USERNAME`, `DATASOURCE_PASSWORD`):
 - URL: `jdbc:postgresql://localhost:5432/rental_room_management`
-- Username / Password: `chien` / `140704` *(chỉnh lại trong `application.yml` nếu PostgreSQL máy bạn dùng thông tin khác)*
+- Username / Password: `chien` / `140704` *(chỉnh lại trong `application.properties` hoặc biến môi trường nếu PostgreSQL máy bạn dùng thông tin khác)*
 
-Vì `spring.flyway.enabled` đang đặt là `false`, cần tạo database `rental_room_management` rồi import thủ công hai file sau để có bảng chuẩn và dữ liệu mẫu:
-1. `backend/src/main/resources/schema.sql`
-2. `backend/src/main/resources/seed_data.sql`
+Chỉ cần tạo database rỗng `rental_room_management` trên PostgreSQL; khi khởi động Backend, **Flyway** sẽ tự động chạy:
+1. `V1__init_schema.sql`: tạo đủ 26 bảng và hệ thống chỉ mục.
+2. `V2__seed_data.sql`: nạp dữ liệu mẫu và đồng bộ toàn bộ sequence.
 
 ### Bước 2: Khởi động Backend (Spring Boot)
 ```powershell

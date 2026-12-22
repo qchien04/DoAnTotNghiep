@@ -17,13 +17,13 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "13. Người thuê - Quản lý Hóa đơn & Thanh toán (UC 17)", description = "Tra cứu hóa đơn và gửi xác nhận chuyển khoản thanh toán")
+@Tag(name = "Hóa đơn của tôi", description = "Tra cứu hóa đơn và gửi xác nhận chuyển khoản thanh toán")
 public class TenantInvoiceController {
 
     private final InvoiceService invoiceService;
 
     @GetMapping("/invoices")
-    @Operation(summary = "UC 17: Xem danh sách hóa đơn tiền phòng", description = "Lịch sử hóa đơn điện nước hàng tháng và trạng thái thanh toán kèm tìm kiếm và sắp xếp")
+    @Operation(summary = "Xem danh sách hóa đơn của tôi", description = "Lịch sử hóa đơn điện nước hàng tháng và trạng thái thanh toán kèm tìm kiếm và sắp xếp")
     public ResponseEntity<PageResponse<InvoiceResponse>> getMyInvoices(
             @ModelAttribute TenantInvoiceFilterRequest filter) {
         PageResponse<InvoiceResponse> list = invoiceService.getMyInvoices(filter);
@@ -31,7 +31,7 @@ public class TenantInvoiceController {
     }
 
     @PostMapping("/invoices/{id}/confirm-transferred")
-    @Operation(summary = "UC 17: Xác nhận đã chuyển khoản", description = "Gửi thông báo nhắc chủ nhà kiểm tra tài khoản và gạch nợ")
+    @Operation(summary = "Xác nhận đã chuyển khoản", description = "Gửi thông báo nhắc chủ nhà kiểm tra tài khoản và gạch nợ")
     public ResponseEntity<Void> confirmTransferred(@PathVariable Long id) {
         invoiceService.confirmTransferred(id);
         return ResponseEntity.ok().build();

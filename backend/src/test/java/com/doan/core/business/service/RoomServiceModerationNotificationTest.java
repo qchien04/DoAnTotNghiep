@@ -4,7 +4,7 @@ import com.doan.core.business.dto.room.RoomRequest;
 import com.doan.core.business.dto.room.RoomRiskEvaluationResult;
 import com.doan.core.business.entity.Building;
 import com.doan.core.business.entity.Notification;
-import com.doan.core.business.entity.Role;
+import com.doan.core.business.enums.Role;
 import com.doan.core.business.entity.Room;
 import com.doan.core.business.entity.RoomImage;
 import com.doan.core.business.entity.User;

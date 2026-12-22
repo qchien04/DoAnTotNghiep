@@ -1,6 +1,6 @@
 package com.doan.core.business.dto.user;
 
-import com.doan.core.business.entity.Role;
+import com.doan.core.business.enums.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

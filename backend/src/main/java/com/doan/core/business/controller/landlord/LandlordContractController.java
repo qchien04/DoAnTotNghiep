@@ -24,14 +24,14 @@ import java.util.List;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
-@Tag(name = "6. Chủ trọ - Quản lý Hợp đồng (UC 18 - 21)", description = "Xem danh sách hợp đồng, tạo mới, gia hạn điều khoản, nghiệm thu trả phòng thanh lý cọc")
+@Tag(name = "Quản lý hợp đồng", description = "Xem danh sách hợp đồng, tạo mới, gia hạn điều khoản, nghiệm thu trả phòng thanh lý cọc")
 public class LandlordContractController {
 
     private final ContractService contractService;
     private final TenantService tenantService;
 
     @GetMapping
-    @Operation(summary = "UC 18: Xem danh sách hợp đồng thuê phòng", description = "Lấy danh sách hợp đồng, lọc theo từ khóa, tòa nhà, trạng thái (ACTIVE, TERMINATED) và sắp xếp")
+    @Operation(summary = "Xem danh sách hợp đồng thuê phòng", description = "Lấy danh sách hợp đồng, lọc theo từ khóa, tòa nhà, trạng thái (ACTIVE, TERMINATED) và sắp xếp")
     public ResponseEntity<PageResponse<ContractResponse>> getContracts(
             @ModelAttribute ContractFilterRequest filter) {
         PageResponse<ContractResponse> contracts = contractService.getContracts(filter);
@@ -46,21 +46,21 @@ public class LandlordContractController {
     }
 
     @GetMapping("/{id}/history")
-    @Operation(summary = "Xem lịch sử các phiên bản hợp đồng (công khai)", description = "Lấy toàn bộ chuỗi lịch sử phiên bản hợp đồng từ bản gốc tới các bản điều chỉnh/gia hạn")
+    @Operation(summary = "Xem lịch sử các phiên bản hợp đồng", description = "Lấy toàn bộ chuỗi lịch sử phiên bản hợp đồng từ bản gốc tới các bản điều chỉnh/gia hạn")
     public ResponseEntity<List<ContractResponse>> getContractHistory(@PathVariable Long id) {
         List<ContractResponse> history = contractService.getContractHistory(id);
         return ResponseEntity.ok(history);
     }
 
     @PostMapping
-    @Operation(summary = "UC 19: Tạo hợp đồng thuê phòng mới", description = "Tạo hợp đồng thuê phòng mới, tự động cập nhật phòng sang 'Đang thuê' và gán Đại diện")
+    @Operation(summary = "Tạo hợp đồng thuê phòng mới", description = "Tạo hợp đồng thuê phòng mới, tự động cập nhật phòng sang 'Đang thuê' và gán Đại diện")
     public ResponseEntity<ContractResponse> createContract(@Valid @RequestBody ContractCreateRequest request) {
         ContractResponse created = contractService.createContract(request);
         return ResponseEntity.ok(created);
     }
 
     @PostMapping("/{id}/amend")
-    @Operation(summary = "UC 20: Điều chỉnh hoặc gia hạn hợp đồng (Clone phiên bản mới)", description = "Áp dụng ngay phiên bản hợp đồng mới (ACTIVE), chuyển bản cũ sang SUPERSEDED và tự động gửi thông báo tới khách thuê.")
+    @Operation(summary = "Điều chỉnh hoặc gia hạn hợp đồng", description = "Áp dụng ngay phiên bản hợp đồng mới (ACTIVE), chuyển bản cũ sang SUPERSEDED và tự động gửi thông báo tới khách thuê.")
     public ResponseEntity<ContractResponse> amendContract(
             @PathVariable Long id,
             @Valid @RequestBody ContractAmendRequest request) {
@@ -75,7 +75,7 @@ public class LandlordContractController {
     }
 
     @PostMapping("/{id}/terminate")
-    @Operation(summary = "UC 21: Thanh lý hợp đồng và xử lý trả phòng", description = "Lập hóa đơn thanh lý dịch vụ + phụ thu/giảm trừ, cấn trừ tiền cọc và chuyển phòng về Còn trống")
+    @Operation(summary = "Thanh lý hợp đồng và xử lý trả phòng", description = "Lập hóa đơn thanh lý dịch vụ + phụ thu/giảm trừ, cấn trừ tiền cọc và chuyển phòng về Còn trống")
     public ResponseEntity<InvoiceResponse> terminateContract(
             @PathVariable Long id,
             @Valid @RequestBody ContractTerminateRequest request) {

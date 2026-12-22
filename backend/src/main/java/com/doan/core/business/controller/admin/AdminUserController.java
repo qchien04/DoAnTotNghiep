@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "Quản trị viên - Quản lý Người dùng", description = "Xem, thêm, sửa và khóa/mở khóa tài khoản người dùng")
+@Tag(name = "Quản lý người dùng", description = "Xem, thêm, sửa và khóa/mở khóa tài khoản người dùng")
 public class AdminUserController {
 
     private final UserService userService;

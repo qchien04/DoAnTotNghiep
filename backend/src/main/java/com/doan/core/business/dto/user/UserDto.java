@@ -2,7 +2,7 @@ package com.doan.core.business.dto.user;
 
 import com.doan.core.business.enums.Gender;
 import com.doan.core.business.enums.GenderPreference;
-import com.doan.core.business.entity.Role;
+import com.doan.core.business.enums.Role;
 import com.doan.core.business.entity.User;
 import com.doan.core.business.enums.UserStatus;
 

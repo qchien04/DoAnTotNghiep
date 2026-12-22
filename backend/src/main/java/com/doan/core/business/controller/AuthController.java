@@ -30,7 +30,7 @@ import java.time.Duration;
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
-@Tag(name = "1. Xác thực (Authentication)", description = "Các API đăng nhập, đăng ký tài khoản, Refresh Token và đăng xuất")
+@Tag(name = "Xác thực", description = "Các API đăng nhập, đăng ký tài khoản, Refresh Token và đăng xuất")
 public class AuthController {
 
     private final AuthService authService;

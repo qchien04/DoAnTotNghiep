@@ -3,7 +3,7 @@ package com.doan.core.business.service;
 import com.doan.core.business.dto.storage.SecureFileResource;
 import com.doan.core.business.dto.verification.LandlordVerificationOverviewStats;
 import com.doan.core.business.dto.verification.LandlordVerificationResponse;
-import com.doan.core.business.entity.LandlordVerificationStatus;
+import com.doan.core.business.enums.LandlordVerificationStatus;
 import com.doan.core.business.entity.LandlordVerificationType;
 import com.doan.core.common.data.PageResponse;
 import org.springframework.web.multipart.MultipartFile;

@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
-@Tag(name = "2. Hồ sơ Người dùng (Users)", description = "API cập nhật thông tin cá nhân")
+@Tag(name = "Hồ sơ người dùng", description = "API cập nhật thông tin cá nhân")
 public class UserController {
 
     private final UserService userService;

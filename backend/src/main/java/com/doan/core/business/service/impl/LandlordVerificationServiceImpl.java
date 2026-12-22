@@ -6,6 +6,7 @@ import com.doan.core.business.dto.verification.LandlordVerificationOverviewStats
 import com.doan.core.business.dto.verification.LandlordVerificationResponse;
 import com.doan.core.business.dto.user.UserSummary;
 import com.doan.core.business.entity.*;
+import com.doan.core.business.enums.LandlordVerificationStatus;
 import com.doan.core.business.repository.LandlordVerificationDocumentRepository;
 import com.doan.core.business.repository.LandlordVerificationRepository;
 import com.doan.core.business.repository.UserRepository;

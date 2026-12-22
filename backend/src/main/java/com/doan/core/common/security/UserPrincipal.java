@@ -1,6 +1,5 @@
 package com.doan.core.common.security;
 
-import com.doan.core.business.entity.Role;
 import com.doan.core.business.entity.User;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;

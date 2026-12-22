@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "Quản trị viên - Thống kê Hệ thống", description = "Thống kê tổng quan số liệu thực tế từ CSDL")
+@Tag(name = "Thống kê hệ thống", description = "Thống kê tổng quan số liệu thực tế từ CSDL")
 public class AdminAnalyticsController {
 
     private final DashboardService dashboardService;

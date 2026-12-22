@@ -21,7 +21,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "17. Quản trị viên - Kiểm duyệt & Xử lý Rủi ro Phòng trọ", description = "Kiểm duyệt phòng chờ duyệt, xem điểm rủi ro, phát hiện trộm ảnh và xử lý phê duyệt/từ chối/khóa phòng")
+@Tag(name = "Kiểm duyệt phòng trọ", description = "Kiểm duyệt phòng chờ duyệt, xem điểm rủi ro, phát hiện trộm ảnh và xử lý phê duyệt/từ chối/khóa phòng")
 public class AdminRoomModerationController {
 
     private final RoomService roomService;

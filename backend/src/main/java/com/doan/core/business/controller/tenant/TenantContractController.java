@@ -19,13 +19,13 @@ import java.util.List;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "12. Người thuê - Hợp đồng thuê phòng (UC 16)", description = "Tra cứu danh sách và lịch sử các phiên bản hợp đồng thuê")
+@Tag(name = "Hợp đồng của tôi", description = "Tra cứu danh sách và lịch sử các phiên bản hợp đồng thuê")
 public class TenantContractController {
 
     private final ContractService contractService;
 
     @GetMapping("/contracts")
-    @Operation(summary = "UC 16: Tra cứu danh sách hợp đồng thuê phòng của tôi", description = "Lấy danh sách các hợp đồng hiện tại và hợp đồng trước đó kèm tìm kiếm và sắp xếp")
+    @Operation(summary = "Xem danh sách hợp đồng của tôi", description = "Lấy danh sách các hợp đồng hiện tại và hợp đồng trước đó kèm tìm kiếm và sắp xếp")
     public ResponseEntity<PageResponse<ContractResponse>> getMyContracts(
             @ModelAttribute TenantContractFilterRequest filter) {
         return ResponseEntity.ok(contractService.getMyContracts(filter));

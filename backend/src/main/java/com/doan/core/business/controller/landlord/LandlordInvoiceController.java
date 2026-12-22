@@ -19,13 +19,13 @@ import java.util.List;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
-@Tag(name = "7. Chủ trọ - Quản lý Hóa đơn & Thu tiền (UC 22 - 26)", description = "Xem hóa đơn, ghi chỉ số điện nước, điều chỉnh, hủy và xác nhận thanh toán")
+@Tag(name = "Quản lý hóa đơn", description = "Xem hóa đơn, ghi chỉ số điện nước, điều chỉnh, hủy và xác nhận thanh toán")
 public class LandlordInvoiceController {
 
     private final InvoiceService invoiceService;
 
     @GetMapping
-    @Operation(summary = "UC 22: Xem danh sách hóa đơn tháng", description = "Lấy danh sách hóa đơn theo kỳ cước, tòa nhà, trạng thái, từ khóa và sắp xếp")
+    @Operation(summary = "Xem danh sách hóa đơn tháng", description = "Lấy danh sách hóa đơn theo kỳ cước, tòa nhà, trạng thái, từ khóa và sắp xếp")
     public ResponseEntity<PageResponse<InvoiceResponse>> getInvoices(
             @ModelAttribute InvoiceFilterRequest filter) {
         PageResponse<InvoiceResponse> invoices = invoiceService.getInvoices(filter);
@@ -49,7 +49,7 @@ public class LandlordInvoiceController {
     }
 
     @PostMapping({ "", "/meter-reading" })
-    @Operation(summary = "UC 23: Ghi chỉ số công tơ và phát hành hóa đơn mới", description = "Nhập chỉ số điện nước mới, tự động tính tiền phòng + điện + nước + dịch vụ và xuất hóa đơn")
+    @Operation(summary = "Ghi chỉ số công tơ và phát hành hóa đơn mới", description = "Nhập chỉ số điện nước mới, tự động tính tiền phòng + điện + nước + dịch vụ và xuất hóa đơn")
     public ResponseEntity<InvoiceResponse> createInvoice(
             @Valid @RequestBody CreateInvoiceRequest request) {
         InvoiceResponse created = invoiceService.createInvoice(request);
@@ -57,7 +57,7 @@ public class LandlordInvoiceController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "UC 24: Cập nhật điều chỉnh hóa đơn", description = "Chỉnh sửa chỉ số điện nước hoặc phụ thu của hóa đơn chưa thanh toán")
+    @Operation(summary = "Cập nhật điều chỉnh hóa đơn", description = "Chỉnh sửa chỉ số điện nước hoặc phụ thu của hóa đơn chưa thanh toán")
     public ResponseEntity<InvoiceResponse> updateInvoice(
             @PathVariable Long id,
             @Valid @RequestBody InvoiceUpdateRequest request) {
@@ -74,7 +74,7 @@ public class LandlordInvoiceController {
     }
 
     @PostMapping("/{id}/cancel")
-    @Operation(summary = "UC 25: Hủy hóa đơn", description = "Hủy hóa đơn lập sai kèm lý do hủy")
+    @Operation(summary = "Hủy hóa đơn", description = "Hủy hóa đơn lập sai kèm lý do hủy")
     public ResponseEntity<InvoiceResponse> cancelInvoice(
             @PathVariable Long id,
             @Valid @RequestBody InvoiceCancelRequest request) {
@@ -83,7 +83,7 @@ public class LandlordInvoiceController {
     }
 
     @PostMapping({ "/{id}/payment", "/{id}/confirm-payment" })
-    @Operation(summary = "UC 26: Xác nhận thanh toán hóa đơn", description = "Ghi nhận thu tiền mặt / chuyển khoản ngân hàng và gạch nợ hóa đơn")
+    @Operation(summary = "Xác nhận thanh toán hóa đơn", description = "Ghi nhận thu tiền mặt / chuyển khoản ngân hàng và gạch nợ hóa đơn")
     public ResponseEntity<InvoiceResponse> confirmPayment(
             @PathVariable Long id,
             @Valid @RequestBody InvoicePaymentRequest request) {

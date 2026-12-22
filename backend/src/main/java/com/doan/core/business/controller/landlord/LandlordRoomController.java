@@ -21,13 +21,13 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
-@Tag(name = "3. Chủ trọ - Quản lý Phòng trọ (UC 05 - 08)", description = "Xem danh sách phòng, lọc theo tòa/tầng/trạng thái, thêm, sửa, xóa phòng")
+@Tag(name = "Quản lý phòng trọ", description = "Xem danh sách phòng, lọc theo tòa/tầng/trạng thái, thêm, sửa, xóa phòng")
 public class LandlordRoomController {
 
     private final RoomService roomService;
 
     @GetMapping
-    @Operation(summary = "UC 05: Xem danh sách và trạng thái phòng trọ", description = "Lấy danh sách phòng theo tòa nhà, tầng, hoặc trạng thái (AVAILABLE, OCCUPIED, STOPPED) kèm tìm kiếm và sắp xếp")
+    @Operation(summary = "Xem danh sách phòng trọ", description = "Lấy danh sách phòng theo tòa nhà, tầng, hoặc trạng thái (AVAILABLE, OCCUPIED, STOPPED) kèm tìm kiếm và sắp xếp")
     public ResponseEntity<PageResponse<RoomResponse>> getRooms(
             @ModelAttribute RoomFilterRequest filter) {
         PageResponse<RoomResponse> rooms = roomService.getRooms(filter);
@@ -42,14 +42,14 @@ public class LandlordRoomController {
     }
 
     @PostMapping
-    @Operation(summary = "UC 06: Thêm phòng trọ mới", description = "Khởi tạo phòng trọ mới với trạng thái mặc định Còn trống (AVAILABLE)")
+    @Operation(summary = "Thêm phòng trọ mới", description = "Khởi tạo phòng trọ mới với trạng thái mặc định Còn trống (AVAILABLE)")
     public ResponseEntity<RoomResponse> createRoom(@Valid @RequestBody RoomRequest request) {
         RoomResponse created = roomService.createRoom(request);
         return ResponseEntity.ok(created);
     }
 
     @PostMapping(value = "/upload-images", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Tải lên ảnh phòng trọ (Tự động tính dHash và phát hiện trùng lặp ảnh)", description = "Lưu trữ ảnh riêng tư an toàn, tính mã băm perceptual hash và kiểm tra đối soát ảnh trùng với chủ trọ khác")
+    @Operation(summary = "Tải lên ảnh phòng trọ", description = "Lưu trữ ảnh riêng tư an toàn, tính mã băm perceptual hash và kiểm tra đối soát ảnh trùng với chủ trọ khác")
     public ResponseEntity<List<com.doan.core.business.dto.room.RoomImageUploadResponse>> uploadImages(
             @RequestParam("files") org.springframework.web.multipart.MultipartFile[] files) {
         Long landlordId = com.doan.core.common.security.SecurityUtils.getCurrentUserId();
@@ -58,7 +58,7 @@ public class LandlordRoomController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "UC 07: Cập nhật thông tin phòng trọ", description = "Sửa đổi diện tích, giá thuê, tiện nghi, hoặc cập nhật trạng thái phòng")
+    @Operation(summary = "Cập nhật thông tin phòng trọ", description = "Sửa đổi diện tích, giá thuê, tiện nghi, hoặc cập nhật trạng thái phòng")
     public ResponseEntity<RoomResponse> updateRoom(
             @PathVariable Long id,
             @Valid @RequestBody RoomRequest request) {
@@ -74,7 +74,7 @@ public class LandlordRoomController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "UC 08: Xóa phòng trọ", description = "Xóa phòng trọ nếu chưa từng phát sinh hợp đồng hoặc hóa đơn")
+    @Operation(summary = "Xóa phòng trọ", description = "Xóa phòng trọ nếu chưa từng phát sinh hợp đồng hoặc hóa đơn")
     public ResponseEntity<Void> deleteRoom(@PathVariable Long id) {
         roomService.deleteRoom(id);
         return ResponseEntity.ok().build();

@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "Quản trị viên - Báo xấu Chủ trọ", description = "Xem và xử lý các đơn báo xấu chủ trọ")
+@Tag(name = "Quản lý báo xấu chủ trọ", description = "Xem và xử lý các đơn báo xấu chủ trọ")
 public class AdminReportController {
 
     private final ReportService reportService;

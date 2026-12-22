@@ -19,13 +19,13 @@ import java.util.List;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
-@Tag(name = "4. Chủ trọ - Cấu hình Dịch vụ Tiện ích (UC 09 - 12)", description = "Xem bảng giá, thêm mới, sửa đơn giá, xóa dịch vụ tiện ích")
+@Tag(name = "Quản lý dịch vụ tiện ích", description = "Xem bảng giá, thêm mới, sửa đơn giá, xóa dịch vụ tiện ích")
 public class LandlordUtilityServiceController {
 
     private final UtilityService utilityService;
 
     @GetMapping
-    @Operation(summary = "UC 09: Xem danh mục dịch vụ tiện ích", description = "Lấy danh sách các dịch vụ đang cung cấp (Điện, nước, internet, rác, xe...)")
+    @Operation(summary = "Xem danh mục dịch vụ tiện ích", description = "Lấy danh sách các dịch vụ đang cung cấp (Điện, nước, internet, rác, xe...)")
     public ResponseEntity<List<UtilityServiceResponse>> getServices() {
         List<UtilityServiceResponse> list = utilityService.getServices();
         return ResponseEntity.ok(list);
@@ -39,14 +39,14 @@ public class LandlordUtilityServiceController {
     }
 
     @PostMapping
-    @Operation(summary = "UC 10: Thêm mới dịch vụ tiện ích", description = "Tạo mới dịch vụ tiện ích kèm hình thức tính cước và đơn giá")
+    @Operation(summary = "Thêm mới dịch vụ tiện ích", description = "Tạo mới dịch vụ tiện ích kèm hình thức tính cước và đơn giá")
     public ResponseEntity<UtilityServiceResponse> createService(@Valid @RequestBody UtilityServiceRequest request) {
         UtilityServiceResponse created = utilityService.createService(request);
         return ResponseEntity.ok(created);
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "UC 11: Cập nhật dịch vụ tiện ích", description = "Điều chỉnh đơn giá và thông tin dịch vụ")
+    @Operation(summary = "Cập nhật dịch vụ tiện ích", description = "Điều chỉnh đơn giá và thông tin dịch vụ")
     public ResponseEntity<UtilityServiceResponse> updateService(
             @PathVariable Long id,
             @Valid @RequestBody UtilityServiceRequest request) {
@@ -55,7 +55,7 @@ public class LandlordUtilityServiceController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "UC 12: Xóa dịch vụ tiện ích", description = "Xóa dịch vụ khỏi danh mục nếu chưa bị ràng buộc trong hợp đồng")
+    @Operation(summary = "Xóa dịch vụ tiện ích", description = "Xóa dịch vụ khỏi danh mục nếu chưa bị ràng buộc trong hợp đồng")
     public ResponseEntity<Void> deleteService(@PathVariable Long id) {
         utilityService.deleteService(id);
         return ResponseEntity.ok().build();

@@ -22,13 +22,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/tenant")
 @RequiredArgsConstructor
-@Tag(name = "11. Người thuê - Tìm kiếm & Ghép phòng (UC 11 - 15)", description = "Tìm kiếm phòng, đăng bài ở ghép, nộp đơn ứng tuyển, duyệt thành viên nhóm")
+@Tag(name = "Tìm kiếm & Ghép phòng", description = "Tìm kiếm phòng, đăng bài ở ghép, nộp đơn ứng tuyển, duyệt thành viên nhóm")
 public class TenantRoommateController {
 
     private final RoommateService roommateService;
 
     @GetMapping("/posts/search")
-    @Operation(summary = "UC 11: Tìm kiếm bài đăng ở ghép", description = "Tìm kiếm theo từ khóa khu vực, khoảng giá và các tiêu chí sinh hoạt")
+    @Operation(summary = "Tìm kiếm bài đăng ở ghép", description = "Tìm kiếm theo từ khóa khu vực, khoảng giá và các tiêu chí sinh hoạt")
     public ResponseEntity<PageResponse<RoommatePostResponse>> searchPosts(
             @ModelAttribute RoommatePostSearchRequest request) {
         PageResponse<RoommatePostResponse> result = roommateService.searchPosts(request);
@@ -45,7 +45,7 @@ public class TenantRoommateController {
     @GetMapping("/posts/my-posts")
     @SecurityRequirement(name = "BearerAuth")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "UC 15: Xem danh sách bài đăng ở ghép của tôi", description = "Xem các bài đăng của bản thân và tiến độ thành viên trong nhóm kèm tìm kiếm và sắp xếp")
+    @Operation(summary = "Xem danh sách bài đăng ở ghép của tôi", description = "Xem các bài đăng của bản thân và tiến độ thành viên trong nhóm kèm tìm kiếm và sắp xếp")
     public ResponseEntity<PageResponse<RoommatePostResponse>> getMyPosts(
             @ModelAttribute TenantMyRoommatePostFilterRequest filter) {
         PageResponse<RoommatePostResponse> list = roommateService.getMyPosts(filter);
@@ -84,7 +84,7 @@ public class TenantRoommateController {
             RequestMethod.POST })
     @SecurityRequirement(name = "BearerAuth")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "UC 15: Hoàn thành bài đăng ở ghép", description = "Chủ bài đăng chủ động chuyển bài đăng sang Hoàn thành và ngừng nhận đơn mới")
+    @Operation(summary = "Hoàn thành bài đăng ở ghép", description = "Chủ bài đăng chủ động chuyển bài đăng sang Hoàn thành và ngừng nhận đơn mới")
     public ResponseEntity<Void> lockGroup(@PathVariable Long id) {
         roommateService.lockGroup(id);
         return ResponseEntity.ok().build();
@@ -93,7 +93,7 @@ public class TenantRoommateController {
     @PostMapping("/applications")
     @SecurityRequirement(name = "BearerAuth")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "UC 14: Xin gia nhập nhóm ở ghép", description = "Gửi đơn ứng tuyển kèm bảng trả lời khảo sát sinh hoạt để tính Matching Score")
+    @Operation(summary = "Xin gia nhập nhóm ở ghép", description = "Gửi đơn ứng tuyển kèm bảng trả lời khảo sát sinh hoạt để tính Matching Score")
     public ResponseEntity<RoommateApplicationResponse> applyToGroup(
             @Valid @RequestBody RoommateApplicationRequest request) {
         RoommateApplicationResponse response = roommateService.applyToGroup(request);
@@ -103,7 +103,7 @@ public class TenantRoommateController {
     @GetMapping("/posts/{id}/applications")
     @SecurityRequirement(name = "BearerAuth")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "UC 15: Xem danh sách ứng viên chờ duyệt", description = "Chủ phòng xem danh sách các đơn ứng tuyển và điểm tương thích sinh hoạt")
+    @Operation(summary = "Xem danh sách ứng viên chờ duyệt", description = "Chủ phòng xem danh sách các đơn ứng tuyển và điểm tương thích sinh hoạt")
     public ResponseEntity<List<RoommateApplicationResponse>> getPostApplications(
             @PathVariable Long id) {
         List<RoommateApplicationResponse> list = roommateService.getPostApplications(id);
@@ -113,7 +113,7 @@ public class TenantRoommateController {
     @RequestMapping(value = { "/applications/{id}/approve" }, method = { RequestMethod.PUT, RequestMethod.POST })
     @SecurityRequirement(name = "BearerAuth")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "UC 15: Duyệt ứng viên vào nhóm", description = "Chấp thuận ứng viên phù hợp tiêu chí sinh hoạt vào nhóm chính thức")
+    @Operation(summary = "Duyệt ứng viên vào nhóm", description = "Chấp thuận ứng viên phù hợp tiêu chí sinh hoạt vào nhóm chính thức")
     public ResponseEntity<Void> approveApplication(@PathVariable Long id) {
         roommateService.approveApplication(id);
         return ResponseEntity.ok().build();
@@ -122,7 +122,7 @@ public class TenantRoommateController {
     @RequestMapping(value = { "/applications/{id}/reject" }, method = { RequestMethod.PUT, RequestMethod.POST })
     @SecurityRequirement(name = "BearerAuth")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "UC 15: Từ chối ứng viên", description = "Từ chối đơn ứng tuyển kèm lý do lịch sự")
+    @Operation(summary = "Từ chối ứng viên", description = "Từ chối đơn ứng tuyển kèm lý do lịch sự")
     public ResponseEntity<Void> rejectApplication(
             @PathVariable Long id,
             @RequestBody(required = false) TenantRejectApplicationRequest request) {

@@ -1,6 +1,6 @@
 package com.doan.core.business.repository;
 
-import com.doan.core.business.entity.Role;
+import com.doan.core.business.enums.Role;
 import com.doan.core.business.entity.User;
 import com.doan.core.business.enums.UserStatus;
 import org.springframework.data.domain.Page;
@@ -54,7 +54,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = "SELECT u FROM User u " +
             "WHERE u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
             "AND u.enabled = true " +
-            "AND u.role IN (com.doan.core.business.entity.Role.ROLE_TENANT, com.doan.core.business.entity.Role.ROLE_USER) " +
+            "AND u.role IN (com.doan.core.business.enums.Role.ROLE_TENANT, com.doan.core.business.enums.Role.ROLE_USER) " +
             "AND u.id <> :excludeUserId " +
             "AND (" +
             "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
@@ -65,7 +65,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             countQuery = "SELECT COUNT(u) FROM User u " +
             "WHERE u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
             "AND u.enabled = true " +
-            "AND u.role IN (com.doan.core.business.entity.Role.ROLE_TENANT, com.doan.core.business.entity.Role.ROLE_USER) " +
+            "AND u.role IN (com.doan.core.business.enums.Role.ROLE_TENANT, com.doan.core.business.enums.Role.ROLE_USER) " +
             "AND u.id <> :excludeUserId " +
             "AND (" +
             "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
@@ -78,7 +78,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                    Pageable pageable);
 
     @Query(value = "SELECT u FROM User u " +
-            "WHERE u.role = com.doan.core.business.entity.Role.ROLE_LANDLORD " +
+            "WHERE u.role = com.doan.core.business.enums.Role.ROLE_LANDLORD " +
             "AND u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
             "AND u.enabled = true " +
             "AND (:verifiedOnly IS NULL OR :verifiedOnly = false OR u.landlordVerified = true) " +
@@ -86,7 +86,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             "     (u.phone IS NOT NULL AND LOWER(u.phone) LIKE LOWER(CONCAT('%', :keyword, '%'))))",
             countQuery = "SELECT COUNT(u) FROM User u " +
-            "WHERE u.role = com.doan.core.business.entity.Role.ROLE_LANDLORD " +
+            "WHERE u.role = com.doan.core.business.enums.Role.ROLE_LANDLORD " +
             "AND u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
             "AND u.enabled = true " +
             "AND (:verifiedOnly IS NULL OR :verifiedOnly = false OR u.landlordVerified = true) " +
@@ -98,20 +98,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                      Pageable pageable);
 
     @Query("SELECT u FROM User u WHERE u.id = :id " +
-           "AND u.role = com.doan.core.business.entity.Role.ROLE_LANDLORD " +
+           "AND u.role = com.doan.core.business.enums.Role.ROLE_LANDLORD " +
            "AND u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
            "AND u.enabled = true")
     Optional<User> findPublicLandlordById(@Param("id") Long id);
 
     @Query(value = "SELECT u FROM User u " +
-           "WHERE u.role <> com.doan.core.business.entity.Role.ROLE_ADMIN " +
+           "WHERE u.role <> com.doan.core.business.enums.Role.ROLE_ADMIN " +
            "AND u.id <> :excludeUserId " +
            "AND (:keyword IS NULL OR :keyword = '' OR " +
            "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
            "     LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
            "     LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')))",
            countQuery = "SELECT COUNT(u) FROM User u " +
-           "WHERE u.role <> com.doan.core.business.entity.Role.ROLE_ADMIN " +
+           "WHERE u.role <> com.doan.core.business.enums.Role.ROLE_ADMIN " +
            "AND u.id <> :excludeUserId " +
            "AND (:keyword IS NULL OR :keyword = '' OR " +
            "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +

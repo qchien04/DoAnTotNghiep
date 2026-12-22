@@ -15,19 +15,19 @@ import java.util.concurrent.TimeUnit;
 @RestController
 @RequestMapping("/api/v1/public/rooms/images")
 @RequiredArgsConstructor
-@Tag(name = "0. Hình ảnh Phòng trọ có Watermark", description = "Phục vụ truyền luồng ảnh đã tự động đóng dấu Watermark bảo vệ bản quyền Roomi, ngăn chặn tải ảnh gốc")
+@Tag(name = "Hình ảnh phòng trọ", description = "Phục vụ truyền luồng ảnh đã tự động đóng dấu Watermark bảo vệ bản quyền Roomi, ngăn chặn tải ảnh gốc")
 public class PublicRoomImageController {
 
     private final RoomService roomService;
 
     @GetMapping("/file/{fileKey}/watermarked")
-    @Operation(summary = "Xem ảnh phòng theo FileKey (Tự động đóng dấu Watermark)", description = "Đọc ảnh từ vùng lưu trữ riêng tư, tự động gắn huy hiệu và watermark chống trộm bản quyền")
+    @Operation(summary = "Xem ảnh phòng theo mã tệp", description = "Đọc ảnh từ vùng lưu trữ riêng tư, tự động gắn huy hiệu và watermark chống trộm bản quyền")
     public ResponseEntity<byte[]> getWatermarkedImageByFileKey(@PathVariable String fileKey) {
         return toWatermarkedResponse(roomService.getWatermarkedImageByFileKey(fileKey));
     }
 
     @GetMapping("/{id}/watermarked")
-    @Operation(summary = "Xem ảnh phòng theo Image ID (Tự động đóng dấu Watermark)", description = "Đọc ảnh theo ID và trả về ảnh đã được đóng dấu Watermark bản quyền")
+    @Operation(summary = "Xem ảnh phòng theo ID", description = "Đọc ảnh theo ID và trả về ảnh đã được đóng dấu Watermark bản quyền")
     public ResponseEntity<byte[]> getWatermarkedImageById(@PathVariable Long id) {
         return toWatermarkedResponse(roomService.getWatermarkedImageById(id));
     }

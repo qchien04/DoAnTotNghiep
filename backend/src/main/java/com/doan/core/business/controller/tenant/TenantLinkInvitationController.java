@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "12b. Người thuê - Lời mời liên kết tài khoản", description = "Kiểm tra, chấp nhận hoặc từ chối lời mời liên kết tài khoản với hồ sơ khách thuê")
+@Tag(name = "Lời mời liên kết tài khoản", description = "Kiểm tra, chấp nhận hoặc từ chối lời mời liên kết tài khoản với hồ sơ khách thuê")
 public class TenantLinkInvitationController {
 
     private final TenantService tenantService;

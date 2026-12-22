@@ -2,10 +2,9 @@ package com.doan.core.business.controller;
 
 import com.doan.core.business.dto.room.RoomRequest;
 import com.doan.core.business.entity.Building;
-import com.doan.core.business.entity.Role;
+import com.doan.core.business.enums.Role;
 import com.doan.core.business.entity.Room;
 import com.doan.core.business.entity.User;
-import com.doan.core.business.enums.RoomStatus;
 import com.doan.core.business.enums.UserStatus;
 import com.doan.core.business.repository.*;
 import com.doan.core.common.security.UserPrincipal;

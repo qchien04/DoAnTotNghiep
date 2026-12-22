@@ -12,7 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping({"/api/public/amenities", "/api/v1/public/amenities"})
-@Tag(name = "Tiện ích Phòng Trọ (Public)", description = "APIs danh mục 16 tiện ích chuẩn hóa toàn hệ thống (In-Memory)")
+@Tag(name = "Tiện ích phòng trọ", description = "APIs danh mục 16 tiện ích chuẩn hóa toàn hệ thống")
 public class AmenityPublicController {
 
     @GetMapping

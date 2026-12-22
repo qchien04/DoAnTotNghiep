@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/public/landlords")
 @RequiredArgsConstructor
-@Tag(name = "Tìm Kiếm Chủ Trọ (Public)", description = "APIs xem danh sách chủ trọ, hồ sơ công khai và danh sách phòng đang cho thuê")
+@Tag(name = "Tìm kiếm chủ trọ", description = "APIs xem danh sách chủ trọ, hồ sơ công khai và danh sách phòng đang cho thuê")
 public class PublicLandlordController {
 
     private final LandlordService landlordService;

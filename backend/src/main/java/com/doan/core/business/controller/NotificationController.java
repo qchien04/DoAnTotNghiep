@@ -17,7 +17,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "Thông báo (Notifications)", description = "APIs nhận và quản lý thông báo người dùng (Tenant, Landlord, Admin)")
+@Tag(name = "Thông báo", description = "APIs nhận và quản lý thông báo người dùng")
 public class NotificationController {
 
     private final NotificationService notificationService;

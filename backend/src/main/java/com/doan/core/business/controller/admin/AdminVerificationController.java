@@ -4,7 +4,7 @@ import com.doan.core.business.dto.storage.SecureFileResource;
 import com.doan.core.business.dto.verification.LandlordVerificationOverviewStats;
 import com.doan.core.business.dto.verification.LandlordVerificationRejectRequest;
 import com.doan.core.business.dto.verification.LandlordVerificationResponse;
-import com.doan.core.business.entity.LandlordVerificationStatus;
+import com.doan.core.business.enums.LandlordVerificationStatus;
 import com.doan.core.business.service.LandlordVerificationService;
 import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.security.SecurityUtils;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "16. Quản trị viên - Phê duyệt Xác minh Chủ trọ", description = "Quản lý và duyệt hồ sơ giấy tờ nhà đất, hợp đồng ủy quyền của chủ trọ")
+@Tag(name = "Phê duyệt xác minh chủ trọ", description = "Quản lý và duyệt hồ sơ giấy tờ nhà đất, hợp đồng ủy quyền của chủ trọ")
 public class AdminVerificationController {
 
     private final LandlordVerificationService verificationService;
@@ -84,7 +84,7 @@ public class AdminVerificationController {
     }
 
     @GetMapping("/document/{fileKey}")
-    @Operation(summary = "Xem trực tiếp ảnh tài liệu xác minh (Dành cho Quản trị viên)",
+    @Operation(summary = "Xem trực tiếp ảnh tài liệu xác minh",
             description = "Truy xuất tệp tin hình ảnh từ vùng lưu trữ riêng tư với toàn quyền Admin.")
     public ResponseEntity<Resource> viewDocument(
             @PathVariable String fileKey) {

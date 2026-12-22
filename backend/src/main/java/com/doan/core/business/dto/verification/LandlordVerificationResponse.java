@@ -2,7 +2,7 @@ package com.doan.core.business.dto.verification;
 
 import com.doan.core.business.dto.user.UserSummary;
 import com.doan.core.business.entity.LandlordVerification;
-import com.doan.core.business.entity.LandlordVerificationStatus;
+import com.doan.core.business.enums.LandlordVerificationStatus;
 import com.doan.core.business.entity.LandlordVerificationType;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;

@@ -1,4 +1,4 @@
-package com.doan.core.business.entity;
+package com.doan.core.business.enums;
 
 /**
  * Phân quyền trong hệ thống

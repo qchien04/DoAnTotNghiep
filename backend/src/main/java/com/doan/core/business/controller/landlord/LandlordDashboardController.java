@@ -16,13 +16,13 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
-@Tag(name = "9. Chủ trọ - Dashboard Thống kê (UC 29)", description = "Theo dõi doanh thu, tỷ lệ lấp đầy phòng, số phòng trống và hóa đơn nợ cước")
+@Tag(name = "Dashboard thống kê chủ trọ", description = "Theo dõi doanh thu, tỷ lệ lấp đầy phòng, số phòng trống và hóa đơn nợ cước")
 public class LandlordDashboardController {
 
     private final DashboardService dashboardService;
 
     @GetMapping
-    @Operation(summary = "UC 29: Xem Dashboard thống kê chủ trọ", description = "Lấy các chỉ số KPI: Doanh thu tháng, tỷ lệ lấp đầy, số phòng trống, số khách thuê và sự cố chờ xử lý")
+    @Operation(summary = "Xem thống kê tổng quan chủ trọ", description = "Lấy các chỉ số KPI: Doanh thu tháng, tỷ lệ lấp đầy, số phòng trống, số khách thuê và sự cố chờ xử lý")
     public ResponseEntity<LandlordDashboardResponse> getDashboard(
             @ModelAttribute LandlordDashboardFilterRequest filter) {
         LandlordDashboardResponse stats = dashboardService.getDashboardStats(filter);

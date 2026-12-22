@@ -8,7 +8,7 @@ import com.doan.core.business.dto.auth.ResetPasswordRequest;
 import com.doan.core.business.dto.auth.AuthResponse;
 import com.doan.core.business.dto.user.UserDto;
 import com.doan.core.business.entity.RefreshToken;
-import com.doan.core.business.entity.Role;
+import com.doan.core.business.enums.Role;
 import com.doan.core.business.entity.User;
 import com.doan.core.business.enums.UserStatus;
 import com.doan.core.business.repository.RefreshTokenRepository;

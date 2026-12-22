@@ -19,13 +19,13 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
-@Tag(name = "8. Chủ trọ - Khiếu nại & Báo hỏng (UC 27 - 28)", description = "Xem danh sách phản ánh báo hỏng và cập nhật tiến độ xử lý")
+@Tag(name = "Quản lý khiếu nại & báo hỏng", description = "Xem danh sách phản ánh báo hỏng và cập nhật tiến độ xử lý")
 public class LandlordComplaintController {
 
     private final ComplaintService complaintService;
 
     @GetMapping
-    @Operation(summary = "UC 27: Xem danh sách khiếu nại của khách thuê", description = "Lấy danh sách các sự cố báo hỏng thiết bị, điện nước, an ninh kèm hình ảnh, tìm kiếm và sắp xếp")
+    @Operation(summary = "Xem danh sách khiếu nại của khách thuê", description = "Lấy danh sách các sự cố báo hỏng thiết bị, điện nước, an ninh kèm hình ảnh, tìm kiếm và sắp xếp")
     public ResponseEntity<PageResponse<ComplaintResponse>> getComplaints(
             @ModelAttribute LandlordComplaintFilterRequest filter) {
         PageResponse<ComplaintResponse> complaints = complaintService.getComplaints(filter);
@@ -40,7 +40,7 @@ public class LandlordComplaintController {
     }
 
     @PutMapping({ "/{id}/handle", "/{id}/progress" })
-    @Operation(summary = "UC 28: Xử lý và cập nhật tiến độ khiếu nại", description = "Chuyển trạng thái (PROCESSING, RESOLVED, REJECTED) và gửi thông báo phản hồi cho khách thuê")
+    @Operation(summary = "Xử lý và cập nhật tiến độ khiếu nại", description = "Chuyển trạng thái (PROCESSING, RESOLVED, REJECTED) và gửi thông báo phản hồi cho khách thuê")
     public ResponseEntity<ComplaintResponse> handleComplaint(
             @PathVariable Long id,
             @Valid @RequestBody ComplaintHandleRequest request) {

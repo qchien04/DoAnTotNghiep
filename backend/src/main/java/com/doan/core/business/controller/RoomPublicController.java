@@ -16,13 +16,13 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/public/rooms", "/api/v1/public/rooms"})
 @RequiredArgsConstructor
-@Tag(name = "Tìm Kiếm Phòng Trọ Đa Chiều (Public)", description = "APIs tìm kiếm phòng trọ kèm khoanh vùng bản đồ và bộ lọc tiện ích")
+@Tag(name = "Tìm kiếm phòng trọ", description = "APIs tìm kiếm phòng trọ kèm khoanh vùng bản đồ và bộ lọc tiện ích")
 public class RoomPublicController {
 
     private final RoomService roomService;
 
     @PostMapping("/search")
-    @Operation(summary = "Tìm kiếm phòng trọ với bộ lọc đa chiều và các vùng khoanh tròn bản đồ (POST)")
+    @Operation(summary = "Tìm kiếm phòng trọ với bộ lọc và khoanh vùng bản đồ")
     public ResponseEntity<PageResponse<RoomResponse>> searchRooms(
             @RequestBody PublicRoomSearchRequest request) {
         PageResponse<RoomResponse> result = roomService.searchRooms(request);
@@ -30,7 +30,7 @@ public class RoomPublicController {
     }
 
     @GetMapping("/search")
-    @Operation(summary = "Tìm kiếm phòng trọ cơ bản qua URL Query Parameters (GET)")
+    @Operation(summary = "Tìm kiếm phòng trọ theo tham số")
     public ResponseEntity<PageResponse<RoomResponse>> searchRoomsGet(
             @ModelAttribute PublicRoomSearchRequest request) {
         PageResponse<RoomResponse> result = roomService.searchRooms(request);

@@ -27,13 +27,13 @@ import java.util.List;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "Xác minh Chủ trọ (Giấy tờ nhà/đất & Ủy quyền)", description = "APIs nộp hồ sơ xác minh, xem trạng thái và tải ảnh tài liệu an toàn")
+@Tag(name = "Xác minh chủ trọ", description = "APIs nộp hồ sơ xác minh, xem trạng thái và tải ảnh tài liệu an toàn")
 public class LandlordVerificationController {
 
     private final LandlordVerificationService verificationService;
 
     @PostMapping(value = "/submit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Nộp hồ sơ xác minh quyền chủ trọ (Sổ đỏ / Sổ hồng hoặc Hợp đồng ủy quyền)",
+    @Operation(summary = "Nộp hồ sơ xác minh quyền chủ trọ",
             description = "Tải lên các ảnh giấy tờ nhà đất hoặc hợp đồng ủy quyền để ban quản trị duyệt cấp huy hiệu Chủ trọ xác minh.")
     public ResponseEntity<LandlordVerificationResponse> submitVerification(
             @Parameter(description = "Loại tài liệu xác minh (OWNERSHIP_CERTIFICATE hoặc AUTHORIZATION_CONTRACT)", required = true)

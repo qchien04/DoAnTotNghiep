@@ -1,6 +1,6 @@
 package com.doan.core.business.dto.user;
 
-import com.doan.core.business.entity.Role;
+import com.doan.core.business.enums.Role;
 import com.doan.core.business.enums.UserStatus;
 import com.doan.core.common.data.PagingRequest;
 import lombok.Getter;

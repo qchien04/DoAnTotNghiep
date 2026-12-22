@@ -24,13 +24,13 @@ import java.util.List;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
-@Tag(name = "5. Chủ trọ - Quản lý Khách thuê (UC 13 - 17)", description = "Xem danh sách khách thuê, thêm vào phòng, sửa thông tin, rời phòng, mời liên kết tài khoản")
+@Tag(name = "Quản lý khách thuê", description = "Xem danh sách khách thuê, thêm vào phòng, sửa thông tin, rời phòng, mời liên kết tài khoản")
 public class LandlordTenantController {
 
     private final TenantService tenantService;
 
     @GetMapping
-    @Operation(summary = "UC 13: Xem danh sách khách đang thuê phòng", description = "Lấy danh sách khách thuê tại các phòng, lọc theo tòa/phòng và tìm kiếm theo họ tên/SĐT/CCCD")
+    @Operation(summary = "Xem danh sách khách đang thuê phòng", description = "Lấy danh sách khách thuê tại các phòng, lọc theo tòa/phòng và tìm kiếm theo họ tên/SĐT/CCCD")
     public ResponseEntity<PageResponse<TenantResponse>> getTenants(
             @ModelAttribute LandlordTenantFilterRequest filter) {
         PageResponse<TenantResponse> tenants = tenantService.searchTenants(filter);
@@ -51,14 +51,14 @@ public class LandlordTenantController {
     }
 
     @PostMapping
-    @Operation(summary = "UC 14: Thêm khách thuê vào phòng", description = "Tạo mới hồ sơ khách thuê và gán vào đúng phòng trọ")
+    @Operation(summary = "Thêm khách thuê vào phòng", description = "Tạo mới hồ sơ khách thuê và gán vào đúng phòng trọ")
     public ResponseEntity<TenantResponse> addTenant(@Valid @RequestBody TenantRequest request) {
         TenantResponse created = tenantService.addTenant(request);
         return ResponseEntity.ok(created);
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "UC 15: Cập nhật thông tin khách thuê", description = "Sửa đổi thông tin cá nhân, CCCD, ảnh hoặc số điện thoại của khách")
+    @Operation(summary = "Cập nhật thông tin khách thuê", description = "Sửa đổi thông tin cá nhân, CCCD, ảnh hoặc số điện thoại của khách")
     public ResponseEntity<TenantResponse> updateTenant(
             @PathVariable Long id,
             @Valid @RequestBody TenantRequest request) {
@@ -67,7 +67,7 @@ public class LandlordTenantController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "UC 16: Xóa hồ sơ khách thuê khỏi hệ thống", description = "Xóa hoàn toàn hồ sơ khách thuê khỏi cơ sở dữ liệu (yêu cầu khách chưa có trong hợp đồng nào)")
+    @Operation(summary = "Xóa hồ sơ khách thuê", description = "Xóa hoàn toàn hồ sơ khách thuê khỏi cơ sở dữ liệu (yêu cầu khách chưa có trong hợp đồng nào)")
     public ResponseEntity<Void> deleteTenant(@PathVariable Long id) {
         tenantService.deleteTenant(id);
         return ResponseEntity.ok().build();
@@ -83,7 +83,7 @@ public class LandlordTenantController {
     }
 
     @PostMapping("/{id}/invite-link")
-    @Operation(summary = "UC 17: Mời liên kết tài khoản khách thuê", description = "Tìm kiếm tài khoản người dùng theo SĐT/Email và gửi lời mời kết nối tài khoản")
+    @Operation(summary = "Mời liên kết tài khoản khách thuê", description = "Tìm kiếm tài khoản người dùng theo SĐT/Email và gửi lời mời kết nối tài khoản")
     public ResponseEntity<Void> inviteUserLink(
             @PathVariable Long id,
             @Valid @RequestBody TenantLinkInviteRequest request) {
@@ -92,7 +92,7 @@ public class LandlordTenantController {
     }
 
     @DeleteMapping("/{id}/cancel-invitation")
-    @Operation(summary = "UC 17: Hủy lời mời liên kết tài khoản", description = "Hủy lời mời liên kết đang chờ xử lý của khách thuê")
+    @Operation(summary = "Hủy lời mời liên kết tài khoản", description = "Hủy lời mời liên kết đang chờ xử lý của khách thuê")
     public ResponseEntity<Void> cancelInvitation(@PathVariable Long id) {
         tenantService.cancelInvitation(id);
         return ResponseEntity.ok().build();

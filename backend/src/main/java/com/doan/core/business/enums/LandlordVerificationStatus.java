@@ -1,4 +1,4 @@
-package com.doan.core.business.entity;
+package com.doan.core.business.enums;
 
 /**
  * Trạng thái xét duyệt hồ sơ xác minh chủ trọ

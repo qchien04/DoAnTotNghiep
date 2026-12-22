@@ -5,7 +5,7 @@ import com.doan.core.business.dto.report.EnforceReportRequest;
 import com.doan.core.business.dto.report.ReportResponse;
 import com.doan.core.business.entity.Building;
 import com.doan.core.business.entity.LandlordReport;
-import com.doan.core.business.entity.Role;
+import com.doan.core.business.enums.Role;
 import com.doan.core.business.entity.Room;
 import com.doan.core.business.entity.User;
 import com.doan.core.business.enums.ReportEnforceAction;

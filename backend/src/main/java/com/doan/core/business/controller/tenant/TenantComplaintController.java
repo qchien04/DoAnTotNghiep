@@ -19,13 +19,13 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @SecurityRequirement(name = "BearerAuth")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "13. Người thuê - Khiếu nại & Báo hỏng (UC 18)", description = "Gửi phản ánh sự cố điện nước, điều hòa tới chủ nhà")
+@Tag(name = "Khiếu nại của tôi", description = "Gửi phản ánh sự cố điện nước, điều hòa tới chủ nhà")
 public class TenantComplaintController {
 
     private final ComplaintService complaintService;
 
     @GetMapping
-    @Operation(summary = "UC 18: Xem danh sách khiếu nại của tôi", description = "Lịch sử các phản ánh sự cố và tiến độ xử lý từ chủ trọ kèm tìm kiếm và sắp xếp")
+    @Operation(summary = "Xem danh sách khiếu nại của tôi", description = "Lịch sử các phản ánh sự cố và tiến độ xử lý từ chủ trọ kèm tìm kiếm và sắp xếp")
     public ResponseEntity<PageResponse<ComplaintResponse>> getMyComplaints(
             @ModelAttribute TenantComplaintFilterRequest filter) {
         PageResponse<ComplaintResponse> list = complaintService.getMyComplaints(filter);
@@ -33,7 +33,7 @@ public class TenantComplaintController {
     }
 
     @PostMapping
-    @Operation(summary = "UC 18: Tạo khiếu nại / Báo hỏng mới", description = "Gửi sự cố thiết bị kèm phân loại, mức độ khẩn cấp, mô tả và ảnh hiện trạng")
+    @Operation(summary = "Tạo khiếu nại mới", description = "Gửi sự cố thiết bị kèm phân loại, mức độ khẩn cấp, mô tả và ảnh hiện trạng")
     public ResponseEntity<ComplaintResponse> createComplaint(
             @Valid @RequestBody TenantComplaintRequest request) {
         ComplaintResponse response = complaintService.createComplaint(request);

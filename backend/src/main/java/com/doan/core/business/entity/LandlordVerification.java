@@ -1,5 +1,6 @@
 package com.doan.core.business.entity;
 
+import com.doan.core.business.enums.LandlordVerificationStatus;
 import jakarta.persistence.*;
 import lombok.*;
 

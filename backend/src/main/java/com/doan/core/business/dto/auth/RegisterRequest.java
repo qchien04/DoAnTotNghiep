@@ -1,6 +1,6 @@
 package com.doan.core.business.dto.auth;
 
-import com.doan.core.business.entity.Role;
+import com.doan.core.business.enums.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
