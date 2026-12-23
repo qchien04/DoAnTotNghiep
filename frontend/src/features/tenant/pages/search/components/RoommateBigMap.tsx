@@ -5,13 +5,12 @@ import 'leaflet/dist/leaflet.css';
 import { Button, Tooltip } from 'antd';
 import { LocateFixed, Maximize2 } from 'lucide-react';
 import { RoommatePost } from '@/shared/types/tenant';
-import { SearchAreaValue } from '@/shared/components';
 import { VIETNAM_BOUNDS } from '@/shared/components/ui/LeafletMap';
 import { HOANG_SA_CENTER, TRUONG_SA_CENTER } from '@/shared/constants/vietnamIslands';
+import { MAP_TILE_URL } from '@/shared/constants/mapConfig';
 
 export interface RoommateBigMapProps {
   posts: RoommatePost[];
-  mapArea?: SearchAreaValue | null;
   onPostClick?: (post: RoommatePost) => void;
   height?: string | number;
 }
@@ -21,7 +20,6 @@ const DEFAULT_POST_IMAGE =
 
 export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
   posts,
-  mapArea,
   onPostClick,
   height = 'calc(100vh - 210px)',
 }) => {
@@ -29,7 +27,6 @@ export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
-  const areaLayerRef = useRef<L.LayerGroup | null>(null);
 
   // 1. Khởi tạo bản đồ
   useEffect(() => {
@@ -39,11 +36,8 @@ export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
       delete (mapContainerRef.current as any)._leaflet_id;
     }
 
-    const defaultLat = mapArea?.latitude ? Number(mapArea.latitude) : 21.0285;
-    const defaultLng = mapArea?.longitude ? Number(mapArea.longitude) : 105.8048;
-
     const map = L.map(mapContainerRef.current, {
-      center: [defaultLat, defaultLng],
+      center: [21.0285, 105.8048],
       zoom: 13,
       minZoom: 5,
       maxZoom: 19,
@@ -52,9 +46,8 @@ export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
       zoomControl: true,
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+    L.tileLayer(MAP_TILE_URL, {
       maxZoom: 19,
-      subdomains: ['a', 'b', 'c'],
     }).addTo(map);
 
     // Layer chủ quyền Hoàng Sa & Trường Sa
@@ -94,9 +87,6 @@ export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
       icon: makeSovereigntyIcon(TRUONG_SA_CENTER.name),
     }).addTo(islandsGroup);
 
-    const areaLayer = L.layerGroup().addTo(map);
-    areaLayerRef.current = areaLayer;
-
     const markersLayer = L.layerGroup().addTo(map);
     markersLayerRef.current = markersLayer;
 
@@ -123,47 +113,7 @@ export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
     };
   }, []);
 
-  // 2. Vẽ vòng tròn bán kính quét (nếu có mapArea)
-  useEffect(() => {
-    const layer = areaLayerRef.current;
-    if (!layer) return;
-
-    layer.clearLayers();
-
-    if (mapArea?.latitude && mapArea?.longitude) {
-      const lat = Number(mapArea.latitude);
-      const lng = Number(mapArea.longitude);
-      const radiusMeters = (Number(mapArea.radiusKm) || 3) * 1000;
-
-      const circle = L.circle([lat, lng], {
-        radius: radiusMeters,
-        color: '#4F46E5',
-        weight: 2,
-        dashArray: '4, 4',
-        fillColor: '#818CF8',
-        fillOpacity: 0.18,
-      });
-
-      circle.bindTooltip(`Vùng quét: ${mapArea.radiusKm} km`, {
-        direction: 'center',
-        permanent: false,
-      });
-
-      layer.addLayer(circle);
-
-      // Tâm vòng tròn
-      const centerMarker = L.circleMarker([lat, lng], {
-        radius: 6,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: '#4F46E5',
-        fillOpacity: 1,
-      });
-      layer.addLayer(centerMarker);
-    }
-  }, [mapArea]);
-
-  // 3. Vẽ markers các bài đăng tìm bạn
+  // 2. Vẽ markers các bài đăng tìm bạn
   useEffect(() => {
     const layer = markersLayerRef.current;
     const map = mapInstanceRef.current;
@@ -288,14 +238,10 @@ export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
     });
 
     // Tự động căn góc nhìn vừa vặn các bài đăng
-    if (validPosts.length > 0) {
-      if (mapArea?.latitude && mapArea?.longitude) {
-        map.setView([Number(mapArea.latitude), Number(mapArea.longitude)], 13);
-      } else if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
-      }
+    if (validPosts.length > 0 && bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
     }
-  }, [posts, mapArea, navigate, onPostClick]);
+  }, [posts, navigate, onPostClick]);
 
   // Nút định vị vị trí người dùng
   const handleLocateMe = () => {
@@ -319,11 +265,6 @@ export const RoommateBigMap: React.FC<RoommateBigMapProps> = ({
   const handleResetBounds = () => {
     const map = mapInstanceRef.current;
     if (!map) return;
-
-    if (mapArea?.latitude && mapArea?.longitude) {
-      map.flyTo([Number(mapArea.latitude), Number(mapArea.longitude)], 13, { duration: 1 });
-      return;
-    }
 
     const validPosts = posts.filter((p) => {
       const lat = Number(p.latitude);

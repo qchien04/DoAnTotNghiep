@@ -89,6 +89,6 @@ export function circleZonesToGeoZones(zones: CircleZone[]) {
   return zones.map((z) => ({
     latitude: z.latitude,
     longitude: z.longitude,
-    radiusKm: Math.max(0.1, Math.round((z.radiusInMeters / 1000) * 100) / 100),
+    radiusInMeters: Math.max(30, Math.round(z.radiusInMeters)),
   }));
 }

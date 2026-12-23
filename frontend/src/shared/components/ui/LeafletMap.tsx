@@ -8,6 +8,7 @@ import {
   HOANG_SA_CENTER,
   TRUONG_SA_CENTER,
 } from '@/shared/constants/vietnamIslands';
+import { MAP_TILE_URL, ensureLeafletDefaultIcons } from '@/shared/constants/mapConfig';
 
 export interface MapMarker {
   id: string | number;
@@ -41,13 +42,7 @@ export interface LeafletMapProps {
   onCurrentLocationFound?: (lat: number, lng: number) => void;
 }
 
-// Fix default leaflet marker icon issue in Webpack/Vite
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
+ensureLeafletDefaultIcons();
 
 // Giới hạn phạm vi địa lý nghiêm ngặt chỉ trong lãnh thổ và vùng biển Việt Nam
 // Bao gồm đất liền hình chữ S, thềm lục địa, vùng đặc quyền kinh tế, Quần đảo Hoàng Sa và Quần đảo Trường Sa
@@ -160,13 +155,9 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       // - Giao diện chi tiết, sắc nét, màu sắc hài hòa, không watermark
       // - Tuyệt đối không có đường lưỡi bò phi pháp
       // - Tốc độ tải nhanh, không bị chặn 403 trên localhost
-      L.tileLayer(
-        'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
-        {
-          maxZoom: 19,
-          subdomains: ['a', 'b'],
-        }
-      ).addTo(map);
+      L.tileLayer(MAP_TILE_URL, {
+        maxZoom: 19,
+      }).addTo(map);
 
       // Layer khẳng định chủ quyền Quần đảo Hoàng Sa & Quần đảo Trường Sa (Việt Nam)
       const islandsGroup = L.layerGroup().addTo(map);

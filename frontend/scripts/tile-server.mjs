@@ -13,6 +13,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = process.env.TILE_PORT || 8090;
 const CACHE_DIR = path.resolve(__dirname, '../.cache/tiles');
+const OFFLINE_DIR = path.resolve(__dirname, '../../hanoi-map-tiles');
 
 if (!fs.existsSync(CACHE_DIR)) {
   fs.mkdirSync(CACHE_DIR, { recursive: true });
@@ -30,18 +31,36 @@ const server = http.createServer((req, res) => {
   }
 
   const url = req.url || '';
+  const iconMatch = url.match(/^\/tiles\/leaflet\/(marker-icon(?:-2x)?\.png|marker-shadow\.png)/);
+  if (iconMatch) {
+    const iconPath = path.join(OFFLINE_DIR, 'leaflet', iconMatch[1]);
+    if (fs.existsSync(iconPath)) {
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+      return fs.createReadStream(iconPath).pipe(res);
+    }
+  }
+
   // Khớp định dạng: /tiles/hot/:z/:x/:y.png hoặc /tiles/:z/:x/:y.png
   const match = url.match(/^\/tiles\/(hot\/)?(\d+)\/(\d+)\/(\d+)\.png/);
   if (!match) {
     if (url === '/health' || url === '/') {
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      return res.end(JSON.stringify({ status: 'OK', message: 'Roomi Tile Server is running', cacheDir: CACHE_DIR }));
+      return res.end(JSON.stringify({ status: 'OK', message: 'Roomi Tile Server is running', cacheDir: CACHE_DIR, offlineDir: OFFLINE_DIR }));
     }
     res.statusCode = 404;
     return res.end('Not Found');
   }
 
   const [, , z, x, y] = match;
+  const offlinePath = path.join(OFFLINE_DIR, z, x, `${y}.png`);
+  if (fs.existsSync(offlinePath)) {
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('X-Tile-Cache', 'OFFLINE-HIT');
+    return fs.createReadStream(offlinePath).pipe(res);
+  }
+
   const tileFileName = `${z}_${x}_${y}.png`;
   const tileFilePath = path.join(CACHE_DIR, tileFileName);
 
@@ -54,7 +73,7 @@ const server = http.createServer((req, res) => {
   }
 
   // 2. Kéo ảnh từ upstream HOT OpenStreetMap và lưu vào cache
-  const upstreamUrl = `https://nuoclen.com/tiles/hot/${z}/${x}/${y}.png`;
+  const upstreamUrl = `https://a.tile.openstreetmap.fr/hot/${z}/${x}/${y}.png`;
   https.get(upstreamUrl, { headers: { 'User-Agent': 'RoomiTileServer/1.0' } }, (upstreamRes) => {
     if (upstreamRes.statusCode === 200) {
       res.setHeader('Content-Type', 'image/png');

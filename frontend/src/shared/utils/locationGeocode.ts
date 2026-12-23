@@ -1,7 +1,9 @@
 import {
+  VIETNAM_WARDS,
   getProvinces,
   getWardsByProvinceId,
   getProvinceName,
+  findClosestWardByCoords,
 } from '@/shared/constants/vietnamLocations';
 
 export interface ReverseGeocodeResult {
@@ -15,82 +17,6 @@ export interface ReverseGeocodeResult {
   streetOrPlace?: string;
 }
 
-// Bảng tọa độ trung tâm các tỉnh/thành lớn tại Việt Nam để fallback ngoại tuyến (offline)
-export const PROVINCE_CENTROIDS: { id: number; name: string; lat: number; lng: number }[] = [
-  { id: 1, name: 'Thành phố Hà Nội', lat: 21.0285, lng: 105.8048 },
-  { id: 79, name: 'Thành phố Hồ Chí Minh', lat: 10.8231, lng: 106.6297 },
-  { id: 48, name: 'Thành phố Đà Nẵng', lat: 16.0544, lng: 108.2022 },
-  { id: 31, name: 'Thành phố Hải Phòng', lat: 20.8449, lng: 106.6881 },
-  { id: 92, name: 'Thành phố Cần Thơ', lat: 10.0452, lng: 105.7469 },
-  { id: 24, name: 'Thành phố Bắc Ninh', lat: 21.1861, lng: 106.0763 },
-  { id: 19, name: 'Tỉnh Thái Nguyên', lat: 21.5942, lng: 105.8482 },
-  { id: 22, name: 'Thành phố Quảng Ninh', lat: 21.0069, lng: 107.2925 },
-  { id: 33, name: 'Tỉnh Hưng Yên', lat: 20.6464, lng: 106.0511 },
-  { id: 37, name: 'Tỉnh Ninh Bình', lat: 20.2506, lng: 105.9745 },
-  { id: 38, name: 'Tỉnh Thanh Hoá', lat: 19.8067, lng: 105.7852 },
-  { id: 40, name: 'Tỉnh Nghệ An', lat: 18.6796, lng: 105.6813 },
-  { id: 42, name: 'Tỉnh Hà Tĩnh', lat: 18.3559, lng: 105.8877 },
-  { id: 44, name: 'Tỉnh Quảng Trị', lat: 16.7497, lng: 107.1855 },
-  { id: 46, name: 'Thành phố Huế', lat: 16.4637, lng: 107.5909 },
-  { id: 51, name: 'Tỉnh Quảng Ngãi', lat: 15.1205, lng: 108.7923 },
-  { id: 52, name: 'Tỉnh Gia Lai', lat: 13.9833, lng: 108.0000 },
-  { id: 56, name: 'Tỉnh Khánh Hoà', lat: 12.2388, lng: 109.1967 },
-  { id: 66, name: 'Tỉnh Đắk Lắk', lat: 12.6667, lng: 108.0500 },
-  { id: 68, name: 'Tỉnh Lâm Đồng', lat: 11.9404, lng: 108.4583 },
-  { id: 75, name: 'Thành phố Đồng Nai', lat: 10.9460, lng: 106.8242 },
-  { id: 80, name: 'Tỉnh Tây Ninh', lat: 11.3351, lng: 106.1098 },
-  { id: 82, name: 'Tỉnh Đồng Tháp', lat: 10.4578, lng: 105.6322 },
-  { id: 86, name: 'Tỉnh Vĩnh Long', lat: 10.2537, lng: 105.9722 },
-  { id: 91, name: 'Tỉnh An Giang', lat: 10.3888, lng: 105.4359 },
-  { id: 96, name: 'Tỉnh Cà Mau', lat: 9.1769, lng: 105.1524 },
-];
-
-export const DISTRICT_CENTROIDS: Record<string, { lat: number; lng: number }> = {
-  'Cầu Giấy': { lat: 21.0366, lng: 105.7828 },
-  'Đống Đa': { lat: 21.0181, lng: 105.8236 },
-  'Thanh Xuân': { lat: 20.9937, lng: 105.8122 },
-  'Hai Bà Trưng': { lat: 21.0069, lng: 105.8524 },
-  'Ba Đình': { lat: 21.0341, lng: 105.8326 },
-  'Nam Từ Liêm': { lat: 21.0135, lng: 105.7652 },
-  'Bắc Từ Liêm': { lat: 21.0632, lng: 105.7594 },
-  'Hoàng Mai': { lat: 20.9744, lng: 105.8569 },
-  'Hà Đông': { lat: 20.9723, lng: 105.7774 },
-  'Tây Hồ': { lat: 21.0712, lng: 105.8231 },
-  'Long Biên': { lat: 21.0362, lng: 105.8923 },
-  'Gia Lâm': { lat: 21.0125, lng: 105.9452 },
-};
-
-// Khoảng cách theo công thức Haversine (km)
-const calcDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-};
-
-/**
- * Tìm tỉnh/thành gần nhất theo tọa độ hoàn toàn offline
- */
-export const findClosestProvinceOffline = (lat: number, lng: number) => {
-  let closest = PROVINCE_CENTROIDS[0];
-  let minDistance = calcDistanceKm(lat, lng, closest.lat, closest.lng);
-
-  for (let i = 1; i < PROVINCE_CENTROIDS.length; i++) {
-    const item = PROVINCE_CENTROIDS[i];
-    const dist = calcDistanceKm(lat, lng, item.lat, item.lng);
-    if (dist < minDistance) {
-      minDistance = dist;
-      closest = item;
-    }
-  }
-
-  return closest;
-};
-
 export const removeAccents = (str: string): string => {
   return (str || '')
     .normalize('NFD')
@@ -102,16 +28,20 @@ export const removeAccents = (str: string): string => {
 };
 
 /**
- * Reverse geocode an toàn, tự động thử nhiều nguồn (BigDataCloud, Photon)
- * và fallback tính toán offline nếu bị lỗi mạng hoặc connection refused.
+ * Reverse geocode từ toạ độ: ưu tiên BigDataCloud / Photon,
+ * nếu tên không khớp danh mục 34 tỉnh / 3.321 phường xã hoặc mất mạng
+ * thì đối chiếu trực tiếp toạ độ gần nhất từ danh mục địa chính chính thức.
  */
-export const reverseGeocodeLocation = async (lat: number, lng: number): Promise<ReverseGeocodeResult> => {
+export const reverseGeocodeLocation = async (
+  lat: number,
+  lng: number
+): Promise<ReverseGeocodeResult> => {
   let rawProvince = '';
   let rawDistrictOrWard = '';
   let rawDisplayName = '';
   let rawStreet = '';
 
-  // 1. Thử nguồn BigDataCloud (Client-side, CORS enabled, hỗ trợ tiếng Việt chuẩn)
+  // 1. Thử nguồn BigDataCloud (Client-side, CORS enabled, hỗ trợ tiếng Việt)
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 3000);
@@ -126,7 +56,6 @@ export const reverseGeocodeLocation = async (lat: number, lng: number): Promise<
       const data = await res.json();
       rawProvince = data.principalSubdivision || data.city || '';
 
-      // Trích xuất xã/phường từ administrative (adminLevel >= 6) hoặc locality
       const adminList = data.localityInfo?.administrative || [];
       const wardAdmin = adminList.find(
         (a: any) =>
@@ -135,15 +64,18 @@ export const reverseGeocodeLocation = async (lat: number, lng: number): Promise<
       );
 
       rawDistrictOrWard = wardAdmin?.name || data.locality || data.city || '';
-
-      // Chuẩn hóa tiền tố "Xa " thành "Xã ", "Phuong " thành "Phường " nếu BigDataCloud trả về không dấu
       if (/^xa\s+/i.test(rawDistrictOrWard)) {
         rawDistrictOrWard = rawDistrictOrWard.replace(/^xa\s+/i, 'Xã ');
       } else if (/^phuong\s+/i.test(rawDistrictOrWard)) {
         rawDistrictOrWard = rawDistrictOrWard.replace(/^phuong\s+/i, 'Phường ');
       }
 
-      rawDisplayName = [rawDistrictOrWard, data.city !== rawDistrictOrWard ? data.city : '', data.principalSubdivision, data.countryName]
+      rawDisplayName = [
+        rawDistrictOrWard,
+        data.city !== rawDistrictOrWard ? data.city : '',
+        data.principalSubdivision,
+        data.countryName,
+      ]
         .filter(Boolean)
         .join(', ');
     }
@@ -179,66 +111,51 @@ export const reverseGeocodeLocation = async (lat: number, lng: number): Promise<
     }
   }
 
-  // 3. Fallback sang tính toán offline nếu cả 2 API ngoại vi đều không phản hồi
-  if (!rawProvince) {
-    const closest = findClosestProvinceOffline(lat, lng);
-    rawProvince = closest.name;
-    rawDistrictOrWard = 'Khu vực trung tâm';
-    rawDisplayName = `${closest.name}, Việt Nam`;
-  }
+  const nearestLocation = findClosestWardByCoords(lat, lng);
 
   // Khớp với danh mục chuẩn VIETNAM_PROVINCES và VIETNAM_WARDS
   const allProvs = getProvinces();
   const cleanRawProv = removeAccents(rawProvince).replace(/thanh pho |tinh /gi, '');
-  const matchedProvince = allProvs.find((p) => {
-    const cleanP = removeAccents(p.name).replace(/thanh pho |tinh /gi, '');
-    return cleanP.includes(cleanRawProv) || cleanRawProv.includes(cleanP);
-  });
+  const matchedProvince = cleanRawProv
+    ? allProvs.find((p) => {
+        const cleanP = removeAccents(p.name).replace(/thanh pho |tinh /gi, '');
+        return cleanP.includes(cleanRawProv) || cleanRawProv.includes(cleanP);
+      })
+    : nearestLocation?.province;
 
-  let provinceId = matchedProvince ? matchedProvince.id : 1;
-  let provinceName = matchedProvince ? matchedProvince.name : getProvinceName(1);
-  let wardId: number | undefined = undefined;
-  let wardName = rawDistrictOrWard || '';
+  const provinceId = matchedProvince?.id ?? nearestLocation?.province.id ?? 1;
+  const provinceName = matchedProvince?.name ?? nearestLocation?.province.name ?? getProvinceName(1);
 
-  if (matchedProvince) {
-    const wards = getWardsByProvinceId(matchedProvince.id);
-    const cleanRawWard = removeAccents(rawDistrictOrWard).replace(/phuong |xa |quan |thi tran /gi, '');
+  const wards = getWardsByProvinceId(provinceId);
+  const cleanRawWard = removeAccents(rawDistrictOrWard).replace(/phuong |xa |thi tran /gi, '');
+  const matchedWard = cleanRawWard
+    ? wards.find((w) => {
+        const cleanW = removeAccents(w.name).replace(/phuong |xa |thi tran /gi, '');
+        return cleanW === cleanRawWard || cleanW.includes(cleanRawWard) || cleanRawWard.includes(cleanW);
+      })
+    : undefined;
 
-    let matchedWard = wards.find((w) => {
-      const cleanW = removeAccents(w.name).replace(/phuong |xa |quan |thi tran /gi, '');
-      return cleanW.includes(cleanRawWard) || cleanRawWard.includes(cleanW);
-    });
+  const resolvedWard =
+    matchedWard ??
+    (nearestLocation && nearestLocation.province.id === provinceId ? nearestLocation.ward : undefined);
 
-    // Nếu không khớp tên chính xác (do bộ mock chỉ có 5 xã/phường mẫu),
-    // fallback về xã/phường hợp lệ trong tỉnh đó để đảm bảo luôn có wardId hợp lệ
-    if (!matchedWard && wards.length > 0) {
-      const isXa = /xã|xa/i.test(rawDistrictOrWard);
-      matchedWard = wards.find((w) => (isXa ? /xã/i.test(w.name) : /phường/i.test(w.name))) || wards[0];
-    }
-
-    if (matchedWard) {
-      wardId = matchedWard.id;
-      // Ưu tiên tên xã thực tế từ bản đồ
-      wardName = rawDistrictOrWard || matchedWard.name;
-    }
-  }
-
-  const finalWardOrDistrict = wardName || rawDistrictOrWard || 'Cầu Giấy';
+  const wardId = resolvedWard?.id;
+  const wardName = resolvedWard?.name || rawDistrictOrWard || '';
 
   return {
     provinceName,
     provinceId,
-    wardName: finalWardOrDistrict,
+    wardName,
     wardId,
     city: provinceName,
-    district: finalWardOrDistrict,
-    displayName: rawDisplayName || `${finalWardOrDistrict}, ${provinceName}`,
+    district: wardName,
+    displayName: rawDisplayName || (wardName ? `${wardName}, ${provinceName}` : provinceName),
     streetOrPlace: rawStreet,
   };
 };
 
 /**
- * Tìm kiếm địa điểm an toàn, hỗ trợ Photon, Nominatim và fallback từ điển địa phương
+ * Tìm kiếm địa điểm an toàn, hỗ trợ Photon, Nominatim và danh mục tỉnh/phường Việt Nam
  */
 export const searchLocation = async (
   query: string
@@ -281,18 +198,26 @@ export const searchLocation = async (
       }
     }
   } catch {
-    // fallback offline
+    // fallback tra danh mục địa chính
   }
 
-  // 3. Fallback offline: tìm kiếm trong danh mục quận/huyện hoặc tỉnh/thành Việt Nam
-  const cleanQ = query.toLowerCase();
-  for (const [name, coords] of Object.entries(DISTRICT_CENTROIDS)) {
-    if (cleanQ.includes(name.toLowerCase())) {
-      return { lat: coords.lat, lng: coords.lng, displayName: `Quận ${name}, Hà Nội` };
+  // 3. Tra trực tiếp danh mục 34 tỉnh & 3.321 phường/xã
+  const cleanQ = removeAccents(query);
+  for (const ward of VIETNAM_WARDS) {
+    if (ward.lat == null || ward.lng == null) continue;
+    const cleanW = removeAccents(ward.name).replace(/^(phuong|xa|thi tran)\s+/i, '');
+    if (cleanW && cleanQ.includes(cleanW)) {
+      return {
+        lat: ward.lat,
+        lng: ward.lng,
+        displayName: `${ward.name}, ${getProvinceName(ward.provinceId)}`,
+      };
     }
   }
-  for (const prov of PROVINCE_CENTROIDS) {
-    if (cleanQ.includes(prov.name.toLowerCase().replace(/thành phố |tỉnh /gi, ''))) {
+  for (const prov of getProvinces()) {
+    if (prov.lat == null || prov.lng == null) continue;
+    const cleanP = removeAccents(prov.name).replace(/^(thanh pho|tinh)\s+/i, '');
+    if (cleanP && cleanQ.includes(cleanP)) {
       return { lat: prov.lat, lng: prov.lng, displayName: `${prov.name}, Việt Nam` };
     }
   }

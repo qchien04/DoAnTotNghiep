@@ -9,6 +9,7 @@ import { CircleZone, formatRadius } from '../types/roomSearch';
 import { VIETNAM_BOUNDS } from '@/shared/components/ui/LeafletMap';
 import { HOANG_SA_CENTER, TRUONG_SA_CENTER } from '@/shared/constants/vietnamIslands';
 import { formatFullAddress } from '@/shared/constants/vietnamLocations';
+import { MAP_TILE_URL } from '@/shared/constants/mapConfig';
 
 export interface RoomBigMapProps {
   rooms: Room[];
@@ -50,9 +51,8 @@ export const RoomBigMap: React.FC<RoomBigMapProps> = ({
       zoomControl: true,
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+    L.tileLayer(MAP_TILE_URL, {
       maxZoom: 19,
-      subdomains: ['a', 'b', 'c'],
     }).addTo(map);
 
     // Layer chủ quyền biển đảo

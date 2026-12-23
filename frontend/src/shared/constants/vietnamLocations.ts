@@ -83,3 +83,28 @@ export const formatFullAddress = (
   }
   return parts.join(', ');
 };
+
+export const findClosestWardByCoords = (
+  lat: number,
+  lng: number
+): { province: Province; ward: Ward } | null => {
+  let closestWard: Ward | null = null;
+  let minDistSq = Infinity;
+  const cosLat = Math.cos((lat * Math.PI) / 180);
+
+  for (const ward of VIETNAM_WARDS) {
+    if (ward.lat == null || ward.lng == null) continue;
+    const dLat = ward.lat - lat;
+    const dLng = (ward.lng - lng) * cosLat;
+    const distSq = dLat * dLat + dLng * dLng;
+    if (distSq < minDistSq) {
+      minDistSq = distSq;
+      closestWard = ward;
+    }
+  }
+
+  if (!closestWard) return null;
+  const province = getProvinceById(closestWard.provinceId);
+  if (!province) return null;
+  return { province, ward: closestWard };
+};

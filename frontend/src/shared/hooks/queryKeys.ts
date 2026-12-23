@@ -88,7 +88,7 @@ export const notificationKeys = {
   all: ['notifications'] as const,
   recent: () => [...notificationKeys.all, 'recent'] as const,
   unreadCount: () => [...notificationKeys.all, 'unread-count'] as const,
-  list: (page: number, size: number) => [...notificationKeys.all, 'list', page, size] as const,
+  list: (params: Record<string, unknown>) => [...notificationKeys.all, 'list', params] as const,
 };
 
 export const reportKeys = {

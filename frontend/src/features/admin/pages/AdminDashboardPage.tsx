@@ -217,31 +217,44 @@ export const AdminDashboardPage: React.FC = () => {
           Xu Hướng Tăng Trưởng Toàn Sàn (6 Tháng Gần Nhất)
         </h2>
 
-        <div className="h-64 flex items-end justify-between gap-6 pt-8 px-4 border-b border-stay-border">
-          {analytics.monthlyGrowthTrend.map((item: any) => {
-            const userHeight = Math.round((item.users / 350) * 100);
-            const matchHeight = Math.round((item.successfulMatches / 350) * 100);
-            return (
-              <div key={item.month} className="flex-1 flex flex-col items-center gap-2 group">
-                <div className="text-xs font-medium text-stay-text-secondary opacity-0 group-hover:opacity-100 transition-opacity">
-                  {item.users} users / {item.successfulMatches} ghép
-                </div>
-                <div className="flex items-end gap-1.5 w-full justify-center">
-                  <div
-                    style={{ height: `${userHeight}%` }}
-                    className="w-5 rounded-t-lg bg-stay-primary group-hover:brightness-110 transition-all cursor-pointer"
-                    title={`Người dùng: ${item.users}`}
-                  />
-                  <div
-                    style={{ height: `${matchHeight}%` }}
-                    className="w-5 rounded-t-lg bg-stay-text-muted/40 group-hover:brightness-110 transition-all cursor-pointer"
-                    title={`Ghép thành công: ${item.successfulMatches}`}
-                  />
-                </div>
-                <span className="text-sm font-semibold text-stay-text mt-2">{item.month}</span>
-              </div>
+        <div className="h-64 flex items-end justify-between gap-4 sm:gap-6 pt-4 px-2 sm:px-4 border-b border-stay-border">
+          {(() => {
+            const trendItems = analytics.monthlyGrowthTrend || [];
+            const maxTrend = Math.max(
+              1,
+              ...trendItems.flatMap((i: any) => [Number(i.users) || 0, Number(i.successfulMatches) || 0])
             );
-          })}
+            return trendItems.map((item: any) => {
+              const users = Number(item.users) || 0;
+              const matches = Number(item.successfulMatches) || 0;
+              const userHeight = users > 0 ? Math.max(8, Math.round((users / maxTrend) * 100)) : 2;
+              const matchHeight = matches > 0 ? Math.max(8, Math.round((matches / maxTrend) * 100)) : 2;
+              return (
+                <div key={item.month} className="flex-1 h-full flex flex-col items-center justify-end gap-1.5 group">
+                  <div className="text-xs font-medium text-stay-text-secondary tabular-nums text-center">
+                    {users} / {matches}
+                  </div>
+                  <div className="flex-1 flex items-end gap-1.5 w-full justify-center min-h-0">
+                    <div
+                      style={{ height: `${userHeight}%` }}
+                      className={`w-5 rounded-t-lg transition-all cursor-pointer ${
+                        users > 0 ? 'bg-stay-primary group-hover:brightness-110' : 'bg-stay-border'
+                      }`}
+                      title={`Người dùng mới: ${users}`}
+                    />
+                    <div
+                      style={{ height: `${matchHeight}%` }}
+                      className={`w-5 rounded-t-lg transition-all cursor-pointer ${
+                        matches > 0 ? 'bg-emerald-500/80 group-hover:brightness-110' : 'bg-stay-border'
+                      }`}
+                      title={`Ghép thành công: ${matches}`}
+                    />
+                  </div>
+                  <span className="text-sm font-semibold text-stay-text pb-1">{item.month}</span>
+                </div>
+              );
+            });
+          })()}
         </div>
 
         <div className="flex items-center justify-center gap-6 text-sm text-stay-text-secondary pt-2">
@@ -250,7 +263,7 @@ export const AdminDashboardPage: React.FC = () => {
             <span>Người dùng mới</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-sm bg-stay-text-muted/40" />
+            <span className="w-3 h-3 rounded-sm bg-emerald-500/80" />
             <span>Ghép phòng thành công</span>
           </div>
         </div>

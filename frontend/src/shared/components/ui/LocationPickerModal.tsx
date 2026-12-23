@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { VIETNAM_BOUNDS } from './LeafletMap';
 import { reverseGeocodeLocation, searchLocation } from '@/shared/utils/locationGeocode';
+import { MAP_TILE_URL, ensureLeafletDefaultIcons } from '@/shared/constants/mapConfig';
 
 export interface LocationSelectedData {
   latitude: number;
@@ -32,13 +33,7 @@ export interface LocationPickerModalProps {
   initialAddress?: string;
 }
 
-// Fix icon mặc định của Leaflet trong Vite
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
+ensureLeafletDefaultIcons();
 
 // Custom Red Pin Icon
 const pinIcon = L.divIcon({
@@ -146,13 +141,9 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
         zoomControl: true,
       });
 
-      L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-        {
-          maxZoom: 19,
-          subdomains: 'abcd',
-        }
-      ).addTo(map);
+      L.tileLayer(MAP_TILE_URL, {
+        maxZoom: 19,
+      }).addTo(map);
 
       // Marker có thể kéo thả
       const marker = L.marker(defaultPos, {

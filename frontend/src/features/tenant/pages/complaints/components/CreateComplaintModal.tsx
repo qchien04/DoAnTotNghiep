@@ -1,8 +1,11 @@
-import React, { useEffect } from 'react';
-import { Modal, Form, Input, Select, Button, Upload } from '@/shared/components';
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, Form, Input, Select, Button } from '@/shared/components';
 import { message } from 'antd';
+import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { CreateTenantComplaintDto } from '@/shared/types/tenant';
 import { useTenantContracts } from '@/shared/hooks';
+import { fileService } from '@/shared/services/fileService';
+import { env } from '@/configs/env';
 
 interface CreateComplaintModalProps {
   open: boolean;
@@ -18,6 +21,9 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
   loading,
 }) => {
   const [form] = Form.useForm();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
   const { pageInfo: contractsPage, isLoading: isContractsLoading } = useTenantContracts({
     status: 'ACTIVE',
     size: 50,
@@ -32,6 +38,8 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
       }
     } else {
       form.resetFields();
+      setUploadedImages([]);
+      setIsUploadingImages(false);
     }
   }, [open, activeContracts, form]);
 
@@ -39,6 +47,51 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
     value: c.id,
     label: `${c.room?.name || 'Phòng thuê'}`,
   }));
+
+  const resolveImageUrl = (url: string) => {
+    if (!url) return url;
+    if (url.startsWith('/') && env.API_BASE_URL) {
+      return `${env.API_BASE_URL}${url}`;
+    }
+    return url;
+  };
+
+  const handleBatchUpload = async (files: File[]) => {
+    const validFiles = files.filter((f) => {
+      if (!f.type.startsWith('image/')) {
+        message.warning(`Tệp ${f.name} không phải hình ảnh.`);
+        return false;
+      }
+      if (f.size > 15 * 1024 * 1024) {
+        message.warning(`Tệp ${f.name} vượt quá 15MB.`);
+        return false;
+      }
+      return true;
+    });
+    if (validFiles.length === 0) return;
+
+    const remaining = 5 - uploadedImages.length;
+    if (remaining <= 0) {
+      message.warning('Chỉ được tải tối đa 5 ảnh hiện trạng.');
+      return;
+    }
+
+    const batch = validFiles.slice(0, remaining);
+    try {
+      setIsUploadingImages(true);
+      const urls = await fileService.uploadMultipleImages(batch, 'complaints');
+      if (urls.length > 0) {
+        setUploadedImages((prev) => [...prev, ...urls]);
+        message.success(`Đã tải lên ${urls.length} ảnh hiện trạng!`);
+      } else {
+        message.error('Không nhận được đường dẫn ảnh từ máy chủ.');
+      }
+    } catch {
+      message.error('Tải ảnh hiện trạng thất bại, vui lòng thử lại.');
+    } finally {
+      setIsUploadingImages(false);
+    }
+  };
 
   const handleFinish = async () => {
     try {
@@ -49,11 +102,10 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
         title: values.title.trim(),
         content: values.content.trim(),
         urgency: values.urgency,
-        images: [
-          'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800',
-        ],
+        images: uploadedImages,
       });
       form.resetFields();
+      setUploadedImages([]);
     } catch {
       // Form validation error is shown inline, mutation error is handled in mutation hook
     }
@@ -166,18 +218,66 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
         </div>
 
         {/* Section 3 */}
-        <div className="space-y-3 pt-4 border-t border-stay-border-subtle">
+        <div className="space-y-2 pt-3 border-t border-stay-border-subtle">
           <label className="font-semibold text-stay-text text-sm block">
-            Ảnh chụp hiện trạng
+            Ảnh chụp hiện trạng ({uploadedImages.length}/5)
           </label>
-          <Upload.Dragger
-            title="Kéo thả ảnh vào đây hoặc nhấp để tải"
-            hint="Hỗ trợ JPG, PNG (tối đa 5 ảnh)"
-            beforeUpload={() => {
-              message.success('Đã chọn ảnh hiện trạng sự cố!');
-              return false;
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const files = Array.from(e.target.files || []);
+              e.target.value = '';
+              if (files.length > 0) {
+                void handleBatchUpload(files);
+              }
             }}
           />
+          <div className="flex flex-wrap items-center gap-2.5">
+            {uploadedImages.map((url, idx) => (
+              <div
+                key={`${url}-${idx}`}
+                className="group relative w-16 h-16 rounded-lg overflow-hidden border border-stay-border bg-stay-bg-app shrink-0"
+              >
+                <img
+                  src={resolveImageUrl(url)}
+                  alt={`Ảnh hiện trạng ${idx + 1}`}
+                  className="w-full h-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setUploadedImages((prev) => prev.filter((_, i) => i !== idx))
+                  }
+                  className="absolute top-1 right-1 p-0.5 rounded bg-rose-600 text-white opacity-90 hover:opacity-100 cursor-pointer"
+                  title="Xóa ảnh"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+            {uploadedImages.length < 5 && (
+              <button
+                type="button"
+                disabled={isUploadingImages}
+                onClick={() => fileInputRef.current?.click()}
+                title="Thêm ảnh hiện trạng"
+                className="w-16 h-16 rounded-lg border border-dashed border-stay-border hover:border-stay-primary bg-stay-bg-app/60 hover:bg-stay-bg-app text-stay-text-secondary hover:text-stay-primary flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                {isUploadingImages ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4" />
+                    <span className="text-[11px] font-medium">Thêm</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Actions */}
@@ -189,6 +289,7 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
             variant="primary"
             size="md"
             loading={loading}
+            disabled={isUploadingImages}
             onClick={handleFinish}
           >
             Gửi khiếu nại

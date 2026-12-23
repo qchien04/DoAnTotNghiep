@@ -5,7 +5,7 @@ import { Room } from '@/shared/types/landlord';
 export interface GeoZone {
   latitude: number;
   longitude: number;
-  radiusKm: number;
+  radiusInMeters: number;
 }
 
 export interface PublicRoomSearchRequest {

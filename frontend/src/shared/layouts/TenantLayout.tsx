@@ -80,6 +80,7 @@ export const TenantLayout: React.FC = () => {
     if (path.startsWith('/tenant/reports')) return 'Tố cáo vi phạm';
     if (path.startsWith('/tenant/posts') || path.startsWith('/tenant/my-posts')) return 'Bài đăng ở ghép của tôi';
     if (path.startsWith('/tenant/chat')) return 'Tin nhắn';
+    if (path.startsWith('/tenant/notifications')) return 'Thông báo';
     if (path.startsWith('/tenant/profile')) return 'Hồ sơ cá nhân';
     return 'Không gian người thuê';
   };
@@ -133,8 +134,8 @@ export const TenantLayout: React.FC = () => {
             <ThemeSwitcher />
 
             <NotificationDropdown
-              viewAllLink="/tenant/contracts"
-              viewAllText="Xem tất cả thông báo người thuê"
+              viewAllLink="/tenant/notifications"
+              viewAllText="Xem tất cả thông báo"
             />
 
             <Dropdown menu={{ items: userMenuItems }} trigger={['click']} placement="bottomRight">

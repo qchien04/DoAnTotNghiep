@@ -27,7 +27,6 @@ import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
 import { ProfilePage } from '@/features/user/pages/ProfilePage';
 import { MemberProfilePage } from '@/features/user/pages/MemberProfilePage';
-import { ComponentShowcase } from '@/features/showcase/pages/ComponentShowcase';
 
 
 // Landlord Pages (UC 01 - 29)
@@ -60,6 +59,7 @@ import { AdminRoomModerationPage } from '@/features/admin/pages/AdminRoomModerat
 
 // Chat Feature
 import { ChatTabPage } from '@/features/chat/pages/ChatTabPage';
+import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -70,7 +70,6 @@ export const AppRoutes: React.FC = () => {
         <Route path="/rooms" element={<RoomSearchPage />} />
         <Route path="/rooms/:id" element={<RoomDetailPage />} />
         <Route path="/home" element={<Navigate to="/" replace />} />
-        <Route path="/components" element={<ComponentShowcase />} />
 
         {/* Roommate Search & Discovery (Public) */}
         <Route path="/roommates" element={<RoommateSearchPage />} />
@@ -88,6 +87,7 @@ export const AppRoutes: React.FC = () => {
         {/* Protected Feature Routes */}
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<ProfileRedirect />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
 
 
@@ -106,6 +106,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="posts" element={<MyRoommatePostsPage />} />
           <Route path="create-post" element={<CreateRoommatePostPage />} />
           <Route path="chat" element={<ChatTabPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
@@ -124,6 +125,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="complaints" element={<ComplaintListPage />} />
           <Route path="reports" element={<MyReportsPage />} />
           <Route path="chat" element={<ChatTabPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
@@ -137,6 +139,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="reports" element={<AdminReportsPage />} />
           <Route path="chat" element={<ChatTabPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>

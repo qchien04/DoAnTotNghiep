@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapPin, ExternalLink, Navigation } from 'lucide-react';
+import { MAP_TILE_URL } from '@/shared/constants/mapConfig';
 
 // Custom Pin Marker cho Leaflet đồng bộ toàn sàn Roomi
 const pinIcon = L.divIcon({
@@ -68,9 +69,8 @@ export const PostLocationMap: React.FC<PostLocationMapProps> = ({
       scrollWheelZoom: false,
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+    L.tileLayer(MAP_TILE_URL, {
       maxZoom: 19,
-      subdomains: ['a', 'b'],
       attribution: '© OpenStreetMap contributors',
     }).addTo(map);
 

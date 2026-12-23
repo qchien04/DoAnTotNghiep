@@ -1,7 +1,31 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { notificationService } from '@/shared/services/notificationService';
+import { notificationService, type NotificationListParams } from '@/shared/services/notificationService';
 import { notificationKeys } from '../queryKeys';
 import { useAuthStore } from '@/stores/useAuthStore';
+
+export const useNotificationsList = (params: NotificationListParams = {}) => {
+  const { isAuthenticated } = useAuthStore();
+
+  const query = useQuery({
+    queryKey: notificationKeys.list({
+      unreadOnly: Boolean(params.unreadOnly),
+      type: params.type || null,
+      page: params.page ?? 0,
+      size: params.size ?? 20,
+    }),
+    queryFn: () => notificationService.getNotifications(params),
+    enabled: isAuthenticated,
+    staleTime: 10 * 1000,
+  });
+
+  return {
+    pageData: query.data,
+    notifications: query.data?.items ?? [],
+    totalElements: query.data?.totalElements ?? 0,
+    isLoading: query.isLoading,
+    refetch: query.refetch,
+  };
+};
 
 export const useRecentNotifications = () => {
   const { isAuthenticated } = useAuthStore();

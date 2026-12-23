@@ -1,7 +1,9 @@
 package com.doan.core.business.controller;
 
 import com.doan.core.business.dto.notification.NotificationResponse;
+import com.doan.core.business.enums.NotificationType;
 import com.doan.core.business.service.NotificationService;
+import com.doan.core.common.data.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,6 +23,16 @@ import java.util.List;
 public class NotificationController {
 
     private final NotificationService notificationService;
+
+    @GetMapping
+    @Operation(summary = "Lấy toàn bộ thông báo của người dùng (có phân trang và lọc)")
+    public ResponseEntity<PageResponse<NotificationResponse>> getMyNotifications(
+            @RequestParam(required = false) Boolean unreadOnly,
+            @RequestParam(required = false) NotificationType type,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(notificationService.getMyNotifications(unreadOnly, type, page, size));
+    }
 
     @GetMapping("/recent")
     @Operation(summary = "Lấy 20 thông báo mới nhất cho thanh Topbar Dropdown")

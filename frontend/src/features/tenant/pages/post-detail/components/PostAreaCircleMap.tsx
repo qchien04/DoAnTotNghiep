@@ -2,14 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Compass, MapPin, Info } from 'lucide-react';
+import { MAP_TILE_URL, ensureLeafletDefaultIcons } from '@/shared/constants/mapConfig';
 
-// Sửa lỗi nạp icon mặc định của Leaflet trong Vite
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
+ensureLeafletDefaultIcons();
 
 interface PostAreaCircleMapProps {
   latitude?: number;
@@ -48,7 +43,7 @@ export const PostAreaCircleMap: React.FC<PostAreaCircleMapProps> = ({
       scrollWheelZoom: false, // Tránh cuộn trang bị kẹt
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer(MAP_TILE_URL, {
       maxZoom: 19,
       attribution: '© OpenStreetMap contributors',
     }).addTo(map);

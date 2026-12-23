@@ -1,15 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Modal, Button, Select, Pagination, Empty, Spin } from 'antd';
+import { Select, Pagination, Empty, Spin, message } from 'antd';
 import {
   PlusCircle,
   LayoutGrid,
   Map as MapIcon,
 } from 'lucide-react';
 import { useRoommatePosts } from '@/shared/hooks';
-import { SearchAreaMapPicker, SearchAreaValue } from '@/shared/components';
 import { RoommatePostCard } from '../../components/RoommatePostCard';
 import { RoommateBigMap } from './components/RoommateBigMap';
+import { QuickLocationMapModal } from './components/QuickLocationMapModal';
 import {
   RoommateFilterSidebar,
   RoommateFilterValues,
@@ -29,7 +29,6 @@ const DEFAULT_FILTER_VALUES: RoommateFilterValues = {
   gender: 'ALL',
   noSmokingOnly: false,
   petFriendlyOnly: false,
-  mapArea: null,
 };
 
 const SORT_OPTIONS = [
@@ -38,19 +37,11 @@ const SORT_OPTIONS = [
   { value: 'price_desc', label: 'Giá giảm dần' },
 ];
 
-// Khoảng cách Haversine (km)
-const getHaversineDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
+const normalizeProvinceText = (name: string) =>
+  name.toLowerCase().replace(/^(thành phố|tỉnh)\s+/i, '').trim();
+
+const normalizeWardText = (name: string) =>
+  name.toLowerCase().replace(/^(phường|xã|thị trấn)\s+/i, '').trim();
 
 export const RoommateSearchPage: React.FC = () => {
   const navigate = useNavigate();
@@ -60,7 +51,6 @@ export const RoommateSearchPage: React.FC = () => {
   const [page, setPage] = useState<number>(0);
   const [size, setSize] = useState<number>(12);
   const [isMapModalOpen, setIsMapModalOpen] = useState<boolean>(false);
-  const [tempMapArea, setTempMapArea] = useState<SearchAreaValue | null>(null);
 
   const provinces = useMemo(() => getProvinces(), []);
   const availableWards = useMemo(
@@ -88,7 +78,7 @@ export const RoommateSearchPage: React.FC = () => {
       // Tỉnh / Thành phố
       if (filterValues.provinceId) {
         const provObj = provinces.find((p) => p.id === filterValues.provinceId);
-        const provName = provObj ? provObj.name.toLowerCase() : '';
+        const provName = provObj ? normalizeProvinceText(provObj.name) : '';
         const matchRoomProv = post.room?.provinceId === filterValues.provinceId;
         const postCity = (post.city || '').toLowerCase();
         const postArea = (post.areaName || '').toLowerCase();
@@ -100,33 +90,11 @@ export const RoommateSearchPage: React.FC = () => {
             postArea.includes(provName) ||
             postDist.includes(provName));
 
-        const isHanoiFallback =
-          filterValues.provinceId === 1 &&
-          (postCity.includes('hà nội') ||
-            postArea.includes('hà nội') ||
-            [
-              'cầu giấy',
-              'đống đa',
-              'hai bà trưng',
-              'thanh xuân',
-              'nam từ liêm',
-              'ba đình',
-              'hoàng mai',
-              'hà đông',
-              'tây hồ',
-              'bắc từ liêm',
-              'long biên',
-            ].some((d) => postDist.includes(d) || postArea.includes(d)));
-
-        const isHcmFallback =
+        const matchHcmAlias =
           filterValues.provinceId === 79 &&
-          (postCity.includes('hồ chí minh') ||
-            postCity.includes('hcm') ||
-            postCity.includes('sài gòn') ||
-            postArea.includes('hồ chí minh') ||
-            postArea.includes('hcm'));
+          ['hcm', 'sài gòn'].some((a) => postCity.includes(a) || postArea.includes(a));
 
-        if (!matchRoomProv && !matchCity && !isHanoiFallback && !isHcmFallback) {
+        if (!matchRoomProv && !matchCity && !matchHcmAlias) {
           return false;
         }
       }
@@ -134,7 +102,7 @@ export const RoommateSearchPage: React.FC = () => {
       // Phường / Xã
       if (filterValues.wardId) {
         const wardObj = availableWards.find((w) => w.id === filterValues.wardId);
-        const wardName = wardObj ? wardObj.name.toLowerCase() : '';
+        const wardName = wardObj ? normalizeWardText(wardObj.name) : '';
         const matchRoomWard = post.room?.wardId === filterValues.wardId;
         const postDist = (post.district || '').toLowerCase();
         const postArea = (post.areaName || '').toLowerCase();
@@ -178,26 +146,6 @@ export const RoommateSearchPage: React.FC = () => {
       if (filterValues.noSmokingOnly && !post.isNoSmoking) return false;
       if (filterValues.petFriendlyOnly && !post.isPetFriendly) return false;
 
-      // Bán kính bản đồ
-      if (filterValues.mapArea?.latitude && filterValues.mapArea?.longitude) {
-        const rawLat = post.latitude;
-        const rawLng = post.longitude;
-        if (rawLat == null || rawLng == null) return false;
-
-        const postLat = Number(rawLat);
-        const postLng = Number(rawLng);
-        if (Number.isNaN(postLat) || Number.isNaN(postLng)) return false;
-
-        const dist = getHaversineDistanceKm(
-          Number(filterValues.mapArea.latitude),
-          Number(filterValues.mapArea.longitude),
-          postLat,
-          postLng
-        );
-
-        if (dist > Number(filterValues.mapArea.radiusKm)) return false;
-      }
-
       return true;
     });
 
@@ -215,41 +163,17 @@ export const RoommateSearchPage: React.FC = () => {
     return filteredPosts.slice(start, start + size);
   }, [filteredPosts, page, size]);
 
-  // Đếm số bài đăng nằm trong bán kính đang chọn trong modal theo thời gian thực
-  const previewMatchingCount = useMemo(() => {
-    if (!tempMapArea?.latitude || !tempMapArea?.longitude) return 0;
-    return allPosts.filter((post) => {
-      const rawLat = post.latitude;
-      const rawLng = post.longitude;
-      if (rawLat == null || rawLng == null) return false;
-      const lat = Number(rawLat);
-      const lng = Number(rawLng);
-      if (Number.isNaN(lat) || Number.isNaN(lng)) return false;
-      const dist = getHaversineDistanceKm(
-        Number(tempMapArea.latitude),
-        Number(tempMapArea.longitude),
-        lat,
-        lng
-      );
-      return dist <= Number(tempMapArea.radiusKm);
-    }).length;
-  }, [allPosts, tempMapArea]);
-
   const handleFilterChange = (updates: Partial<RoommateFilterValues>) => {
     setFilterValues((prev) => ({ ...prev, ...updates }));
     setPage(0);
   };
 
   const handleOpenMapModal = () => {
-    setTempMapArea(
-      filterValues.mapArea || { latitude: 21.0366, longitude: 105.7828, radiusKm: 3 }
-    );
     setIsMapModalOpen(true);
   };
 
   const handleResetFilters = () => {
     setFilterValues(DEFAULT_FILTER_VALUES);
-    setTempMapArea(null);
     setPage(0);
   };
 
@@ -402,7 +326,6 @@ export const RoommateSearchPage: React.FC = () => {
               <div className="space-y-4">
                 <RoommateBigMap
                   posts={filteredPosts}
-                  mapArea={filterValues.mapArea}
                   onPostClick={(post) => navigate(`/roommates/${post.id}`)}
                   height="calc(100vh - 200px)"
                 />
@@ -412,93 +335,18 @@ export const RoommateSearchPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Modal popup bản đồ quét bán kính tìm bạn ở ghép */}
-      <Modal
-        title={
-          <div>
-            <div className="font-bold text-sm text-stay-text">
-              Khoanh vùng tìm bạn ở ghép trên bản đồ
-            </div>
-            <div className="text-xs text-stay-text-secondary font-normal mt-0.5">
-              Kéo tâm hoặc thay đổi bán kính để lọc các bài đăng quanh khu vực mong muốn
-            </div>
-          </div>
-        }
+      {/* Modal chọn nhanh Tỉnh/TP & Phường/Xã bằng 1 click trên bản đồ */}
+      <QuickLocationMapModal
         open={isMapModalOpen}
+        initialProvinceId={filterValues.provinceId}
+        initialWardId={filterValues.wardId}
         onCancel={() => setIsMapModalOpen(false)}
-        width={840}
-        destroyOnClose
-        centered
-        footer={
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-stay-text-secondary">
-                Bán kính: <strong>{tempMapArea?.radiusKm || 3} km</strong> • Tìm thấy{' '}
-                <strong className="text-stay-primary font-bold">{previewMatchingCount}</strong> bài đăng trong vùng quét
-              </span>
-              {filterValues.mapArea && (
-                <Button
-                  danger
-                  type="text"
-                  size="small"
-                  onClick={() => {
-                    handleFilterChange({ mapArea: null });
-                    setTempMapArea(null);
-                    setIsMapModalOpen(false);
-                  }}
-                  className="text-xs font-medium ml-2"
-                >
-                  Xóa bộ lọc
-                </Button>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <Button onClick={() => setIsMapModalOpen(false)} className="text-xs font-medium">
-                Hủy bỏ
-              </Button>
-              <Button
-                type="primary"
-                onClick={() => {
-                  handleFilterChange({
-                    mapArea: tempMapArea || {
-                      latitude: 21.0366,
-                      longitude: 105.7828,
-                      radiusKm: 3,
-                    },
-                  });
-                  setIsMapModalOpen(false);
-                }}
-                className="bg-stay-primary hover:bg-stay-primary-hover text-xs font-semibold text-white px-5"
-              >
-                Áp dụng ({previewMatchingCount})
-              </Button>
-            </div>
-          </div>
-        }
-      >
-        <div className="py-2">
-          <SearchAreaMapPicker
-            value={tempMapArea || { latitude: 21.0366, longitude: 105.7828, radiusKm: 3 }}
-            onChange={(val) => setTempMapArea(val)}
-            height={440}
-            markers={allPosts
-              .filter((p) => Boolean(p.latitude && p.longitude))
-              .map((p) => ({
-                id: p.id,
-                latitude: Number(p.latitude),
-                longitude: Number(p.longitude),
-                title: p.title,
-                sharePrice: p.sharePrice,
-                authorName: p.author?.fullName,
-                roomAddress: p.areaName || p.district || p.room?.addressDetail,
-              }))}
-            onMarkerClick={(id) => {
-              setIsMapModalOpen(false);
-              navigate(`/roommates/${id}`);
-            }}
-          />
-        </div>
-      </Modal>
+        onSelect={({ provinceId, wardId, provinceName, wardName }) => {
+          handleFilterChange({ provinceId, wardId });
+          setIsMapModalOpen(false);
+          message.success(`Đã chọn: ${wardName}, ${provinceName}`);
+        }}
+      />
     </div>
   );
 };

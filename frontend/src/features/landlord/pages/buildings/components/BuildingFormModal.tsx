@@ -21,14 +21,9 @@ import {
   isValidWardForProvince,
 } from '@/shared/constants/vietnamLocations';
 import { reverseGeocodeLocation, removeAccents } from '@/shared/utils/locationGeocode';
+import { MAP_TILE_URL, ensureLeafletDefaultIcons } from '@/shared/constants/mapConfig';
 
-// Fix default leaflet marker icon issue in Webpack/Vite
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
+ensureLeafletDefaultIcons();
 
 const pinIcon = L.divIcon({
   className: 'custom-location-pin',
@@ -84,28 +79,13 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
   const [isReverseGeocoding, setIsReverseGeocoding] = useState(false);
   const [selectedProvinceId, setSelectedProvinceId] = useState<number | null>(1);
 
-  const [customWard, setCustomWard] = useState<{ id: number; name: string } | null>(null);
-
   const provinces = getProvinces();
   const availableWards = selectedProvinceId ? getWardsByProvinceId(selectedProvinceId) : [];
 
-  const wardOptions = React.useMemo(() => {
-    const list = availableWards.map((w) => ({ value: w.id, label: w.name }));
-    if (
-      customWard &&
-      selectedProvinceId &&
-      customWard.name &&
-      isValidWardForProvince(customWard.id, selectedProvinceId)
-    ) {
-      const idx = list.findIndex((w) => w.value === customWard.id);
-      if (idx !== -1) {
-        list[idx] = { value: customWard.id, label: customWard.name };
-      } else {
-        list.unshift({ value: customWard.id, label: customWard.name });
-      }
-    }
-    return list;
-  }, [availableWards, customWard, selectedProvinceId]);
+  const wardOptions = React.useMemo(
+    () => availableWards.map((w) => ({ value: w.id, label: w.name })),
+    [availableWards]
+  );
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -117,9 +97,6 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
     try {
       const result = await reverseGeocodeLocation(lat, lng);
       setSelectedProvinceId(result.provinceId);
-      if (result.wardId) {
-        setCustomWard({ id: result.wardId, name: result.wardName });
-      }
       form.setFieldsValue({
         provinceId: result.provinceId,
         province: result.provinceName,
@@ -150,7 +127,6 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
           : undefined;
 
         setSelectedProvinceId(pId || 1);
-        setCustomWard(wId ? { id: wId, name: getWardName(wId) } : null);
 
         form.setFieldsValue({
           name: editingBuilding.name,
@@ -177,7 +153,6 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
 
         setCurrentCoords(coords);
         setSelectedProvinceId(1);
-        setCustomWard(null);
 
         form.setFieldsValue({
           provinceId: 1,
@@ -230,13 +205,9 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
         zoomControl: true,
       });
 
-      L.tileLayer(
-        'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
-        {
-          maxZoom: 19,
-          subdomains: ['a', 'b'],
-        }
-      ).addTo(map);
+      L.tileLayer(MAP_TILE_URL, {
+        maxZoom: 19,
+      }).addTo(map);
 
       const marker = L.marker(initialPos, {
         icon: pinIcon,
@@ -423,7 +394,6 @@ export const BuildingFormModal: React.FC<BuildingFormModalProps> = ({
                   options={provinces.map((p) => ({ value: p.id, label: p.name }))}
                   onChange={(val) => {
                     setSelectedProvinceId(val);
-                    setCustomWard(null);
                     const provName = getProvinceName(val);
                     form.setFieldsValue({
                       wardId: undefined,

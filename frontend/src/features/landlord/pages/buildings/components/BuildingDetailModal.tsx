@@ -5,6 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { VIETNAM_BOUNDS } from '@/shared/components/ui/LeafletMap';
 import { getProvinceName, getWardName } from '@/shared/constants/vietnamLocations';
+import { MAP_TILE_URL } from '@/shared/constants/mapConfig';
 
 interface BuildingDetailModalProps {
   open: boolean;
@@ -58,9 +59,8 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
         scrollWheelZoom: false,
       });
 
-      L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+      L.tileLayer(MAP_TILE_URL, {
         maxZoom: 19,
-        subdomains: ['a', 'b'],
       }).addTo(map);
 
       const pinIcon = L.divIcon({

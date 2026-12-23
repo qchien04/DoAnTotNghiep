@@ -1,6 +1,19 @@
 import React, { useEffect } from 'react';
+import { Image } from 'antd';
 import { Modal, Form, Radio, Input } from '@/shared/components';
 import { Complaint, UpdateComplaintProgressDto } from '@/shared/types/landlord';
+import { env } from '@/configs/env';
+
+const parseComplaintImages = (raw?: string | string[]): string[] => {
+  if (!raw) return [];
+  const items = Array.isArray(raw)
+    ? raw
+    : raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+  return items.map((u) => (u.startsWith('/') && env.API_BASE_URL ? `${env.API_BASE_URL}${u}` : u));
+};
 
 interface ComplaintProgressModalProps {
   open: boolean;
@@ -60,6 +73,30 @@ export const ComplaintProgressModal: React.FC<ComplaintProgressModalProps> = ({
             Nội dung phản ánh:{' '}
             <strong className="text-stay-text">{complaint?.title}</strong> - {complaint?.content || ''}
           </p>
+          {(() => {
+            const images = parseComplaintImages(complaint?.images);
+            if (images.length === 0) return null;
+            return (
+              <div className="pt-2">
+                <span className="text-xs font-medium text-stay-text-secondary block mb-1.5">
+                  Ảnh hiện trạng đính kèm ({images.length}):
+                </span>
+                <Image.PreviewGroup>
+                  <div className="flex flex-wrap gap-2">
+                    {images.map((src, idx) => (
+                      <Image
+                        key={`${src}-${idx}`}
+                        src={src}
+                        width={80}
+                        height={80}
+                        className="rounded-lg object-cover border border-stay-border"
+                      />
+                    ))}
+                  </div>
+                </Image.PreviewGroup>
+              </div>
+            );
+          })()}
         </div>
 
         <div className="pt-3 border-t border-stay-border-subtle">

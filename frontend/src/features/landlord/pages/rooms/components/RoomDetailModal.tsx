@@ -10,6 +10,7 @@ import {
 } from '@/shared/constants/roomAmenities';
 import { AmenityBadge } from '@/shared/components/ui/AmenityBadge';
 import { formatFullAddress, getProvinceName, getWardName } from '@/shared/constants/vietnamLocations';
+import { MAP_TILE_URL } from '@/shared/constants/mapConfig';
 
 interface RoomDetailModalProps {
   open: boolean;
@@ -63,9 +64,8 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
         scrollWheelZoom: false,
       });
 
-      L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+      L.tileLayer(MAP_TILE_URL, {
         maxZoom: 19,
-        subdomains: ['a', 'b'],
       }).addTo(map);
 
       const pinIcon = L.divIcon({

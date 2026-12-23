@@ -2,13 +2,17 @@ package com.doan.core.business.service.impl;
 
 import com.doan.core.business.dto.notification.NotificationResponse;
 import com.doan.core.business.entity.Notification;
+import com.doan.core.business.enums.NotificationType;
 import com.doan.core.business.repository.NotificationRepository;
 import com.doan.core.business.service.NotificationService;
+import com.doan.core.common.data.PageResponse;
 import com.doan.core.common.exception.BaseException;
 import com.doan.core.common.exception.ErrorCode;
 import com.doan.core.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +31,20 @@ public class NotificationServiceImpl implements NotificationService {
         Long userId = SecurityUtils.getCurrentUserId();
         List<Notification> list = notificationRepository.findTop20ByUserIdOrderByCreatedAtDesc(userId);
         return list.stream().map(NotificationResponse::from).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<NotificationResponse> getMyNotifications(Boolean unreadOnly, NotificationType type, int page, int size) {
+        Long userId = SecurityUtils.getCurrentUserId();
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), 50);
+        Page<Notification> result = notificationRepository.findUserNotifications(
+                userId,
+                Boolean.TRUE.equals(unreadOnly),
+                type,
+                PageRequest.of(safePage, safeSize));
+        return PageResponse.from(result.map(NotificationResponse::from));
     }
 
     @Override

@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { Checkbox, Input, InputNumber, Select } from 'antd';
-import { MapPin, RotateCcw, Search, X } from 'lucide-react';
-import { SearchAreaValue } from '@/shared/components';
+import { MapPin, RotateCcw, Search } from 'lucide-react';
 import {
   getProvinces,
   getWardsByProvinceId,
@@ -17,7 +16,6 @@ export interface RoommateFilterValues {
   gender: 'ALL' | 'MALE_ONLY' | 'FEMALE_ONLY';
   noSmokingOnly: boolean;
   petFriendlyOnly: boolean;
-  mapArea: SearchAreaValue | null;
 }
 
 export interface RoommateFilterSidebarProps {
@@ -61,11 +59,8 @@ export const RoommateFilterSidebar: React.FC<RoommateFilterSidebarProps> = ({
     if (values.gender !== 'ALL') count++;
     if (values.noSmokingOnly) count++;
     if (values.petFriendlyOnly) count++;
-    if (values.mapArea) count++;
     return count;
   }, [values]);
-
-  const hasMapArea = Boolean(values.mapArea?.latitude && values.mapArea?.longitude);
 
   return (
     <aside className="bg-stay-card-bg border border-stay-border rounded-xl divide-y divide-stay-border-subtle">
@@ -77,8 +72,8 @@ export const RoommateFilterSidebar: React.FC<RoommateFilterSidebarProps> = ({
           onClick={onReset}
           disabled={activeFilterCount === 0}
           className={`text-xs inline-flex items-center gap-1 font-medium transition-colors ${activeFilterCount > 0
-              ? 'text-stay-text-secondary hover:text-stay-primary cursor-pointer'
-              : 'text-stay-text-muted opacity-50 cursor-not-allowed'
+            ? 'text-stay-text-secondary hover:text-stay-primary cursor-pointer'
+            : 'text-stay-text-muted opacity-50 cursor-not-allowed'
             }`}
         >
           <RotateCcw className="w-3.5 h-3.5" />
@@ -134,32 +129,15 @@ export const RoommateFilterSidebar: React.FC<RoommateFilterSidebarProps> = ({
           className="w-full"
         />
 
-        <div className="flex items-center gap-2 pt-0.5">
+        <div className="pt-0.5">
           <button
             type="button"
             onClick={onOpenMapModal}
-            className={`flex-1 h-9 px-3 rounded-lg border text-[13px] font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${hasMapArea
-                ? 'border-stay-primary/40 bg-stay-primary-subtle text-stay-primary'
-                : 'border-stay-border bg-stay-bg-app text-stay-text hover:border-stay-primary/50'
-              }`}
+            className="w-full h-9 px-3 rounded-lg border border-stay-border bg-stay-bg-app text-stay-text hover:border-stay-primary/50 text-[13px] font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <MapPin className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">
-              {hasMapArea
-                ? `Bán kính ${values.mapArea?.radiusKm || 3} km`
-                : 'Chọn trên bản đồ'}
-            </span>
+            <span>Chọn trên bản đồ</span>
           </button>
-          {hasMapArea && (
-            <button
-              type="button"
-              onClick={() => onChange({ mapArea: null })}
-              title="Xóa vùng đã chọn"
-              className="h-9 w-9 shrink-0 rounded-lg border border-stay-border text-stay-text-secondary hover:text-rose-600 hover:border-rose-300 flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
       </div>
 
@@ -219,8 +197,8 @@ export const RoommateFilterSidebar: React.FC<RoommateFilterSidebarProps> = ({
                 type="button"
                 onClick={() => onChange({ roomFilter: item.value })}
                 className={`text-xs py-1.5 px-1 rounded-md font-medium transition cursor-pointer text-center truncate ${isSelected
-                    ? 'bg-stay-primary text-white shadow-xs'
-                    : 'text-stay-text-secondary hover:text-stay-text'
+                  ? 'bg-stay-primary text-white shadow-xs'
+                  : 'text-stay-text-secondary hover:text-stay-text'
                   }`}
               >
                 {item.label}
@@ -244,8 +222,8 @@ export const RoommateFilterSidebar: React.FC<RoommateFilterSidebarProps> = ({
                 type="button"
                 onClick={() => onChange({ gender: item.value })}
                 className={`text-xs py-1.5 px-1 rounded-md font-medium transition cursor-pointer text-center truncate ${isSelected
-                    ? 'bg-stay-primary text-white shadow-xs'
-                    : 'text-stay-text-secondary hover:text-stay-text'
+                  ? 'bg-stay-primary text-white shadow-xs'
+                  : 'text-stay-text-secondary hover:text-stay-text'
                   }`}
               >
                 {item.label}

@@ -1,7 +1,24 @@
 import apiClient from './api';
-import { NotificationResponse } from '@/shared/types/notification';
+import { NotificationResponse, NotificationType } from '@/shared/types/notification';
+import { PageResponse } from '@/shared/types/api';
+
+export interface NotificationListParams {
+  unreadOnly?: boolean;
+  type?: NotificationType;
+  page?: number;
+  size?: number;
+}
 
 export const notificationService = {
+  getNotifications: async (
+    params: NotificationListParams = {}
+  ): Promise<PageResponse<NotificationResponse>> => {
+    const res = await apiClient.get<PageResponse<NotificationResponse>>('/api/v1/notifications', {
+      params,
+    });
+    return res.data;
+  },
+
   getRecentNotifications: async (): Promise<NotificationResponse[]> => {
     const res = await apiClient.get<NotificationResponse[]>('/api/v1/notifications/recent');
     return res.data;

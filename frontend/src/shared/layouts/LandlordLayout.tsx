@@ -111,6 +111,7 @@ export const LandlordLayout: React.FC = () => {
     if (path.startsWith('/landlord/reports')) return 'Tố cáo vi phạm';
     if (path.startsWith('/landlord/verification')) return 'Xác minh Chủ trọ';
     if (path.startsWith('/landlord/chat')) return 'Tin nhắn';
+    if (path.startsWith('/landlord/notifications')) return 'Thông báo';
     if (path.startsWith('/landlord/profile')) return 'Hồ sơ cá nhân';
     return 'Tổng quan';
   };
@@ -155,8 +156,8 @@ export const LandlordLayout: React.FC = () => {
             <ThemeSwitcher />
 
             <NotificationDropdown
-              viewAllLink="/landlord/complaints"
-              viewAllText="Xem tất cả"
+              viewAllLink="/landlord/notifications"
+              viewAllText="Xem tất cả thông báo"
             />
 
             <Dropdown menu={{ items: userMenuItems }} trigger={['click']} placement="bottomRight">

@@ -10,10 +10,10 @@ import {
   getProvinceById,
   getWardById,
   getProvinceName,
-  getWardName,
   isValidWardForProvince,
 } from '@/shared/constants/vietnamLocations';
 import { reverseGeocodeLocation, removeAccents } from '@/shared/utils/locationGeocode';
+import { MAP_TILE_URL } from '@/shared/constants/mapConfig';
 
 // Custom Pin Marker cho Leaflet đồng bộ toàn sàn Roomi
 const pinIcon = L.divIcon({
@@ -78,11 +78,6 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
   const [isGeolocating, setIsGeolocating] = useState(false);
   const [isReverseGeocoding, setIsReverseGeocoding] = useState(false);
   const [selectedProvinceId, setSelectedProvinceId] = useState<number | null>(initialProvinceId);
-  const [customWard, setCustomWard] = useState<{ id: number; name: string } | null>(
-    initialWardId && isValidWardForProvince(initialWardId, initialProvinceId)
-      ? { id: initialWardId, name: getWardName(initialWardId) }
-      : null
-  );
 
   const provinces = useMemo(() => getProvinces(), []);
   const availableWards = useMemo(
@@ -90,23 +85,10 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
     [selectedProvinceId]
   );
 
-  const wardOptions = useMemo(() => {
-    const list = availableWards.map((w) => ({ value: w.id, label: w.name }));
-    if (
-      customWard &&
-      selectedProvinceId &&
-      customWard.name &&
-      isValidWardForProvince(customWard.id, selectedProvinceId)
-    ) {
-      const idx = list.findIndex((w) => w.value === customWard.id);
-      if (idx !== -1) {
-        list[idx] = { value: customWard.id, label: customWard.name };
-      } else {
-        list.unshift({ value: customWard.id, label: customWard.name });
-      }
-    }
-    return list;
-  }, [availableWards, customWard, selectedProvinceId]);
+  const wardOptions = useMemo(
+    () => availableWards.map((w) => ({ value: w.id, label: w.name })),
+    [availableWards]
+  );
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -119,9 +101,6 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
       try {
         const result = await reverseGeocodeLocation(lat, lng);
         setSelectedProvinceId(result.provinceId);
-        if (result.wardId) {
-          setCustomWard({ id: result.wardId, name: result.wardName });
-        }
         form.setFieldsValue({
           latitude: lat,
           longitude: lng,
@@ -147,12 +126,6 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
     if (initialProvinceId && initialProvinceId !== selectedProvinceId) {
       setSelectedProvinceId(initialProvinceId);
     }
-    if (initialWardId && isValidWardForProvince(initialWardId, initialProvinceId)) {
-      const wName = getWardName(initialWardId);
-      setCustomWard(wName ? { id: initialWardId, name: wName } : null);
-    } else {
-      setCustomWard(null);
-    }
     if (initialLat && initialLng && (initialLat !== currentCoords.lat || initialLng !== currentCoords.lng)) {
       setCurrentCoords({ lat: initialLat, lng: initialLng });
       if (mapInstanceRef.current && markerRef.current) {
@@ -160,7 +133,7 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
         markerRef.current.setLatLng([initialLat, initialLng]);
       }
     }
-  }, [initialLat, initialLng, initialProvinceId, initialWardId]);
+  }, [initialLat, initialLng, initialProvinceId]);
 
   // Khởi tạo bản đồ Leaflet
   useEffect(() => {
@@ -183,9 +156,8 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
         zoomControl: true,
       });
 
-      L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+      L.tileLayer(MAP_TILE_URL, {
         maxZoom: 19,
-        subdomains: ['a', 'b'],
       }).addTo(map);
 
       const marker = L.marker(initialPos, {
@@ -354,7 +326,6 @@ export const RoomLocationSection: React.FC<RoomLocationSectionProps> = ({
               options={provinces.map((p) => ({ value: p.id, label: p.name }))}
               onChange={(val) => {
                 setSelectedProvinceId(val);
-                setCustomWard(null);
                 const provName = getProvinceName(val);
                 form.setFieldsValue({
                   wardId: undefined,

@@ -87,6 +87,7 @@ export const AdminLayout: React.FC = () => {
     if (path.startsWith('/admin/users')) return 'Quản lý Người dùng';
     if (path.startsWith('/admin/reports')) return 'Báo cáo & Vi phạm sàn';
     if (path.startsWith('/admin/chat')) return 'Tin nhắn';
+    if (path.startsWith('/admin/notifications')) return 'Thông báo';
     if (path.startsWith('/admin/profile')) return 'Hồ sơ cá nhân';
     return 'Dashboard Quản trị';
   };
@@ -129,8 +130,8 @@ export const AdminLayout: React.FC = () => {
             <ThemeSwitcher />
 
             <NotificationDropdown
-              viewAllLink="/admin/reports"
-              viewAllText="Xem tất cả báo cáo vi phạm"
+              viewAllLink="/admin/notifications"
+              viewAllText="Xem tất cả thông báo"
             />
 
             <Dropdown menu={{ items: userMenuItems }} trigger={['click']} placement="bottomRight">

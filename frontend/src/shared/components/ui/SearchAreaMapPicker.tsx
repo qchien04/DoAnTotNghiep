@@ -4,6 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LocateFixed, MapPin, RefreshCw } from 'lucide-react';
 import { VIETNAM_BOUNDS } from './LeafletMap';
+import { MAP_TILE_URL } from '@/shared/constants/mapConfig';
 
 // Tọa độ mặc định: Trung tâm Hà Nội (Hồ Hoàn Kiếm)
 const DEFAULT_CENTER: [number, number] = [21.028511, 105.854444];
@@ -141,18 +142,18 @@ export const SearchAreaMapPicker: React.FC<SearchAreaMapPickerProps> = ({
     [onChange]
   );
 
-const calcDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
+  const calcDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
       Math.cos((lat2 * Math.PI) / 180) *
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
 
   // Cập nhật marker danh sách bài đăng (nếu có)
   useEffect(() => {
@@ -252,10 +253,8 @@ const calcDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) 
         zoomControl: true,
       });
 
-      // Dùng tile layer HOT ổn định, nhanh và không bị CORS trên localhost
-      L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+      L.tileLayer(MAP_TILE_URL, {
         maxZoom: 19,
-        subdomains: ['a', 'b'],
         attribution: '© OpenStreetMap contributors',
       }).addTo(map);
 

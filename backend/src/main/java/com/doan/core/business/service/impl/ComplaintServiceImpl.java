@@ -92,11 +92,14 @@ public class ComplaintServiceImpl implements ComplaintService {
 
         // Bắn thông báo đẩy cho khách thuê
         if (complaint.getTenant() != null && complaint.getTenant().getUser() != null) {
+            String statusLabel = toVietnameseStatus(updated.getStatus());
+            String noteSuffix = (updated.getResolutionNote() != null && !updated.getResolutionNote().isBlank())
+                    ? ". Ghi chú từ chủ trọ: " + updated.getResolutionNote().trim()
+                    : "";
             Notification n = Notification.builder()
                     .user(complaint.getTenant().getUser())
                     .title("Cập nhật tiến độ xử lý khiếu nại: " + complaint.getTitle())
-                    .content("Trạng thái mới: " + complaint.getStatus() + ". Ghi chú từ chủ trọ: "
-                            + complaint.getResolutionNote())
+                    .content("Trạng thái mới: " + statusLabel + noteSuffix)
                     .notificationType(NotificationType.COMPLAINT)
                     .relatedEntityType("COMPLAINT")
                     .relatedEntityId(complaint.getId())
@@ -167,5 +170,17 @@ public class ComplaintServiceImpl implements ComplaintService {
         }
 
         return ComplaintResponse.fromEntity(complaint);
+    }
+
+    private String toVietnameseStatus(ComplaintStatus status) {
+        if (status == null) {
+            return "Không xác định";
+        }
+        return switch (status) {
+            case PENDING -> "Chờ xử lý";
+            case PROCESSING -> "Đang xử lý";
+            case RESOLVED -> "Đã giải quyết";
+            case REJECTED -> "Từ chối";
+        };
     }
 }

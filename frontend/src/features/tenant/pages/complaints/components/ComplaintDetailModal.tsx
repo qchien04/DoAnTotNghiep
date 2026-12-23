@@ -1,6 +1,19 @@
 import React from 'react';
+import { Image } from 'antd';
 import { Modal, Button, StatusBadge } from '@/shared/components';
 import { Complaint } from '@/shared/types/landlord';
+import { env } from '@/configs/env';
+
+const parseComplaintImages = (raw?: string | string[]): string[] => {
+  if (!raw) return [];
+  const items = Array.isArray(raw)
+    ? raw
+    : raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+  return items.map((u) => (u.startsWith('/') && env.API_BASE_URL ? `${env.API_BASE_URL}${u}` : u));
+};
 
 interface ComplaintDetailModalProps {
   open: boolean;
@@ -69,6 +82,31 @@ export const ComplaintDetailModal: React.FC<ComplaintDetailModalProps> = ({
             {complaint.content}
           </p>
         </div>
+
+        {(() => {
+          const images = parseComplaintImages(complaint.images);
+          if (images.length === 0) return null;
+          return (
+            <div className="space-y-2 pt-3 border-t border-stay-border-subtle">
+              <span className="text-sm font-semibold text-stay-text block">
+                Ảnh chụp hiện trạng ({images.length})
+              </span>
+              <Image.PreviewGroup>
+                <div className="flex flex-wrap gap-2.5">
+                  {images.map((src, idx) => (
+                    <Image
+                      key={`${src}-${idx}`}
+                      src={src}
+                      width={96}
+                      height={96}
+                      className="rounded-lg object-cover border border-stay-border"
+                    />
+                  ))}
+                </div>
+              </Image.PreviewGroup>
+            </div>
+          );
+        })()}
 
         {/* Phản hồi từ chủ nhà */}
         <div className="space-y-1.5 pt-3.5 border-t border-stay-border-subtle">
