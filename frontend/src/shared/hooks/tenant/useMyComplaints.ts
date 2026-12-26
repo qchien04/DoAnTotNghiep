@@ -54,3 +54,23 @@ export const useSubmitComplaint = () => {
     isSubmitting: submitMutation.isPending,
   };
 };
+
+export const useDeleteComplaint = () => {
+  const queryClient = useQueryClient();
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string | number) => tenantService.deleteComplaint(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tenantKeys.myComplaints() });
+      message.success('Đã xóa báo hỏng thành công');
+    },
+    onError: (err: any) => {
+      message.error(err?.response?.data?.message || err?.message || 'Không thể xóa báo hỏng');
+    },
+  });
+
+  return {
+    deleteComplaint: deleteMutation.mutateAsync,
+    isDeleting: deleteMutation.isPending,
+  };
+};

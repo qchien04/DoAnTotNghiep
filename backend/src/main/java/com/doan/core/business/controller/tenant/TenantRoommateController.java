@@ -148,7 +148,7 @@ public class TenantRoommateController {
     @PostMapping("/posts/{id}/renew")
     @SecurityRequirement(name = "BearerAuth")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Gia hạn tin đăng tìm bạn ở ghép", description = "Chủ bài đăng gia hạn thêm 30 ngày và mở lại tin nếu đã đóng")
+    @Operation(summary = "Gia hạn tin đăng tìm bạn ở ghép", description = "Chủ bài đăng gia hạn hiển thị tối đa 30 ngày kể từ hiện tại và mở lại tin nếu đã đóng")
     public ResponseEntity<Void> renewPost(@PathVariable Long id) {
         roommateService.renewPost(id);
         return ResponseEntity.ok().build();

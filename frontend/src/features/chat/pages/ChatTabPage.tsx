@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, Spin } from 'antd';
-import { ArrowLeft, MessageSquare, Search, Send, Users } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Search, Send, UserPlus, Users } from 'lucide-react';
 import { formatChatTime, formatMessagePreview, useChatStore } from '../useChatStore';
 import {
   ChatImageUploadButton,
@@ -9,6 +9,9 @@ import {
   extractPastedImageFiles,
 } from '../components/ChatMessageBubble';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useCreateTenant } from '@/shared/hooks';
+import { CreateTenantDto, LinkableUser } from '@/shared/types/landlord';
+import { TenantFormModal } from '@/features/landlord/pages/tenants/components/TenantFormModal';
 
 export const ChatTabPage: React.FC = () => {
   const { user, token } = useAuthStore();
@@ -30,6 +33,8 @@ export const ChatTabPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'DIRECT' | 'ROOMMATE_GROUP'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobileThreadOpen, setIsMobileThreadOpen] = useState(false);
+  const [addTenantModalOpen, setAddTenantModalOpen] = useState(false);
+  const { createTenant, isCreating } = useCreateTenant();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -91,6 +96,31 @@ export const ChatTabPage: React.FC = () => {
 
   const isGroup = activeConversation?.type === 'ROOMMATE_GROUP';
   const partner = activeConversation?.participant;
+  const canAddTenant =
+    user?.role === 'ROLE_LANDLORD' &&
+    !isGroup &&
+    Boolean(partner?.id) &&
+    partner?.role !== 'ROLE_LANDLORD' &&
+    partner?.role !== 'ROLE_ADMIN';
+  const initialLinkUser: LinkableUser | null =
+    canAddTenant && partner
+      ? {
+          id: partner.id,
+          fullName: partner.fullName || 'Người thuê',
+          username: partner.username || '',
+          email: partner.email,
+          avatarUrl: partner.avatarUrl,
+        }
+      : null;
+
+  const handleCreateTenantFromChat = async (values: CreateTenantDto) => {
+    try {
+      await createTenant(values);
+      setAddTenantModalOpen(false);
+    } catch {
+      // Handled in mutation hook
+    }
+  };
   const partnerProfileUrl = partner
     ? partner.role === 'ROLE_LANDLORD'
       ? `/landlords/${partner.id}`
@@ -247,7 +277,7 @@ export const ChatTabPage: React.FC = () => {
               </Avatar>
             )}
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <Link
                 to={
                   isGroup && activeConversation.postId
@@ -268,6 +298,17 @@ export const ChatTabPage: React.FC = () => {
                       : 'Người thuê'}
               </p>
             </div>
+
+            {canAddTenant && (
+              <button
+                type="button"
+                onClick={() => setAddTenantModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stay-primary bg-stay-primary-subtle/50 text-stay-primary hover:bg-stay-primary-subtle text-xs sm:text-sm font-medium transition-colors cursor-pointer shrink-0"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>Thêm khách thuê</span>
+              </button>
+            )}
           </div>
 
           <div className="flex-1 p-5 overflow-y-auto space-y-4">
@@ -363,6 +404,14 @@ export const ChatTabPage: React.FC = () => {
           </div>
         </div>
       )}
+      <TenantFormModal
+        open={addTenantModalOpen}
+        editingTenant={null}
+        confirmLoading={isCreating}
+        initialLinkUser={initialLinkUser}
+        onCancel={() => setAddTenantModalOpen(false)}
+        onSubmit={handleCreateTenantFromChat}
+      />
     </div>
   );
 };

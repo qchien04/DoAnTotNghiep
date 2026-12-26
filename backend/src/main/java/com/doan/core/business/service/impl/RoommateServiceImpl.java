@@ -254,8 +254,10 @@ public class RoommateServiceImpl implements RoommateService {
         }
         validateCanReopenRoomPost(post, userId, contractRepository);
         post.setStatus(RoommatePostStatus.OPEN);
-        if (post.getExpiresAt() == null || post.getExpiresAt().isBefore(LocalDateTime.now())) {
-            post.setExpiresAt(LocalDateTime.now().plusDays(30));
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime maxExpiry = now.plusDays(30);
+        if (post.getExpiresAt() == null || post.getExpiresAt().isBefore(now) || post.getExpiresAt().isAfter(maxExpiry)) {
+            post.setExpiresAt(maxExpiry);
         }
         postRepository.save(post);
         log.info("Chủ bài đăng userId={} đã mở lại bài đăng postId={}", userId, postId);
@@ -528,12 +530,15 @@ public class RoommateServiceImpl implements RoommateService {
         RoommatePost post = findPostOrThrow(postId);
         verifyAuthor(post, userId, "Chỉ chủ bài đăng mới có quyền gia hạn tin!");
 
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime maxExpiry = now.plusDays(30);
         LocalDateTime currentExpiry = post.getExpiresAt();
-        LocalDateTime baseTime = (currentExpiry != null && currentExpiry.isAfter(LocalDateTime.now()))
+        LocalDateTime baseTime = (currentExpiry != null && currentExpiry.isAfter(now))
                 ? currentExpiry
-                : LocalDateTime.now();
+                : now;
 
-        post.setExpiresAt(baseTime.plusDays(30));
+        LocalDateTime candidateExpiry = baseTime.plusDays(30);
+        post.setExpiresAt(candidateExpiry.isAfter(maxExpiry) ? maxExpiry : candidateExpiry);
 
         if (post.getStatus() == RoommatePostStatus.CLOSED) {
             validateCanReopenRoomPost(post, userId, contractRepository);
@@ -541,7 +546,7 @@ public class RoommateServiceImpl implements RoommateService {
         }
 
         postRepository.save(post);
-        log.info("Chủ bài đăng userId={} đã gia hạn bài đăng postId={} thêm 30 ngày (hạn mới: {})",
+        log.info("Chủ bài đăng userId={} đã gia hạn bài đăng postId={} (hạn mới: {})",
                 userId, postId, post.getExpiresAt());
     }
 
@@ -639,9 +644,6 @@ public class RoommateServiceImpl implements RoommateService {
             }
         }
 
-        if (Boolean.TRUE.equals(res.getIsMember()) && post.getAuthor() != null) {
-            res.setAuthor(UserSummary.withContact(post.getAuthor()));
-        }
         return res;
     }
 }

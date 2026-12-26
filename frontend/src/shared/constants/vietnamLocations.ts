@@ -70,15 +70,17 @@ export const formatFullAddress = (
   provinceId?: number | null
 ): string => {
   const parts: string[] = [];
-  if (addressDetail && addressDetail.trim()) {
-    parts.push(addressDetail.trim());
+  const trimmedDetail = addressDetail?.trim() || '';
+  const addressLower = trimmedDetail.toLowerCase();
+  if (trimmedDetail) {
+    parts.push(trimmedDetail);
   }
   const wardName = getWardName(wardId);
-  if (wardName) {
+  if (wardName && !addressLower.includes(wardName.toLowerCase())) {
     parts.push(wardName);
   }
   const provinceName = getProvinceName(provinceId);
-  if (provinceName) {
+  if (provinceName && !addressLower.includes(provinceName.toLowerCase())) {
     parts.push(provinceName);
   }
   return parts.join(', ');

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Modal, Input, Select, Button, Spin, Empty, Pagination } from 'antd';
-import { Search, Home, MapPin, Check, Sparkles } from 'lucide-react';
+import { Search, Home, MapPin } from 'lucide-react';
 import { usePublicRooms } from '@/shared/hooks';
 import { Room } from '@/shared/types/landlord';
 import { getProvinces, getWardsByProvinceId } from '@/shared/constants/vietnamLocations';
@@ -148,11 +148,10 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
                 return (
                   <div
                     key={room.id}
-                    className={`rounded-xl border p-3.5 flex flex-col justify-between transition-all duration-200 ${
-                      isSelected
+                    className={`rounded-xl border p-3.5 flex flex-col justify-between transition-all duration-200 ${isSelected
                         ? 'border-stay-primary bg-stay-primary-subtle ring-2 ring-stay-primary/30'
                         : 'border-stay-border bg-stay-card-bg hover:border-stay-primary/50'
-                    }`}
+                      }`}
                   >
                     <div className="space-y-2.5">
                       <div className="flex gap-3">
@@ -223,22 +222,14 @@ export const RoomSelectModal: React.FC<RoomSelectModalProps> = ({
                       <Button
                         type={isSelected ? 'default' : 'primary'}
                         size="small"
-                        icon={
-                          isSelected ? (
-                            <Check className="w-3.5 h-3.5 text-stay-primary" />
-                          ) : (
-                            <Sparkles className="w-3.5 h-3.5" />
-                          )
-                        }
                         onClick={() => {
                           onSelect(room);
                           onCancel();
                         }}
-                        className={`rounded-lg text-xs font-semibold ${
-                          isSelected
+                        className={`rounded-lg text-xs font-semibold ${isSelected
                             ? 'border-stay-primary text-stay-primary'
                             : 'bg-stay-primary hover:bg-stay-primary-hover'
-                        }`}
+                          }`}
                       >
                         {isSelected ? 'Đã chọn phòng này' : 'Chọn phòng này'}
                       </Button>

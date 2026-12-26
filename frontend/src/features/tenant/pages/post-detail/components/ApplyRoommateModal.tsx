@@ -22,13 +22,11 @@ export const ApplyRoommateModal: React.FC<ApplyRoommateModalProps> = ({
   const { user } = useAuthStore();
 
   const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
   const [introMessage, setIntroMessage] = useState('');
 
   useEffect(() => {
     if (open) {
       setFullName(user?.fullName || '');
-      setPhone(user?.phone || '');
       setIntroMessage(
         'Chào bạn, mình xem thông tin bài đăng thấy rất phù hợp. Rất mong muốn được trao đổi thêm để vào ở cùng phòng!'
       );
@@ -60,25 +58,14 @@ export const ApplyRoommateModal: React.FC<ApplyRoommateModalProps> = ({
       <div className="space-y-4 pt-2">
         {/* Thông tin ứng viên */}
         <div className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <span className="text-stay-text-secondary font-medium block mb-1 text-xs">Họ và tên:</span>
-              <Input
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Nhập họ và tên"
-                disabled
-              />
-            </div>
-            <div>
-              <span className="text-stay-text-secondary font-medium block mb-1 text-xs">Số điện thoại:</span>
-              <Input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Nhập số điện thoại"
-                disabled
-              />
-            </div>
+          <div>
+            <span className="text-stay-text-secondary font-medium block mb-1 text-xs">Họ và tên:</span>
+            <Input
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Nhập họ và tên"
+              disabled
+            />
           </div>
 
           <div>

@@ -141,13 +141,13 @@ export const useTerminateContract = () => {
       queryClient.invalidateQueries({ queryKey: landlordKeys.dashboard() });
       if (invoice.status === 'PENDING_REFUND') {
         message.success(
-          `Thanh lý thành công! Đã tạo hóa đơn hoàn cọc #${invoice.id} (${(invoice.refundAmount ?? 0).toLocaleString()} VNĐ).`
+          `Thanh lý thành công! Đã tạo hóa đơn hoàn cọc ${invoice.id} (${(invoice.refundAmount ?? 0).toLocaleString()} VNĐ).`
         );
       } else if (invoice.status === 'REFUND') {
         message.success('Thanh lý hợp đồng và hoàn trả tiền cọc thành công!');
       } else if (invoice.status === 'PARTIALLY_PAID' || invoice.status === 'UNPAID') {
         message.success(
-          `Thanh lý thành công! Khách cần thanh toán thêm ${(invoice.remainingAmount ?? 0).toLocaleString()} VNĐ qua hóa đơn #${invoice.id}.`
+          `Thanh lý thành công! Khách cần thanh toán thêm ${(invoice.remainingAmount ?? 0).toLocaleString()} VNĐ qua hóa đơn ${invoice.id}.`
         );
       } else {
         message.success('Thanh lý hợp đồng thành công!');

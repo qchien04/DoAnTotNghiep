@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Receipt, CheckCircle2 } from 'lucide-react';
-import { Modal, Button, StatusBadge, Tag } from '@/shared/components';
+import { Modal, Button, StatusBadge } from '@/shared/components';
 import { Popconfirm } from 'antd';
 import { InvoiceResponse, InvoiceStatus } from '@/shared/types/landlord';
 import { formatCurrency, formatDate } from '@/shared/utils';
@@ -70,13 +70,8 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                 {bill.invoiceType === 'TERMINATION' ? 'Hóa đơn thanh lý hợp đồng' : 'Hóa đơn tiền phòng'}
               </span>
               <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-stay-bg-app border border-stay-border text-stay-text-secondary">
-                #{bill.id}
+                Mã {bill.id}
               </span>
-              {bill.invoiceType === 'TERMINATION' && (
-                <Tag color="purple" className="m-0">
-                  Thanh lý HĐ
-                </Tag>
-              )}
             </div>
             <div className="flex items-center gap-2">
               <span className="text-sm text-stay-text-secondary font-normal">Trạng thái:</span>
@@ -158,7 +153,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
               <Button
                 variant="outline"
                 size="md"
-                className="h-9 px-4 rounded-lg border-amber-500 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 font-medium text-[14px]"
+                className="h-9 px-4 rounded-lg border border-stay-primary/40 text-stay-primary hover:bg-stay-primary-subtle font-medium text-[14px]"
                 onClick={() => {
                   onCancel();
                   onPublish(bill);
@@ -183,7 +178,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                   variant="primary"
                   size="md"
                   loading={isConfirmingRefund}
-                  className="h-9 px-4 rounded-lg bg-teal-600 hover:bg-teal-700 font-medium text-white text-[14px] shadow-xs"
+                  className="h-9 px-4 rounded-lg bg-stay-primary hover:bg-stay-primary-hover font-medium text-white text-[14px] shadow-xs"
                 >
                   Xác nhận đã hoàn cọc
                 </Button>
@@ -211,13 +206,14 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
       {bill && (
         <div className="mt-4 space-y-4 text-sm">
           {/* SECTION 1: THÔNG TIN CHUNG HÓA ĐƠN */}
-          <div className="bg-stay-bg-app/40 border border-stay-border rounded-xl p-4 space-y-3">
-            <div className="flex items-center gap-2 pb-2 border-b border-stay-border-subtle">
-              <Receipt className="w-4 h-4 text-stay-primary" />
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-stay-text">
-                Thông tin phòng thuê & Kỳ thanh toán
+                Thông tin phòng thuê
               </span>
             </div>
+
+            <div className="bg-stay-bg-app/40 border border-stay-border rounded-xl p-4 space-y-3">
 
             {/* Dòng 1: Phòng & Khu nhà */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8 text-sm">
@@ -278,14 +274,14 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                 </span>
               </div>
             </div>
+            </div>
           </div>
 
           {/* SECTION 2: BẢNG DỊCH VỤ & CHI PHÍ */}
           <div className="space-y-2 pt-2 border-t border-stay-border-subtle">
             <div className="flex items-center gap-2">
-              <Receipt className="w-4 h-4 text-stay-primary" />
               <span className="text-sm font-semibold text-stay-text">
-                Bảng chi phí & Dịch vụ phòng
+                Bảng chi phí
               </span>
             </div>
 
@@ -380,14 +376,15 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                       <tr key={`adj-${idx}`} className="hover:bg-stay-bg-app/40 transition-colors">
                         <td className="p-2.5 pl-3">
                           <div className="flex items-center gap-1.5">
-                            <Tag
-                              className={`m-0 font-medium ${isSurcharge
-                                ? 'border-amber-200 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
-                                : 'border-rose-200 text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
-                                }`}
+                            <span
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${
+                                isSurcharge
+                                  ? 'bg-stay-primary-subtle text-stay-primary border-stay-primary/20'
+                                  : 'bg-stay-bg-app text-stay-text-secondary border-stay-border'
+                              }`}
                             >
                               {isSurcharge ? 'Phụ thu' : 'Giảm trừ'}
-                            </Tag>
+                            </span>
                             <span className="font-semibold text-stay-text">{cleanName}</span>
                           </div>
                         </td>
@@ -439,7 +436,7 @@ export const BillDetailModal: React.FC<BillDetailModalProps> = ({
                       </td>
                       <td
                         className={`p-2.5 text-right font-bold text-base pr-3 ${
-                          bill.status === 'REFUND' ? 'text-teal-600' : 'text-purple-600'
+                          bill.status === 'REFUND' ? 'text-stay-secondary' : 'text-stay-primary'
                         }`}
                       >
                         {formatCurrency(bill.refundAmount || 0)}

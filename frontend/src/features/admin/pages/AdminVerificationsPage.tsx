@@ -414,7 +414,7 @@ export const AdminVerificationsPage: React.FC = () => {
           <div className="flex items-center gap-2.5 pr-6">
             <ShieldCheck className="text-stay-primary" size={22} />
             <span className="font-bold text-base text-stay-text">
-              Thẩm Định Hồ Sơ Xác Minh Chủ Trọ #{selectedVerification?.id}
+              Thẩm Định Hồ Sơ Xác Minh Chủ Trọ {selectedVerification?.id}
             </span>
             {selectedVerification && getStatusBadge(selectedVerification.status)}
           </div>
@@ -440,7 +440,7 @@ export const AdminVerificationsPage: React.FC = () => {
                     {selectedVerification.landlord?.fullName || '—'}
                     {selectedVerification.status === 'VERIFIED' && <VerifiedLandlordBadge size="sm" showText={false} />}
                   </h3>
-                  <p className="text-xs text-stay-text-muted">ID Tài khoản: #{selectedVerification.landlord?.id ?? '—'}</p>
+                  <p className="text-xs text-stay-text-muted">ID Tài khoản: {selectedVerification.landlord?.id ?? '—'}</p>
                 </div>
               </div>
 
@@ -499,7 +499,7 @@ export const AdminVerificationsPage: React.FC = () => {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-semibold text-stay-text">
-                  Hình ảnh tài liệu đính kèm ({selectedVerification.documents?.length || 0} ảnh)
+                  Hình ảnh tài liệu đính kèm
                 </h4>
                 <span className="text-xs text-stay-text-muted">
                   * Nhấn vào ảnh để phóng to, xoay 90°, lật ảnh và soi con dấu

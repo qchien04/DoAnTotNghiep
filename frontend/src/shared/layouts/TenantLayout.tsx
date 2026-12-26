@@ -39,7 +39,7 @@ export const TenantLayout: React.FC = () => {
     {
       key: '/tenant/complaints',
       icon: <Wrench className="w-4 h-4 shrink-0" />,
-      label: <Link to="/tenant/complaints">Khiếu nại & Báo hỏng</Link>,
+      label: <Link to="/tenant/complaints">Báo hỏng</Link>,
     },
     {
       key: '/tenant/reports',
@@ -76,7 +76,7 @@ export const TenantLayout: React.FC = () => {
   const getPageTitle = (path: string) => {
     if (path.startsWith('/tenant/contracts')) return 'Hợp đồng thuê phòng';
     if (path.startsWith('/tenant/bills')) return 'Hóa đơn tiền phòng';
-    if (path.startsWith('/tenant/complaints')) return 'Khiếu nại & Báo hỏng';
+    if (path.startsWith('/tenant/complaints')) return 'Báo hỏng';
     if (path.startsWith('/tenant/reports')) return 'Tố cáo vi phạm';
     if (path.startsWith('/tenant/posts') || path.startsWith('/tenant/my-posts')) return 'Bài đăng ở ghép của tôi';
     if (path.startsWith('/tenant/chat')) return 'Tin nhắn';

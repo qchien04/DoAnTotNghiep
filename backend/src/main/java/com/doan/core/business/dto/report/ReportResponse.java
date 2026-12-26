@@ -19,14 +19,14 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Schema(description = "Thông tin chi tiết đơn báo xấu chủ trọ")
+@Schema(description = "Thông tin đơn báo xấu cho người dùng")
 public class ReportResponse {
 
     private Long id;
     private String code;
 
     private UserSummary reporter;
-    private ReportedLandlordSummary landlord;
+    private UserSummary landlord;
 
     private ReportViolationType violationType;
     private String description;
@@ -35,7 +35,6 @@ public class ReportResponse {
     private ReportStatus status;
     private ReportEnforceAction adminAction;
     private String conclusionNote;
-    private String handledByName;
     private LocalDateTime handledAt;
     private LocalDateTime createdAt;
 }

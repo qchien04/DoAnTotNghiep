@@ -74,7 +74,7 @@ public class LandlordTenantController {
     }
 
     @GetMapping("/linkable-users")
-    @Operation(summary = "Tìm kiếm tài khoản người dùng để mời liên kết", description = "Tìm các tài khoản khớp với tên, SĐT, email hoặc username để chọn mời liên kết")
+    @Operation(summary = "Tìm kiếm tài khoản người dùng để mời liên kết", description = "Tìm các tài khoản khớp với tên, email hoặc username để chọn mời liên kết")
     public ResponseEntity<PageResponse<LinkableUserResponse>> searchLinkableUsers(
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
@@ -83,7 +83,7 @@ public class LandlordTenantController {
     }
 
     @PostMapping("/{id}/invite-link")
-    @Operation(summary = "Mời liên kết tài khoản khách thuê", description = "Tìm kiếm tài khoản người dùng theo SĐT/Email và gửi lời mời kết nối tài khoản")
+    @Operation(summary = "Mời liên kết tài khoản khách thuê", description = "Chọn tài khoản người dùng và gửi lời mời kết nối tài khoản")
     public ResponseEntity<Void> inviteUserLink(
             @PathVariable Long id,
             @Valid @RequestBody TenantLinkInviteRequest request) {

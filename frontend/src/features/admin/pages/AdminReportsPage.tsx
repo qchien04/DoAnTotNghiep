@@ -15,7 +15,7 @@ import {
 } from '@/shared/components';
 import { useEnforceReportAction, useReports } from '@/shared/hooks';
 import {
-  DisputeReport,
+  AdminDisputeReport,
   DisputeReportStatus,
   DisputeReportType,
   EnforceReportDto,
@@ -44,7 +44,7 @@ export const AdminReportsPage: React.FC = () => {
   const { enforceReportAction, isEnforcing } = useEnforceReportAction();
 
   const [detailModalOpen, setDetailModalOpen] = useState(false);
-  const [selectedReport, setSelectedReport] = useState<DisputeReport | null>(null);
+  const [selectedReport, setSelectedReport] = useState<AdminDisputeReport | null>(null);
   const [form] = Form.useForm();
 
   const handleReset = () => {
@@ -54,7 +54,7 @@ export const AdminReportsPage: React.FC = () => {
     setPage(0);
   };
 
-  const handleOpenDetail = (report: DisputeReport) => {
+  const handleOpenDetail = (report: AdminDisputeReport) => {
     setSelectedReport(report);
     form.resetFields();
     setDetailModalOpen(true);
@@ -81,7 +81,6 @@ export const AdminReportsPage: React.FC = () => {
     ? [
         { label: REPORT_ACTION_LABELS.DISMISS, value: 'DISMISS' },
         { label: REPORT_ACTION_LABELS.WARN_USER, value: 'WARN_USER' },
-        { label: REPORT_ACTION_LABELS.BAN_USER, value: 'BAN_USER' },
       ]
     : [];
 
@@ -91,7 +90,7 @@ export const AdminReportsPage: React.FC = () => {
       dataIndex: 'code',
       key: 'code',
       width: 155,
-      render: (code: string, r: DisputeReport) => (
+      render: (code: string, r: AdminDisputeReport) => (
         <div>
           <p className="font-semibold text-stay-text text-[14px] m-0">{code}</p>
           <p className="text-[13px] text-stay-text-secondary mt-0.5 mb-0">
@@ -103,7 +102,7 @@ export const AdminReportsPage: React.FC = () => {
     {
       title: 'Chủ trọ bị báo xấu',
       key: 'landlord',
-      render: (_: any, r: DisputeReport) => (
+      render: (_: any, r: AdminDisputeReport) => (
         <div className="space-y-0.5">
           <div className="flex items-center gap-1.5 flex-wrap">
             <p className="text-[14px] font-medium text-stay-text m-0">
@@ -116,7 +115,7 @@ export const AdminReportsPage: React.FC = () => {
             />
           </div>
           <p className="text-[13px] text-stay-text-secondary m-0">
-            {r.landlord?.phone || (r.landlord?.id ? `ID #${r.landlord.id}` : '—')}
+            {r.landlord?.phone || (r.landlord?.id ? `ID ${r.landlord.id}` : '—')}
             {(r.landlord?.reportCount ?? 0) > 1 ? ` · ${r.landlord?.reportCount} đơn` : ''}
           </p>
         </div>
@@ -125,7 +124,7 @@ export const AdminReportsPage: React.FC = () => {
     {
       title: 'Người báo cáo',
       key: 'reporter',
-      render: (_: any, r: DisputeReport) => (
+      render: (_: any, r: AdminDisputeReport) => (
         <div className="space-y-0.5">
           <p className="text-[14px] font-medium text-stay-text m-0">
             {r.reporter?.fullName || '—'}
@@ -149,7 +148,7 @@ export const AdminReportsPage: React.FC = () => {
       title: 'Nội dung',
       dataIndex: 'description',
       key: 'description',
-      render: (val: string, r: DisputeReport) => (
+      render: (val: string, r: AdminDisputeReport) => (
         <div className="max-w-[280px] space-y-0.5">
           <p className="text-[14px] text-stay-text line-clamp-2 m-0">{val}</p>
           {r.evidenceImages && r.evidenceImages.length > 0 && (
@@ -174,7 +173,7 @@ export const AdminReportsPage: React.FC = () => {
       key: 'action',
       width: 90,
       fixed: 'right' as const,
-      render: (_: any, r: DisputeReport) => (
+      render: (_: any, r: AdminDisputeReport) => (
         <Tooltip title={r.status === 'PENDING' ? 'Xem & xử lý đơn' : 'Xem chi tiết'}>
           <button
             type="button"
@@ -272,163 +271,224 @@ export const AdminReportsPage: React.FC = () => {
         onCancel={() => setDetailModalOpen(false)}
         footer={
           selectedReport?.status === 'PENDING' ? (
-            <div className="flex items-center justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setDetailModalOpen(false)} disabled={isEnforcing}>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => setDetailModalOpen(false)}
+                disabled={isEnforcing}
+                className="h-9 px-4"
+              >
                 Hủy
               </Button>
-              <Button variant="primary" size="sm" onClick={handleEnforceSubmit} loading={isEnforcing}>
+              <Button
+                variant="primary"
+                size="md"
+                onClick={handleEnforceSubmit}
+                loading={isEnforcing}
+                className="h-9 px-4"
+              >
                 Xác nhận xử lý
               </Button>
             </div>
           ) : (
-            <div className="flex items-center justify-end">
-              <Button variant="outline" size="sm" onClick={() => setDetailModalOpen(false)}>
+            <div className="flex items-center justify-end pt-1">
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => setDetailModalOpen(false)}
+                className="h-9 px-4"
+              >
                 Đóng
               </Button>
             </div>
           )
         }
-        width={660}
+        width={920}
+        centered
         destroyOnClose
         title={
-          <div className="flex flex-wrap items-center gap-2.5 pr-6">
-            <span className="text-[16px] font-semibold text-stay-text">
-              Chi tiết đơn báo xấu {selectedReport?.code || ''}
-            </span>
-            {selectedReport && (
-              <StatusBadge
-                status={selectedReport.status}
-                label={REPORT_STATUS_LABELS[selectedReport.status] || selectedReport.status}
-              />
-            )}
-          </div>
+          selectedReport ? (
+            <div className="flex items-center justify-between gap-4 pr-6 py-0.5 flex-wrap">
+              <div className="flex items-center gap-2.5">
+                <span className="text-base font-semibold text-stay-text">
+                  Chi tiết đơn báo xấu
+                </span>
+                <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-stay-bg-app border border-stay-border text-stay-text-secondary">
+                  {selectedReport.code}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-normal text-stay-text-secondary">Trạng thái:</span>
+                <StatusBadge
+                  status={selectedReport.status}
+                  label={REPORT_STATUS_LABELS[selectedReport.status] || selectedReport.status}
+                  size="lg"
+                />
+              </div>
+            </div>
+          ) : (
+            'Chi tiết đơn báo xấu'
+          )
         }
       >
         {selectedReport && (
-          <div className="divide-y divide-stay-border-subtle">
-            {/* Thông tin chung */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 pb-4">
-              <div>
-                <div className="text-[13px] text-stay-text-secondary mb-1">Đối tượng bị tố cáo</div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <div className="text-[14px] font-medium text-stay-text">
-                    {selectedReport.landlord?.fullName || '—'}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2 text-sm">
+            {/* Cột trái: Thông tin chung, nội dung & bằng chứng */}
+            <div className="lg:col-span-7 space-y-4">
+              {/* Khối thông tin các bên & phân loại */}
+              <div className="bg-stay-bg-app/50 border border-stay-border rounded-xl p-4 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <div className="text-xs text-stay-text-secondary mb-1">Đối tượng bị báo xấu</div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-semibold text-stay-text">
+                        {selectedReport.landlord?.fullName || '—'}
+                      </span>
+                      <BadWarningBadge
+                        hasWarning={selectedReport.landlord?.hasBadWarning}
+                        warningCount={selectedReport.landlord?.warningCount}
+                        warningNote={selectedReport.landlord?.warningNote}
+                      />
+                    </div>
+                    <div className="text-xs text-stay-text-secondary mt-0.5">
+                      {selectedReport.landlord?.phone ||
+                        (selectedReport.landlord?.id ? `ID ${selectedReport.landlord.id}` : '—')}
+                      {' · '}
+                      {selectedReport.landlord?.reportCount ?? 0} lượt báo xấu
+                    </div>
                   </div>
-                  <BadWarningBadge
-                    hasWarning={selectedReport.landlord?.hasBadWarning}
-                    warningCount={selectedReport.landlord?.warningCount}
-                    warningNote={selectedReport.landlord?.warningNote}
-                  />
+
+                  <div>
+                    <div className="text-xs text-stay-text-secondary mb-1">Người gửi báo cáo</div>
+                    <div className="font-semibold text-stay-text">
+                      {selectedReport.reporter?.fullName || '—'}
+                    </div>
+                    <div className="text-xs text-stay-text-secondary mt-0.5">
+                      {selectedReport.reporter?.phone || '—'}
+                    </div>
+                  </div>
                 </div>
-                <div className="text-[13px] text-stay-text-secondary mt-0.5">
-                  {selectedReport.landlord?.phone || (selectedReport.landlord?.id ? `ID #${selectedReport.landlord.id}` : '—')} · {selectedReport.landlord?.reportCount ?? 0} lượt báo xấu
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-stay-border-subtle">
+                  <div>
+                    <div className="text-xs text-stay-text-secondary mb-1">Loại vi phạm</div>
+                    <Tag status={REPORT_VIOLATION_META[selectedReport.violationType]?.tag || 'pending'}>
+                      {REPORT_VIOLATION_META[selectedReport.violationType]?.label ||
+                        selectedReport.violationType}
+                    </Tag>
+                  </div>
+
+                  <div>
+                    <div className="text-xs text-stay-text-secondary mb-1">Thời gian gửi</div>
+                    <div className="font-medium text-stay-text">
+                      {formatReportDateTime(selectedReport.createdAt)}
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <div className="text-[13px] text-stay-text-secondary mb-1">Người báo cáo</div>
-                <div className="text-[14px] font-medium text-stay-text">
-                  {selectedReport.reporter?.fullName || '—'}
+              {/* Nội dung phản ánh */}
+              <div className="space-y-1.5">
+                <span className="text-sm font-semibold text-stay-text block">
+                  Nội dung chi tiết
+                </span>
+                <div className="p-3.5 rounded-xl bg-stay-bg-app/50 border border-stay-border text-stay-text whitespace-pre-line leading-relaxed">
+                  {selectedReport.description}
                 </div>
-                {selectedReport.reporter?.phone && (
-                  <div className="text-[13px] text-stay-text-secondary mt-0.5">
-                    {selectedReport.reporter.phone}
+              </div>
+
+              {/* Tệp bằng chứng */}
+              <div className="space-y-2">
+                <span className="text-sm font-semibold text-stay-text block">
+                  Bằng chứng đính kèm
+                </span>
+                {selectedReport.evidenceImages && selectedReport.evidenceImages.length > 0 ? (
+                  <ReportEvidenceList files={selectedReport.evidenceImages} />
+                ) : (
+                  <div className="py-3 px-4 rounded-xl border border-dashed border-stay-border bg-stay-bg-app/30 text-xs text-stay-text-muted">
+                    Không có ảnh hoặc tài liệu đính kèm.
                   </div>
                 )}
               </div>
+            </div>
 
-              <div>
-                <div className="text-[13px] text-stay-text-secondary mb-1">Loại vi phạm</div>
-                <Tag status={REPORT_VIOLATION_META[selectedReport.violationType]?.tag || 'pending'}>
-                  {REPORT_VIOLATION_META[selectedReport.violationType]?.label || selectedReport.violationType}
-                </Tag>
-              </div>
-
-              <div>
-                <div className="text-[13px] text-stay-text-secondary mb-1">Ngày gửi</div>
-                <div className="text-[14px] font-medium text-stay-text">
-                  {formatReportDateTime(selectedReport.createdAt)}
+            {/* Cột phải: Xử lý đơn / Kết quả xử lý */}
+            <div className="lg:col-span-5">
+              <div className="bg-stay-card-bg border border-stay-border rounded-xl p-4 space-y-4">
+                <div className="pb-2.5 border-b border-stay-border-subtle">
+                  <span className="text-sm font-semibold text-stay-text block">
+                    {selectedReport.status === 'PENDING' ? 'Xử lý đơn báo xấu' : 'Kết quả xử lý'}
+                  </span>
                 </div>
-              </div>
-            </div>
 
-            {/* Nội dung chi tiết */}
-            <div className="py-4 space-y-2">
-              <h4 className="text-[14px] font-semibold text-stay-text m-0">Nội dung chi tiết</h4>
-              <p className="text-[14px] text-stay-text whitespace-pre-line leading-relaxed m-0">
-                {selectedReport.description}
-              </p>
-            </div>
+                {selectedReport.status === 'PENDING' ? (
+                  <Form form={form} layout="vertical" requiredMark={false} className="space-y-3.5">
+                    <Form.Item
+                      name="action"
+                      label={
+                        <span className="text-sm font-medium text-stay-text">Biện pháp xử lý</span>
+                      }
+                      rules={[{ required: true, message: 'Vui lòng chọn biện pháp xử lý' }]}
+                      className="mb-0"
+                    >
+                      <Select size="large" placeholder="Chọn quyết định xử lý" options={actionOptions} />
+                    </Form.Item>
 
-            {/* Tệp bằng chứng (Ảnh / PDF) */}
-            {selectedReport.evidenceImages && selectedReport.evidenceImages.length > 0 && (
-              <div className="py-4 space-y-2.5">
-                <h4 className="text-[14px] font-semibold text-stay-text m-0">
-                  Tệp bằng chứng ({selectedReport.evidenceImages.length})
-                </h4>
-                <ReportEvidenceList files={selectedReport.evidenceImages} />
-              </div>
-            )}
-
-            {/* Form xử lý hoặc Kết quả đã xử lý */}
-            <div className="pt-4 space-y-3">
-              <h4 className="text-[14px] font-semibold text-stay-text m-0">
-                {selectedReport.status === 'PENDING' ? 'Xử lý đơn báo xấu' : 'Kết quả xử lý'}
-              </h4>
-              {selectedReport.status === 'PENDING' ? (
-                <Form form={form} layout="vertical" requiredMark={false} className="space-y-3">
-                  <Form.Item
-                    name="action"
-                    label={<span className="text-[14px] font-medium text-stay-text">Biện pháp xử lý</span>}
-                    rules={[{ required: true, message: 'Vui lòng chọn biện pháp xử lý' }]}
-                    className="mb-0"
-                  >
-                    <Select size="large" placeholder="Chọn quyết định xử lý" options={actionOptions} />
-                  </Form.Item>
-
-                  <Form.Item
-                    name="conclusionNote"
-                    label={<span className="text-[14px] font-medium text-stay-text">Kết luận xử lý</span>}
-                    rules={[{ required: true, message: 'Vui lòng nhập kết luận xử lý' }]}
-                    className="mb-0"
-                  >
-                    <Input.TextArea
-                      rows={3}
-                      maxLength={2000}
-                      showCount
-                      placeholder="Ghi rõ căn cứ xác minh và lý do xử lý..."
-                    />
-                  </Form.Item>
-                </Form>
-              ) : (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Form.Item
+                      name="conclusionNote"
+                      label={
+                        <span className="text-sm font-medium text-stay-text">Kết luận xử lý</span>
+                      }
+                      rules={[{ required: true, message: 'Vui lòng nhập kết luận xử lý' }]}
+                      className="mb-0"
+                    >
+                      <Input.TextArea
+                        rows={5}
+                        maxLength={2000}
+                        showCount
+                        placeholder="Ghi rõ căn cứ xác minh và lý do xử lý..."
+                      />
+                    </Form.Item>
+                  </Form>
+                ) : (
+                  <div className="space-y-3">
                     <div>
-                      <div className="text-[13px] text-stay-text-secondary mb-0.5">Biện pháp áp dụng</div>
-                      <div className="text-[14px] font-medium text-stay-text">
+                      <div className="text-xs text-stay-text-secondary mb-0.5">Biện pháp áp dụng</div>
+                      <div className="font-medium text-stay-text">
                         {selectedReport.adminAction
-                          ? REPORT_ACTION_LABELS[selectedReport.adminAction]
+                          ? REPORT_ACTION_LABELS[selectedReport.adminAction] ||
+                            selectedReport.adminAction
                           : 'Đã hoàn tất'}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-[13px] text-stay-text-secondary mb-0.5">Người &amp; thời gian xử lý</div>
-                      <div className="text-[14px] font-medium text-stay-text">
-                        {selectedReport.handledByName ? `${selectedReport.handledByName} · ` : ''}
-                        {formatReportDateTime(selectedReport.handledAt)}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 pt-2 border-t border-stay-border-subtle">
+                      <div>
+                        <div className="text-xs text-stay-text-secondary mb-0.5">Người xử lý</div>
+                        <div className="font-medium text-stay-text">
+                          {selectedReport.handledByName || 'Quản trị viên'}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-stay-text-secondary mb-0.5">Thời gian xử lý</div>
+                        <div className="font-medium text-stay-text">
+                          {formatReportDateTime(selectedReport.handledAt)}
+                        </div>
                       </div>
                     </div>
+
+                    {selectedReport.conclusionNote && (
+                      <div className="pt-2 border-t border-stay-border-subtle">
+                        <div className="text-xs text-stay-text-secondary mb-1">Ghi chú kết luận</div>
+                        <div className="p-3 rounded-lg bg-stay-bg-app/60 border border-stay-border text-stay-text whitespace-pre-line leading-relaxed">
+                          {selectedReport.conclusionNote}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  {selectedReport.conclusionNote && (
-                    <div>
-                      <div className="text-[13px] text-stay-text-secondary mb-0.5">Ghi chú kết luận</div>
-                      <p className="text-[14px] text-stay-text whitespace-pre-line leading-relaxed m-0">
-                        {selectedReport.conclusionNote}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         )}

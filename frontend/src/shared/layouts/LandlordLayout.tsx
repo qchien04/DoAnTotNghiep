@@ -63,7 +63,7 @@ export const LandlordLayout: React.FC = () => {
     {
       key: '/landlord/complaints',
       icon: <AlertTriangle className="w-4 h-4 shrink-0" />,
-      label: <Link to="/landlord/complaints">Khiếu nại & Báo hỏng</Link>,
+      label: <Link to="/landlord/complaints">Báo hỏng</Link>,
     },
     {
       key: '/landlord/reports',
@@ -107,7 +107,7 @@ export const LandlordLayout: React.FC = () => {
     if (path.startsWith('/landlord/tenants')) return 'Quản lý Khách thuê';
     if (path.startsWith('/landlord/contracts')) return 'Quản lý Hợp đồng';
     if (path.startsWith('/landlord/bills')) return 'Hóa đơn & Thu tiền';
-    if (path.startsWith('/landlord/complaints')) return 'Khiếu nại & Báo hỏng';
+    if (path.startsWith('/landlord/complaints')) return 'Báo hỏng';
     if (path.startsWith('/landlord/reports')) return 'Tố cáo vi phạm';
     if (path.startsWith('/landlord/verification')) return 'Xác minh Chủ trọ';
     if (path.startsWith('/landlord/chat')) return 'Tin nhắn';

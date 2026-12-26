@@ -10,162 +10,59 @@ interface StatusBadgeProps {
   className?: string;
 }
 
+const SUCCESS_BADGE =
+  'bg-stay-secondary-subtle text-stay-secondary border-stay-secondary/25';
+const PRIMARY_BADGE =
+  'bg-stay-primary-subtle text-stay-primary border-stay-primary/25';
+const DANGER_BADGE =
+  'bg-rose-500/10 text-rose-600 border-rose-500/25 dark:text-rose-400';
+const NEUTRAL_BADGE =
+  'bg-stay-bg-app text-stay-text-secondary border-stay-border';
+
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   // Invoice statuses
-  PAID: {
-    label: 'Đã thanh toán',
-    className:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
-  },
-  UNPAID: {
-    label: 'Chờ thanh toán',
-    className:
-      'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800',
-  },
-  PARTIALLY_PAID: {
-    label: 'Thanh toán 1 phần',
-    className:
-      'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800',
-  },
-  OVERDUE: {
-    label: 'Quá hạn',
-    className:
-      'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800',
-  },
-  PENDING_REFUND: {
-    label: 'Chờ hoàn cọc',
-    className:
-      'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-800',
-  },
-  REFUND: {
-    label: 'Đã hoàn cọc',
-    className:
-      'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-400 dark:border-teal-800',
-  },
-  CANCELLED: {
-    label: 'Đã hủy',
-    className:
-      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700',
-  },
-  DRAFT: {
-    label: 'Bản nháp',
-    className:
-      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700',
-  },
+  PAID: { label: 'Đã thanh toán', className: SUCCESS_BADGE },
+  UNPAID: { label: 'Chờ thanh toán', className: PRIMARY_BADGE },
+  PARTIALLY_PAID: { label: 'Thanh toán 1 phần', className: PRIMARY_BADGE },
+  OVERDUE: { label: 'Quá hạn', className: DANGER_BADGE },
+  PENDING_REFUND: { label: 'Chờ hoàn cọc', className: PRIMARY_BADGE },
+  REFUND: { label: 'Đã hoàn cọc', className: SUCCESS_BADGE },
+  CANCELLED: { label: 'Đã hủy', className: NEUTRAL_BADGE },
+  DRAFT: { label: 'Bản nháp', className: NEUTRAL_BADGE },
 
   // Contract statuses
-  ACTIVE: {
-    label: 'Đang hiệu lực',
-    className:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
-  },
-  SUPERSEDED: {
-    label: 'Đã thay thế',
-    className:
-      'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-800',
-  },
-  TERMINATED: {
-    label: 'Đã thanh lý',
-    className:
-      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700',
-  },
-  EXPIRED: {
-    label: 'Hết hạn',
-    className:
-      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700',
-  },
+  ACTIVE: { label: 'Đang hiệu lực', className: SUCCESS_BADGE },
+  SUPERSEDED: { label: 'Đã thay thế', className: NEUTRAL_BADGE },
+  TERMINATED: { label: 'Đã thanh lý', className: NEUTRAL_BADGE },
+  EXPIRED: { label: 'Hết hạn', className: NEUTRAL_BADGE },
 
   // Room statuses
-  AVAILABLE: {
-    label: 'Còn trống',
-    className:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
-  },
-  OCCUPIED: {
-    label: 'Đang thuê',
-    className:
-      'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800',
-  },
-  STOPPED: {
-    label: 'Ngừng sử dụng',
-    className:
-      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700',
-  },
+  AVAILABLE: { label: 'Còn trống', className: SUCCESS_BADGE },
+  OCCUPIED: { label: 'Đang thuê', className: PRIMARY_BADGE },
+  STOPPED: { label: 'Ngừng sử dụng', className: NEUTRAL_BADGE },
 
   // Complaint statuses
-  PENDING: {
-    label: 'Chờ xử lý',
-    className:
-      'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800',
-  },
-  PROCESSING: {
-    label: 'Đang xử lý',
-    className:
-      'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800',
-  },
-  RESOLVED: {
-    label: 'Đã xử lý',
-    className:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
-  },
-  REJECTED: {
-    label: 'Từ chối',
-    className:
-      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700',
-  },
+  PENDING: { label: 'Chờ xử lý', className: PRIMARY_BADGE },
+  PROCESSING: { label: 'Đang xử lý', className: PRIMARY_BADGE },
+  RESOLVED: { label: 'Đã xử lý', className: SUCCESS_BADGE },
+  REJECTED: { label: 'Từ chối', className: DANGER_BADGE },
 
   // Link statuses
-  LINKED: {
-    label: 'Đã liên kết',
-    className:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
-  },
-  NOT_LINKED: {
-    label: 'Chưa liên kết',
-    className:
-      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700',
-  },
+  LINKED: { label: 'Đã liên kết', className: SUCCESS_BADGE },
+  NOT_LINKED: { label: 'Chưa liên kết', className: NEUTRAL_BADGE },
 
   // Roommate Post statuses
-  OPEN: {
-    label: 'Đang tìm',
-    className:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
-  },
-  COMPLETED: {
-    label: 'Hoàn thành',
-    className:
-      'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-800',
-  },
-  CLOSED: {
-    label: 'Đã đóng',
-    className:
-      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700',
-  },
+  OPEN: { label: 'Đang tìm', className: SUCCESS_BADGE },
+  COMPLETED: { label: 'Hoàn thành', className: PRIMARY_BADGE },
+  CLOSED: { label: 'Đã đóng', className: NEUTRAL_BADGE },
 
   // Roommate application statuses
-  APPROVED: {
-    label: 'Đã duyệt',
-    className:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
-  },
+  APPROVED: { label: 'Đã duyệt', className: SUCCESS_BADGE },
 
   // User / Admin statuses
-  LOCKED: {
-    label: 'Đã khóa',
-    className:
-      'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800',
-  },
-  BANNED: {
-    label: 'Đã khóa',
-    className:
-      'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800',
-  },
-  PROCESSED: {
-    label: 'Đã xử lý',
-    className:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
-  },
+  LOCKED: { label: 'Đã khóa', className: DANGER_BADGE },
+  BANNED: { label: 'Đã khóa', className: DANGER_BADGE },
+  PROCESSED: { label: 'Đã xử lý', className: SUCCESS_BADGE },
 };
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
@@ -183,9 +80,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   const config = STATUS_CONFIG[normalized];
 
   const displayText = label || config?.label || status;
-  const styleClasses =
-    config?.className ||
-    'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700';
+  const styleClasses = config?.className || NEUTRAL_BADGE;
 
   const sizeClasses =
     size === 'lg'

@@ -320,14 +320,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Hóa đơn đã bị hủy, không thể chỉnh sửa");
         }
-        if (invoice.getBillingPeriod() != null
-                && invoice.getBillingPeriod().matches("^(0[1-9]|1[0-2])/\\d{4}$")
-                && invoiceRepository.existsLaterMonthlyInvoice(
-                        invoice.getContract().getRootContractId(), invoice.getBillingPeriod())) {
-            throw new BaseException(ErrorCode.BAD_REQUEST,
-                    "Đã phát sinh hóa đơn kỳ cước mới hơn, không thể chỉnh sửa hóa đơn kỳ "
-                            + invoice.getBillingPeriod());
-        }
+        validateNoLaterMonthlyInvoice(invoice, "chỉnh sửa");
 
         if (request.getDueDate() != null) {
             invoice.setDueDate(request.getDueDate());
@@ -428,6 +421,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Hóa đơn này đã được hủy trước đó");
         }
+        validateNoLaterMonthlyInvoice(invoice, "hủy");
 
         boolean wasPublished = invoice.getStatus() != InvoiceStatus.DRAFT;
         invoice.setStatus(InvoiceStatus.CANCELLED);
@@ -459,6 +453,17 @@ public class InvoiceServiceImpl implements InvoiceService {
                     updated.getId());
         }
         return InvoiceResponse.fromEntity(updated);
+    }
+
+    private void validateNoLaterMonthlyInvoice(Invoice invoice, String action) {
+        if (invoice.getBillingPeriod() != null
+                && invoice.getBillingPeriod().matches("^(0[1-9]|1[0-2])/\\d{4}$")
+                && invoiceRepository.existsLaterMonthlyInvoice(
+                        invoice.getContract().getRootContractId(), invoice.getBillingPeriod())) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    "Đã phát sinh hóa đơn kỳ cước mới hơn, không thể " + action
+                            + " hóa đơn kỳ " + invoice.getBillingPeriod());
+        }
     }
 
     @Override

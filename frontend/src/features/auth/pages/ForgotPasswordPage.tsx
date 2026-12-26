@@ -140,7 +140,7 @@ export const ForgotPasswordPage: React.FC = () => {
                   setError(null);
                   setEmail(e.target.value);
                 }}
-                placeholder="email@stayhub.vn"
+                placeholder="abc@example.com"
                 className="w-full pl-9 pr-3 py-2 bg-stay-bg-app border border-stay-border rounded-lg  text-stay-text placeholder:text-stay-text-muted focus:outline-none focus:ring-2 focus:ring-stay-primary focus:border-transparent transition-all"
               />
             </div>

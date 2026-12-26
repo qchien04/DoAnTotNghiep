@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
   MapPin,
-  Phone,
-  Copy,
   Flag,
   Home,
   MessageSquare,
@@ -55,7 +53,6 @@ export const RoomDetailPage: React.FC = () => {
   const [room, setRoom] = useState<PublicRoomItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [copied, setCopied] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
 
   useEffect(() => {
@@ -88,7 +85,7 @@ export const RoomDetailPage: React.FC = () => {
         id: found.id,
         title: found.name
           ? `${found.name}${found.buildingName ? ` - ${found.buildingName}` : ''}`
-          : `Phòng #${found.id}`,
+          : `Phòng ${found.id}`,
         buildingName: found.buildingName,
         status: found.status,
         floor: found.floor != null ? Number(found.floor) : undefined,
@@ -139,14 +136,6 @@ export const RoomDetailPage: React.FC = () => {
       cancelled = true;
     };
   }, [id]);
-
-  const handleCopyPhone = () => {
-    if (!room?.landlordPhone) return;
-    navigator.clipboard.writeText(room.landlordPhone.replace(/\D/g, ''));
-    setCopied(true);
-    message.success('Đã sao chép số điện thoại chủ nhà!');
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   const handleOpenReport = () => {
     if (!room) return;
@@ -276,8 +265,8 @@ export const RoomDetailPage: React.FC = () => {
                       type="button"
                       onClick={() => setActiveIndex(idx)}
                       className={`w-16 h-12 rounded-lg overflow-hidden border shrink-0 transition-opacity cursor-pointer ${activeIndex === idx
-                          ? 'border-stay-primary ring-1 ring-stay-primary opacity-100'
-                          : 'border-stay-border opacity-60 hover:opacity-100'
+                        ? 'border-stay-primary ring-1 ring-stay-primary opacity-100'
+                        : 'border-stay-border opacity-60 hover:opacity-100'
                         }`}
                     >
                       <img src={img} alt={`Ảnh ${idx + 1}`} className="w-full h-full object-cover" />
@@ -406,7 +395,7 @@ export const RoomDetailPage: React.FC = () => {
                   )}
                 </div>
 
-                {room.landlordPhone ? (
+                {/* {room.landlordPhone ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <a
                       href={`tel:${room.landlordPhone.replace(/\D/g, '')}`}
@@ -429,7 +418,7 @@ export const RoomDetailPage: React.FC = () => {
                   <p className="text-xs text-stay-text-muted m-0">
                     Chủ nhà chưa cập nhật số điện thoại liên hệ.
                   </p>
-                )}
+                )} */}
 
                 {room.landlordId && Number(user?.id) !== Number(room.landlordId) && (
                   <button

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Select, Input, Button, Tag, StatusBadge } from '@/shared/components';
+import { Modal, Select, Input, Button, StatusBadge } from '@/shared/components';
 import { Checkbox, InputNumber, Spin, Tooltip } from 'antd';
 import { HelpCircle, FileText, Plus, Minus, Trash2, AlertTriangle, Info } from 'lucide-react';
 import {
@@ -272,7 +272,7 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
       title={
         <div className="flex items-center gap-2">
           <FileText className="w-5 h-5 text-rose-500" />
-          <span>Thanh lý hợp đồng #{contract?.id}</span>
+          <span>Thanh lý hợp đồng {contract?.id}</span>
         </div>
       }
       open={open}
@@ -303,9 +303,9 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
                   hoàn tất thanh toán hoặc đang lưu nháp.
                 </span>
               </div>
-              <div className="rounded-lg border border-rose-200/80 dark:border-rose-800/80 overflow-hidden bg-white dark:bg-slate-900">
+              <div className="rounded-lg border border-rose-500/25 overflow-hidden bg-stay-card-bg">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-rose-50/70 dark:bg-rose-950/40 text-stay-text-secondary border-b border-rose-200/70">
+                  <thead className="bg-stay-bg-app text-stay-text-secondary border-b border-stay-border">
                     <tr>
                       <th className="p-2 pl-3">Mã HĐ</th>
                       <th className="p-2">Kỳ cước</th>
@@ -316,7 +316,7 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
                   <tbody className="divide-y divide-rose-100 dark:divide-rose-900/50">
                     {preview.blockingInvoices.map((inv) => (
                       <tr key={inv.id}>
-                        <td className="p-2 pl-3 font-medium">INV#{inv.id}</td>
+                        <td className="p-2 pl-3 font-medium">Mã {inv.id}</td>
                         <td className="p-2">{inv.billingPeriod}</td>
                         <td className="p-2">
                           <StatusBadge status={inv.status} size="sm" />
@@ -337,8 +337,8 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
 
           {/* Nhắc nhẹ nếu tháng hiện tại đã lập hóa đơn định kỳ */}
           {!isBlocked && preview?.monthlyInvoiceExists && (
-            <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 flex items-start gap-2 text-xs text-blue-700 dark:text-blue-300">
-              <Info className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-stay-primary-subtle/50 border border-stay-primary/25 flex items-start gap-2 text-xs text-stay-text">
+              <Info className="w-4 h-4 text-stay-primary shrink-0 mt-0.5" />
               <span>
                 Tháng hiện tại đã có hóa đơn định kỳ. Nếu các dịch vụ cố định (Wifi, rác...) đã thu trong kỳ rồi, bạn có thể bấm biểu tượng thùng rác để bỏ bớt khỏi hóa đơn thanh lý.
               </span>
@@ -385,7 +385,7 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-semibold text-stay-text">
-                  1. Dịch vụ kỳ thanh lý ({dynamicServices.length})
+                  1. Dịch vụ kỳ thanh lý
                 </span>
                 <Tooltip title="Chỉ tính tiền dịch vụ khi thanh lý (không tính tiền phòng). Có thể xóa dịch vụ đã thu hoặc không sử dụng.">
                   <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted cursor-pointer inline" />
@@ -504,38 +504,62 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-semibold text-stay-text">
-                  2. Phụ thu &amp; giảm trừ ({adjustments.length})
+                  2. Phụ thu &amp; giảm trừ
                 </span>
                 <Tooltip title="Dùng Phụ thu khi khách ở lố ngày, hư hỏng/mất mát đồ hoặc phát sinh thêm; Giảm trừ để hoàn/bớt tiền.">
                   <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted cursor-pointer inline" />
                 </Tooltip>
               </div>
 
-              <div className="flex items-center gap-2">
-                <Button
-                  size="small"
-                  type="outline"
-                  icon={<Plus className="w-3.5 h-3.5" />}
-                  onClick={() => handleAddAdjustment('SURCHARGE')}
-                  className="rounded-lg"
-                >
-                  Phụ thu
-                </Button>
-                <Button
-                  size="small"
-                  type="outline"
-                  icon={<Minus className="w-3.5 h-3.5" />}
-                  onClick={() => handleAddAdjustment('DISCOUNT')}
-                  className="rounded-lg"
-                >
-                  Giảm trừ
-                </Button>
-              </div>
+              {adjustments.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="small"
+                    variant="outline"
+                    icon={<Plus className="w-3.5 h-3.5" />}
+                    onClick={() => handleAddAdjustment('SURCHARGE')}
+                    className="rounded-lg"
+                  >
+                    Phụ thu
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="outline"
+                    icon={<Minus className="w-3.5 h-3.5" />}
+                    onClick={() => handleAddAdjustment('DISCOUNT')}
+                    className="rounded-lg"
+                  >
+                    Giảm trừ
+                  </Button>
+                </div>
+              )}
             </div>
 
             {adjustments.length === 0 ? (
-              <div className="p-3.5 rounded-xl border border-dashed border-stay-border bg-stay-card-bg text-center text-stay-text-secondary text-xs">
-                Chưa có khoản phụ thu hoặc giảm trừ nào.
+              <div className="p-4 rounded-xl border border-dashed border-stay-border bg-stay-card-bg flex flex-col items-center justify-center gap-2.5 text-center">
+                <span className="text-stay-text-secondary text-xs">
+                  Chưa có khoản phụ thu hoặc giảm trừ nào.
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="small"
+                    variant="outline"
+                    icon={<Plus className="w-3.5 h-3.5" />}
+                    onClick={() => handleAddAdjustment('SURCHARGE')}
+                    className="rounded-lg"
+                  >
+                    Phụ thu
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="outline"
+                    icon={<Minus className="w-3.5 h-3.5" />}
+                    onClick={() => handleAddAdjustment('DISCOUNT')}
+                    className="rounded-lg"
+                  >
+                    Giảm trừ
+                  </Button>
+                </div>
               </div>
             ) : (
               <div className="rounded-xl border border-stay-border overflow-hidden bg-stay-card-bg">
@@ -559,15 +583,15 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
                       return (
                         <tr key={adj.id} className="hover:bg-stay-bg-app/40 transition-colors">
                           <td className="p-2.5 pl-3 text-center">
-                            <Tag
-                              className={`m-0 font-medium ${
+                            <span
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${
                                 isSurcharge
-                                  ? 'border-amber-200 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
-                                  : 'border-rose-200 text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
+                                  ? 'bg-stay-primary-subtle text-stay-primary border-stay-primary/20'
+                                  : 'bg-stay-bg-app text-stay-text-secondary border-stay-border'
                               }`}
                             >
                               {isSurcharge ? 'Phụ thu' : 'Giảm trừ'}
-                            </Tag>
+                            </span>
                           </td>
                           <td className="p-2.5">
                             <Input
@@ -650,7 +674,7 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
 
             <div className="p-4 rounded-xl bg-stay-card-bg border border-stay-border space-y-2 text-sm">
               <div className="flex justify-between items-center text-stay-text-secondary">
-                <span>Tiền dịch vụ kỳ thanh lý ({dynamicServices.length} khoản):</span>
+                <span>Tiền dịch vụ kỳ thanh lý:</span>
                 <span className="font-semibold text-stay-text tabular-nums">
                   {servicesTotal.toLocaleString()} đ
                 </span>
@@ -691,7 +715,7 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
                       <span className="font-bold text-stay-text text-[15px]">
                         Chủ trọ phải trả lại khách:
                       </span>
-                      <span className="text-[17px] font-bold text-emerald-600 tabular-nums">
+                      <span className="text-[17px] font-bold text-stay-secondary tabular-nums">
                         {refundAmount.toLocaleString()} VNĐ
                       </span>
                     </div>
@@ -701,7 +725,7 @@ export const TerminateContractModal: React.FC<TerminateContractModalProps> = ({
                         onChange={(e) => setAlreadyRefunded(e.target.checked)}
                       >
                         <span className="text-xs text-stay-text">
-                          Đã hoàn tiền cọc cho khách ngay (đánh dấu REFUND)
+                          Đã hoàn tiền cọc cho khách ngay
                         </span>
                       </Checkbox>
                     </div>

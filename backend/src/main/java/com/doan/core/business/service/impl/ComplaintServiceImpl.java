@@ -161,15 +161,35 @@ public class ComplaintServiceImpl implements ComplaintService {
     @Transactional(readOnly = true)
     public ComplaintResponse getComplaintForTenant(Long complaintId) {
         Long userId = SecurityUtils.getCurrentUserId();
+        Complaint complaint = findOwnedComplaintForTenant(complaintId, userId);
+        return ComplaintResponse.fromEntity(complaint);
+    }
+
+    @Override
+    @Transactional
+    public void deleteComplaint(Long complaintId) {
+        Long userId = SecurityUtils.getCurrentUserId();
+        Complaint complaint = findOwnedComplaintForTenant(complaintId, userId);
+
+        if (complaint.getStatus() != ComplaintStatus.PENDING) {
+            throw new BaseException(ErrorCode.BAD_REQUEST,
+                    "Chỉ có thể xóa báo hỏng đang ở trạng thái chờ tiếp nhận");
+        }
+
+        complaintRepository.delete(complaint);
+        log.info("Người thuê userId={} đã xóa khiếu nại báo hỏng id={}", userId, complaintId);
+    }
+
+    private Complaint findOwnedComplaintForTenant(Long complaintId, Long userId) {
         Complaint complaint = complaintRepository.findById(complaintId)
                 .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND, "Không tìm thấy khiếu nại"));
 
         if (complaint.getTenant() == null || complaint.getTenant().getUser() == null
                 || !complaint.getTenant().getUser().getId().equals(userId)) {
-            throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền xem khiếu nại này");
+            throw new BaseException(ErrorCode.FORBIDDEN, "Bạn không có quyền thao tác với khiếu nại này");
         }
 
-        return ComplaintResponse.fromEntity(complaint);
+        return complaint;
     }
 
     private String toVietnameseStatus(ComplaintStatus status) {

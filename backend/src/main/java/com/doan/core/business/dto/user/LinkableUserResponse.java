@@ -17,7 +17,6 @@ public class LinkableUserResponse {
     private Long id;
     private String fullName;
     private String username;
-    private String phone;
     private String email;
     private String avatarUrl;
 
@@ -29,7 +28,6 @@ public class LinkableUserResponse {
                 .id(user.getId())
                 .fullName(user.getFullName())
                 .username(user.getUsername())
-                .phone(user.getPhone())
                 .email(user.getEmail())
                 .avatarUrl(user.getAvatarUrl())
                 .build();

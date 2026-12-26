@@ -1,7 +1,7 @@
 package com.doan.core.business.controller.admin;
 
+import com.doan.core.business.dto.report.AdminReportResponse;
 import com.doan.core.business.dto.report.EnforceReportRequest;
-import com.doan.core.business.dto.report.ReportResponse;
 import com.doan.core.business.enums.ReportStatus;
 import com.doan.core.business.enums.ReportViolationType;
 import com.doan.core.business.service.ReportService;
@@ -27,7 +27,7 @@ public class AdminReportController {
 
     @GetMapping
     @Operation(summary = "Danh sách đơn báo xấu có lọc và phân trang")
-    public ResponseEntity<PageResponse<ReportResponse>> getReports(
+    public ResponseEntity<PageResponse<AdminReportResponse>> getReports(
             @RequestParam(required = false) ReportStatus status,
             @RequestParam(required = false) ReportViolationType violationType,
             @RequestParam(required = false) String keyword,
@@ -39,13 +39,13 @@ public class AdminReportController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Xem chi tiết đơn báo xấu")
-    public ResponseEntity<ReportResponse> getReportById(@PathVariable Long id) {
+    public ResponseEntity<AdminReportResponse> getReportById(@PathVariable Long id) {
         return ResponseEntity.ok(reportService.getAdminReportById(id));
     }
 
     @PostMapping("/{id}/enforce")
     @Operation(summary = "Xử lý đơn báo xấu và thi hành chế tài")
-    public ResponseEntity<ReportResponse> enforceReport(
+    public ResponseEntity<AdminReportResponse> enforceReport(
             @PathVariable Long id,
             @Valid @RequestBody EnforceReportRequest request
     ) {

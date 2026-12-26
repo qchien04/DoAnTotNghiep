@@ -267,35 +267,52 @@ export const MyReportsPage: React.FC = () => {
         open={detailModalOpen}
         onCancel={() => setDetailModalOpen(false)}
         footer={
-          <div className="flex items-center justify-end">
-            <Button variant="outline" size="sm" onClick={() => setDetailModalOpen(false)}>
+          <div className="flex items-center justify-end pt-1">
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => setDetailModalOpen(false)}
+              className="h-9 px-4"
+            >
               Đóng
             </Button>
           </div>
         }
-        width={640}
+        width={760}
+        centered
         destroyOnClose
         title={
-          <div className="flex flex-wrap items-center gap-2.5 pr-6">
-            <span className="text-[16px] font-semibold text-stay-text">
-              Chi tiết đơn báo xấu {selectedReport?.code || ''}
-            </span>
-            {selectedReport && (
-              <StatusBadge
-                status={selectedReport.status}
-                label={REPORT_STATUS_LABELS[selectedReport.status] || selectedReport.status}
-              />
-            )}
-          </div>
+          selectedReport ? (
+            <div className="flex items-center justify-between gap-4 pr-6 py-0.5 flex-wrap">
+              <div className="flex items-center gap-2.5">
+                <span className="text-base font-semibold text-stay-text">
+                  Chi tiết đơn báo xấu
+                </span>
+                <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-stay-bg-app border border-stay-border text-stay-text-secondary">
+                  {selectedReport.code}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-normal text-stay-text-secondary">Trạng thái:</span>
+                <StatusBadge
+                  status={selectedReport.status}
+                  label={REPORT_STATUS_LABELS[selectedReport.status] || selectedReport.status}
+                  size="lg"
+                />
+              </div>
+            </div>
+          ) : (
+            'Chi tiết đơn báo xấu'
+          )
         }
       >
         {selectedReport && (
-          <div className="divide-y divide-stay-border-subtle">
-            {/* Thông tin chung */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-4">
+          <div className="space-y-4 pt-2 text-sm">
+            {/* Khối thông tin chung */}
+            <div className="bg-stay-bg-app/50 border border-stay-border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <div className="text-[13px] text-stay-text-secondary mb-1">
-                  {reportScope === 'AGAINST_ME' ? 'Người tố cáo' : 'Tài khoản bị tố cáo'}
+                <div className="text-xs text-stay-text-secondary mb-1">
+                  {reportScope === 'AGAINST_ME' ? 'Người báo cáo' : 'Đối tượng bị báo xấu'}
                 </div>
                 {(() => {
                   const detailUser =
@@ -306,14 +323,14 @@ export const MyReportsPage: React.FC = () => {
                         {detailUser?.id ? (
                           <Link
                             to={`/profile/${detailUser.id}`}
-                            className="text-[14px] font-medium text-stay-text hover:text-stay-primary transition-colors"
+                            className="font-semibold text-stay-text hover:text-stay-primary transition-colors"
                           >
                             {detailUser.fullName || '—'}
                           </Link>
                         ) : (
-                          <div className="text-[14px] font-medium text-stay-text">
+                          <span className="font-semibold text-stay-text">
                             {detailUser?.fullName || '—'}
-                          </div>
+                          </span>
                         )}
                         {reportScope === 'SENT_BY_ME' && (
                           <BadWarningBadge
@@ -324,7 +341,7 @@ export const MyReportsPage: React.FC = () => {
                         )}
                       </div>
                       {detailUser?.phone && (
-                        <div className="text-[13px] text-stay-text-secondary mt-0.5">
+                        <div className="text-xs text-stay-text-secondary mt-0.5">
                           {detailUser.phone}
                         </div>
                       )}
@@ -334,69 +351,74 @@ export const MyReportsPage: React.FC = () => {
               </div>
 
               <div>
-                <div className="text-[13px] text-stay-text-secondary mb-1">Loại vi phạm</div>
+                <div className="text-xs text-stay-text-secondary mb-1">Loại vi phạm</div>
                 <Tag status={REPORT_VIOLATION_META[selectedReport.violationType]?.tag || 'pending'}>
-                  {REPORT_VIOLATION_META[selectedReport.violationType]?.label || selectedReport.violationType}
+                  {REPORT_VIOLATION_META[selectedReport.violationType]?.label ||
+                    selectedReport.violationType}
                 </Tag>
               </div>
 
               <div>
-                <div className="text-[13px] text-stay-text-secondary mb-1">Ngày gửi</div>
-                <div className="text-[14px] font-medium text-stay-text">
+                <div className="text-xs text-stay-text-secondary mb-1">Thời gian gửi</div>
+                <div className="font-medium text-stay-text">
                   {formatReportDateTime(selectedReport.createdAt)}
                 </div>
               </div>
             </div>
 
             {/* Nội dung chi tiết */}
-            <div className="py-4 space-y-2">
-              <h4 className="text-[14px] font-semibold text-stay-text m-0">Nội dung chi tiết</h4>
-              <p className="text-[14px] text-stay-text whitespace-pre-line leading-relaxed m-0">
+            <div className="space-y-1.5">
+              <span className="text-sm font-semibold text-stay-text block">Nội dung chi tiết</span>
+              <div className="p-3.5 rounded-xl bg-stay-bg-app/50 border border-stay-border text-stay-text whitespace-pre-line leading-relaxed">
                 {selectedReport.description}
-              </p>
+              </div>
             </div>
 
-            {/* Tệp bằng chứng (Ảnh / PDF) */}
+            {/* Tệp bằng chứng */}
             {selectedReport.evidenceImages && selectedReport.evidenceImages.length > 0 && (
-              <div className="py-4 space-y-2.5">
-                <h4 className="text-[14px] font-semibold text-stay-text m-0">
-                  Tệp bằng chứng ({selectedReport.evidenceImages.length})
-                </h4>
+              <div className="space-y-2">
+                <span className="text-sm font-semibold text-stay-text block">
+                  Bằng chứng đính kèm
+                </span>
                 <ReportEvidenceList files={selectedReport.evidenceImages} />
               </div>
             )}
 
             {/* Kết quả xử lý */}
-            <div className="pt-4 space-y-2.5">
-              <h4 className="text-[14px] font-semibold text-stay-text m-0">Kết quả xử lý</h4>
+            <div className="bg-stay-card-bg border border-stay-border rounded-xl p-4 space-y-3">
+              <div className="pb-2 border-b border-stay-border-subtle">
+                <span className="text-sm font-semibold text-stay-text block">Kết quả xử lý</span>
+              </div>
+
               {selectedReport.status === 'PENDING' ? (
-                <p className="text-[14px] text-stay-text-secondary m-0">
+                <p className="text-stay-text-secondary m-0">
                   Đơn báo xấu đang chờ quản trị viên xem xét và phản hồi.
                 </p>
               ) : (
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <div className="text-[13px] text-stay-text-secondary mb-0.5">Biện pháp áp dụng</div>
-                      <div className="text-[14px] font-medium text-stay-text">
+                      <div className="text-xs text-stay-text-secondary mb-0.5">Biện pháp áp dụng</div>
+                      <div className="font-medium text-stay-text">
                         {selectedReport.adminAction
-                          ? REPORT_ACTION_LABELS[selectedReport.adminAction] || selectedReport.adminAction
+                          ? REPORT_ACTION_LABELS[selectedReport.adminAction] ||
+                            selectedReport.adminAction
                           : 'Đã hoàn tất'}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[13px] text-stay-text-secondary mb-0.5">Thời gian xử lý</div>
-                      <div className="text-[14px] font-medium text-stay-text">
+                      <div className="text-xs text-stay-text-secondary mb-0.5">Thời gian xử lý</div>
+                      <div className="font-medium text-stay-text">
                         {formatReportDateTime(selectedReport.handledAt)}
                       </div>
                     </div>
                   </div>
                   {selectedReport.conclusionNote && (
-                    <div>
-                      <div className="text-[13px] text-stay-text-secondary mb-0.5">Ghi chú kết luận</div>
-                      <p className="text-[14px] text-stay-text whitespace-pre-line leading-relaxed m-0">
+                    <div className="pt-2 border-t border-stay-border-subtle">
+                      <div className="text-xs text-stay-text-secondary mb-1">Ghi chú kết luận</div>
+                      <div className="p-3 rounded-lg bg-stay-bg-app/60 border border-stay-border text-stay-text whitespace-pre-line leading-relaxed">
                         {selectedReport.conclusionNote}
-                      </p>
+                      </div>
                     </div>
                   )}
                 </div>

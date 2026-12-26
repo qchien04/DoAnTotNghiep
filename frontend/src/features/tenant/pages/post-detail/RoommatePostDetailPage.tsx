@@ -527,7 +527,7 @@ export const RoommatePostDetailPage: React.FC = () => {
 
               <div>
                 <span className="text-xs font-semibold text-stay-text-secondary uppercase tracking-wider block mb-2">
-                  Thành viên nhóm ({post.members?.length || 0})
+                  Thành viên nhóm
                 </span>
                 {post.members && post.members.length > 0 ? (
                   <div>
@@ -582,7 +582,13 @@ export const RoommatePostDetailPage: React.FC = () => {
                 latitude={post.latitude}
                 longitude={post.longitude}
                 address={post.areaName || post.room?.fullAddress || post.room?.addressDetail}
-                roomName={post.room ? `Phòng ${post.room.name}` : post.title}
+                roomName={
+                  post.room?.name
+                    ? /^phòng\s/i.test(post.room.name.trim())
+                      ? post.room.name.trim()
+                      : `Phòng ${post.room.name.trim()}`
+                    : post.title
+                }
                 headless
               />
             ) : (

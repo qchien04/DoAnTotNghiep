@@ -3,6 +3,7 @@ import { Modal, Button } from '@/shared/components';
 import { Check, AlertTriangle } from 'lucide-react';
 import { RoommateApplication, RoommatePost } from '@/shared/types/tenant';
 import { Tooltip } from 'antd';
+import { getApplicantCompatibilityWarnings } from '../utils/roommateGroupUtils';
 
 interface ReviewApplicantModalProps {
   open: boolean;
@@ -24,6 +25,7 @@ export const ReviewApplicantModal: React.FC<ReviewApplicantModalProps> = ({
   if (!applicant) return null;
 
   const isGroupFull = Boolean(post && post.currentRoommates >= post.neededRoommates + 1);
+  const compatibilityWarnings = getApplicantCompatibilityWarnings(post, applicant);
 
   return (
     <Modal
@@ -33,7 +35,7 @@ export const ReviewApplicantModal: React.FC<ReviewApplicantModalProps> = ({
       width={840}
       title={
         <span className="text-base font-semibold text-stay-text">
-          Hồ sơ ứng viên • {applicant.applicant?.fullName || `#${applicant.id}`}
+          Hồ sơ ứng viên • {applicant.applicant?.fullName || applicant.id}
         </span>
       }
     >
@@ -45,6 +47,21 @@ export const ReviewApplicantModal: React.FC<ReviewApplicantModalProps> = ({
             <p className="font-medium">
               Nhóm đã đủ {post?.currentRoommates}/{((post?.neededRoommates || 1) + 1)} người. Cần mời bớt thành viên trước khi duyệt thêm.
             </p>
+          </div>
+        )}
+
+        {/* Warning if gender / smoking / pet criteria mismatch */}
+        {compatibilityWarnings.length > 0 && (
+          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-400 text-xs space-y-1">
+            <div className="flex items-center gap-2 font-semibold">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>Cảnh báo tiêu chí chưa phù hợp:</span>
+            </div>
+            <ul className="list-disc pl-6 space-y-0.5 m-0">
+              {compatibilityWarnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -92,14 +109,6 @@ export const ReviewApplicantModal: React.FC<ReviewApplicantModalProps> = ({
                 </div>
               </div>
             </div>
-            {applicant.applicant?.phone && (
-              <div className="text-left sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-stay-border">
-                <span className="text-xs text-stay-text-muted block">Số điện thoại:</span>
-                <span className="text-sm font-semibold text-stay-primary">
-                  {applicant.applicant.phone}
-                </span>
-              </div>
-            )}
           </div>
 
           {applicant.introMessage && (

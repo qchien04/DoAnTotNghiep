@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useMyComplaints, useSubmitComplaint } from '@/shared/hooks';
+import { useMyComplaints, useSubmitComplaint, useDeleteComplaint } from '@/shared/hooks';
 import { Button, Input } from '@/shared/components';
 import { Plus, Search, RotateCcw } from 'lucide-react';
 import { Select } from 'antd';
@@ -25,6 +25,7 @@ export const MyComplaintsPage: React.FC = () => {
   });
 
   const { submitComplaint, isSubmitting } = useSubmitComplaint();
+  const { deleteComplaint, isDeleting } = useDeleteComplaint();
 
   // Create Modal State (UC18)
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -37,6 +38,18 @@ export const MyComplaintsPage: React.FC = () => {
     try {
       await submitComplaint(data);
       setCreateModalOpen(false);
+    } catch {
+      // Handled in mutation hook
+    }
+  };
+
+  const handleDeleteComplaint = async (id: string | number) => {
+    try {
+      await deleteComplaint(id);
+      if (selectedComplaint?.id === id) {
+        setDetailModalOpen(false);
+        setSelectedComplaint(null);
+      }
     } catch {
       // Handled in mutation hook
     }
@@ -125,6 +138,8 @@ export const MyComplaintsPage: React.FC = () => {
           setSelectedComplaint(cmp);
           setDetailModalOpen(true);
         }}
+        onDelete={handleDeleteComplaint}
+        isDeleting={isDeleting}
       />
 
       {/* Modals */}

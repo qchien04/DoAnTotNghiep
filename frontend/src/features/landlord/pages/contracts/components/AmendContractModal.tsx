@@ -245,7 +245,7 @@ export const AmendContractModal: React.FC<AmendContractModalProps> = ({
           <div className="space-y-3 pt-2 border-t border-stay-border-subtle">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-stay-text font-medium text-[14px]">
-                Dịch vụ áp dụng ({serviceRows.length})
+                Dịch vụ áp dụng
               </span>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">

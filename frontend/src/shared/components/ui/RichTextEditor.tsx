@@ -53,7 +53,7 @@ export const RichTextViewer: React.FC<RichTextViewerProps> = ({ content, classNa
   if (!content) return null;
   return (
     <div
-      className={`[&_.ql-container.ql-snow]:border-0 [&_.ql-container.ql-snow]:font-sans [&_.ql-container.ql-snow]:text-sm [&_.ql-container.ql-snow]:text-stay-text [&_.ql-editor]:p-0 ${className}`}
+      className={`[&_.ql-container.ql-snow]:border-0 [&_.ql-container.ql-snow]:font-sans [&_.ql-editor]:font-sans [&_.ql-editor]:text-sm [&_.ql-editor]:leading-relaxed [&_.ql-editor]:text-stay-text [&_.ql-editor]:p-0 [&_.ql-editor_*]:font-sans! ${className}`}
     >
       <ReactQuill theme="snow" value={content} readOnly modules={{ toolbar: false }} />
     </div>

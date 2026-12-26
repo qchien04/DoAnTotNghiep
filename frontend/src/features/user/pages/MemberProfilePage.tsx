@@ -11,14 +11,16 @@ import {
   PawPrint,
   Users,
   MessageSquare,
+  UserPlus,
 } from 'lucide-react';
 import { Skeleton, Image, message } from 'antd';
-import { usePublicUserProfile } from '@/shared/hooks';
+import { useCreateTenant, usePublicUserProfile } from '@/shared/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useFloatingChatStore } from '@/stores/useFloatingChatStore';
 import { BadWarningBadge, Tag, Badge } from '@/shared/components';
-import { DisputeReport, DisputeReportType, ReportEnforceAction } from '@/shared/types/admin';
-import { Room } from '@/shared/types/landlord';
+import { PublicWarningItem, DisputeReportType, ReportEnforceAction } from '@/shared/types/admin';
+import { CreateTenantDto, LinkableUser, Room } from '@/shared/types/landlord';
+import { TenantFormModal } from '@/features/landlord/pages/tenants/components/TenantFormModal';
 import { RoommatePost } from '@/shared/types/tenant';
 import { publicRoomService } from '@/features/room/services/publicRoomService';
 import { tenantService } from '@/shared/services/tenantService';
@@ -37,7 +39,6 @@ const VIOLATION_TYPE_MAP: Record<
 
 const ACTION_BADGE_MAP: Partial<Record<ReportEnforceAction, string>> = {
   WARN_USER: 'Cảnh cáo xấu',
-  BAN_USER: 'Đã khóa tài khoản',
 };
 
 const formatGender = (g?: string) => {
@@ -66,6 +67,8 @@ export const MemberProfilePage: React.FC = () => {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [posts, setPosts] = useState<RoommatePost[]>([]);
   const [loadingRelated, setLoadingRelated] = useState(false);
+  const [addTenantModalOpen, setAddTenantModalOpen] = useState(false);
+  const { createTenant, isCreating } = useCreateTenant();
 
   const profileUser = profileData?.user;
   useEffect(() => {
@@ -119,6 +122,29 @@ export const MemberProfilePage: React.FC = () => {
       return;
     }
     await useFloatingChatStore.getState().openDirectChat(targetId);
+  };
+
+  const initialLinkUser: LinkableUser | null =
+    profileUser &&
+    currentUser?.role === 'ROLE_LANDLORD' &&
+    profileUser.role !== 'ROLE_LANDLORD' &&
+    profileUser.role !== 'ROLE_ADMIN'
+      ? {
+          id: profileUser.id,
+          fullName: profileUser.fullName || 'Người thuê',
+          username: profileUser.username || '',
+          email: profileUser.email,
+          avatarUrl: profileUser.avatarUrl,
+        }
+      : null;
+
+  const handleCreateTenantFromProfile = async (values: CreateTenantDto) => {
+    try {
+      await createTenant(values);
+      setAddTenantModalOpen(false);
+    } catch {
+      // Handled in mutation hook
+    }
   };
 
   const handleBack = () => {
@@ -220,7 +246,7 @@ export const MemberProfilePage: React.FC = () => {
 
               {user.landlordVerified && (
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Chủ trọ đã xác minh</span>
                   </span>
@@ -233,7 +259,20 @@ export const MemberProfilePage: React.FC = () => {
             </div>
 
             {Number(currentUser?.id) !== Number(user.id) && (
-              <div className="shrink-0">
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                {currentUser?.role === 'ROLE_LANDLORD' &&
+                  user.role !== 'ROLE_LANDLORD' &&
+                  user.role !== 'ROLE_ADMIN' && (
+                    <button
+                      type="button"
+                      onClick={() => setAddTenantModalOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-stay-primary hover:bg-stay-primary-hover text-white text-sm font-medium transition-colors cursor-pointer"
+                    >
+                      <UserPlus className="w-4 h-4" />
+                      <span>Thêm khách thuê</span>
+                    </button>
+                  )}
+
                 <button
                   type="button"
                   onClick={() => handleStartChat(Number(user.id))}
@@ -305,9 +344,8 @@ export const MemberProfilePage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stay-border">
             <div className="flex items-center gap-2">
               <AlertTriangle
-                className={`w-5 h-5 shrink-0 ${
-                  warningHistory.length > 0 ? 'text-rose-500' : 'text-emerald-500'
-                }`}
+                className={`w-5 h-5 shrink-0 ${warningHistory.length > 0 ? 'text-rose-500' : 'text-stay-secondary'
+                  }`}
               />
               <h2 className="text-base sm:text-lg font-bold text-stay-text m-0">
                 Lịch sử cảnh báo xấu
@@ -321,7 +359,7 @@ export const MemberProfilePage: React.FC = () => {
           </div>
 
           {warningHistory.length === 0 ? (
-            <div className="p-5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 flex items-center gap-3 text-emerald-700 dark:text-emerald-400">
+            <div className="p-5 rounded-xl bg-stay-secondary-subtle border border-stay-secondary/25 flex items-center gap-3 text-stay-secondary">
               <ShieldCheck className="w-5 h-5 shrink-0" />
               <p className="text-sm font-medium m-0">
                 Tài khoản này chưa ghi nhận lịch sử cảnh báo xấu hoặc đơn tố cáo vi phạm nào được duyệt.
@@ -329,7 +367,7 @@ export const MemberProfilePage: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-4">
-              {warningHistory.map((item: DisputeReport) => {
+              {warningHistory.map((item: PublicWarningItem) => {
                 const typeMeta = VIOLATION_TYPE_MAP[item.violationType] || {
                   label: item.violationType,
                   tag: 'pending' as const,
@@ -343,18 +381,12 @@ export const MemberProfilePage: React.FC = () => {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300">
+                        <span className="text-xs font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300">
                           {item.code}
                         </span>
                         <Tag status={typeMeta.tag}>{typeMeta.label}</Tag>
                         {actionText && (
-                          <span
-                            className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
-                              item.adminAction === 'BAN_USER'
-                                ? 'bg-rose-600 text-white'
-                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                            }`}
-                          >
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded bg-stay-primary-subtle text-stay-primary">
                             {actionText}
                           </span>
                         )}
@@ -392,7 +424,7 @@ export const MemberProfilePage: React.FC = () => {
                     {item.evidenceImages && item.evidenceImages.length > 0 && (
                       <div className="space-y-1.5">
                         <span className="text-xs font-semibold text-stay-text-secondary block">
-                          Bằng chứng đính kèm ({item.evidenceImages.length} ảnh):
+                          Bằng chứng đính kèm:
                         </span>
                         <Image.PreviewGroup>
                           <div className="flex items-center gap-2 flex-wrap">
@@ -423,7 +455,7 @@ export const MemberProfilePage: React.FC = () => {
             {user.role === 'ROLE_LANDLORD' ? (
               <>
                 <h2 className="text-base sm:text-lg font-bold text-stay-text m-0">
-                  Phòng đang cho thuê ({rooms.length})
+                  Phòng đang cho thuê
                 </h2>
                 {rooms.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -440,7 +472,7 @@ export const MemberProfilePage: React.FC = () => {
             ) : (
               <>
                 <h2 className="text-base sm:text-lg font-bold text-stay-text m-0">
-                  Bài tìm bạn ở ghép đang mở ({posts.length})
+                  Bài tìm bạn ở ghép đang mở
                 </h2>
                 {posts.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -458,6 +490,16 @@ export const MemberProfilePage: React.FC = () => {
           </div>
         )}
       </div>
+
+      <TenantFormModal
+        open={addTenantModalOpen}
+        editingTenant={null}
+        confirmLoading={isCreating}
+        initialLinkUser={initialLinkUser}
+        initialGender={profileUser?.gender}
+        onCancel={() => setAddTenantModalOpen(false)}
+        onSubmit={handleCreateTenantFromProfile}
+      />
     </div>
   );
 };

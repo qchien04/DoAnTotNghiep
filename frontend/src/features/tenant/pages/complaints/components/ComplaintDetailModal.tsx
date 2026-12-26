@@ -45,7 +45,7 @@ export const ComplaintDetailModal: React.FC<ComplaintDetailModalProps> = ({
         </div>
       }
       width={720}
-      title={`Chi tiết khiếu nại: #${complaint.id}`}
+      title={`Chi tiết khiếu nại: ${complaint.id}`}
       centered
       destroyOnClose
     >
@@ -89,7 +89,7 @@ export const ComplaintDetailModal: React.FC<ComplaintDetailModalProps> = ({
           return (
             <div className="space-y-2 pt-3 border-t border-stay-border-subtle">
               <span className="text-sm font-semibold text-stay-text block">
-                Ảnh chụp hiện trạng ({images.length})
+                Ảnh chụp hiện trạng
               </span>
               <Image.PreviewGroup>
                 <div className="flex flex-wrap gap-2.5">

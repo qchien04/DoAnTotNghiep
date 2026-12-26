@@ -151,13 +151,13 @@ export const ServiceFormModal: React.FC<ServiceFormModalProps> = ({
                   onChange={handleCategoryChange}
                   className="w-full h-10"
                   options={[
-                    { label: 'Điện sinh hoạt (ELECTRICITY)', value: 'ELECTRICITY' },
-                    { label: 'Nước sinh hoạt (WATER)', value: 'WATER' },
-                    { label: 'Internet Wifi (INTERNET)', value: 'INTERNET' },
-                    { label: 'Vệ sinh & Rác (CLEANING)', value: 'CLEANING' },
-                    { label: 'Gửi xe (PARKING)', value: 'PARKING' },
-                    { label: 'Thang máy (ELEVATOR)', value: 'ELEVATOR' },
-                    { label: 'Khác (OTHER)', value: 'OTHER' },
+                    { label: 'Điện sinh hoạt', value: 'ELECTRICITY' },
+                    { label: 'Nước sinh hoạt', value: 'WATER' },
+                    { label: 'Internet Wifi', value: 'INTERNET' },
+                    { label: 'Vệ sinh & Rác', value: 'CLEANING' },
+                    { label: 'Gửi xe', value: 'PARKING' },
+                    { label: 'Thang máy', value: 'ELEVATOR' },
+                    { label: 'Khác', value: 'OTHER' },
                   ]}
                 />
               </Form.Item>

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Avatar, Input, Popconfirm, Spin } from 'antd';
+import { Avatar, Input, Popconfirm, Spin, Tooltip } from 'antd';
 import {
   ArrowLeft,
   Check,
@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Search,
   Send,
+  UserPlus,
   UserX,
   Users,
   X,
@@ -29,16 +30,20 @@ import {
   useApproveApplication,
   useCloseRoommatePost,
   useCompleteRoommatePost,
+  useCreateTenant,
   useKickMember,
   useLeaveRoommatePost,
   useMyRoommatePosts,
   useRejectApplication,
   useReopenRoommatePost,
 } from '@/shared/hooks';
+import { CreateTenantDto, LinkableUser } from '@/shared/types/landlord';
+import { TenantFormModal } from '@/features/landlord/pages/tenants/components/TenantFormModal';
 import { RoommateApplication } from '@/shared/types/tenant';
 import { ReviewApplicantModal } from '@/features/tenant/pages/my-posts/components/ReviewApplicantModal';
 import { RejectApplicantModal } from '@/features/tenant/pages/my-posts/components/RejectApplicantModal';
 import { buildGroupMembers, splitApplications } from '@/features/tenant/pages/my-posts/utils/roommateGroupUtils';
+import { confirmApplicantApproval } from '@/features/tenant/pages/my-posts/utils/roommateApprovalConfirm';
 
 const HIDDEN_PATHS = ['/login', '/register', '/forgot-password', '/tenant/chat', '/landlord/chat', '/admin/chat'];
 
@@ -82,6 +87,8 @@ export const RoommateChatDock: React.FC = () => {
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('Thói quen sinh hoạt chưa phù hợp với nhóm');
+  const [addTenantModalOpen, setAddTenantModalOpen] = useState(false);
+  const { createTenant, isCreating } = useCreateTenant();
 
   const isHiddenRoute = HIDDEN_PATHS.some((p) => location.pathname.startsWith(p));
   const shouldEnable = isAuthenticated && !isHiddenRoute;
@@ -202,15 +209,17 @@ export const RoommateChatDock: React.FC = () => {
     }
   };
 
-  const handleQuickApprove = async (app: RoommateApplication) => {
-    try {
-      await approveApplication(app.id);
-      setReviewModalOpen(false);
-      refetchApps();
-      refetchMyPosts();
-    } catch {
-      // Handled in mutation hook
-    }
+  const handleQuickApprove = (app: RoommateApplication) => {
+    confirmApplicantApproval(activePost, app, async () => {
+      try {
+        await approveApplication(app.id);
+        setReviewModalOpen(false);
+        refetchApps();
+        refetchMyPosts();
+      } catch {
+        // Handled in mutation hook
+      }
+    });
   };
 
   const handleConfirmReject = async () => {
@@ -276,6 +285,31 @@ export const RoommateChatDock: React.FC = () => {
   const pendingBadgeCount = isAuthor ? pendingApplications.length : 0;
   const isGroupConv = activeConversation?.type === 'ROOMMATE_GROUP';
   const partner = activeConversation?.participant;
+  const canAddTenant =
+    user?.role === 'ROLE_LANDLORD' &&
+    !isGroupConv &&
+    Boolean(partner?.id) &&
+    partner?.role !== 'ROLE_LANDLORD' &&
+    partner?.role !== 'ROLE_ADMIN';
+  const initialLinkUser: LinkableUser | null =
+    canAddTenant && partner
+      ? {
+          id: partner.id,
+          fullName: partner.fullName || 'Người thuê',
+          username: partner.username || '',
+          email: partner.email,
+          avatarUrl: partner.avatarUrl,
+        }
+      : null;
+
+  const handleCreateTenantFromDock = async (values: CreateTenantDto) => {
+    try {
+      await createTenant(values);
+      setAddTenantModalOpen(false);
+    } catch {
+      // Handled in mutation hook
+    }
+  };
   const partnerProfileUrl = partner
     ? partner.role === 'ROLE_LANDLORD'
       ? `/landlords/${partner.id}`
@@ -332,14 +366,29 @@ export const RoommateChatDock: React.FC = () => {
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={closeChat}
-                    className="p-1.5 rounded-lg text-stay-text-muted hover:text-stay-text hover:bg-stay-bg-app transition-colors cursor-pointer shrink-0"
-                    aria-label="Đóng cửa sổ chat"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {canAddTenant && (
+                      <Tooltip title="Thêm làm khách thuê">
+                        <button
+                          type="button"
+                          onClick={() => setAddTenantModalOpen(true)}
+                          className="h-7 px-2 rounded-lg border border-stay-primary/40 bg-stay-primary-subtle/60 hover:bg-stay-primary-subtle text-stay-primary text-xs font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          <UserPlus className="w-3.5 h-3.5" />
+                          <span>Thêm khách</span>
+                        </button>
+                      </Tooltip>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={closeChat}
+                      className="p-1.5 rounded-lg text-stay-text-muted hover:text-stay-text hover:bg-stay-bg-app transition-colors cursor-pointer"
+                      aria-label="Đóng cửa sổ chat"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
                 {isGroupConv && activePost && (
@@ -483,7 +532,7 @@ export const RoommateChatDock: React.FC = () => {
                         {isAuthor && (
                           <div className="space-y-2">
                             <span className="text-xs font-semibold uppercase tracking-wider text-stay-text-secondary block">
-                              Đơn chờ duyệt ({pendingApplications.length})
+                              Đơn chờ duyệt
                             </span>
 
                             {pendingApplications.length === 0 ? (
@@ -508,10 +557,10 @@ export const RoommateChatDock: React.FC = () => {
                                         </Avatar>
                                         <div className="min-w-0">
                                           <p className="text-sm font-medium text-stay-text truncate m-0">
-                                            {app.applicant?.fullName || `Ứng viên #${app.id}`}
+                                            {app.applicant?.fullName || `Ứng viên ${app.id}`}
                                           </p>
                                           <p className="text-xs text-stay-text-secondary truncate m-0">
-                                            {app.applicant?.phone || 'Chưa có SĐT'}
+                                            {app.applicant?.username ? `@${app.applicant.username}` : 'Ứng viên ở ghép'}
                                           </p>
                                         </div>
                                       </div>
@@ -594,9 +643,6 @@ export const RoommateChatDock: React.FC = () => {
                                         </span>
                                       )}
                                     </div>
-                                    <p className="text-xs text-stay-text-secondary m-0">
-                                      {member.phone || '—'}
-                                    </p>
                                   </div>
                                 </div>
 
@@ -893,6 +939,15 @@ export const RoommateChatDock: React.FC = () => {
         reason={rejectReason}
         onReasonChange={setRejectReason}
         onConfirm={handleConfirmReject}
+      />
+
+      <TenantFormModal
+        open={addTenantModalOpen}
+        editingTenant={null}
+        confirmLoading={isCreating}
+        initialLinkUser={initialLinkUser}
+        onCancel={() => setAddTenantModalOpen(false)}
+        onSubmit={handleCreateTenantFromDock}
       />
     </>
   );

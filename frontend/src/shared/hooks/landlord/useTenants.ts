@@ -58,10 +58,14 @@ export const useCreateTenant = () => {
 
   const mutation = useMutation({
     mutationFn: (dto: CreateTenantDto) => landlordService.createTenant(dto),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: landlordKeys.tenants() });
       queryClient.invalidateQueries({ queryKey: landlordKeys.rooms() });
-      message.success('Thêm khách thuê thành công!');
+      message.success(
+        variables.linkUserId
+          ? 'Thêm khách thuê và gửi lời mời liên kết thành công!'
+          : 'Thêm khách thuê thành công!'
+      );
     },
     onError: (err: any) => {
       message.error(err?.response?.data?.message || err?.message || 'Không thể thêm khách thuê');

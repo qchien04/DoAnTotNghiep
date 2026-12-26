@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, Zap, FileText, LogOut, FileEdit, Info, Printer, FileDown } from 'lucide-react';
+import { FileText, LogOut, FileEdit, Info, Printer, FileDown } from 'lucide-react';
 import { Tooltip, Popconfirm } from 'antd';
 import {
   Modal,
@@ -173,126 +173,126 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
         )}
 
         {/* SECTION 1: TỔNG QUAN HỢP ĐỒNG */}
-        <div className="bg-stay-bg-app/40 border border-stay-border rounded-xl p-4 space-y-3">
-          <div className="flex items-center gap-2 pb-2 border-b border-stay-border-subtle">
-            <FileText className="w-4 h-4 text-stay-primary" />
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-stay-text">
-              Thông tin phòng thuê & Điều khoản hợp đồng
+              Thông tin phòng thuê &amp; Điều khoản hợp đồng
             </span>
           </div>
+          <div className="bg-stay-bg-app/40 border border-stay-border rounded-xl p-4 space-y-3">
 
-          {/* Căn hộ & Khách thuê đại diện */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8 text-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary w-32 shrink-0">
-                Tòa nhà / Khu:
-              </span>
-              <span className="text-stay-text font-medium">
-                {activeContract.room?.buildingName || 'Phòng độc lập'}
-              </span>
+            {/* Căn hộ & Khách thuê đại diện */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8 text-sm">
+              <div className="flex items-center gap-2">
+                <span className="text-stay-text-secondary w-32 shrink-0">
+                  Tòa nhà / Khu:
+                </span>
+                <span className="text-stay-text font-medium">
+                  {activeContract.room?.buildingName || 'Phòng độc lập'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-stay-text-secondary w-32 shrink-0">
+                  Đại diện:
+                </span>
+                <span className="text-stay-text font-medium">
+                  {activeContract.representativeTenant?.tenant?.fullName || '—'}
+                  {activeContract.representativeTenant && !activeContract.representativeTenant.isResident && (
+                    <span className="text-xs text-stay-text-secondary font-normal ml-1.5">
+                      (Không cư trú tại phòng)
+                    </span>
+                  )}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-stay-text-secondary w-32 shrink-0">
+                  Phòng thuê:
+                </span>
+                <span className="text-stay-text font-medium">
+                  {activeContract.room?.name || '—'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-stay-text-secondary w-32 shrink-0">
+                  Số điện thoại:
+                </span>
+                <span className="text-stay-text font-medium">
+                  {activeContract.representativeTenant?.tenant?.phone || '—'}
+                </span>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary w-32 shrink-0">
-                Đại diện:
-              </span>
-              <span className="text-stay-text font-medium">
-                {activeContract.representativeTenant?.tenant?.fullName || '—'}
-                {activeContract.representativeTenant && !activeContract.representativeTenant.isResident && (
-                  <span className="text-xs text-stay-text-secondary font-normal ml-1.5">
-                    (Không cư trú tại phòng)
-                  </span>
-                )}
-              </span>
+            {/* Điều khoản tài chính & Thời hạn */}
+            <div className="pt-3 border-t border-stay-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8 text-sm">
+              <div className="flex items-center gap-2">
+                <span className="text-stay-text-secondary w-32 shrink-0">
+                  Tiền thuê phòng:
+                </span>
+                <span className="font-semibold text-stay-text">
+                  {Number(activeContract.rentPrice || 0).toLocaleString()} đ/tháng
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-stay-text-secondary w-32 shrink-0">
+                  Tiền đặt cọc:
+                </span>
+                <span className="text-stay-text font-medium">
+                  {Number(activeContract.depositAmount || 0).toLocaleString()} đ
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-stay-text-secondary w-32 shrink-0">
+                  Thời hạn hợp đồng:
+                </span>
+                <span className="text-stay-text font-medium">
+                  {activeContract.startDate || '—'} → {activeContract.endDate || '—'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-stay-text-secondary w-32 shrink-0">
+                  Chu kỳ thu tiền:
+                </span>
+                <span className="text-stay-text font-medium">
+                  Ngày {activeContract.paymentCycleDay || 5} hàng tháng
+                </span>
+              </div>
+
+              {activeContract.status === 'TERMINATED' && (
+                <>
+                  <div className="flex items-center gap-2">
+                    <span className="text-stay-text-secondary w-32 shrink-0">
+                      Ngày thanh lý:
+                    </span>
+                    <span className="text-stay-text font-medium">
+                      {activeContract.terminatedAt ? formatDate(activeContract.terminatedAt) : '—'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-stay-text-secondary w-32 shrink-0">
+                      Hoàn trả tiền cọc:
+                    </span>
+                    <span className="font-semibold text-stay-text">
+                      {formatCurrency(activeContract.depositRefundAmount ?? 0)}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary w-32 shrink-0">
-                Phòng thuê:
-              </span>
-              <span className="text-stay-text font-medium">
-                {activeContract.room?.name || '—'}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary w-32 shrink-0">
-                Số điện thoại:
-              </span>
-              <span className="text-stay-text font-medium">
-                {activeContract.representativeTenant?.tenant?.phone || '—'}
-              </span>
-            </div>
-          </div>
-
-          {/* Điều khoản tài chính & Thời hạn */}
-          <div className="pt-3 border-t border-stay-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8 text-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary w-32 shrink-0">
-                Tiền thuê phòng:
-              </span>
-              <span className="font-semibold text-stay-text">
-                {Number(activeContract.rentPrice || 0).toLocaleString()} đ/tháng
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary w-32 shrink-0">
-                Tiền đặt cọc:
-              </span>
-              <span className="text-stay-text font-medium">
-                {Number(activeContract.depositAmount || 0).toLocaleString()} đ
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary w-32 shrink-0">
-                Thời hạn hợp đồng:
-              </span>
-              <span className="text-stay-text font-medium">
-                {activeContract.startDate || '—'} → {activeContract.endDate || '—'}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-stay-text-secondary w-32 shrink-0">
-                Chu kỳ thu tiền:
-              </span>
-              <span className="text-stay-text font-medium">
-                Ngày {activeContract.paymentCycleDay || 5} hàng tháng
-              </span>
-            </div>
-
-            {activeContract.status === 'TERMINATED' && (
-              <>
-                <div className="flex items-center gap-2">
-                  <span className="text-stay-text-secondary w-32 shrink-0">
-                    Ngày thanh lý:
-                  </span>
-                  <span className="text-stay-text font-medium">
-                    {activeContract.terminatedAt ? formatDate(activeContract.terminatedAt) : '—'}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-stay-text-secondary w-32 shrink-0">
-                    Hoàn trả tiền cọc:
-                  </span>
-                  <span className="font-semibold text-stay-text">
-                    {formatCurrency(activeContract.depositRefundAmount ?? 0)}
-                  </span>
-                </div>
-              </>
-            )}
           </div>
         </div>
 
         {/* SECTION 2: BẢNG DANH SÁCH KHÁCH THUÊ TRONG PHÒNG */}
         <div className="space-y-2 pt-2 border-t border-stay-border-subtle">
           <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-stay-primary" />
             <span className="text-sm font-semibold text-stay-text">
-              Các bên tham gia &amp; Khách ở phòng
+              Khách ở phòng
             </span>
           </div>
 
@@ -322,7 +322,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                       <td className="py-2.5 px-3 text-stay-text-secondary">{ct.tenant?.hometown || '—'}</td>
                       <td className="py-2.5 px-3 text-center">
                         {ct.isRepresentative && !ct.isResident ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-stay-bg-app text-stay-text-secondary border border-stay-border">
                             Đại diện (Không cư trú)
                           </span>
                         ) : ct.isRepresentative ? (
@@ -347,14 +347,14 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                             >
                               <button
                                 type="button"
-                                className="stay-action-btn text-amber-600 hover:bg-amber-50"
+                                className="stay-action-btn text-stay-text-secondary hover:text-stay-primary"
                               >
                                 <LogOut className="w-3.5 h-3.5" />
                               </button>
                             </Popconfirm>
                           </Tooltip>
                         ) : (
-                          <span className="text-gray-400 text-xs">—</span>
+                          <span className="text-stay-text-muted text-xs">—</span>
                         )}
                       </td>
                     </tr>
@@ -374,9 +374,8 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
         {/* SECTION 3: BẢNG DỊCH VỤ TIỆN ÍCH ÁP DỤNG */}
         <div className="space-y-2 pt-2 border-t border-stay-border-subtle">
           <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-stay-primary" />
             <span className="text-sm font-semibold text-stay-text">
-              Dịch vụ tiện ích thỏa thuận ({services.length})
+              Dịch vụ tiện ích thỏa thuận
             </span>
           </div>
 
@@ -397,7 +396,7 @@ export const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                     <tr key={srv.id || idx} className="hover:bg-stay-bg-app/50 transition">
                       <td className="py-2.5 px-3 text-center text-stay-text-muted">{idx + 1}</td>
                       <td className="py-2.5 px-3 font-medium text-stay-text">
-                        {srv.serviceName || `Dịch vụ #${srv.serviceId}`}
+                        {srv.serviceName || `Dịch vụ ${srv.serviceId}`}
                       </td>
                       <td className="py-2.5 px-3 font-semibold text-stay-text">
                         {Number(srv.appliedUnitPrice || 0).toLocaleString()} đ / {srv.unit || 'kỳ'}

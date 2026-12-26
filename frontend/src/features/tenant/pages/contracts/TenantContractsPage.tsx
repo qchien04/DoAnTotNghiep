@@ -96,7 +96,7 @@ export const TenantContractsPage: React.FC = () => {
       width: 95,
       render: (_: any, record: RentalContract) => (
         <span className="text-sm font-medium text-stay-primary">
-          #HD{record.id}
+          HD{record.id}
         </span>
       ),
     },
@@ -109,7 +109,11 @@ export const TenantContractsPage: React.FC = () => {
             onClick={() => handleOpenDetail(record)}
             className="font-medium text-sm text-stay-text block cursor-pointer hover:text-stay-primary hover:underline"
           >
-            {record.room?.name ? `Phòng ${record.room.name}` : '—'}
+            {record.room?.name
+              ? /^phòng\s/i.test(record.room.name.trim())
+                ? record.room.name.trim()
+                : `Phòng ${record.room.name.trim()}`
+              : '—'}
           </span>
           {record.room?.buildingName && (
             <span className="text-xs text-stay-text-muted block">

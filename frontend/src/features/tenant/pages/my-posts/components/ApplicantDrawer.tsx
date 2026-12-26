@@ -69,7 +69,7 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
       dataIndex: 'id',
       key: 'id',
       width: 75,
-      render: (id: any) => <span className="text-sm font-medium text-stay-text">#{id}</span>,
+      render: (id: any) => <span className="text-sm font-medium text-stay-text">{id}</span>,
     },
     {
       title: 'Ứng viên',
@@ -118,14 +118,6 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
           {r.isSmoking ? 'Có hút thuốc' : 'Không hút thuốc'} ·{' '}
           {r.isPet ? 'Nuôi thú cưng' : 'Không thú cưng'}
         </span>
-      ),
-    },
-    {
-      title: 'Số điện thoại',
-      key: 'applicantPhone',
-      width: 120,
-      render: (_: any, r: RoommateApplication) => (
-        <span className="text-stay-text font-medium text-xs">{r.applicant?.phone || '—'}</span>
       ),
     },
     {
@@ -211,15 +203,6 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
             )}
           </div>
         </div>
-      ),
-    },
-    {
-      title: 'Số điện thoại',
-      dataIndex: 'phone',
-      key: 'phone',
-      width: 130,
-      render: (phone: string) => (
-        <span className="text-stay-text font-medium text-xs">{phone || '—'}</span>
       ),
     },
     {
@@ -323,7 +306,7 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
                 type="primary"
                 icon={<CheckCircle2 className="w-3.5 h-3.5" />}
                 onClick={onCompletePost}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs border-0"
+                className="bg-stay-primary hover:bg-stay-primary-hover text-white rounded text-xs border-0"
               >
                 Hoàn thành
               </Button>

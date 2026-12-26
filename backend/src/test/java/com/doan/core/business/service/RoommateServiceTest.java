@@ -390,4 +390,22 @@ class RoommateServiceTest {
                 .build()));
         verify(applicationRepository, never()).save(any(RoommateApplication.class));
     }
+
+    @Test
+    @DisplayName("Gia hạn bài đăng còn hạn không được vượt quá tối đa 30 ngày kể từ hiện tại")
+    void renewPost_RemainingTime_CapsAt30DaysFromNow() {
+        LocalDateTime beforeCall = LocalDateTime.now();
+        post.setExpiresAt(beforeCall.plusDays(20));
+
+        mockAuthUser(author);
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(postRepository.save(any(RoommatePost.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        roommateService.renewPost(10L);
+
+        LocalDateTime afterCall = LocalDateTime.now();
+        assertNotNull(post.getExpiresAt());
+        assertEquals(true, !post.getExpiresAt().isAfter(afterCall.plusDays(30).plusSeconds(1)));
+        assertEquals(true, !post.getExpiresAt().isBefore(beforeCall.plusDays(29)));
+    }
 }

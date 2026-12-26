@@ -322,7 +322,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
         {detailedAmenities.length > 0 && (
           <div className="space-y-2 pt-3.5 border-t border-stay-border-subtle">
             <span className="text-sm font-semibold text-stay-text block">
-              Tiện nghi phòng trọ ({detailedAmenities.length} tiện ích)
+              Tiện nghi phòng trọ
             </span>
             <div className="flex flex-wrap gap-2">
               {detailedAmenities.map((item) => (

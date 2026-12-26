@@ -34,4 +34,7 @@ public class TenantRequest {
 
     @Schema(description = "Quê quán", example = "Hải Phòng")
     private String hometown;
+
+    @Schema(description = "ID tài khoản người dùng hệ thống để gửi lời mời liên kết ngay khi tạo (tùy chọn)", example = "3")
+    private Long linkUserId;
 }

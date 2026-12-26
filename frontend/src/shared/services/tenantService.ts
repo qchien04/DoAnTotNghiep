@@ -147,4 +147,8 @@ export const tenantService = {
     const res = await apiClient.post<Complaint>('/api/v1/tenant/complaints', dto);
     return res.data;
   },
+
+  deleteComplaint: async (id: string | number): Promise<void> => {
+    await apiClient.delete<void>(`/api/v1/tenant/complaints/${id}`);
+  },
 };

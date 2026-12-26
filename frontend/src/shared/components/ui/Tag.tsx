@@ -27,12 +27,12 @@ export const Tag: React.FC<TagProps> & {
         case 'rented':
           return {
             color: 'error',
-            className: 'border-red-200 bg-red-50 text-red-600 font-semibold',
+            className: 'border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold',
           };
         case 'pending':
           return {
-            color: 'warning',
-            className: 'border-amber-200 bg-amber-50 text-amber-700 font-semibold',
+            color: 'processing',
+            className: 'border-stay-primary/25 bg-stay-primary-subtle text-stay-primary font-semibold',
           };
         case 'verified':
           return {

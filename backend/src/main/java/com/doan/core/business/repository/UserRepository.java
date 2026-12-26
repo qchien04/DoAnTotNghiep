@@ -59,8 +59,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "AND (" +
             "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             "     LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "     LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "     (u.phone IS NOT NULL AND LOWER(u.phone) LIKE LOWER(CONCAT('%', :keyword, '%')))" +
+            "     LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))" +
             ")",
             countQuery = "SELECT COUNT(u) FROM User u " +
             "WHERE u.status = com.doan.core.business.enums.UserStatus.ACTIVE " +
@@ -70,8 +69,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "AND (" +
             "     LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             "     LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "     LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "     (u.phone IS NOT NULL AND LOWER(u.phone) LIKE LOWER(CONCAT('%', :keyword, '%')))" +
+            "     LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))" +
             ")")
     Page<User> searchLinkableUsers(@Param("keyword") String keyword,
                                    @Param("excludeUserId") Long excludeUserId,

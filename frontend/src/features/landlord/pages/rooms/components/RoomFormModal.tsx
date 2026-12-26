@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Form,
@@ -14,6 +14,7 @@ import {
   Upload,
   Image as ImageIcon,
   ImageOff,
+  Plus,
   Trash2,
   Star,
 } from 'lucide-react';
@@ -58,12 +59,15 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
   const watchedBuildingId = Form.useWatch('buildingId', form);
   const { building: selectedBuilding } = useBuildingDetail(watchedBuildingId);
 
-  // Room Images State
+  // Room Images & Services State
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [hashByUrl, setHashByUrl] = useState<Record<string, string>>({});
   const [duplicateUrls, setDuplicateUrls] = useState<Record<string, boolean>>({});
   const [failedPreviewUrls, setFailedPreviewUrls] = useState<Record<string, boolean>>({});
   const [isProcessingFiles, setIsProcessingFiles] = useState(false);
+  const [selectedServiceIds, setSelectedServiceIds] = useState<(number | string)[]>([]);
+  const [selectedAddServiceId, setSelectedAddServiceId] = useState<number | string | undefined>(undefined);
+  const servicesInitializedRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const hasDuplicateImages = React.useMemo(() => {
@@ -89,81 +93,131 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
 
   // Form initialization
   useEffect(() => {
-    if (open) {
-      if (editingRoom) {
-        const effectiveLat = editingRoom.latitude ? Number(editingRoom.latitude) : 21.0285;
-        const effectiveLng = editingRoom.longitude ? Number(editingRoom.longitude) : 105.8048;
-        const initialImages =
-          editingRoom.imageUrls && editingRoom.imageUrls.length > 0
-            ? editingRoom.imageUrls
-            : editingRoom.coverImageUrl
-              ? [editingRoom.coverImageUrl]
-              : [];
-        setImageUrls(initialImages);
-        setHashByUrl({});
-        setDuplicateUrls({});
-        setFailedPreviewUrls({});
-
-        const parsedAmenities = editingRoom.amenities || [];
-
-        const roomServiceIds = editingRoom.services
-          ? (editingRoom.services as any[]).map((s: any) => s.id)
-          : [];
-
-        const pId = editingRoom.provinceId ?? 1;
-        const wId = isValidWardForProvince(editingRoom.wardId, pId || 1)
-          ? editingRoom.wardId
-          : undefined;
-
-        form.setFieldsValue({
-          buildingId: editingRoom.buildingId || null,
-          provinceId: pId || 1,
-          wardId: wId,
-          province: getProvinceName(pId || 1),
-          ward: wId ? getWardName(wId) : '',
-          addressDetail: editingRoom.addressDetail || 'Hà Nội, Việt Nam',
-          name: editingRoom.name,
-          floor: editingRoom.floor ?? 1,
-          area: editingRoom.area,
-          listedPrice: editingRoom.listedPrice,
-          standardDeposit: editingRoom.standardDeposit,
-          maxCapacity: editingRoom.maxCapacity,
-          amenities: parsedAmenities,
-          serviceIds: roomServiceIds,
-          description: editingRoom.description,
-          status: editingRoom.status,
-          furnishingLevel: editingRoom.furnishingLevel || 'BASIC',
-          isPublic: Boolean(editingRoom.isPublic),
-          latitude: effectiveLat,
-          longitude: effectiveLng,
-        });
-      } else {
-        form.resetFields();
-        setImageUrls([]);
-        setHashByUrl({});
-        setDuplicateUrls({});
-        setFailedPreviewUrls({});
-        form.setFieldsValue({
-          buildingId: null,
-          provinceId: 1,
-          wardId: undefined,
-          province: getProvinceName(1),
-          ward: '',
-          addressDetail: 'Hà Nội, Việt Nam',
-          latitude: 21.0285,
-          longitude: 105.8048,
-          floor: 1,
-          area: 25,
-          maxCapacity: 2,
-          listedPrice: 3500000,
-          standardDeposit: 3500000,
-          isPublic: true,
-          amenities: ['Điều hòa', 'Nóng lạnh', 'Wi-Fi tốc độ cao'],
-          serviceIds: services.map((s: any) => s.id),
-        });
-      }
+    if (!open) {
+      servicesInitializedRef.current = false;
+      setSelectedAddServiceId(undefined);
+      return;
     }
-  }, [open, editingRoom, services, form]);
+    if (editingRoom) {
+      const effectiveLat = editingRoom.latitude ? Number(editingRoom.latitude) : 21.0285;
+      const effectiveLng = editingRoom.longitude ? Number(editingRoom.longitude) : 105.8048;
+      const initialImages =
+        editingRoom.imageUrls && editingRoom.imageUrls.length > 0
+          ? editingRoom.imageUrls
+          : editingRoom.coverImageUrl
+            ? [editingRoom.coverImageUrl]
+            : [];
+      setImageUrls(initialImages);
+      setHashByUrl({});
+      setDuplicateUrls({});
+      setFailedPreviewUrls({});
+
+      const parsedAmenities = editingRoom.amenities || [];
+      const roomServiceIds = editingRoom.services
+        ? (editingRoom.services as any[]).map((s: any) => s.id)
+        : [];
+      setSelectedServiceIds(roomServiceIds);
+      servicesInitializedRef.current = true;
+
+      const pId = editingRoom.provinceId ?? 1;
+      const wId = isValidWardForProvince(editingRoom.wardId, pId || 1)
+        ? editingRoom.wardId
+        : undefined;
+
+      form.setFieldsValue({
+        buildingId: editingRoom.buildingId || null,
+        provinceId: pId || 1,
+        wardId: wId,
+        province: getProvinceName(pId || 1),
+        ward: wId ? getWardName(wId) : '',
+        addressDetail: editingRoom.addressDetail || 'Hà Nội, Việt Nam',
+        name: editingRoom.name,
+        floor: editingRoom.floor ?? 1,
+        area: editingRoom.area,
+        listedPrice: editingRoom.listedPrice,
+        standardDeposit: editingRoom.standardDeposit,
+        maxCapacity: editingRoom.maxCapacity,
+        amenities: parsedAmenities,
+        description: editingRoom.description,
+        status: editingRoom.status,
+        furnishingLevel: editingRoom.furnishingLevel || 'BASIC',
+        isPublic: Boolean(editingRoom.isPublic),
+        latitude: effectiveLat,
+        longitude: effectiveLng,
+      });
+    } else {
+      form.resetFields();
+      setImageUrls([]);
+      setHashByUrl({});
+      setDuplicateUrls({});
+      setFailedPreviewUrls({});
+      setSelectedServiceIds([]);
+      form.setFieldsValue({
+        buildingId: null,
+        provinceId: 1,
+        wardId: undefined,
+        province: getProvinceName(1),
+        ward: '',
+        addressDetail: 'Hà Nội, Việt Nam',
+        latitude: 21.0285,
+        longitude: 105.8048,
+        floor: 1,
+        area: 25,
+        maxCapacity: 2,
+        listedPrice: 3500000,
+        standardDeposit: 3500000,
+        isPublic: true,
+        amenities: ['Điều hòa', 'Nóng lạnh', 'Wi-Fi tốc độ cao'],
+      });
+    }
+  }, [open, editingRoom, form]);
+
+  useEffect(() => {
+    if (open && !editingRoom && !servicesInitializedRef.current && services.length > 0) {
+      servicesInitializedRef.current = true;
+      setSelectedServiceIds(services.map((s: any) => s.id));
+    }
+  }, [open, editingRoom, services]);
+
+  const catalogServices = useMemo(() => {
+    const map = new Map<string, any>();
+    (services || []).forEach((s: any) => {
+      if (s?.id != null) map.set(String(s.id), s);
+    });
+    (editingRoom?.services || []).forEach((s: any) => {
+      if (s?.id != null && !map.has(String(s.id))) {
+        map.set(String(s.id), s);
+      }
+    });
+    return Array.from(map.values());
+  }, [services, editingRoom?.services]);
+
+  const selectedServiceRows = useMemo(
+    () =>
+      selectedServiceIds
+        .map((id) => catalogServices.find((s: any) => String(s.id) === String(id)))
+        .filter(Boolean),
+    [selectedServiceIds, catalogServices]
+  );
+
+  const availableServicesToAdd = useMemo(() => {
+    const usedIds = new Set(selectedServiceIds.map((id) => String(id)));
+    return catalogServices.filter((s: any) => !usedIds.has(String(s.id)));
+  }, [catalogServices, selectedServiceIds]);
+
+  const handleAddService = () => {
+    if (!selectedAddServiceId) return;
+    setSelectedServiceIds((prev) =>
+      prev.some((id) => String(id) === String(selectedAddServiceId))
+        ? prev
+        : [...prev, selectedAddServiceId]
+    );
+    setSelectedAddServiceId(undefined);
+  };
+
+  const handleRemoveService = (serviceId: number | string) => {
+    setSelectedServiceIds((prev) => prev.filter((id) => String(id) !== String(serviceId)));
+  };
 
   useEffect(() => {
     if (selectedBuilding) {
@@ -286,6 +340,7 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
       provinceId,
       wardId,
       amenities: selectedAmenityNames,
+      serviceIds: selectedServiceIds,
       coverImageUrl,
       imageUrls,
       imageHashes,
@@ -355,7 +410,6 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
             <RoomLocationSection
               form={form}
               disabled={Boolean(watchedBuildingId)}
-              disabledNotice="🏢 Địa chỉ được kế thừa từ tòa nhà"
               initialLat={
                 selectedBuilding?.latitude
                   ? Number(selectedBuilding.latitude)
@@ -439,7 +493,7 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
                 <Input
                   type="number"
                   step={100000}
-                  suffix={<span className=" font-semibold text-600">VNĐ/tháng</span>}
+                  suffix={<span className="font-semibold text-stay-text">VNĐ/tháng</span>}
                   className="w-full h-10 font-medium"
                 />
               </Form.Item>
@@ -463,9 +517,9 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
                 <Select
                   className="w-full h-10"
                   options={[
-                    { label: 'Còn trống (AVAILABLE)', value: 'AVAILABLE' },
-                    { label: 'Đang thuê (OCCUPIED)', value: 'OCCUPIED' },
-                    { label: 'Ngừng sử dụng (STOPPED)', value: 'STOPPED' },
+                    { label: 'Còn trống', value: 'AVAILABLE' },
+                    { label: 'Đang thuê', value: 'OCCUPIED' },
+                    { label: 'Ngừng sử dụng', value: 'STOPPED' },
                   ]}
                 />
               </Form.Item>
@@ -485,9 +539,9 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
               <Select
                 className="w-full h-10"
                 options={[
-                  { label: 'Đầy đủ nội thất (FULL)', value: 'FULL' },
-                  { label: 'Nội thất cơ bản (BASIC)', value: 'BASIC' },
-                  { label: 'Phòng trống (EMPTY)', value: 'EMPTY' },
+                  { label: 'Đầy đủ nội thất', value: 'FULL' },
+                  { label: 'Nội thất cơ bản', value: 'BASIC' },
+                  { label: 'Phòng trống', value: 'EMPTY' },
                 ]}
               />
             </Form.Item>
@@ -499,36 +553,94 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
               <AmenitySelectorGrid />
             </Form.Item>
 
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <label className="font-semibold text-stay-text text-sm">
                     Dịch vụ tiện ích áp dụng
                   </label>
-                  <Tooltip title="Khi lập hợp đồng mới cho phòng này, hệ thống sẽ tự động gán các dịch vụ này">
+                  <Tooltip title="Khi lập hợp đồng mới cho phòng này, hệ thống sẽ gợi ý sẵn các dịch vụ này">
                     <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted hover:text-stay-primary cursor-pointer inline" />
                   </Tooltip>
                 </div>
+
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <Select
+                    placeholder="Chọn dịch vụ để thêm..."
+                    value={selectedAddServiceId}
+                    onChange={(val) => setSelectedAddServiceId(val)}
+                    allowClear
+                    showSearch
+                    optionFilterProp="label"
+                    className="flex-1 sm:w-64 h-9"
+                    options={availableServicesToAdd.map((s: any) => ({
+                      value: s.id,
+                      label: `${s.serviceName || s.name} (${formatServicePriceWithUnit(s)})`,
+                    }))}
+                  />
+                  <Button
+                    variant="outline"
+                    icon={<Plus className="w-4 h-4" />}
+                    onClick={handleAddService}
+                    disabled={!selectedAddServiceId}
+                    className="h-9 rounded-lg"
+                  >
+                    Thêm dịch vụ
+                  </Button>
+                </div>
               </div>
 
-              <Form.Item
-                name="serviceIds"
-                className="mb-2"
-              >
-                <Select
-                  mode="multiple"
-                  placeholder="Chọn các dịch vụ phòng hỗ trợ..."
-                  className="w-full min-h-[40px]"
-                  options={services.map((s: any) => {
-                    const info = getBillingMethodInfo(s.billingMethod, s.chargingType, s.serviceName || s.name, s.category);
-                    const priceFormatted = formatServicePriceWithUnit(s);
-                    return {
-                      label: `${s.serviceName || s.name} - ${priceFormatted} [Cách tính: ${info.shortLabel}]`,
-                      value: s.id,
-                    };
-                  })}
-                />
-              </Form.Item>
+              {selectedServiceRows.length > 0 ? (
+                <div className="border border-stay-border rounded-xl overflow-x-auto bg-stay-card-bg">
+                  <table className="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr className="bg-stay-bg-app border-b border-stay-border text-stay-text-secondary font-semibold">
+                        <th className="py-2 px-3">Dịch vụ</th>
+                        <th className="py-2 px-3">Cách tính</th>
+                        <th className="py-2 px-3 text-right">Đơn giá áp dụng</th>
+                        <th className="py-2 px-3 w-14 text-center">Xóa</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stay-border-subtle">
+                      {selectedServiceRows.map((srv: any) => {
+                        const info = getBillingMethodInfo(
+                          srv.billingMethod,
+                          srv.chargingType,
+                          srv.serviceName || srv.name,
+                          srv.category
+                        );
+                        return (
+                          <tr key={srv.id}>
+                            <td className="py-2 px-3 font-medium text-stay-text">
+                              {srv.serviceName || srv.name}
+                            </td>
+                            <td className="py-2 px-3 text-stay-text-secondary text-xs">
+                              {info.shortLabel} ({srv.unit || 'kỳ'})
+                            </td>
+                            <td className="py-2 px-3 text-right font-medium text-stay-text tabular-nums">
+                              {formatServicePriceWithUnit(srv)}
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveService(srv.id)}
+                                className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                title="Xóa dịch vụ khỏi phòng"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="py-3 text-center text-xs text-stay-text-muted border border-dashed border-stay-border rounded-xl bg-stay-bg-app">
+                  Chưa có dịch vụ nào. Chọn dịch vụ ở trên để thêm vào phòng.
+                </div>
+              )}
 
               <Form.Item
                 label={<span className="font-semibold text-stay-text text-sm">Mô tả đặc điểm phòng & ghi chú</span>}
@@ -600,7 +712,7 @@ export const RoomFormModal: React.FC<RoomFormModalProps> = ({
                 onChange={handleFileUpload}
               />
               <Button
-                type="outline"
+                variant="outline"
                 icon={<Upload className="w-4 h-4" />}
                 onClick={() => fileInputRef.current?.click()}
                 loading={isProcessingFiles}

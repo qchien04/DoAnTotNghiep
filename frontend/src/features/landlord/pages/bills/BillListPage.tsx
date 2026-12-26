@@ -187,7 +187,7 @@ export const BillListPage: React.FC = () => {
         items={[
           {
             key: 'pending',
-            label: `Cần lập hóa đơn (${pendingContracts.length})`,
+            label: 'Cần lập hóa đơn',
           },
           {
             key: 'invoices',

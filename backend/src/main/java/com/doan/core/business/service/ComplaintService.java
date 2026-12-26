@@ -20,4 +20,6 @@ public interface ComplaintService {
     ComplaintResponse createComplaint(TenantComplaintRequest request);
 
     ComplaintResponse getComplaintForTenant(Long complaintId);
+
+    void deleteComplaint(Long complaintId);
 }

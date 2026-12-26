@@ -1,7 +1,9 @@
 package com.doan.core.business.service.impl;
 
+import com.doan.core.business.dto.report.AdminReportResponse;
 import com.doan.core.business.dto.report.CreateReportRequest;
 import com.doan.core.business.dto.report.EnforceReportRequest;
+import com.doan.core.business.dto.report.PublicWarningResponse;
 import com.doan.core.business.dto.report.ReportResponse;
 import com.doan.core.business.dto.report.ReportedLandlordSummary;
 import com.doan.core.business.dto.user.UserDto;
@@ -123,7 +125,7 @@ public class ReportServiceImpl implements ReportService {
         log.info("Người dùng [{}] đã gửi báo xấu [{}] về chủ trọ [{}]",
                 reporterId, saved.getCode(), landlord.getId());
 
-        return toResponse(saved);
+        return toReportResponse(saved);
     }
 
     @Override
@@ -141,8 +143,7 @@ public class ReportServiceImpl implements ReportService {
 
         Page<LandlordReport> result = reportRepository.filterMyReports(
                 currentUserId, status, violationType, cleanKeyword, pageable);
-        Map<Long, Long> landlordCountMap = loadLandlordReportCounts(result.getContent());
-        return PageResponse.from(result.map(item -> toResponse(item, landlordCountMap)));
+        return PageResponse.from(result.map(this::toReportResponse));
     }
 
     @Override
@@ -160,17 +161,16 @@ public class ReportServiceImpl implements ReportService {
 
         Page<LandlordReport> result = reportRepository.filterReportsAgainstMe(
                 currentUserId, status, violationType, cleanKeyword, pageable);
-        Map<Long, Long> landlordCountMap = loadLandlordReportCounts(result.getContent());
-        return PageResponse.from(result.map(item -> toResponse(item, landlordCountMap)));
+        return PageResponse.from(result.map(this::toReportResponse));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<ReportResponse> getAdminReports(ReportStatus status,
-                                                        ReportViolationType violationType,
-                                                        String keyword,
-                                                        int page,
-                                                        int size) {
+    public PageResponse<AdminReportResponse> getAdminReports(ReportStatus status,
+                                                             ReportViolationType violationType,
+                                                             String keyword,
+                                                             int page,
+                                                             int size) {
         int safePage = Math.max(0, page);
         int safeSize = Math.min(Math.max(1, size), 50);
         Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
@@ -178,7 +178,7 @@ public class ReportServiceImpl implements ReportService {
 
         Page<LandlordReport> result = reportRepository.filterReports(status, violationType, cleanKeyword, pageable);
         Map<Long, Long> reportCountMap = loadLandlordReportCounts(result.getContent());
-        return PageResponse.from(result.map(item -> toResponse(item, reportCountMap)));
+        return PageResponse.from(result.map(item -> toAdminResponse(item, reportCountMap)));
     }
 
     private Map<Long, Long> loadLandlordReportCounts(List<LandlordReport> reports) {
@@ -203,15 +203,15 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional(readOnly = true)
-    public ReportResponse getAdminReportById(Long id) {
+    public AdminReportResponse getAdminReportById(Long id) {
         LandlordReport report = reportRepository.findDetailById(id)
                 .orElseThrow(() -> new BaseException(ErrorCode.REPORT_NOT_FOUND));
-        return toResponse(report);
+        return toAdminResponse(report);
     }
 
     @Override
     @Transactional
-    public ReportResponse enforceReport(Long id, EnforceReportRequest request) {
+    public AdminReportResponse enforceReport(Long id, EnforceReportRequest request) {
         LandlordReport report = reportRepository.findDetailById(id)
                 .orElseThrow(() -> new BaseException(ErrorCode.REPORT_NOT_FOUND));
 
@@ -332,15 +332,15 @@ public class ReportServiceImpl implements ReportService {
         }
 
         log.info("Admin [{}] xử lý báo xấu [{}] với biện pháp [{}]", adminId, report.getCode(), action);
-        return toResponse(report);
+        return toAdminResponse(report);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ReportResponse> getResolvedWarningsForUser(Long userId) {
+    public List<PublicWarningResponse> getResolvedWarningsForUser(Long userId) {
         return reportRepository.findResolvedWarningsByTargetUserId(userId)
                 .stream()
-                .map(this::toResponse)
+                .map(r -> PublicWarningResponse.fromEntity(r, deserializeEvidenceImages(r.getEvidenceImages())))
                 .toList();
     }
 
@@ -382,25 +382,44 @@ public class ReportServiceImpl implements ReportService {
         }
     }
 
-    private ReportResponse toResponse(LandlordReport r) {
+    private ReportResponse toReportResponse(LandlordReport r) {
+        User target = r.getLandlord();
+        UserSummary targetSummary = target != null && target.getRole() == Role.ROLE_LANDLORD
+                ? UserSummary.landlordPublic(target)
+                : UserSummary.publicProfile(target);
+
+        return ReportResponse.builder()
+                .id(r.getId())
+                .code(r.getCode())
+                .reporter(UserSummary.publicProfile(r.getReporter()))
+                .landlord(targetSummary)
+                .violationType(r.getViolationType())
+                .description(r.getDescription())
+                .evidenceImages(deserializeEvidenceImages(r.getEvidenceImages()))
+                .status(r.getStatus())
+                .adminAction(r.getAdminAction())
+                .conclusionNote(r.getConclusionNote())
+                .handledAt(r.getHandledAt())
+                .createdAt(r.getCreatedAt())
+                .build();
+    }
+
+    private AdminReportResponse toAdminResponse(LandlordReport r) {
         long totalReports = r.getLandlord() != null
                 ? reportRepository.countByLandlordId(r.getLandlord().getId())
                 : 0L;
-        Map<Long, Long> singleCount = r.getLandlord() != null
-                ? Map.of(r.getLandlord().getId(), totalReports)
-                : Collections.emptyMap();
-        return toResponse(r, singleCount);
+        return toAdminResponse(r, totalReports);
     }
 
-    private ReportResponse toResponse(LandlordReport r, Map<Long, Long> landlordCountMap) {
-        User reporter = r.getReporter();
-        User landlord = r.getLandlord();
-
-        long totalReports = landlord != null
-                ? landlordCountMap.getOrDefault(landlord.getId(), 0L)
+    private AdminReportResponse toAdminResponse(LandlordReport r, Map<Long, Long> landlordCountMap) {
+        long totalReports = r.getLandlord() != null
+                ? landlordCountMap.getOrDefault(r.getLandlord().getId(), 0L)
                 : 0L;
+        return toAdminResponse(r, totalReports);
+    }
 
-        UserSummary reporterSummary = UserSummary.withContact(reporter);
+    private AdminReportResponse toAdminResponse(LandlordReport r, long totalReports) {
+        User landlord = r.getLandlord();
 
         ReportedLandlordSummary landlordSummary = landlord != null
                 ? ReportedLandlordSummary.builder()
@@ -417,10 +436,10 @@ public class ReportServiceImpl implements ReportService {
                         .build()
                 : null;
 
-        return ReportResponse.builder()
+        return AdminReportResponse.builder()
                 .id(r.getId())
                 .code(r.getCode())
-                .reporter(reporterSummary)
+                .reporter(UserSummary.withContact(r.getReporter()))
                 .landlord(landlordSummary)
                 .violationType(r.getViolationType())
                 .description(r.getDescription())

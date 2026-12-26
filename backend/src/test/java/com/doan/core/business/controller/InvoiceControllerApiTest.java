@@ -494,7 +494,7 @@ class InvoiceControllerApiTest extends ContractInvoiceApiTestSupport {
     }
 
     @Test
-    @DisplayName("Hủy hóa đơn hoàn trả lastIndex nếu là lần chốt mới nhất; không ghi đè nếu đã có kỳ sau chốt tiếp")
+    @DisplayName("Chặn hủy kỳ cũ khi đã có kỳ sau chưa hủy; hủy lần lượt từ kỳ mới nhất về cũ hoàn trả đúng lastIndex")
     void cancelInvoice_RollsBackLatestMeterIndexOnly() throws Exception {
         flushAndClear();
 
@@ -522,13 +522,12 @@ class InvoiceControllerApiTest extends ContractInvoiceApiTestSupport {
         flushAndClear();
         assertEquals(220, contractUtilityServiceRepository.findById(csElec.getId()).orElseThrow().getLastIndex());
 
-        // Hủy kỳ cũ m1 trước -> cs.lastIndex đang là 220 (!= 150) nên KHÔNG được lùi về 100
+        // Hủy kỳ cũ m1 khi kỳ mới m2 chưa hủy -> bị chặn 400, lastIndex giữ nguyên 220
         mockMvc.perform(post("/api/v1/landlord/invoices/{id}/cancel", m1Id)
                         .with(asUser(landlordA))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"cancelReason\":\"Hủy kỳ cũ\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CANCELLED"));
+                .andExpect(status().isBadRequest());
         flushAndClear();
         assertEquals(220, contractUtilityServiceRepository.findById(csElec.getId()).orElseThrow().getLastIndex());
 
@@ -541,6 +540,16 @@ class InvoiceControllerApiTest extends ContractInvoiceApiTestSupport {
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
         flushAndClear();
         assertEquals(150, contractUtilityServiceRepository.findById(csElec.getId()).orElseThrow().getLastIndex());
+
+        // Sau khi m2 đã hủy, hủy tiếp m1 -> cs.lastIndex lùi tiếp về 100
+        mockMvc.perform(post("/api/v1/landlord/invoices/{id}/cancel", m1Id)
+                        .with(asUser(landlordA))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cancelReason\":\"Hủy nốt kỳ trước\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+        flushAndClear();
+        assertEquals(100, contractUtilityServiceRepository.findById(csElec.getId()).orElseThrow().getLastIndex());
     }
 
     // ==================== 4. THU TIỀN NHIỀU ĐỢT, HOÀN CỌC & PENDING CONTRACTS ====================

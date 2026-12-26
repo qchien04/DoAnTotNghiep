@@ -216,10 +216,10 @@ export const BillTable: React.FC<BillTableProps> = ({
               cancelText="Hủy"
               onConfirm={() => onConfirmRefund(r)}
             >
-              <Tooltip title="Xác nhận đã hoàn cọc (REFUND)">
+              <Tooltip title="Xác nhận đã hoàn cọc">
                 <button
                   type="button"
-                  className="stay-action-btn text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/30"
+                  className="stay-action-btn text-stay-primary"
                 >
                   <RotateCcw className="w-4 h-4" />
                 </button>

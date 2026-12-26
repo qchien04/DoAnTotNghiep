@@ -174,7 +174,7 @@ export const useRenewRoommatePost = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tenantKeys.posts() });
       queryClient.invalidateQueries({ queryKey: tenantKeys.myPosts() });
-      message.success('Đã gia hạn tin đăng thêm 30 ngày thành công!');
+      message.success('Đã gia hạn tin đăng (tối đa 30 ngày kể từ hôm nay)!');
     },
     onError: (err: any) => {
       message.error(err?.response?.data?.message || err?.message || 'Không thể gia hạn tin đăng');

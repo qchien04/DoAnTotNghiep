@@ -132,4 +132,47 @@ class ComplaintNotificationTest {
         assertEquals(1, res.getItems().size());
         assertEquals("Thông báo test", res.getItems().get(0).getTitle());
     }
+
+    @Test
+    @DisplayName("Khách thuê xóa báo hỏng ở trạng thái PENDING thành công")
+    void deleteComplaint_PendingOwnedByTenant_DeletesSuccessfully() {
+        UserPrincipal tenantPrincipal = UserPrincipal.create(tenantUser);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(tenantPrincipal, null, tenantPrincipal.getAuthorities()));
+
+        when(complaintRepository.findById(50L)).thenReturn(Optional.of(complaint));
+
+        complaintService.deleteComplaint(50L);
+
+        verify(complaintRepository).delete(complaint);
+    }
+
+    @Test
+    @DisplayName("Không cho xóa báo hỏng đã chuyển trạng thái PROCESSING")
+    void deleteComplaint_NonPendingStatus_ThrowsBadRequest() {
+        UserPrincipal tenantPrincipal = UserPrincipal.create(tenantUser);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(tenantPrincipal, null, tenantPrincipal.getAuthorities()));
+        complaint.setStatus(ComplaintStatus.PROCESSING);
+
+        when(complaintRepository.findById(50L)).thenReturn(Optional.of(complaint));
+
+        com.doan.core.common.exception.BaseException ex = assertThrows(
+                com.doan.core.common.exception.BaseException.class,
+                () -> complaintService.deleteComplaint(50L));
+        assertEquals(com.doan.core.common.exception.ErrorCode.BAD_REQUEST, ex.getErrorCode());
+        verify(complaintRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("Người dùng khác không được xóa báo hỏng của khách thuê")
+    void deleteComplaint_NotOwner_ThrowsForbidden() {
+        when(complaintRepository.findById(50L)).thenReturn(Optional.of(complaint));
+
+        com.doan.core.common.exception.BaseException ex = assertThrows(
+                com.doan.core.common.exception.BaseException.class,
+                () -> complaintService.deleteComplaint(50L));
+        assertEquals(com.doan.core.common.exception.ErrorCode.FORBIDDEN, ex.getErrorCode());
+        verify(complaintRepository, never()).delete(any());
+    }
 }

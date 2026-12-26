@@ -20,19 +20,19 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
   const renderCategoryLabel = (cat: string) => {
     switch (cat) {
       case 'ELECTRICITY':
-        return 'Điện sinh hoạt (ELECTRICITY)';
+        return 'Điện sinh hoạt';
       case 'WATER':
-        return 'Nước sinh hoạt (WATER)';
+        return 'Nước sinh hoạt';
       case 'INTERNET':
-        return 'Internet Wifi (INTERNET)';
+        return 'Internet Wifi';
       case 'CLEANING':
-        return 'Vệ sinh & Rác (CLEANING)';
+        return 'Vệ sinh & Rác';
       case 'PARKING':
-        return 'Gửi xe (PARKING)';
+        return 'Gửi xe';
       case 'ELEVATOR':
-        return 'Thang máy (ELEVATOR)';
+        return 'Thang máy';
       default:
-        return 'Tiện ích khác (OTHER)';
+        return 'Tiện ích khác';
     }
   };
 

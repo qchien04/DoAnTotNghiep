@@ -6,6 +6,13 @@ interface DashboardStatsCardsProps {
 }
 
 export const DashboardStatsCards: React.FC<DashboardStatsCardsProps> = ({ dashboard }) => {
+  const trend = dashboard.revenueTrend || [];
+  const currentRevenue = trend.length >= 1 ? Number(trend[trend.length - 1].revenue) || 0 : Number(dashboard.monthlyRevenue) || 0;
+  const previousRevenue = trend.length >= 2 ? Number(trend[trend.length - 2].revenue) || 0 : 0;
+  const hasPreviousRevenue = trend.length >= 2 && previousRevenue > 0;
+  const changePercent = hasPreviousRevenue ? ((currentRevenue - previousRevenue) / previousRevenue) * 100 : null;
+  const isPositiveChange = changePercent !== null && changePercent >= 0;
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {/* Doanh thu tháng */}
@@ -16,9 +23,22 @@ export const DashboardStatsCards: React.FC<DashboardStatsCardsProps> = ({ dashbo
         <p className="text-2xl font-semibold text-stay-text mt-1 tracking-tight">
           {(dashboard.monthlyRevenue ?? 0).toLocaleString()} <span className="text-sm font-normal text-stay-text-secondary">đ</span>
         </p>
-        <p className=" text-emerald-600 dark:text-emerald-400 mt-2 font-medium">
-          +8.4% so với tháng trước
-        </p>
+        {changePercent === null ? (
+          <p className="text-stay-text-secondary mt-2">
+            Chưa có dữ liệu tháng trước
+          </p>
+        ) : (
+          <p
+            className={`mt-2 font-medium ${
+              isPositiveChange
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-red-600 dark:text-red-400'
+            }`}
+          >
+            {isPositiveChange ? '+' : ''}
+            {changePercent.toFixed(1)}% so với tháng trước
+          </p>
+        )}
       </div>
 
       {/* Tỷ lệ lấp đầy */}

@@ -72,7 +72,7 @@ export const PostExpiryBadge: React.FC<PostExpiryBadgeProps> = ({
       {isAuthor && showRenewButton && (
         <Popconfirm
           title="Gia hạn tin đăng tìm bạn"
-          description="Gia hạn thêm 30 ngày hiển thị và kích hoạt lại tin đăng nếu đã hết hạn?"
+          description="Đặt lại thời hạn hiển thị tối đa 30 ngày kể từ hôm nay và kích hoạt lại tin đăng nếu đã hết hạn?"
           okText="Gia hạn ngay"
           cancelText="Hủy"
           okButtonProps={{ loading: isRenewing, className: 'bg-stay-primary! text-white!' }}
@@ -85,7 +85,7 @@ export const PostExpiryBadge: React.FC<PostExpiryBadgeProps> = ({
             loading={isRenewing}
             className="text-xs font-medium text-stay-primary hover:text-stay-primary-hover hover:bg-stay-primary-subtle rounded-md h-7 px-2"
           >
-            +30 ngày
+            Gia hạn
           </Button>
         </Popconfirm>
       )}

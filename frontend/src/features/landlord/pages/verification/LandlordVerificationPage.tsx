@@ -317,7 +317,7 @@ export const LandlordVerificationPage: React.FC = () => {
 
           <div className="pt-4 border-t border-stay-border space-y-3">
             <span className="text-sm font-medium text-stay-text block">
-              Ảnh tài liệu ({verificationData?.documents?.length || 0})
+              Ảnh tài liệu
             </span>
 
             {verificationData?.documents && verificationData.documents.length > 0 ? (

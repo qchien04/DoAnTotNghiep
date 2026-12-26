@@ -47,4 +47,11 @@ public class TenantComplaintController {
         ComplaintResponse response = complaintService.getComplaintForTenant(id);
         return ResponseEntity.ok(response);
     }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Xóa khiếu nại báo hỏng", description = "Xóa phản ánh sự cố khi đang ở trạng thái chờ tiếp nhận")
+    public ResponseEntity<Void> deleteComplaint(@PathVariable Long id) {
+        complaintService.deleteComplaint(id);
+        return ResponseEntity.noContent().build();
+    }
 }

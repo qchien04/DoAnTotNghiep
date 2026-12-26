@@ -17,5 +17,5 @@ import java.util.List;
 public class PublicUserProfileResponse {
 
     private UserDto user;
-    private List<ReportResponse> warningHistory;
+    private List<PublicWarningResponse> warningHistory;
 }

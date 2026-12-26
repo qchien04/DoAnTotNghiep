@@ -1,8 +1,11 @@
 package com.doan.core.business.service;
 
+import com.doan.core.business.dto.report.AdminReportResponse;
 import com.doan.core.business.dto.report.CreateReportRequest;
 import com.doan.core.business.dto.report.EnforceReportRequest;
+import com.doan.core.business.dto.report.PublicWarningResponse;
 import com.doan.core.business.dto.report.ReportResponse;
+import com.doan.core.common.data.PageResponse;
 import com.doan.core.business.entity.Building;
 import com.doan.core.business.entity.LandlordReport;
 import com.doan.core.business.enums.Role;
@@ -37,6 +40,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -145,7 +149,6 @@ class ReportServiceTest {
                                 r.setId(15L);
                         return r;
                 });
-                when(reportRepository.countByLandlordId(2L)).thenReturn(1L);
 
                 CreateReportRequest request = CreateReportRequest.builder()
                                 .landlordId(2L)
@@ -220,7 +223,7 @@ class ReportServiceTest {
                                 .conclusionNote("Đã gửi nhắc nhở yêu cầu chủ trọ minh bạch thông tin.")
                                 .build();
 
-                ReportResponse res = reportService.enforceReport(21L, req);
+                AdminReportResponse res = reportService.enforceReport(21L, req);
 
                 assertEquals(ReportStatus.RESOLVED, res.getStatus());
                 assertEquals(ReportEnforceAction.WARN_USER, res.getAdminAction());
@@ -264,7 +267,7 @@ class ReportServiceTest {
                                 .conclusionNote("Xác minh lừa đảo tiền cọc, khóa vĩnh viễn tài khoản.")
                                 .build();
 
-                ReportResponse res = reportService.enforceReport(30L, req);
+                AdminReportResponse res = reportService.enforceReport(30L, req);
 
                 assertEquals(ReportStatus.RESOLVED, res.getStatus());
                 assertEquals(UserStatus.LOCKED, landlord.getStatus());
@@ -275,5 +278,90 @@ class ReportServiceTest {
                 verify(refreshTokenRepository, times(1)).revokeAllByUserId(2L);
                 verify(roomRepository, times(1)).saveAll(anyList());
                 verify(userRepository, times(1)).save(landlord);
+        }
+
+        @Test
+        @DisplayName("Lấy cảnh báo công khai chỉ trả PublicWarningResponse tối giản và không gọi query đếm")
+        void getResolvedWarningsForUser_ReturnsPublicWarningWithoutCountQuery() {
+                LandlordReport warning = LandlordReport.builder()
+                                .code("BC000040")
+                                .reporter(reporter)
+                                .landlord(landlord)
+                                .violationType(ReportViolationType.HARASSMENT)
+                                .description("Gây rối trong khu trọ")
+                                .evidenceImages("[\"/uploads/reports/ev1.png\"]")
+                                .status(ReportStatus.RESOLVED)
+                                .adminAction(ReportEnforceAction.WARN_USER)
+                                .conclusionNote("Đã cảnh cáo công khai.")
+                                .build();
+                warning.setId(40L);
+
+                when(reportRepository.findResolvedWarningsByTargetUserId(2L)).thenReturn(List.of(warning));
+
+                List<PublicWarningResponse> res = reportService.getResolvedWarningsForUser(2L);
+
+                assertEquals(1, res.size());
+                assertEquals("BC000040", res.get(0).getCode());
+                assertEquals(List.of("/uploads/reports/ev1.png"), res.get(0).getEvidenceImages());
+                verify(reportRepository, never()).countByLandlordIds(anyCollection());
+        }
+
+        @Test
+        @DisplayName("Danh sách đơn bị tố cáo ẩn SĐT người tố cáo và không gọi query đếm")
+        void getReportsAgainstMe_HidesReporterPhoneAndSkipsCountQuery() {
+                mockAuthUser(landlord);
+                LandlordReport report = LandlordReport.builder()
+                                .code("BC000041")
+                                .reporter(reporter)
+                                .landlord(landlord)
+                                .violationType(ReportViolationType.FAKE_INFO)
+                                .description("Mô tả sai tiện nghi")
+                                .evidenceImages("[]")
+                                .status(ReportStatus.PENDING)
+                                .build();
+                report.setId(41L);
+
+                org.springframework.data.domain.Page<LandlordReport> page =
+                                new org.springframework.data.domain.PageImpl<>(List.of(report));
+                when(reportRepository.filterReportsAgainstMe(eq(2L), isNull(), isNull(), isNull(), any()))
+                                .thenReturn(page);
+
+                PageResponse<ReportResponse> res = reportService.getReportsAgainstMe(null, null, null, 0, 10);
+
+                assertEquals(1, res.getItems().size());
+                ReportResponse item = res.getItems().get(0);
+                assertNotNull(item.getReporter());
+                assertNull(item.getReporter().getPhone());
+                verify(reportRepository, never()).countByLandlordIds(anyCollection());
+        }
+
+        @Test
+        @DisplayName("Admin xem danh sách báo cáo nhận đủ SĐT hai bên và reportCount theo lô")
+        void getAdminReports_IncludesContactsAndBatchReportCount() {
+                mockAuthUser(admin);
+                LandlordReport report = LandlordReport.builder()
+                                .code("BC000042")
+                                .reporter(reporter)
+                                .landlord(landlord)
+                                .violationType(ReportViolationType.DEPOSIT_FRAUD)
+                                .description("Không hoàn cọc")
+                                .evidenceImages("[]")
+                                .status(ReportStatus.PENDING)
+                                .build();
+                report.setId(42L);
+
+                org.springframework.data.domain.Page<LandlordReport> page =
+                                new org.springframework.data.domain.PageImpl<>(List.of(report));
+                when(reportRepository.filterReports(isNull(), isNull(), isNull(), any())).thenReturn(page);
+                when(reportRepository.countByLandlordIds(Set.of(2L)))
+                                .thenReturn(List.<Object[]>of(new Object[] { 2L, 5L }));
+
+                PageResponse<AdminReportResponse> res = reportService.getAdminReports(null, null, null, 0, 10);
+
+                assertEquals(1, res.getItems().size());
+                AdminReportResponse item = res.getItems().get(0);
+                assertEquals("0987654321", item.getReporter().getPhone());
+                assertEquals("0912345678", item.getLandlord().getPhone());
+                assertEquals(5L, item.getLandlord().getReportCount());
         }
 }

@@ -33,10 +33,10 @@ export const PendingBillingTab: React.FC<PendingBillingTabProps> = ({
       render: (_: unknown, r: PendingBillingContract) => (
         <div>
           <div className="font-semibold text-stay-text text-[14px]">
-            {r.roomName || `Phòng #${r.roomId}`}
+            {r.roomName || `Phòng ${r.roomId}`}
           </div>
           <div className="text-[13px] text-stay-text-secondary">
-            HĐ #{r.contractId}
+            HĐ {r.contractId}
             {r.buildingName ? ` • ${r.buildingName}` : ''}
           </div>
         </div>

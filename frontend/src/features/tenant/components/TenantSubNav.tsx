@@ -23,7 +23,7 @@ export const TenantSubNav: React.FC<TenantSubNavProps> = () => {
     },
     {
       to: '/tenant/complaints',
-      label: 'Khiếu nại & Báo hỏng',
+      label: 'Báo hỏng',
       icon: Wrench,
       description: 'Báo sự cố & Đánh giá thợ',
     },

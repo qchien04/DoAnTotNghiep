@@ -64,11 +64,6 @@ export const NotificationsPage: React.FC = () => {
           </div>
           <div>
             <h2 className="text-base font-semibold text-stay-text">Tất cả thông báo</h2>
-            <p className="text-xs text-stay-text-secondary">
-              {unreadCount > 0
-                ? `Bạn hiện có ${unreadCount} thông báo chưa đọc`
-                : 'Tất cả thông báo đều đã được đọc'}
-            </p>
           </div>
         </div>
 
@@ -80,11 +75,10 @@ export const NotificationsPage: React.FC = () => {
                 setTab('ALL');
                 setPage(0);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                tab === 'ALL'
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${tab === 'ALL'
                   ? 'bg-stay-card-bg text-stay-text shadow-xs'
                   : 'text-stay-text-secondary hover:text-stay-text'
-              }`}
+                }`}
             >
               Tất cả
             </button>
@@ -94,11 +88,10 @@ export const NotificationsPage: React.FC = () => {
                 setTab('UNREAD');
                 setPage(0);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                tab === 'UNREAD'
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${tab === 'UNREAD'
                   ? 'bg-stay-card-bg text-stay-text shadow-xs'
                   : 'text-stay-text-secondary hover:text-stay-text'
-              }`}
+                }`}
             >
               Chưa đọc {unreadCount > 0 ? `(${unreadCount})` : ''}
             </button>
@@ -154,9 +147,8 @@ export const NotificationsPage: React.FC = () => {
               <div
                 key={item.id}
                 onClick={() => void handleNotificationClick(item)}
-                className={`p-4 sm:px-5 flex items-start gap-3.5 hover:bg-stay-bg-app/70 transition-colors cursor-pointer ${
-                  !item.isRead ? 'bg-stay-primary-subtle/25' : ''
-                }`}
+                className={`p-4 sm:px-5 flex items-start gap-3.5 hover:bg-stay-bg-app/70 transition-colors cursor-pointer ${!item.isRead ? 'bg-stay-primary-subtle/25' : ''
+                  }`}
               >
                 <div
                   className={`w-9 h-9 rounded-xl shrink-0 flex items-center justify-center border mt-0.5 ${getNotificationIconBg(
@@ -171,11 +163,10 @@ export const NotificationsPage: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <p
-                        className={`text-sm ${
-                          !item.isRead
+                        className={`text-sm ${!item.isRead
                             ? 'font-semibold text-stay-text'
                             : 'font-medium text-stay-text-secondary'
-                        }`}
+                          }`}
                       >
                         {item.title}
                       </p>

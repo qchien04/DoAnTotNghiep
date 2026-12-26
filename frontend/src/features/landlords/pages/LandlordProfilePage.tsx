@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Avatar, message } from 'antd';
-import { ArrowLeft, Calendar, Copy, Flag, MapPin, MessageSquare, Phone } from 'lucide-react';
+import { ArrowLeft, Calendar, Flag, MapPin, MessageSquare } from 'lucide-react';
 import { BadWarningBadge, Button, Skeleton } from '@/shared/components';
 import { VerifiedLandlordBadge } from '@/shared/components/VerifiedLandlordBadge';
 import { RoomCard } from '@/features/room/components/RoomCard';
@@ -28,7 +28,6 @@ export const LandlordProfilePage: React.FC = () => {
   const [landlord, setLandlord] = useState<PublicLandlord | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
-  const [copied, setCopied] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
 
   useEffect(() => {
@@ -64,18 +63,6 @@ export const LandlordProfilePage: React.FC = () => {
       active = false;
     };
   }, [id]);
-
-  const handleCopyPhone = async () => {
-    if (!landlord?.phone) return;
-    try {
-      await navigator.clipboard.writeText(landlord.phone);
-      setCopied(true);
-      message.success('Đã sao chép số điện thoại');
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      message.error('Không thể sao chép số điện thoại');
-    }
-  };
 
   const handleOpenReport = () => {
     if (!isAuthenticated) {
@@ -209,7 +196,7 @@ export const LandlordProfilePage: React.FC = () => {
 
             {/* Liên hệ & Báo xấu */}
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {landlord.phone && (
+              {/* {landlord.phone && (
                 <>
                   <a
                     href={`tel:${landlord.phone.replace(/\D/g, '')}`}
@@ -227,7 +214,7 @@ export const LandlordProfilePage: React.FC = () => {
                     <span>{copied ? 'Đã sao chép' : 'Sao chép SĐT'}</span>
                   </button>
                 </>
-              )}
+              )} */}
 
               {canReportLandlord && (
                 <button
@@ -280,7 +267,7 @@ export const LandlordProfilePage: React.FC = () => {
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-stay-text m-0">
-              Phòng đang cho thuê ({rooms.length})
+              Phòng đang cho thuê
             </h2>
           </div>
 

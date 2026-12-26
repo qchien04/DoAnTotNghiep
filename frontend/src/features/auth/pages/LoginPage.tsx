@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { Lock, User, AlertCircle, ArrowRight, Sparkles, Eye, EyeOff } from 'lucide-react';
+import { Lock, User, AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -52,12 +52,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const fillQuickAccount = (userVal: string, passVal: string) => {
-    clearError();
-    setUsername(userVal);
-    setPassword(passVal);
-  };
-
   return (
     <div className="space-y-6">
       <div className="text-center space-y-1">
@@ -88,7 +82,7 @@ export const LoginPage: React.FC = () => {
                 clearError();
                 setUsername(e.target.value);
               }}
-              placeholder="admin, landlord hoặc tenant"
+              placeholder="Nhập tên đăng nhập"
               className="w-full pl-9 pr-3 py-2 bg-stay-bg-app border border-stay-border rounded-lg  text-stay-text placeholder:text-stay-text-muted focus:outline-none focus:ring-2 focus:ring-stay-primary focus:border-transparent transition-all"
             />
           </div>
@@ -146,42 +140,6 @@ export const LoginPage: React.FC = () => {
           )}
         </button>
       </form>
-
-      {/* Lối tắt điền nhanh tài khoản demo chuẩn với dữ liệu seed data.sql */}
-      <div className="pt-2 border-t border-stay-border-subtle">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-medium text-stay-text-secondary flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            Tài khoản mẫu nhanh:
-          </span>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            onClick={() => fillQuickAccount('admin', '123456')}
-            className="p-2 rounded-lg border border-stay-border bg-stay-bg-app hover:border-stay-primary hover:bg-stay-primary-subtle text-xs font-medium text-stay-text transition-all text-left cursor-pointer"
-          >
-            <p className="font-semibold text-stay-primary truncate">Quản trị</p>
-            <p className="text-xs text-stay-text-muted">admin / 123456</p>
-          </button>
-          <button
-            type="button"
-            onClick={() => fillQuickAccount('landlord', '123456')}
-            className="p-2 rounded-lg border border-stay-border bg-stay-bg-app hover:border-stay-primary hover:bg-stay-primary-subtle text-xs font-medium text-stay-text transition-all text-left cursor-pointer"
-          >
-            <p className="font-semibold text-emerald-600 dark:text-emerald-400 truncate">Chủ trọ</p>
-            <p className="text-xs text-stay-text-muted">landlord / 123456</p>
-          </button>
-          <button
-            type="button"
-            onClick={() => fillQuickAccount('tenant', '123456')}
-            className="p-2 rounded-lg border border-stay-border bg-stay-bg-app hover:border-stay-primary hover:bg-stay-primary-subtle text-xs font-medium text-stay-text transition-all text-left cursor-pointer"
-          >
-            <p className="font-semibold text-sky-600 dark:text-sky-400 truncate">Khách thuê</p>
-            <p className="text-xs text-stay-text-muted">tenant / 123456</p>
-          </button>
-        </div>
-      </div>
 
       <div className="text-center  text-stay-text-secondary">
         Chưa có tài khoản?{' '}

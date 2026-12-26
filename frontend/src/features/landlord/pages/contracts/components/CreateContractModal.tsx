@@ -3,7 +3,7 @@ import { InputNumber, Select as AntSelect } from 'antd';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, Form, Input, Modal, Select } from '@/shared/components';
 import { RichTextEditor } from '@/shared/components/ui/RichTextEditor';
-import { CreateContractDto } from '@/shared/types/landlord';
+import { CreateContractDto, Tenant } from '@/shared/types/landlord';
 import { useRoomDetail, useRooms, useServices, useTenants } from '@/shared/hooks';
 import {
   formatServicePriceWithUnit,
@@ -85,7 +85,13 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
 
   const watchedRoomId = Form.useWatch('roomId', form);
   const { room: detailedRoom } = useRoomDetail(watchedRoomId);
-  const watchedTenantIds = Form.useWatch('tenantIds', form) || [];
+  const watchedRepresentativeId = Form.useWatch('representativeTenantId', form);
+
+  const [tenantRows, setTenantRows] = useState<Tenant[]>([]);
+  const [selectedAddTenantId, setSelectedAddTenantId] = useState<number | string | undefined>(
+    undefined
+  );
+  const [selectedAddTenantOption, setSelectedAddTenantOption] = useState<Tenant | null>(null);
 
   const [serviceRows, setServiceRows] = useState<EditableCreateService[]>([]);
   const [selectedAddServiceId, setSelectedAddServiceId] = useState<number | string | undefined>(
@@ -125,11 +131,43 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
         endDate: calculateEndDate(today, 12),
         paymentCycleDay: 5,
         depositAmount: 0,
+        tenantIds: [],
       });
+      setTenantRows([]);
+      setSelectedAddTenantId(undefined);
+      setSelectedAddTenantOption(null);
       setServiceRows([]);
       setSelectedAddServiceId(undefined);
     }
   }, [open, form]);
+
+  const addedTenantIds = useMemo(
+    () => new Set(tenantRows.map((t) => String(t.id))),
+    [tenantRows]
+  );
+
+  const syncTenantRows = (nextRows: Tenant[]) => {
+    setTenantRows(nextRows);
+    form.setFieldsValue({
+      tenantIds: nextRows.map((t) => t.id),
+    });
+  };
+
+  const handleAddTenant = () => {
+    if (!selectedAddTenantOption) return;
+    if (addedTenantIds.has(String(selectedAddTenantOption.id))) {
+      setSelectedAddTenantId(undefined);
+      setSelectedAddTenantOption(null);
+      return;
+    }
+    syncTenantRows([...tenantRows, selectedAddTenantOption]);
+    setSelectedAddTenantId(undefined);
+    setSelectedAddTenantOption(null);
+  };
+
+  const handleRemoveTenantRow = (tenantId: number | string) => {
+    syncTenantRows(tenantRows.filter((t) => String(t.id) !== String(tenantId)));
+  };
 
   // Gộp dịch vụ cấu hình ở phòng + danh mục dịch vụ của chủ trọ để có thể thêm bớt tự do
   const catalogServices = useMemo(() => {
@@ -226,19 +264,9 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
         form={form}
         layout="vertical"
         className="mt-4 space-y-5"
-        onValuesChange={(changedValues) => {
-          if (changedValues.representativeTenantId) {
-            const currentTenantIds: (number | string)[] = form.getFieldValue('tenantIds') || [];
-            if (currentTenantIds.length === 0) {
-              form.setFieldsValue({
-                tenantIds: [changedValues.representativeTenantId],
-              });
-            }
-          }
-        }}
       >
         {/* SECTION 1: PHÒNG & KHÁCH HÀNG */}
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Form.Item
               label={<span className="text-stay-text font-medium">Chọn phòng trống</span>}
@@ -268,47 +296,148 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
                 useQueryHook={useTenants}
                 placeholder="Chọn người ký & thanh toán..."
                 className="w-full h-11"
+                onChange={(_val, option: any) => {
+                  const chosenTenant: Tenant | undefined = option?.tenant;
+                  if (chosenTenant && tenantRows.length === 0) {
+                    syncTenantRows([chosenTenant]);
+                  }
+                }}
                 mapOption={(t: any) => ({
                   label: `${t.fullName} (${t.phone || '—'}) - CCCD: ${t.idCardNumber || '—'}`,
                   value: t.id,
+                  tenant: t,
                 })}
               />
             </Form.Item>
+          </div>
+
+          {/* BẢNG KHÁCH THUÊ Ở TRONG PHÒNG */}
+          <div className="space-y-2.5 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-stay-text font-medium text-sm">
+                  Khách thuê ở trong phòng <span className="text-rose-500">*</span>
+                </span>
+                {detailedRoom?.maxCapacity && (
+                  <span className="text-xs text-stay-text-secondary ml-2">
+                    Sức chứa phòng: {detailedRoom.maxCapacity} người (Đang chọn:{' '}
+                    {tenantRows.length})
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <Select.Infinite
+                  useQueryHook={useTenants}
+                  value={selectedAddTenantId}
+                  onChange={(val, option: any) => {
+                    setSelectedAddTenantId(val);
+                    setSelectedAddTenantOption(option?.tenant || null);
+                  }}
+                  allowClear
+                  placeholder="Chọn khách thuê để thêm..."
+                  className="flex-1 sm:w-72 h-9"
+                  mapOption={(t: any) => ({
+                    label: `${t.fullName} (${t.phone || '—'}) - CCCD: ${t.idCardNumber || '—'}`,
+                    value: t.id,
+                    disabled: addedTenantIds.has(String(t.id)),
+                    tenant: t,
+                  })}
+                />
+                <Button
+                  type="default"
+                  icon={<Plus className="w-4 h-4" />}
+                  onClick={handleAddTenant}
+                  disabled={!selectedAddTenantId || !selectedAddTenantOption}
+                  className="h-9 rounded-lg shrink-0"
+                >
+                  Thêm khách
+                </Button>
+              </div>
+            </div>
+
+            {tenantRows.length > 0 ? (
+              <div className="border border-stay-border rounded-xl overflow-x-auto bg-stay-card-bg">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-stay-bg-app border-b border-stay-border text-stay-text-secondary font-semibold">
+                      <th className="py-2 px-3 w-12 text-center">STT</th>
+                      <th className="py-2 px-3">Họ và tên</th>
+                      <th className="py-2 px-3">Số điện thoại</th>
+                      <th className="py-2 px-3">CCCD / CMND</th>
+                      <th className="py-2 px-3">Quê quán</th>
+                      <th className="py-2 px-3 text-center">Vai trò</th>
+                      <th className="py-2 px-3 w-14 text-center">Xóa</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stay-border-subtle">
+                    {tenantRows.map((tenant, idx) => {
+                      const isRep =
+                        watchedRepresentativeId != null &&
+                        String(watchedRepresentativeId) === String(tenant.id);
+                      return (
+                        <tr key={tenant.id}>
+                          <td className="py-2 px-3 text-center text-stay-text-muted">
+                            {idx + 1}
+                          </td>
+                          <td className="py-2 px-3 font-medium text-stay-text">
+                            {tenant.fullName}
+                          </td>
+                          <td className="py-2 px-3 text-stay-text-secondary">
+                            {tenant.phone || '—'}
+                          </td>
+                          <td className="py-2 px-3 text-stay-text-secondary">
+                            {tenant.idCardNumber || '—'}
+                          </td>
+                          <td className="py-2 px-3 text-stay-text-secondary">
+                            {tenant.hometown || '—'}
+                          </td>
+                          <td className="py-2 px-3 text-center">
+                            {isRep ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-stay-primary-subtle text-stay-primary border border-stay-primary/20">
+                                Đại diện
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-stay-text-muted bg-stay-bg-app border border-stay-border">
+                                Thành viên ở
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2 px-3 text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveTenantRow(tenant.id)}
+                              className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                              title="Xóa khách thuê khỏi phòng"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="py-3 text-center text-xs text-stay-text-muted border border-dashed border-stay-border rounded-xl bg-stay-bg-app">
+                Chưa có khách thuê nào. Chọn đại diện hợp đồng hoặc thêm khách thuê ở trên.
+              </div>
+            )}
 
             <Form.Item
-              label={
-                <div className="flex items-center justify-between w-full">
-                  <span className="text-stay-text font-medium">Khách thuê ở trong phòng</span>
-                  {detailedRoom?.maxCapacity && (
-                    <span className="text-xs text-stay-text-secondary font-normal">
-                      Sức chứa phòng: {detailedRoom.maxCapacity} người (Đang chọn:{' '}
-                      {watchedTenantIds.length})
-                    </span>
-                  )}
-                </div>
-              }
               name="tenantIds"
-              extra={
-                <span className="text-xs text-stay-text-muted">
-                  Nếu đại diện chỉ đứng tên ký hợp đồng và không ở tại phòng, bỏ chọn người đó khỏi danh sách này.
-                </span>
-              }
               rules={[
                 { required: true, message: 'Vui lòng chọn ít nhất 1 khách thuê ở trong phòng' },
               ]}
-              className="mb-0 md:col-span-2"
+              className="mb-0"
             >
-              <Select.Infinite
-                mode="multiple"
-                useQueryHook={useTenants}
-                placeholder="Chọn danh sách khách thuê thực tế ở trong phòng..."
-                className="w-full min-h-[44px]"
-                mapOption={(t: any) => ({
-                  label: `${t.fullName} (${t.phone || '—'}) - CCCD: ${t.idCardNumber || '—'}`,
-                  value: t.id,
-                })}
-              />
+              <input type="hidden" />
             </Form.Item>
+
+            <p className="text-xs text-stay-text-muted m-0">
+              Nếu đại diện chỉ đứng tên ký hợp đồng và không ở tại phòng, xóa người đó khỏi bảng này.
+            </p>
           </div>
         </div>
 
@@ -432,7 +561,7 @@ export const CreateContractModal: React.FC<CreateContractModalProps> = ({
         <div className="space-y-3 pt-4 border-t border-stay-border-subtle">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-stay-text font-medium text-sm">
-              Dịch vụ áp dụng trong hợp đồng ({serviceRows.length})
+              Dịch vụ áp dụng trong hợp đồng
             </span>
 
             <div className="flex items-center gap-2 w-full sm:w-auto">

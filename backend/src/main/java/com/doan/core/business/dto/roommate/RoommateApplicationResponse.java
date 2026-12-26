@@ -43,7 +43,7 @@ public class RoommateApplicationResponse {
                 .id(app.getId())
                 .postId(app.getPost() != null ? app.getPost().getId() : null)
                 .postTitle(app.getPost() != null ? app.getPost().getTitle() : null)
-                .applicant(UserSummary.withContact(app.getApplicant()))
+                .applicant(UserSummary.publicProfile(app.getApplicant()))
                 .introMessage(app.getIntroMessage())
                 .gender(app.getGender())
                 .isSmoking(app.getIsSmoking())

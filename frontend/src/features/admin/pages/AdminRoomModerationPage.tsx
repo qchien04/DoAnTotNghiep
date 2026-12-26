@@ -230,8 +230,8 @@ export const AdminRoomModerationPage: React.FC = () => {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="font-semibold text-sm text-stay-text line-clamp-1">{record.name}</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-stay-text-muted">
-                  ID: #{record.id}
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-stay-bg-app border border-stay-border text-stay-text-muted">
+                  ID: {record.id}
                 </span>
               </div>
               <p className="text-xs text-stay-text-secondary line-clamp-1 mt-0.5">
@@ -472,7 +472,7 @@ export const AdminRoomModerationPage: React.FC = () => {
                   key: 'evaluation',
                   label: (
                     <span className="flex items-center gap-1.5 font-semibold">
-                      <ShieldCheck className="w-4 h-4" /> Bảng Điểm Rủi Ro ({moderationDetail.room.riskScore || 0}đ)
+                      <ShieldCheck className="w-4 h-4" /> Bảng Điểm Rủi Ro
                     </span>
                   ),
                   children: (
@@ -594,7 +594,7 @@ export const AdminRoomModerationPage: React.FC = () => {
                   key: 'auditLogs',
                   label: (
                     <span className="flex items-center gap-1.5 font-semibold">
-                      <History className="w-4 h-4" /> Lịch Sử Chỉnh Sửa & Audit Log ({moderationDetail.auditLogs?.length || 0})
+                      <History className="w-4 h-4" /> Lịch Sử Chỉnh Sửa & Audit Log
                     </span>
                   ),
                   children: (

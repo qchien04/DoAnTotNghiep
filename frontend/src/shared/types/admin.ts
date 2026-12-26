@@ -51,7 +51,7 @@ export interface AdminUserFilterParams {
 // 3. Quản lý Báo xấu chủ trọ (UC 55 - 56)
 export type DisputeReportType = 'DEPOSIT_FRAUD' | 'FAKE_INFO' | 'HARASSMENT' | 'OTHER';
 export type DisputeReportStatus = 'PENDING' | 'RESOLVED' | 'REJECTED';
-export type ReportEnforceAction = 'DISMISS' | 'WARN_USER' | 'BAN_USER';
+export type ReportEnforceAction = 'DISMISS' | 'WARN_USER';
 
 export interface ReportLandlordSummary extends UserSummary {
   id: number;
@@ -60,20 +60,36 @@ export interface ReportLandlordSummary extends UserSummary {
   reportCount: number;
 }
 
+export interface PublicWarningItem {
+  id: number;
+  code: string;
+  violationType: DisputeReportType;
+  description: string;
+  evidenceImages: string[];
+  adminAction?: ReportEnforceAction | null;
+  conclusionNote?: string | null;
+  handledAt?: string | null;
+  createdAt: string;
+}
+
 export interface DisputeReport {
   id: number;
   code: string;
   reporter?: UserSummary | null;
-  landlord?: ReportLandlordSummary | null;
+  landlord?: UserSummary | null;
   violationType: DisputeReportType;
   description: string;
   evidenceImages: string[];
   status: DisputeReportStatus;
   adminAction?: ReportEnforceAction | null;
   conclusionNote?: string | null;
-  handledByName?: string | null;
   handledAt?: string | null;
   createdAt: string;
+}
+
+export interface AdminDisputeReport extends Omit<DisputeReport, 'landlord'> {
+  landlord?: ReportLandlordSummary | null;
+  handledByName?: string | null;
 }
 
 export interface AdminReportFilterParams {
@@ -119,5 +135,5 @@ export interface AdminAnalyticsData {
 
 export interface PublicUserProfileResponse {
   user: User;
-  warningHistory: DisputeReport[];
+  warningHistory: PublicWarningItem[];
 }

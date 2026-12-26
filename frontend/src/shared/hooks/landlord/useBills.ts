@@ -97,7 +97,7 @@ export const usePublishBill = () => {
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: landlordKeys.bills() });
       queryClient.invalidateQueries({ queryKey: landlordKeys.dashboard() });
-      message.success(`Đã ban hành hóa đơn #${id} thành công!`);
+      message.success(`Đã ban hành hóa đơn ${id} thành công!`);
     },
     onError: (err: any) => {
       message.error(err?.response?.data?.message || err?.message || 'Không thể ban hành hóa đơn');

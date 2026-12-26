@@ -5,7 +5,7 @@ import {
   Trash2,
   HelpCircle,
 } from 'lucide-react';
-import { Modal, Form, Input, Select, Button, Tag, DatePicker } from '@/shared/components';
+import { Modal, Form, Input, Select, Button, DatePicker } from '@/shared/components';
 import { InputNumber, message, Tooltip, Spin } from 'antd';
 import { useContracts, useContractDetail } from '@/shared/hooks';
 import {
@@ -476,8 +476,8 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
       title={
         isEditMode && editingBill
           ? editingBill.status === 'DRAFT'
-            ? `Chỉnh sửa bản nháp hóa đơn #${editingBill.id}`
-            : `Điều chỉnh hóa đơn #${editingBill.id}`
+            ? `Chỉnh sửa bản nháp hóa đơn ${editingBill.id}`
+            : `Điều chỉnh hóa đơn ${editingBill.id}`
           : 'Lập hóa đơn thu tiền'
       }
       open={open}
@@ -495,27 +495,25 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
               editingBill.status === 'DRAFT' ? (
                 <>
                   <Button
-                    className="border-amber-500 text-amber-600 hover:text-amber-500 hover:border-amber-400"
+                    variant="outline"
                     loading={confirmLoading}
                     onClick={() => handleUpdateFinish(false)}
                   >
                     Lưu bản nháp
                   </Button>
                   <Button
-                    type="primary"
+                    variant="primary"
                     loading={confirmLoading}
                     onClick={() => handleUpdateFinish(true)}
-                    className="bg-stay-primary hover:bg-stay-primary-hover"
                   >
                     Lưu &amp; Ban hành
                   </Button>
                 </>
               ) : (
                 <Button
-                  type="primary"
+                  variant="primary"
                   loading={confirmLoading}
                   onClick={() => handleUpdateFinish(false)}
-                  className="bg-stay-primary hover:bg-stay-primary-hover"
                 >
                   Lưu thay đổi
                 </Button>
@@ -524,7 +522,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
               <>
                 <Tooltip title="Lưu nháp để chỉnh sửa sau, khách thuê chưa nhận được thông báo cước">
                   <Button
-                    className="border-amber-500 text-amber-600 hover:text-amber-500 hover:border-amber-400"
+                    variant="outline"
                     loading={confirmLoading}
                     onClick={() => handleCreateFinish(true)}
                   >
@@ -532,10 +530,9 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                   </Button>
                 </Tooltip>
                 <Button
-                  type="primary"
+                  variant="primary"
                   loading={confirmLoading}
                   onClick={() => handleCreateFinish(false)}
-                  className="bg-stay-primary hover:bg-stay-primary-hover"
                 >
                   Lập hóa đơn
                 </Button>
@@ -569,7 +566,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                 className="mb-0"
               >
                 <Input
-                  value={`HĐ #${editingBill.contractId || '—'} - ${editingBill.room?.name || 'Phòng'}`}
+                  value={`HĐ ${editingBill.contractId || '—'} - ${editingBill.room?.name || 'Phòng'}`}
                   disabled
                   className="h-9"
                 />
@@ -580,7 +577,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                 className="mb-0"
               >
                 <Input
-                  value={`HĐ #${prefillContract.contractId} - ${prefillContract.roomName}${prefillContract.representativeName ? ` • ${prefillContract.representativeName}` : ''}`}
+                  value={`HĐ ${prefillContract.contractId} - ${prefillContract.roomName}${prefillContract.representativeName ? ` • ${prefillContract.representativeName}` : ''}`}
                   disabled
                   className="h-9"
                 />
@@ -600,7 +597,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                   placeholder="Chọn hợp đồng thuê..."
                   className="w-full h-9"
                   mapOption={(c: any) => ({
-                    label: `HĐ #${c.id} - ${c.room?.name || 'Phòng #' + c.id}${c.room?.buildingName ? ` (${c.room.buildingName})` : ''} • ${c.representativeTenant?.tenant?.fullName || 'Khách thuê'} • ${(c.rentPrice || 0).toLocaleString()} đ`,
+                    label: `HĐ ${c.id} - ${c.room?.name || 'Phòng ' + c.id}${c.room?.buildingName ? ` (${c.room.buildingName})` : ''} • ${c.representativeTenant?.tenant?.fullName || 'Khách thuê'} • ${(c.rentPrice || 0).toLocaleString()} đ`,
                     value: c.id,
                   })}
                 />
@@ -647,7 +644,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
             <div>
               <span className="text-stay-text-secondary block mb-0.5">Phòng &amp; Khu trọ:</span>
               <span className="font-medium text-stay-text">
-                {selectedContract.room?.name || `Phòng #${selectedContract.id}`}
+                {selectedContract.room?.name || `Phòng ${selectedContract.id}`}
               </span>
               {selectedContract.room?.buildingName && (
                 <span className="font-normal text-stay-text-secondary text-xs block">
@@ -690,7 +687,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-1.5">
               <span className="text-sm font-semibold text-stay-text block">
-                Dịch vụ hợp đồng ({dynamicServices.length})
+                Dịch vụ hợp đồng
               </span>
               <Tooltip title="Chỉ số điện/nước và phí dịch vụ cố định được tải từ hợp đồng thuê phòng">
                 <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted hover:text-stay-primary cursor-pointer inline" />
@@ -818,38 +815,62 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <h3 className="text-sm font-semibold text-stay-text m-0">
-                Phụ thu &amp; giảm trừ ({adjustments.length})
+                Phụ thu &amp; giảm trừ
               </h3>
               <Tooltip title="Thêm khoản phát sinh ngoài hợp đồng như tiền thẻ xe, làm chìa khóa hoặc chiết khấu">
                 <HelpCircle className="w-3.5 h-3.5 text-stay-text-muted hover:text-stay-primary cursor-pointer inline" />
               </Tooltip>
             </div>
 
-            <div className="flex items-center gap-2">
-              <Button
-                size="small"
-                type="outline"
-                icon={<Plus className="w-3.5 h-3.5" />}
-                onClick={() => handleAddAdjustment('SURCHARGE')}
-                className="rounded-lg"
-              >
-                Phụ thu
-              </Button>
-              <Button
-                size="small"
-                type="outline"
-                icon={<Minus className="w-3.5 h-3.5" />}
-                onClick={() => handleAddAdjustment('DISCOUNT')}
-                className="rounded-lg"
-              >
-                Giảm trừ
-              </Button>
-            </div>
+            {adjustments.length > 0 && (
+              <div className="flex items-center gap-2">
+                <Button
+                  size="small"
+                  variant="outline"
+                  icon={<Plus className="w-3.5 h-3.5" />}
+                  onClick={() => handleAddAdjustment('SURCHARGE')}
+                  className="rounded-lg"
+                >
+                  Phụ thu
+                </Button>
+                <Button
+                  size="small"
+                  variant="outline"
+                  icon={<Minus className="w-3.5 h-3.5" />}
+                  onClick={() => handleAddAdjustment('DISCOUNT')}
+                  className="rounded-lg"
+                >
+                  Giảm trừ
+                </Button>
+              </div>
+            )}
           </div>
 
           {adjustments.length === 0 ? (
-            <div className="p-3.5 rounded-xl border border-dashed border-stay-border bg-stay-card-bg text-center text-stay-text-secondary text-xs">
-              Chưa có phụ thu hoặc giảm trừ nào.
+            <div className="p-4 rounded-xl border border-dashed border-stay-border bg-stay-card-bg flex flex-col items-center justify-center gap-2.5 text-center">
+              <span className="text-stay-text-secondary text-xs">
+                Chưa có phụ thu hoặc giảm trừ nào.
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="small"
+                  variant="outline"
+                  icon={<Plus className="w-3.5 h-3.5" />}
+                  onClick={() => handleAddAdjustment('SURCHARGE')}
+                  className="rounded-lg"
+                >
+                  Phụ thu
+                </Button>
+                <Button
+                  size="small"
+                  variant="outline"
+                  icon={<Minus className="w-3.5 h-3.5" />}
+                  onClick={() => handleAddAdjustment('DISCOUNT')}
+                  className="rounded-lg"
+                >
+                  Giảm trừ
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="rounded-xl border border-stay-border overflow-hidden bg-stay-card-bg">
@@ -873,14 +894,15 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
                     return (
                       <tr key={adj.id} className="hover:bg-stay-bg-app/40 transition-colors">
                         <td className="p-2.5 pl-3 text-center">
-                          <Tag
-                            className={`m-0 font-medium ${isSurcharge
-                                ? 'border-amber-200 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
-                                : 'border-rose-200 text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
-                              }`}
+                          <span
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${
+                              isSurcharge
+                                ? 'bg-stay-primary-subtle text-stay-primary border-stay-primary/20'
+                                : 'bg-stay-bg-app text-stay-text-secondary border-stay-border'
+                            }`}
                           >
                             {isSurcharge ? 'Phụ thu' : 'Giảm trừ'}
-                          </Tag>
+                          </span>
                         </td>
 
                         <td className="p-2.5">
@@ -978,7 +1000,7 @@ export const CreateBillModal: React.FC<CreateBillModalProps> = ({
           </div>
           {servicesTotal > 0 && (
             <div className="flex justify-between items-center text-stay-text-secondary">
-              <span>Tiền dịch vụ ({dynamicServices.length} khoản):</span>
+              <span>Tiền dịch vụ:</span>
               <span className="font-semibold text-stay-text">{servicesTotal.toLocaleString()} đ</span>
             </div>
           )}

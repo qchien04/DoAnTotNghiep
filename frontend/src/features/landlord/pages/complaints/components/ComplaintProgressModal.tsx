@@ -66,7 +66,7 @@ export const ComplaintProgressModal: React.FC<ComplaintProgressModalProps> = ({
       <Form form={form} layout="vertical" className="mt-4 space-y-4">
         <div className="space-y-1.5 pb-1 text-stay-text text-sm">
           <p>
-            Khiếu nại: <strong className="text-stay-primary">#{complaint?.id}</strong> | Phòng:{' '}
+            Khiếu nại: <strong className="text-stay-primary">{complaint?.id}</strong> | Phòng:{' '}
             <strong className="text-stay-text">{complaint?.room?.name || '—'}</strong>
           </p>
           <p className="text-stay-text-secondary">
@@ -79,7 +79,7 @@ export const ComplaintProgressModal: React.FC<ComplaintProgressModalProps> = ({
             return (
               <div className="pt-2">
                 <span className="text-xs font-medium text-stay-text-secondary block mb-1.5">
-                  Ảnh hiện trạng đính kèm ({images.length}):
+                  Ảnh hiện trạng đính kèm:
                 </span>
                 <Image.PreviewGroup>
                   <div className="flex flex-wrap gap-2">

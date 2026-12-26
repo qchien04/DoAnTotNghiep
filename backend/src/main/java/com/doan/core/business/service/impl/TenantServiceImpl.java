@@ -116,6 +116,9 @@ public class TenantServiceImpl implements TenantService {
                 .build();
 
         Tenant saved = tenantRepository.save(tenant);
+        if (request.getLinkUserId() != null) {
+            sendLinkInvitation(saved, landlord, request.getLinkUserId());
+        }
         return TenantResponse.fromEntity(saved);
     }
 
@@ -265,16 +268,21 @@ public class TenantServiceImpl implements TenantService {
                     "Khách thuê này đang có lời mời liên kết chờ phản hồi. Vui lòng hủy lời mời cũ trước khi gửi lại.");
         }
 
-        User targetUser = userRepository.findById(request.getUserId())
+        User landlord = userRepository.findById(landlordId)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
-        if (targetUser.getStatus() != UserStatus.ACTIVE
+
+        sendLinkInvitation(tenant, landlord, request.getUserId());
+    }
+
+    private void sendLinkInvitation(Tenant tenant, User landlord, Long targetUserId) {
+        User targetUser = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
+        if (targetUser.getId().equals(landlord.getId())
+                || targetUser.getStatus() != UserStatus.ACTIVE
                 || !Boolean.TRUE.equals(targetUser.getEnabled())
                 || (targetUser.getRole() != Role.ROLE_TENANT && targetUser.getRole() != Role.ROLE_USER)) {
             throw new BaseException(ErrorCode.BAD_REQUEST, "Tài khoản được chọn không hợp lệ để liên kết khách thuê");
         }
-
-        User landlord = userRepository.findById(landlordId)
-                .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
 
         TenantLinkInvitation invitation = TenantLinkInvitation.builder()
                 .tenant(tenant)

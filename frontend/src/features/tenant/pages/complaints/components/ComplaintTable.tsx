@@ -1,7 +1,7 @@
 import React from 'react';
-import { Eye, Phone } from 'lucide-react';
-import { Tooltip, message } from 'antd';
-import { Table, StatusBadge } from '@/shared/components';
+import { Eye, Trash2 } from 'lucide-react';
+import { Tooltip } from 'antd';
+import { Table, StatusBadge, Popconfirm } from '@/shared/components';
 import { Complaint } from '@/shared/types/landlord';
 import { PageResponse } from '@/shared/types/api';
 import {
@@ -14,6 +14,8 @@ interface ComplaintTableProps {
   isLoading?: boolean;
   onPageChange?: (page: number, size: number) => void;
   onOpenDetail: (cmp: Complaint) => void;
+  onDelete?: (id: string | number) => void;
+  isDeleting?: boolean;
 }
 
 export const ComplaintTable: React.FC<ComplaintTableProps> = ({
@@ -21,6 +23,8 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
   isLoading,
   onPageChange,
   onOpenDetail,
+  onDelete,
+  isDeleting,
 }) => {
   const renderStatus = (st: string) => (
     <StatusBadge
@@ -149,15 +153,25 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
               </button>
             </Tooltip>
 
-            <Tooltip title="Liên hệ chủ trọ hỗ trợ">
-              <button
-                type="button"
-                className="stay-action-btn"
-                onClick={() => message.info('Vui lòng liên hệ số điện thoại chủ trọ hoặc xem chi tiết hợp đồng để gọi trực tiếp.')}
+            {r.status === 'PENDING' && onDelete && (
+              <Popconfirm
+                title="Xác nhận xóa báo hỏng?"
+                description={`Bạn có chắc muốn xóa phản ánh "${r.title}"?`}
+                onConfirm={() => onDelete(r.id)}
+                okText="Xóa"
+                cancelText="Hủy"
               >
-                <Phone className="w-4 h-4" />
-              </button>
-            </Tooltip>
+                <Tooltip title="Xóa báo hỏng">
+                  <button
+                    type="button"
+                    className="stay-action-btn"
+                    disabled={isDeleting}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </Tooltip>
+              </Popconfirm>
+            )}
           </div>
         );
       },

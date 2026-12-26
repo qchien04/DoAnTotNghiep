@@ -217,7 +217,6 @@ export interface LinkableUser {
   id: number | string;
   fullName: string;
   username: string;
-  phone?: string;
   email?: string;
   avatarUrl?: string;
 }
@@ -230,6 +229,7 @@ export interface CreateTenantDto {
   gender?: string;
   dateOfBirth?: string;
   hometown?: string;
+  linkUserId?: number | string;
 }
 
 export interface UpdateTenantDto extends Partial<CreateTenantDto> { }

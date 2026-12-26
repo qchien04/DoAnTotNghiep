@@ -32,6 +32,7 @@ import { ApplicantDrawer } from './components/ApplicantDrawer';
 import { ReviewApplicantModal } from './components/ReviewApplicantModal';
 import { RejectApplicantModal } from './components/RejectApplicantModal';
 import { CreatePostModal } from './components/CreatePostModal';
+import { confirmApplicantApproval } from './utils/roommateApprovalConfirm';
 
 const getExpiryMeta = (expiresAt?: string) => {
   if (!expiresAt) {
@@ -125,12 +126,18 @@ export const MyRoommatePostsPage: React.FC = () => {
     setReviewModalOpen(true);
   };
 
-  const handleApprove = async () => {
+  const handleApprove = () => {
     if (!selectedApplicant) return;
-    await approveApplication(selectedApplicant.id);
-    setReviewModalOpen(false);
-    refetchApps?.();
-    refetch?.();
+    confirmApplicantApproval(selectedPost, selectedApplicant, async () => {
+      try {
+        await approveApplication(selectedApplicant.id);
+        setReviewModalOpen(false);
+        refetchApps?.();
+        refetch?.();
+      } catch {
+        // Handled in mutation hook
+      }
+    });
   };
 
   const handleReject = async () => {
@@ -237,6 +244,16 @@ export const MyRoommatePostsPage: React.FC = () => {
 
   const columns = [
     {
+      title: 'STT',
+      key: 'stt',
+      width: 60,
+      render: (_: any, __: any, index: number) => (
+        <span className="text-[14px] text-stay-text-secondary font-medium">
+          {index + 1}
+        </span>
+      ),
+    },
+    {
       title: 'Bài đăng',
       key: 'title',
       render: (_: any, r: RoommatePost) => {
@@ -291,11 +308,10 @@ export const MyRoommatePostsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleOpenApplications(r)}
-              className={`text-xs transition-colors cursor-pointer bg-transparent border-0 p-0 text-left ${
-                isAuthor && pendingCount > 0
+              className={`text-xs transition-colors cursor-pointer bg-transparent border-0 p-0 text-left ${isAuthor && pendingCount > 0
                   ? 'text-stay-primary font-medium hover:underline'
                   : 'text-stay-text-secondary hover:text-stay-primary'
-              }`}
+                }`}
             >
               {isAuthor
                 ? pendingCount > 0
@@ -321,7 +337,7 @@ export const MyRoommatePostsPage: React.FC = () => {
             {isAuthor && r.expiresAt && (
               <Popconfirm
                 title="Gia hạn tin đăng"
-                description="Gia hạn thêm 30 ngày hiển thị cho bài đăng này?"
+                description="Đặt lại thời hạn hiển thị tối đa 30 ngày kể từ hôm nay?"
                 okText="Gia hạn"
                 cancelText="Hủy"
                 okButtonProps={{ loading: isRenewing, className: 'bg-stay-primary! text-white!' }}
@@ -331,7 +347,7 @@ export const MyRoommatePostsPage: React.FC = () => {
                   type="button"
                   className="text-xs text-stay-primary hover:underline bg-transparent border-0 p-0 cursor-pointer"
                 >
-                  + Gia hạn 30 ngày
+                  + Gia hạn
                 </button>
               </Popconfirm>
             )}

@@ -67,7 +67,7 @@ export const ConfirmPaymentModal: React.FC<ConfirmPaymentModalProps> = ({
             <div className="flex items-center gap-2">
               <span className="text-stay-text-secondary w-28 shrink-0">Hóa đơn:</span>
               <span className="text-stay-text font-medium">
-                Kỳ {bill?.billingPeriod} (#{bill?.id})
+                Kỳ {bill?.billingPeriod} (Mã {bill?.id})
               </span>
             </div>
 
